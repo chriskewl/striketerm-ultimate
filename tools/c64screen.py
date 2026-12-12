@@ -21,16 +21,16 @@ from fontTools.pens.pointInsidePen import PointInsidePen
 _GLYPHS = {}
 
 
-def glyph_bits(fontpath, code):
+def glyph_bits(fontpath, code, cs=0):
     """8x8 bitmap of a screen code, read from the font's outlines (100 units
     a pixel, rows from y=700 down to -100): exact, unlike rasterizing at 8 pt"""
-    key = (fontpath, code)
+    key = (fontpath, code, cs)
     if key not in _GLYPHS:
         if fontpath not in _GLYPHS:
             t = TTFont(fontpath)
             _GLYPHS[fontpath] = (t.getGlyphSet(), t.getBestCmap())
         gs, cmap = _GLYPHS[fontpath]
-        gl = gs[cmap[0xE000 + code]]
+        gl = gs[cmap[0xE000 + 0x100 * cs + code]]   # cs 0: uppercase set, 1: lowercase set
         rows = []
         for r in range(8):
             row = []
@@ -77,7 +77,7 @@ def screen_code(ch):
 
 def put_code(s, row, col, code, fg, bg=None):
     if 0 <= col < s.cols and 0 <= row + s.roff < len(s.cells):
-        s.cells[row + s.roff][col] = (code, fg, bg)
+        s.cells[row + s.roff][col] = (code, fg, bg, 0)
 
 
 class Screen:
@@ -88,7 +88,8 @@ class Screen:
         self.full = full
         self.cols, self.rows = (46, 30) if full else (40, 25)
         self.roff = 0 if full else 3
-        self.cells = [[(32, LGREY, None) for _ in range(self.cols)] for _ in range(30 if full else 31)]
+        self.cells = [[(32, LGREY, None, 0) for _ in range(self.cols)] for _ in range(30 if full else 31)]
+        self.mixed = full          # StrikeTerm's own font: mixed case plus all the graphics it uses
         self.border, self.bg = border, bg
         self.pic = None                          # (PIL 'L' image of C64 color numbers, x, y)
         self.wide = []                           # engine text: (y, [(text, color)]), y in pixels
@@ -97,7 +98,11 @@ class Screen:
     def put(self, row, col, text, fg=LGREY, bg=None):
         for i, ch in enumerate(text):
             if 0 <= col + i < self.cols and 0 <= row + self.roff < len(self.cells):
-                self.cells[row + self.roff][col + i] = (screen_code(ch), fg, bg)
+                if self.mixed and ch.isascii() and ch.isalpha():   # mixed case: letters from the lowercase set
+                    cell = (ord(ch) - 96 if ch.islower() else ord(ch), fg, bg, 1)
+                else:
+                    cell = (screen_code(ch), fg, bg, 0)
+                self.cells[row + self.roff][col + i] = cell
 
     def center(self, row, text, fg=LGREY, bg=None):
         self.put(row, (self.cols - len(text)) // 2, text, fg, bg)
@@ -133,12 +138,12 @@ class Screen:
                     x0 += 16
         for r in range(-self.roff, len(self.cells) - self.roff):   # (C64 screen: rows outside 0-24 in the border)
             for c in range(self.cols):
-                code, fg, bg = self.cells[r + self.roff][c]
+                code, fg, bg, cs = self.cells[r + self.roff][c]
                 x, y = B + c * 8, B + r * 8
                 if bg is not None:
                     d.rectangle([x, y, x + 7, y + 7], fill=PAL[bg])
                 if code != 32:
-                    bits = glyph_bits(font.path, code)
+                    bits = glyph_bits(font.path, code, cs)
                     for gy in range(8):
                         for gx in range(8):
                             if bits[gy][gx]:

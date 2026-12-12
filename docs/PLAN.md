@@ -96,8 +96,11 @@ that from ever showing:
 - **The case belongs to the session.** A board's CHR$(14) / CHR$(142) is
   kept with that board's screen, like its colors; switching to StrikeTerm's
   screens and back restores it exactly.
-- **StrikeTerm's screens have their own font** (the uppercase menu font),
-  so nothing a board does changes them.
+- **StrikeTerm's screens have their own font**: one mixed-case font that
+  also holds every graphic the menus use (box corners, checkerboard,
+  heart, key caps), so they never switch sets and nothing a board does
+  changes them. (SIDAmp and c64u-2600 use all capitals; this may go back
+  into them later.)
 - **Drawn pixel by pixel.** The full-frame screens are drawn by the turbo
   CPU from fonts in memory, so the C64's set switch doesn't apply to them.
 - **C= SHIFT is StrikeTerm's.** The KERNAL's case toggle is locked; changing
