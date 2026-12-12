@@ -61,9 +61,24 @@ tagged with R (v1.0R0, v1.0R1, ...).
 - ← always goes back one screen; standard keys shared with SIDAmp where they fit.
 - Debug builds tested in VICE first, then the C64U, then testers.
 
-## Mockups
+## Screens
 
-`docs/mockups/` (made with `tools/mockups.py` and the SIDAmp C64 Mono font):
-`menu-2014.png` is the 2014 main menu captured from the release for
-comparison; `main-menu.png`, `setup-check.png`, `dialer.png` and
-`terminal.png` are the first StrikeTerm Ultimate drafts.
+Same menu look as sidamp-cbm and c64u-2600 (`tools/c64screen.py` is
+c64u-2600's screen helpers): the name line, SIDAmp bars, reverse-cyan F keys,
+rounded info boxes, the white bar cursor. Everything to do with
+configuration lives in CONFIG (F7), grouped and paged; a board's own
+settings live in its EDIT page. Nothing set up from the main screen.
+
+| Mockup | Screen |
+|---|---|
+| `board-list.png` | Main screen: the phone book, details of the chosen board |
+| `board-edit.png` | F2: one board's connection, terminal, palette, protocol, login |
+| `config-1.png`, `config-2.png` | F7: terminal, file transfers, system, buffer |
+| `terminal.png` | Online, with the status bar |
+| `terminal-menu.png` | C= while online: upload, download, buffer, screenshot, signatures, files, hang up |
+| `terminal-hangup.png` | Hang-up confirmation |
+| `setup-needed.png` | Start-up check |
+| `about.png` | F6 About |
+| `menu-2014.png` | The 2014 main menu, captured from the release, for comparison |
+
+Made with `python3 tools/mockups.py c64_mono.ttf` (the SIDAmp C64 Mono font).

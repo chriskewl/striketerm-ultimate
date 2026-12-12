@@ -1,174 +1,222 @@
-"""StrikeTerm Ultimate - screen mockups.
+"""StrikeTerm Ultimate - screen mockups in the shared sidamp-cbm / c64u-2600 look.
 by Chris Kewl
 
 usage: python3 tools/mockups.py FONT.ttf [OUTDIR]
 FONT is the SIDAmp C64 Mono font (chriskewl/sidamp-android,
 app/src/main/res/font/c64_mono.ttf). Writes PNGs to OUTDIR (docs/mockups).
+Needs Pillow, fontTools and segno (QR code on the About page).
 """
-import json
 import os
 import sys
 
+from PIL import ImageFont
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from c64screen import (Screen, BLACK, WHITE, RED, CYAN, PURPLE, GREEN, BLUE, YELLOW, ORANGE,  # noqa
-                       BROWN, LRED, DGREY, MGREY, LGREEN, LBLUE, LGREY)
+from c64screen import (Screen, sbar, fkeys, box, dialog, put_code, big_text, qr_cells,  # noqa
+                       BLACK, WHITE, CYAN, YELLOW, DGREY, MGREY, LGREY)
 
-HLINE = 64          # ─ in both character sets
-ARROW = '{31}'      # ←
-RAINBOW = [PURPLE, LBLUE, CYAN, LGREEN, YELLOW, LRED, WHITE, LGREY, MGREY, DGREY]
-
-
-def title(s, left_text):
-    """top line: screen name on the left, the rainbow StrikeTerm Ultimate on the right"""
-    s.put(0, 2, left_text, WHITE)
-    col = 21
-    for i, ch in enumerate('StrikeTerm'):
-        s.put(0, col + i, ch, RAINBOW[i])
-    s.put(0, 32, 'Ultimate', WHITE)
+LBLUE, LRED, LGREEN, GREEN = 14, 10, 13, 5
+VERSION = 'V0.1'
 
 
-def line(s, row, color=LBLUE):
-    s.fill(row, 0, 40, HLINE, color)
+def header(s):
+    """name line, centered: STRIKETERM white, ULTIMATE yellow, version light grey"""
+    s.put(0, 8, 'STRIKETERM', WHITE)
+    s.put(0, 19, 'ULTIMATE', YELLOW)
+    s.put(0, 28, VERSION, LGREY)
 
 
-def key(s, row, col, k, label):
-    """2014 style: key in light red, ) in brown, label in yellow"""
-    s.runs(row, col, [(k, LRED), (')', BROWN), (' ' + label, YELLOW)])
+BOARDS = [('COMMODORE SERVER', 'COMMODORESERVER.COM', '1541', 'C64', 'NEVER'),
+          ('MY HOME BBS', 'BBS.EXAMPLE.COM', '6400', 'C64', 'TODAY'),
+          ('ANSI ART BOARD', 'ANSI.EXAMPLE.COM', '23', 'ANSI', '12/01/26')]
+BOARDS += [('EXAMPLE BOARD %02d' % i, 'EXAMPLE.COM', '6400', 'C64', 'NEVER') for i in range(4, 27)]
+FAVS = {'MY HOME BBS', 'ANSI ART BOARD'}
 
 
-def stat(s, row, col, label, value):
-    """2014 style: first letter reversed light green, rest of the label yellow, value white"""
-    s.runs(row, col, [(label[0], LGREEN, True), (label[1:] + ':', YELLOW), (' ' + value, WHITE)])
-
-
-def main_menu():
+def board_list(sel=1, first=0):
+    """the main screen: the phone book, one board a line, details of the
+    chosen one in a rounded box (c64u-2600's game list)"""
     s = Screen()
-    title(s, 'Main Menu')
-    line(s, 1)
-    key(s, 2, 0, 'f1', 'Main Menu');        key(s, 2, 20, 'f3', 'Terminal')
-    key(s, 3, 0, 'f5', 'Dialer');           key(s, 3, 20, 'f7', 'Buffer Menu')
-    key(s, 4, 1, 'g', 'Edit Signatures');   key(s, 4, 21, '@', 'Files')
-    key(s, 5, 1, 'a', 'Advanced Config');   key(s, 5, 21, '*', 'Hang Up')
-    key(s, 6, 1, 'l', 'Load Config');       key(s, 6, 21, 's', 'Save Config')
-    line(s, 7)
-    s.put(8, 1, 'Built for the C64 Ultimate: straight', WHITE)
-    s.put(9, 2, 'to the network, big REU buffers and', WHITE)
-    s.put(10, 1, 'turbo speed. No modem needed.', WHITE)
-    s.runs(11, 2, [('HINT:', DGREY, True), (' F7 in the terminal saves a', LGREY)])
-    s.put(12, 1, 'screenshot to your screenshots folder', LGREY)
-    line(s, 13)
-    stat(s, 14, 0, 'Connect', 'Network');   stat(s, 14, 20, 'Status', 'Offline')
-    line(s, 15)
-    stat(s, 16, 0, 'CPU', '16 MHz');        stat(s, 16, 20, 'Term', 'Commodore')
-    line(s, 17)
-    stat(s, 18, 0, 'Protocol', 'Zmodem');   stat(s, 18, 20, 'REU', '16 MB')
-    line(s, 19)
-    stat(s, 20, 0, 'Folder', '/Usb0/striketerm-ultimate')
-    line(s, 21)
-    s.runs(22, 0, [('Free REU: ', YELLOW), ('15.9 MB', WHITE)])
-    s.put(22, 25, 'by Chris Kewl', LGREY)
-    s.center(23, 'Based on Striketerm 2014 by Alwyz', DGREY)
+    header(s)
+    sbar(s, 1, [('BOARD LIST', 'TITLE')])
+    page, top, n = 12, 3, len(BOARDS)
+    for i in range(page):
+        name, host, port, term, last = BOARDS[first + i]
+        r = top + i
+        on = first + i == sel
+        fg, bg = (BLACK, WHITE) if on else (LGREY, None)
+        if on:
+            s.put(r, 0, ' ' * 39, fg, bg)
+        if name in FAVS:
+            s.put(r, 0, '♥', BLACK if on else LRED, bg)
+        s.put(r, 1, name, fg, bg)
+        s.put(r, 27, port.rjust(5), fg, bg)
+        s.put(r, 34, term, fg, bg)
+    tsize = max(1, page * page // n)                      # scroll bar
+    tpos = top + (page - tsize) * first // max(1, n - page)
+    for r in range(top, top + page):
+        put_code(s, r, 39, 0x66, DGREY)
+    for r in range(tpos, tpos + tsize):
+        put_code(s, r, 39, 0x20, MGREY, MGREY)
+    name, host, port, term, last = BOARDS[sel]
+    box(s, 16, 0, 5, 40)
+    s.put(17, 2, name, WHITE)
+    s.put(18, 2, host + ':' + port, LGREY)
+    s.put(19, 2, 'TERM', MGREY); s.put(19, 7, term, LGREY)
+    s.put(19, 17, 'LAST CALL', MGREY); s.put(19, 27, last, LGREY)
+    sbar(s, 22, [('%d-%d OF %d BOARDS' % (first + 1, first + page, n), 'INFO')])
+    fkeys(s, [('F1', 'CONNECT'), ('F3', 'TERM'), ('F5', 'HELP'), ('F7', 'CONFIG')],
+             [('F2', 'EDIT'), ('F4', 'FAVS'), ('F6', 'ABOUT'), ('F8', 'QUIT')])
     return s
 
 
-def setup_check():
+def board_edit(sel=1, unsaved=True):
+    """F2 on the list: one board's own settings (config style)"""
     s = Screen()
-    title(s, 'Setup Check')
-    line(s, 1)
-    s.center(3, 'StrikeTerm Ultimate needs:', WHITE)
-    rows = [('C64 Ultimate or Ultimate 64', 'OK'),
-            ('Command interface', 'OK'),
-            ('Network', 'MISSING'),
-            ('REU', 'OK'),
-            ('Turbo registers', '16 MHz')]
-    for i, (what, state) in enumerate(rows):
-        r = 5 + 2 * i
-        s.put(r, 3, what, LGREY)
-        dots = 37 - 3 - len(what) - len(state) - 2
-        s.put(r, 3 + len(what) + 1, '.' * dots, DGREY)
-        s.put(r, 37 - len(state), state, LRED if state == 'MISSING' else LGREEN)
-    line(s, 15, DGREY)
-    s.put(16, 1, 'The network is off. Turn it on in the', WHITE)
-    s.put(17, 1, "C64U's settings menu, or run StrikeTerm", WHITE)
-    s.put(18, 1, 'Ultimate from its folder so its .cfg', WHITE)
-    s.put(19, 1, 'file can set it up for you.', WHITE)
-    s.center(22, 'Press any key to check again', YELLOW)
-    return s
-
-
-def dialer():
-    s = Screen()
-    title(s, 'Dialer')
-    line(s, 1)
-    s.runs(2, 1, [('#', MGREY), ('  Name', MGREY)])
-    s.put(2, 34, 'Port', MGREY)
-    book = [('Commodore Server', '1541'), ('My Home BBS', '6400'), ('Club BBS', '23'),
-            ('Retro Board', '6502')]
-    for i in range(12):
-        r = 3 + i
-        num = '%2d' % (i + 1)
-        if i < len(book):
-            name, port = book[i]
-            if i == 0:
-                s.put(r, 0, ' ' * 40, WHITE, True)
-                s.put(r, 0, num, WHITE, True)
-                s.put(r, 4, name, WHITE, True)
-                s.put(r, 38 - len(port), port, WHITE, True)
-            else:
-                s.put(r, 0, num, MGREY)
-                s.put(r, 4, name, WHITE)
-                s.put(r, 38 - len(port), port, LGREY)
+    header(s)
+    sbar(s, 1, [('EDIT BOARD', 'TITLE')])
+    items = [('NAME', 'MY HOME BBS'), ('HOST', 'BBS.EXAMPLE.COM'), ('PORT', '6400'),
+             ('TERMINAL', '< COMMODORE >'), ('PALETTE', '< STANDARD >'), ('PROTOCOL', '< ZMODEM >'),
+             ('USER NAME', 'CHRIS'), ('PASSWORD', '********')]
+    for i, (k, v) in enumerate(items):
+        r = 4 + i if i < 3 else 5 + i
+        line = (' ' + (k + ' ' * 12)[:12] + v + ' ' * 34)[:34]
+        if i == sel:
+            s.put(r, 3, line, BLACK, WHITE)
         else:
-            s.put(r, 0, num, DGREY)
-            s.put(r, 4, '(empty)', DGREY)
-    s.fill(3, 39, 12, 102, DGREY)                     # scroll bar track (checkerboard)
-    s.fill(3, 39, 4, 160, MGREY)                      # thumb
-    line(s, 16)
-    s.runs(17, 1, [('Host: ', YELLOW), ('commodoreserver.com', WHITE)])
-    s.runs(18, 1, [('Port: ', YELLOW), ('1541', WHITE)])
-    s.runs(18, 20, [('Term: ', YELLOW), ('Commodore', WHITE)])
-    s.runs(19, 1, [('Last call: ', YELLOW), ('never', WHITE)])
-    line(s, 21)
-    s.runs(22, 0, [('RETURN', LRED), (' Dial  ', YELLOW), ('E', LRED), (' Edit  ', YELLOW),
-                   ('N', LRED), (' New  ', YELLOW), ('D', LRED), (' Delete', YELLOW)])
-    s.runs(23, 0, [(ARROW, LRED), (' Back', YELLOW)])
+            s.put(r, 3, line[:13], MGREY)
+            s.put(r, 16, line[13:], LGREY)
+    s.put(3, 3, 'CONNECTION', WHITE)
+    s.center(19, 'CRSR UP/DOWN PICKS, RETURN EDITS', DGREY)
+    s.center(20, 'LEFT/RIGHT CHANGES < > SETTINGS', DGREY)
+    sbar(s, 22, [('NOT SAVED YET', 'WARN')] if unsaved else [('SAVED', 'INFO')])
+    fkeys(s, [('F1', 'SAVE'), ('F3', 'DELETE'), ('', ''), ('←', 'BACK')],
+             [('', ''), ('', ''), ('', ''), ('', '')])
     return s
 
 
-def terminal():
+CONFIG = [
+    [('TERMINAL', [('EMULATION', 'COMMODORE'), ('PALETTE', 'STANDARD'), ('STATUS LINE', 'ON'),
+                   ('LOCAL ECHO', 'OFF')]),
+     ('FILE TRANSFERS', [('PROTOCOL', 'ZMODEM'), ('ZMODEM AUTO', 'ON'), ('SAVE TO', 'DOWNLOADS/')])],
+    [('SYSTEM', [('CPU SPEED', 'MENU SETTING'), ('SCREENSHOTS', 'SCREENSHOTS/'), ('MOUSE', 'ON')]),
+     ('BUFFER', [('CAPTURE', 'OFF'), ('BUFFER SIZE', '8 MB')])],
+]
+
+
+def config(page=0, sel=1, unsaved=True):
+    """F7 on the list: every setting in one place, grouped, in pages"""
     s = Screen()
-    s.put(0, 0, 'Connecting to commodoreserver.com:1541', LGREY)
-    s.put(1, 0, 'Connected.', LGREEN)
-    s.put(3, 0, '*' * 40, BLUE)
-    s.center(5, 'Welcome to My Home BBS', WHITE)
-    s.center(6, 'Running on a Commodore 64', CYAN)
-    s.put(8, 0, '*' * 40, BLUE)
-    s.put(10, 0, 'Enter your handle, or NEW to sign up.', YELLOW)
-    s.put(12, 0, 'Handle: ', WHITE)
-    s.put(12, 8, ' ', WHITE, True)                    # cursor
-    s.put(24, 0, ' ' * 40, LBLUE, True)
-    s.put(24, 1, 'Online 00:02:15', LBLUE, True)
-    s.put(24, 18, 'Commodore', LBLUE, True)
-    s.put(24, 30, 'F1 Menu', LBLUE, True)
+    header(s)
+    sbar(s, 1, [('CONFIG', 'TITLE')])
+    r, i = 3, 0
+    for head, items in CONFIG[page]:
+        s.put(r, 3, head, WHITE)
+        r += 2
+        for k, v in items:
+            line = (' ' + (k + ' ' * 16)[:16] + '< ' + v + ' >' + ' ' * 34)[:34]
+            if i == sel:
+                s.put(r, 3, line, BLACK, WHITE)
+            else:
+                s.put(r, 3, line[:17], MGREY)
+                s.put(r, 20, line[17:], LGREY)
+            r += 1
+            i += 1
+        r += 1
+    s.center(19, 'CRSR UP/DOWN PICKS, LEFT/RIGHT CHANGES', DGREY)
+    s.center(20, '+ AND - TURN THE PAGE', DGREY)
+    sbar(s, 22, [('NOT SAVED YET' if unsaved else 'SAVED', 'WARN' if unsaved else 'INFO'),
+                 ('PAGE %d/%d' % (page + 1, len(CONFIG)), 'PLAIN')])
+    fkeys(s, [('F1', 'SAVE'), ('F3', 'DEFAULTS'), ('', ''), ('←', 'BACK')],
+             [('', ''), ('', ''), ('', ''), ('', '')])
     return s
 
 
-def menu_2014():
-    """the StrikeTerm 2014 main menu exactly as captured from the release
-    (screen and color memory), for comparison"""
-    d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'menu2014.json')))
-    s = Screen(border=d['border'], bg=d['bg'])
-    s.chars, s.cols = d['scr'], d['col']
+def terminal(hangup=False):
+    """online: 24 lines for the board, a SIDAmp bar as the status line"""
+    s = Screen()
+    s.put(0, 0, 'CONNECTED TO BBS.EXAMPLE.COM:6400', LGREEN)
+    s.put(2, 0, '*' * 40, LBLUE)
+    s.center(4, 'WELCOME TO MY HOME BBS', WHITE)
+    s.center(5, 'RUNNING ON A COMMODORE 64', CYAN)
+    s.put(7, 0, '*' * 40, LBLUE)
+    s.put(9, 0, 'ENTER YOUR HANDLE, OR NEW TO SIGN UP.', YELLOW)
+    s.put(11, 0, 'HANDLE: ', WHITE)
+    s.put(11, 8, ' ', WHITE, WHITE)
+    sbar(s, 24, [('00:02:15', 'INFO'), ('MY HOME BBS', 'TITLE'), ('C= MENU', 'PLAIN')])
+    if hangup:
+        dialog(s, 'HANG UP', 'DISCONNECT FROM MY HOME BBS?', ['NO', 'YES'])
     return s
 
 
-SCREENS = {'menu-2014': menu_2014, 'main-menu': main_menu, 'setup-check': setup_check,
-           'dialer': dialer, 'terminal': terminal}
+def terminal_menu():
+    """C= in the terminal: the online menu, over the terminal screen"""
+    s = terminal()
+    left, w, top = 7, 24, 5
+    for r in range(top - 1, top + 12):
+        s.put(r, left - 1, ' ' * (w + 4), LGREY, BLACK)
+    box(s, top, left, 11, w + 2, LGREY)
+    t = ' ONLINE MENU '
+    s.put(top, left + 1 + (w - len(t)) // 2, t, BLACK, WHITE)
+    items = [('F1', 'UPLOAD'), ('F3', 'DOWNLOAD'), ('F5', 'BUFFER'), ('F7', 'SCREENSHOT'),
+             ('F2', 'SIGNATURES'), ('F4', 'FILES'), ('F6', 'HANG UP'), ('←', 'BACK TO TERMINAL')]
+    for i, (k, word) in enumerate(items):
+        r = top + 1 + i + (1 if i >= 4 else 0)
+        s.put(r, left + 2, k, BLACK, CYAN)
+        s.put(r, left + 3 + len(k), word, LGREY)
+    return s
+
+
+def needs(net=False):
+    """shown at start-up when the machine can't run StrikeTerm Ultimate"""
+    s = Screen()
+    header(s)
+    sbar(s, 1, [('SETUP NEEDED', 'ALERT')])
+    s.center(4, 'STRIKETERM ULTIMATE NEEDS AN', LGREY)
+    s.center(5, 'ULTIMATE 64 OR C64 ULTIMATE', WHITE)
+    box(s, 8, 4, 8, 32)
+    for i, (name, ok) in enumerate((('ULTIMATE 64 / C64U', True), ('REU ENABLED', True),
+                                    ('COMMAND INTERFACE', True), ('NETWORK', net))):
+        s.put(10 + i, 7, name, LGREY)
+        s.put(10 + i, 33 - (2 if ok else 7), 'OK' if ok else 'MISSING', GREEN if ok else YELLOW)
+    s.center(18, 'TURN ON IN THE ULTIMATE MENU (F2):', LGREY)
+    s.center(19, 'NETWORK SETTINGS', WHITE)
+    s.center(21, 'OR USE STRIKETERM-ULTIMATE.CFG', DGREY)
+    sbar(s, 24, [('PRESS ANY KEY TO RESET', 'INFO')])
+    return s
+
+
+def about(fontpath):
+    """F6: like sidamp-cbm's and c64u-2600's About"""
+    s = Screen()
+    header(s)
+    sbar(s, 1, [('ABOUT', 'TITLE')])
+    size = qr_cells(s, fontpath, 4, 1, 'https://chriskewl.com')
+    big_text(s, fontpath, 5, 'ST', (WHITE,) * 4, 22)
+    big_text(s, fontpath, 5, 'U', (YELLOW,) * 4, 30)
+    s.put(10, 19, 'STRIKETERM ULTIMATE', WHITE)
+    s.put(11, 19, VERSION + ' BY CHRIS KEWL', LGREY)
+    s.put(13, 19, 'A TERMINAL FOR THE', LGREY)
+    s.put(14, 19, 'C64 ULTIMATE', LGREY)
+    s.put(3 + size, 19, 'INFO AND UPDATES:', LGREY)
+    s.put(4 + size, 19, 'CHRISKEWL.COM', CYAN)
+    s.center(21, 'BASED ON STRIKETERM 2014 BY ALWYZ', DGREY)
+    sbar(s, 22, [('PAGE 1/2', 'PLAIN')])
+    s.put(24, 1, '+', BLACK, CYAN); s.put(24, 3, 'NEXT PAGE', LGREY)
+    s.put(24, 32, '←', BLACK, CYAN); s.put(24, 34, 'BACK', LGREY)
+    return s
+
 
 if __name__ == '__main__':
-    font = sys.argv[1]
+    fontpath = sys.argv[1]
     out = sys.argv[2] if len(sys.argv) > 2 else 'docs/mockups'
     os.makedirs(out, exist_ok=True)
-    for name, make in SCREENS.items():
-        make().render(font, os.path.join(out, name + '.png'))
-        print('wrote', os.path.join(out, name + '.png'))
+    font = ImageFont.truetype(fontpath, 8)
+    screens = {'board-list': board_list(), 'board-edit': board_edit(),
+               'config-1': config(0), 'config-2': config(1, 0, False),
+               'terminal': terminal(), 'terminal-menu': terminal_menu(),
+               'terminal-hangup': terminal(True), 'setup-needed': needs(),
+               'about': about(fontpath)}
+    for name, s in screens.items():
+        s.render(font, os.path.join(out, name + '.png'))
+    print('written', out)
