@@ -87,6 +87,25 @@ whether you're still connected. Three ways, all on together:
   the strip turns red, with REDIAL, STAY HERE (read the last screen) or
   BOARD LIST.
 
+## Upper and lower case
+
+The C64 flips the whole screen between its two character sets, and boards
+flip it too (CHR$(14) lowercase, CHR$(142) uppercase). StrikeTerm keeps
+that from ever showing:
+
+- **The case belongs to the session.** A board's CHR$(14) / CHR$(142) is
+  kept with that board's screen, like its colors; switching to StrikeTerm's
+  screens and back restores it exactly.
+- **StrikeTerm's screens have their own font** (the uppercase menu font),
+  so nothing a board does changes them.
+- **Drawn pixel by pixel.** The full-frame screens are drawn by the turbo
+  CPU from fonts in memory, so the C64's set switch doesn't apply to them.
+- **C= SHIFT is StrikeTerm's.** The KERNAL's case toggle is locked; changing
+  a board's case by hand is a terminal command, saved with the session.
+- **SIDAmp's fix wherever a real switch happens.** Go to black, switch the
+  set, come back in the right case, so no one sees the change (the same
+  routine SIDAmp and SIDAmp Studio use on every screen change).
+
 ## Machine check
 
 At start-up, check for the Ultimate (U64 / C64U), its turbo registers, the
