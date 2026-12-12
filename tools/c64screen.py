@@ -76,12 +76,18 @@ def screen_code(ch):
 
 
 def put_code(s, row, col, code, fg, bg=None):
-    s.cells[row + 3][col] = (code, fg, bg)
+    if 0 <= col < s.cols and 0 <= row + s.roff < len(s.cells):
+        s.cells[row + s.roff][col] = (code, fg, bg)
 
 
 class Screen:
-    def __init__(self, border=BLACK, bg=BLACK):
-        self.cells = [[(32, LGREY, None) for _ in range(40)] for _ in range(31)]   # rows -3..27: borders too
+    def __init__(self, border=BLACK, bg=BLACK, full=False):
+        # full=False: the C64 screen, 40x25 in a border (rows -3..27 reach into it)
+        # full=True: the whole C64U frame, 384 x 256 = 48 x 32 cells, borders included
+        self.full = full
+        self.cols, self.rows = (48, 32) if full else (40, 25)
+        self.roff = 0 if full else 3
+        self.cells = [[(32, LGREY, None) for _ in range(self.cols)] for _ in range(32 if full else 31)]
         self.border, self.bg = border, bg
         self.pic = None                          # (PIL 'L' image of C64 color numbers, x, y)
         self.wide = []                           # engine text: (y, [(text, color)]), y in pixels
@@ -89,23 +95,24 @@ class Screen:
 
     def put(self, row, col, text, fg=LGREY, bg=None):
         for i, ch in enumerate(text):
-            if 0 <= col + i < 40:
-                self.cells[row + 3][col + i] = (screen_code(ch), fg, bg)
+            if 0 <= col + i < self.cols and 0 <= row + self.roff < len(self.cells):
+                self.cells[row + self.roff][col + i] = (screen_code(ch), fg, bg)
 
     def center(self, row, text, fg=LGREY, bg=None):
-        self.put(row, (40 - len(text)) // 2, text, fg, bg)
+        self.put(row, (self.cols - len(text)) // 2, text, fg, bg)
 
     def bar(self, row, text='', fg=BLACK, bg=MGREY):
-        self.put(row, 0, ' ' * 40, fg, bg)
+        self.put(row, 0, ' ' * self.cols, fg, bg)
         if text:
             self.center(row, text, fg, bg)
 
     def render(self, font, path):
-        w, h = 320 + 2 * BORDER, 200 + 2 * BORDER
+        B = 0 if self.full else BORDER
+        w, h = (384, 256) if self.full else (320 + 2 * BORDER, 200 + 2 * BORDER)
         im = Image.new('RGB', (w, h), PAL[self.border])
         d = ImageDraw.Draw(im)
         d.fontmode = '1'                         # no smoothing: real pixels
-        d.rectangle([BORDER, BORDER, BORDER + 319, BORDER + 199], fill=PAL[self.bg])
+        d.rectangle([B, B, B + 8 * self.cols - 1, B + 8 * self.rows - 1], fill=PAL[self.bg])
         if self.pic:                             # a picture under the text
             src, px, py = self.pic
             rgb = Image.new('RGB', src.size)
@@ -123,10 +130,10 @@ class Screen:
                                 for dx in (0, 1):
                                     im.putpixel((x0 + 2 * gx + dx, BORDER + y0 + gy), PAL[colr])
                     x0 += 16
-        for r in range(-3, 28):                  # rows outside 0-24 are drawn in the border
-            for c in range(40):
-                code, fg, bg = self.cells[r + 3][c]
-                x, y = BORDER + c * 8, BORDER + r * 8
+        for r in range(-self.roff, len(self.cells) - self.roff):   # (C64 screen: rows outside 0-24 in the border)
+            for c in range(self.cols):
+                code, fg, bg = self.cells[r + self.roff][c]
+                x, y = B + c * 8, B + r * 8
                 if bg is not None:
                     d.rectangle([x, y, x + 7, y + 7], fill=PAL[bg])
                 if code != 32:
@@ -143,12 +150,15 @@ class Screen:
 def fkeys(s, top, bottom, starts=(0, 11, 22), off=()):
     """two rows of F keys in four columns; the last column right-justified to
     the screen's edge, the others left-justified at even spacing"""
-    for row, items in ((23, top), (24, bottom)):
+    W = s.cols
+    if W != 40:
+        starts = tuple(x * W // 40 for x in starts)
+    for row, items in ((s.rows - 2, top), (s.rows - 1, bottom)):
         for i, (k, word) in enumerate(items):
             if not k:
                 continue                                  # unused key: left blank
             text = f'{k} {word}'
-            col = starts[i] if i < 3 else 40 - len(text)
+            col = starts[i] if i < 3 else W - len(text)
             if k in off:                                  # not available: dark grey (as SIDAmp)
                 s.put(row, col, k, BLACK, DGREY)
                 s.put(row, col + len(k) + 1, word, DGREY)
@@ -188,18 +198,19 @@ def sbar(s, row, items):
     columns 1-38, labels reversed in their role color with a space each side
     (one centered; two left/right; three left/center/right), the line lit
     light grey within 2 characters of a label, medium grey within 4"""
-    for c in range(40):
-        s.cells[row + 3][c] = (32, LGREY, None)
+    W = s.cols
+    for c in range(W):
+        put_code(s, row, c, 32, LGREY)
     w = [len(t) + 2 for t, _ in items]
     n = len(items)
-    pos = [(40 - w[0]) // 2] if n == 1 else ([3, 37 - w[1]] if n == 2 else [3, (40 - w[1]) // 2, 37 - w[2]])
-    lv = [0] * 40
+    pos = [(W - w[0]) // 2] if n == 1 else ([3, W - 3 - w[1]] if n == 2 else [3, (W - w[1]) // 2, W - 3 - w[2]])
+    lv = [0] * W
     for (t, role), p, wd in zip(items, pos, w):
         for d in (1, 2, 3, 4):
             for x in (p - d, p + wd - 1 + d):
-                if 1 <= x <= 38:
+                if 1 <= x <= W - 2:
                     lv[x] = max(lv[x], 2 if d <= 2 else 1)
-    for c in range(1, 39):
+    for c in range(1, W - 1):
         put_code(s, row, c, 0x40, (DGREY, MGREY, LGREY)[lv[c]])
     for (t, role), p in zip(items, pos):
         s.put(row, p, ' ' + t + ' ', BLACK, ROLE[role])     # reverse video
@@ -210,7 +221,8 @@ def dialog(s, title, text, choices, sel=0, top=9):
     """sidamp-cbm's pop-up (build_xplus.py QUIT TO BASIC): a 32-wide square
     box, the title reversed in the top line, a message, then the choices;
     left/right moves the reversed cursor, RETURN picks"""
-    left, w = 4, 30
+    w = 30
+    left = (s.cols - w - 2) // 2
     for r in range(top - 1, top + 7):                     # a black margin all round, so it stands out
         s.put(r, left - 1, ' ' * (w + 4), LGREY, BLACK)   # solid black, even over a picture
     put_code(s, top, left, 0x70, LGREY, BLACK)
@@ -267,7 +279,7 @@ def big_text(s, fontpath, row, text, colors, col0=None):
     colors: one per cell row (4)"""
     q = quad_chars(fontpath)
     if col0 is None:
-        col0 = (40 - 4 * len(text)) // 2
+        col0 = (s.cols - 4 * len(text)) // 2
     for i, ch in enumerate(text):
         b = glyph_bits(fontpath, screen_code(ch))
         for cy in range(4):

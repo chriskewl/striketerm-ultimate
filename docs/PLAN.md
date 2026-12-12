@@ -125,20 +125,21 @@ tagged with R (v1.0R0, v1.0R1, ...).
 
 ## Screens
 
-Same menu look as sidamp-cbm and c64u-2600 (`tools/c64screen.py` is
-c64u-2600's screen helpers): the name line, SIDAmp bars, reverse-cyan F keys,
+StrikeTerm's own screens use the whole C64U frame, borders included:
+384 x 256 = 48 x 32 characters (the turbo CPU draws the border area), not
+the C64's 40 x 25. Same menu look as sidamp-cbm and c64u-2600
+(`tools/c64screen.py` is c64u-2600's screen helpers, extended to the full
+frame): the name line, SIDAmp bars, reverse-cyan F keys,
 rounded info boxes, the white bar cursor. Everything to do with
 configuration lives in CONFIG (F7), grouped and paged; a board's own
 settings live in its EDIT page. Nothing set up from the main screen.
 
 | Mockup | Screen |
 |---|---|
-| `board-list.png` | Main screen: the phone book (name, port, type, columns), details of the chosen board |
+| `board-list.png` | Main screen: the phone book (name, port, type, columns), 20 boards a page, details of the chosen board |
 | `board-edit.png` | F2: one board: connection, type (C64 / ANSI ...), columns (40 / 80), palette, protocol, login |
-| `config-1.png` ... `config-3.png` | F7: what new boards start with, terminal, buffer, screen, file transfers, system |
-| `terminal.png` | Online, with the status bar |
-| `terminal-menu.png` | C= while online: upload, download, buffer, screenshot, signatures, files, hang up |
-| `terminal-hangup.png` | Hang-up confirmation |
+| `config-1.png`, `config-2.png` | F7: what new boards start with, screen, terminal, buffer; file transfers, system |
+| `quit.png` | F8: the quit pop-up |
 | `session.png`, `session-lost.png` | C= TAB: the session page, online and after the line dropped |
 | `strip-online.png`, `strip-lost.png` | Full-width 80x25 with the status strip; connection lost |
 | `c64-40-online.png`, `c64-40-download.png`, `c64-40-lost.png` | A C64 board at 40x25, StrikeTerm's lines in the borders: online, during a download, connection lost |
