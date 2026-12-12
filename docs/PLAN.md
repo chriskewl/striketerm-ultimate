@@ -108,4 +108,17 @@ settings live in its EDIT page. Nothing set up from the main screen.
 | `about.png` | F6 About |
 | `menu-2014.png` | The 2014 main menu, captured from the release, for comparison |
 
-Made with `python3 tools/mockups.py c64_mono.ttf` (the SIDAmp C64 Mono font).
+Font and 80-column drafts (`tools/fontmockups.py`, glyphs in `tools/fonts.py`):
+
+| Mockup | What |
+|---|---|
+| `font-ansi40.png`, `font-ansi80.png`, `font-c6480.png` | All 256 codes of each font; dim boxes are still to draw |
+| `ansi80-4x10.png` | ANSI 80x25, 4x10 cells, ANSI palette |
+| `ansi80-full-width.png` | ANSI 80x25 across all 384 pixels (cells 5,5,5,5,4) |
+| `ansi80-80x32.png` | ANSI 80x32, 4x8 cells: the board's 25 rows plus a status area |
+| `ansi80-c64-colors.png` | ANSI 80x25 with the C64's own 16 colors instead of an ANSI palette |
+| `ansi40.png` | ANSI 40 on the normal screen |
+| `c6480-4x10.png` | A C64 board at 80x25, 4x10 cells |
+
+Made with `python3 tools/mockups.py c64_mono.ttf` and
+`python3 tools/fontmockups.py c64_mono.ttf` (the SIDAmp C64 Mono font).
