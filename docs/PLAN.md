@@ -25,6 +25,33 @@ inside is new and written for the C64 Ultimate.
 | Mouse | USB mouse read as a 1351 (the firmware maps it); every click maps to a key, so keys still do everything |
 | Settings | `striketerm-ultimate.cfg` next to the program carries the Ultimate settings it needs; StrikeTerm's own settings go in `striketerm-ultimate.ini` |
 
+## Fonts and the full screen
+
+Our own fonts, drawn for StrikeTerm Ultimate (none copied from 2014 or
+elsewhere):
+
+- **ANSI 40**: 40 columns with the IBM PC (CP437) set ANSI boards use: box
+  lines, shades, blocks.
+- **ANSI 80**: the same set, narrow, for 80 columns.
+- **C64 80**: PETSCII, narrow, for 80-column C64 boards.
+
+80 columns use the whole frame the C64U can show, borders included: the
+384 x 256 picture that .fpi screenshots also hold. The turbo CPU draws it
+by racing the beam, as c64u-2600 and the Christmas Album remake do. Cell
+size to settle by a render test on the C64U:
+
+| Layout | Cell | Notes |
+|---|---|---|
+| 80 x 25 | 4 x 10 | 320 wide, taller rows than a normal C64 screen: easier to read |
+| 80 x 25 | 4.8 x 10 | all 384 across, cells 5,5,5,5,4 pixels wide in turn |
+| 80 x 32 | 4 x 8 | 320 wide, 7 extra rows (status line, scrollback peek) |
+
+Racing the beam for changing text is harder than for a picture: each line
+of pixels has to be turned into unrolled color writes when the text on it
+changes. That makes it the riskiest part of the project, so it gets its own
+render test early. A plain 80-column bitmap mode (320 x 200, no borders)
+stays as the fallback.
+
 ## Machine check
 
 At start-up, check for the command interface, the network target and the
