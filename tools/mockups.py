@@ -262,23 +262,25 @@ def about2():
     header(s)
     sbar(s, 1, [('ABOUT', 'TITLE')])
     s.center(3, 'THE STRIKETERM FAMILY', WHITE)
-    family = [('NOVATERM', '1989-1997', 'BY NICK ROSSI', 'THE C64 TERMINAL TO BEAT. LAST: 9.6C', LGREY),
-              ('STRIKETERM 2013 & 2014', '2012-2014', 'BY ALWYZ OF AFTERLIFE', 'A STREAMLINED HACK OF NOVATERM 9.6C', LGREY),
-              ('STRIKETERM ULTIMATE', '2026', 'BY CHRIS KEWL', 'NEW CODE, BUILT FOR THE C64 ULTIMATE', YELLOW)]
-    left, w, top = 4, W - 8, 5
-    for i, (name, years, who, what, colr) in enumerate(family):
+    family = [('NOVATERM', '1989-2001', 'NICK ROSSI', ' (CONTRIBUTIONS BY ERROL SMITH)',
+               'THE C64 TERMINAL TO BEAT', LGREY),
+              ('STRIKETERM 2013 & 2014', '2012-2014', 'ALWYZ OF AFTERLIFE', '',
+               'A STREAMLINED HACK OF NOVATERM 9.6C', LGREY),
+              ('STRIKETERM ULTIMATE', '2026', 'CHRIS KEWL', '',
+               'NEW CODE, BUILT FOR THE C64 ULTIMATE', YELLOW)]
+    left, w, top = 1, W - 2, 5
+    for i, (name, years, who, extra, what, colr) in enumerate(family):
         r = top + i * 7
         box(s, r, left, 5, w, MGREY if i < 2 else LGREY)
         s.put(r + 1, left + 2, name, WHITE if i < 2 else YELLOW)
         s.put(r + 1, left + w - 2 - len(years), years, MGREY)
         s.put(r + 2, left + 2, who, colr)
+        s.put(r + 2, left + 2 + len(who), extra, MGREY)
         s.put(r + 3, left + 2, what, DGREY if i < 2 else LGREY)
         if i < 2:                                        # joined by a line down the middle
             mid = left + w // 2
             put_code(s, r + 5, mid, 0x5D, MGREY)
             put_code(s, r + 6, mid, 0x5D, MGREY)
-    s.center(26, 'NOVATERM 10R2 WAS FINISHED BY ERROL SMITH', DGREY)
-    s.center(27, 'WITH NICK ROSSI\'S BLESSING', DGREY)
     sbar(s, 29, [('PAGE 2/2', 'PLAIN')])
     s.put(31, 1, '-', BLACK, CYAN); s.put(31, 3, 'PREV PAGE', LGREY)
     s.put(31, 40, '\u2190', BLACK, CYAN); s.put(31, 42, 'BACK', LGREY)
