@@ -60,3 +60,10 @@ tagged with R (v1.0R0, v1.0R1, ...).
   program's own settings use `.ini`.
 - ← always goes back one screen; standard keys shared with SIDAmp where they fit.
 - Debug builds tested in VICE first, then the C64U, then testers.
+
+## Mockups
+
+`docs/mockups/` (made with `tools/mockups.py` and the SIDAmp C64 Mono font):
+`menu-2014.png` is the 2014 main menu captured from the release for
+comparison; `main-menu.png`, `setup-check.png`, `dialer.png` and
+`terminal.png` are the first StrikeTerm Ultimate drafts.
