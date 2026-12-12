@@ -58,6 +58,27 @@ changes. That makes it the riskiest part of the project, so it gets its own
 render test early. A plain 80-column bitmap mode (320 x 200, no borders)
 stays as the fallback.
 
+## Knowing you're online
+
+The board gets its whole screen, but you should always be able to tell
+whether you're still connected. Three ways, all on together:
+
+- **Status strip.** A full 80x25 screen of 10-line rows uses 250 of the
+  frame's 256 lines; the 6 left at the bottom hold a strip in a tiny 3x5
+  font: ONLINE (green) or OFFLINE (red), time online, board, host. At 40
+  columns and in 80x32 there's room for a normal status line instead.
+  CONFIG can turn the strip off.
+- **Session page (C= TAB).** Switches between the board's screen and a
+  StrikeTerm page with the connection's state, time, traffic, scrollback
+  and the online keys (download, upload, buffer, screenshot, hang up).
+  The board's screen is kept and keeps updating underneath; switching back
+  shows it exactly as it is now, and the page says how many lines came in
+  meanwhile.
+- **Connection lost.** When the board hangs up or the network drops, a
+  CONNECTION LOST box opens over the board's last screen (which is kept),
+  the strip turns red, with REDIAL, STAY HERE (read the last screen) or
+  BOARD LIST.
+
 ## Machine check
 
 At start-up, check for the command interface, the network target and the
@@ -110,6 +131,8 @@ settings live in its EDIT page. Nothing set up from the main screen.
 | `terminal.png` | Online, with the status bar |
 | `terminal-menu.png` | C= while online: upload, download, buffer, screenshot, signatures, files, hang up |
 | `terminal-hangup.png` | Hang-up confirmation |
+| `session.png`, `session-lost.png` | C= TAB: the session page, online and after the line dropped |
+| `strip-online.png`, `strip-lost.png` | Full-width 80x25 with the status strip; connection lost |
 | `setup-needed.png` | Start-up check |
 | `about.png` | F6 About |
 | `menu-2014.png` | The 2014 main menu, captured from the release, for comparison |

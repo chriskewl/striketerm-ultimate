@@ -191,6 +191,39 @@ def font_sheet(glyph, cw, ch, title_pal=(170, 170, 170)):
     return im
 
 
+def strip(im, y0, parts, bg):
+    """the status strip: micro-font text in the 6 lines under the board's
+    25 rows; parts = [(text, rgb)], laid out left to right, 4 pixels a char"""
+    px = im.load()
+    for y in range(y0, 256):
+        for x in range(384):
+            px[x, y] = bg
+    x = 2
+    for text, colr in parts:
+        for ch in text:
+            for gy, row in enumerate(fonts.micro_bits(ch)):
+                for gx, b in enumerate(row):
+                    if b and x + gx < 384:
+                        px[x + gx, y0 + 1 + gy] = colr
+            x += 4
+    return im
+
+
+def lost_dialog(g):
+    """CONNECTION LOST: drawn over the board's screen (kept underneath)"""
+    w, h, left, top = 48, 7, 16, 8
+    g.put(top, left, [0xC9] + [0xCD] * (w - 2) + [0xBB], 15, 1)
+    for r in range(top + 1, top + h - 1):
+        g.put(r, left, [0xBA] + [32] * (w - 2) + [0xBA], 15, 1)
+    g.put(top + h - 1, left, [0xC8] + [0xCD] * (w - 2) + [0xBC], 15, 1)
+    t = ' CONNECTION LOST '
+    g.put(top, left + (w - len(t)) // 2, t, 1, 15)
+    g.put(top + 2, left + 5, 'The Example BBS hung up after 0:12:40', 15, 1)
+    g.runs(top + 4, left + 5, [(' Redial ', 1, 15), ('   ', 7, 1), (' Stay here ', 15, 1), ('   ', 7, 1),
+                                (' Board list ', 15, 1)])
+    return g
+
+
 if __name__ == '__main__':
     rom = fonts.Rom(sys.argv[1])
     out = sys.argv[2] if len(sys.argv) > 2 else 'docs/mockups'
@@ -225,4 +258,18 @@ if __name__ == '__main__':
     save(im, os.path.join(out, 'ansi40.png'))
     # C64 80
     save(c64_frame(c64_board(), [4] * 80, 10, 32, 3, rom), os.path.join(out, 'c6480-4x10.png'))
+    # keeping track of the connection with no room for a status line
+    full = [5, 5, 5, 5, 4] * 16
+    im = frame(a80, ansi_glyph_narrow, full, 10, VGA, 0, 0)
+    strip(im, 250, [('ONLINE', (85, 255, 85)), ('  00:12:40   THE EXAMPLE BBS   BBS.EXAMPLE.COM:6400', (170, 170, 170)),
+                    ('     C= TAB: SESSION', (85, 255, 255))], (0, 0, 120))
+    save(im, os.path.join(out, 'strip-online.png'))
+    lost = Grid(80, 25)
+    for r in range(25):
+        lost.code[r], lost.fg[r], lost.bg[r] = a80.code[r][:], a80.fg[r][:], a80.bg[r][:]
+    lost_dialog(lost)
+    im = frame(lost, ansi_glyph_narrow, full, 10, VGA, 0, 0)
+    strip(im, 250, [('OFFLINE', (255, 85, 85)), ('  CONNECTION LOST AT 0:12:40   THE EXAMPLE BBS   ', (170, 170, 170)),
+                    ('SCREEN KEPT', (255, 255, 85))], (120, 0, 0))
+    save(im, os.path.join(out, 'strip-lost.png'))
     print('written', out)

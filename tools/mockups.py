@@ -178,6 +178,37 @@ def terminal_menu():
     return s
 
 
+def session(online=True):
+    """C= TAB while online: switch to this page and back; the board's screen
+    is kept (and keeps updating) while it shows"""
+    s = Screen()
+    header(s)
+    sbar(s, 1, [('SESSION', 'TITLE')])
+    if online:
+        s.put(3, 2, ' ONLINE ', BLACK, GREEN)
+        s.put(3, 11, '00:12:40', WHITE)
+    else:
+        s.put(3, 2, ' OFFLINE ', BLACK, LRED)
+        s.put(3, 12, 'LOST AT 00:12:40', WHITE)
+    box(s, 5, 0, 9, 40)
+    rows = [('BOARD', 'THE EXAMPLE BBS'), ('HOST', 'BBS.EXAMPLE.COM:6400'), ('SCREEN', 'ANSI 80X25'),
+            ('RECEIVED', '412 KB   SENT 3 KB'), ('SCROLLBACK', '1,204 LINES'), ('CAPTURE', 'OFF')]
+    for i, (k, v) in enumerate(rows):
+        s.put(6 + i, 2, k, MGREY)
+        s.put(6 + i, 14, v, LGREY)
+    if online:
+        s.center(16, "THE BOARD'S SCREEN IS KEPT", LGREY)
+        s.center(17, '12 NEW LINES SINCE YOU SWITCHED', YELLOW)
+    else:
+        s.center(16, "THE BOARD'S LAST SCREEN IS KEPT", LGREY)
+        s.center(17, 'F1 SHOWS IT, F3 REDIALS', YELLOW)
+    sbar(s, 22, [('C= TAB SWITCHES BACK', 'INFO')])
+    fkeys(s, [('F1', 'BOARD'), ('F3', 'REDIAL' if not online else 'DOWNLD'), ('F5', 'UPLOAD'), ('F7', 'SHOT')],
+             [('F2', 'BUFFER'), ('F4', 'FILES'), ('F6', 'HANG UP'), ('F8', 'LIST')],
+          off=() if online else ('F5', 'F6'))
+    return s
+
+
 def needs(net=False):
     """shown at start-up when the machine can't run StrikeTerm Ultimate"""
     s = Screen()
@@ -226,7 +257,7 @@ if __name__ == '__main__':
     screens = {'board-list': board_list(), 'board-edit': board_edit(),
                'config-1': config(0), 'config-2': config(1, 0, False), 'config-3': config(2, 0, False),
                'terminal': terminal(), 'terminal-menu': terminal_menu(),
-               'terminal-hangup': terminal(True), 'setup-needed': needs(),
+               'terminal-hangup': terminal(True), 'setup-needed': needs(), 'session': session(), 'session-lost': session(False),
                'about': about(fontpath)}
     for name, s in screens.items():
         s.render(font, os.path.join(out, name + '.png'))
