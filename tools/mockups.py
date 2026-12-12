@@ -26,10 +26,12 @@ def header(s):
     s.put(0, 28, VERSION, LGREY)
 
 
-BOARDS = [('COMMODORE SERVER', 'COMMODORESERVER.COM', '1541', 'C64', 'NEVER'),
-          ('MY HOME BBS', 'BBS.EXAMPLE.COM', '6400', 'C64', 'TODAY'),
-          ('ANSI ART BOARD', 'ANSI.EXAMPLE.COM', '23', 'ANSI', '12/01/26')]
-BOARDS += [('EXAMPLE BOARD %02d' % i, 'EXAMPLE.COM', '6400', 'C64', 'NEVER') for i in range(4, 27)]
+BOARDS = [('COMMODORE SERVER', 'COMMODORESERVER.COM', '1541', 'C64', '40', 'NEVER'),
+          ('MY HOME BBS', 'BBS.EXAMPLE.COM', '6400', 'C64', '40', 'TODAY'),
+          ('ANSI ART BOARD', 'ANSI.EXAMPLE.COM', '23', 'ANSI', '80', '12/01/26'),
+          ('WIDE C64 BOARD', 'WIDE.EXAMPLE.COM', '6400', 'C64', '80', 'NEVER'),
+          ('SMALL ANSI BOARD', 'SMALL.EXAMPLE.COM', '2323', 'ANSI', '40', 'NEVER')]
+BOARDS += [('EXAMPLE BOARD %02d' % i, 'EXAMPLE.COM', '6400', 'C64', '40', 'NEVER') for i in range(6, 27)]
 FAVS = {'MY HOME BBS', 'ANSI ART BOARD'}
 
 
@@ -40,8 +42,12 @@ def board_list(sel=1, first=0):
     header(s)
     sbar(s, 1, [('BOARD LIST', 'TITLE')])
     page, top, n = 12, 3, len(BOARDS)
+    s.put(2, 1, 'NAME', DGREY)                            # column headings
+    s.put(2, 24, 'PORT', DGREY)
+    s.put(2, 30, 'TYPE', DGREY)
+    s.put(2, 35, 'COL', DGREY)
     for i in range(page):
-        name, host, port, term, last = BOARDS[first + i]
+        name, host, port, term, cols, last = BOARDS[first + i]
         r = top + i
         on = first + i == sel
         fg, bg = (BLACK, WHITE) if on else (LGREY, None)
@@ -50,20 +56,21 @@ def board_list(sel=1, first=0):
         if name in FAVS:
             s.put(r, 0, '♥', BLACK if on else LRED, bg)
         s.put(r, 1, name, fg, bg)
-        s.put(r, 27, port.rjust(5), fg, bg)
-        s.put(r, 34, term, fg, bg)
+        s.put(r, 23, port.rjust(5), fg, bg)
+        s.put(r, 30, term, fg, bg)
+        s.put(r, 36, cols, fg, bg)
     tsize = max(1, page * page // n)                      # scroll bar
     tpos = top + (page - tsize) * first // max(1, n - page)
     for r in range(top, top + page):
         put_code(s, r, 39, 0x66, DGREY)
     for r in range(tpos, tpos + tsize):
         put_code(s, r, 39, 0x20, MGREY, MGREY)
-    name, host, port, term, last = BOARDS[sel]
+    name, host, port, term, cols, last = BOARDS[sel]
     box(s, 16, 0, 5, 40)
     s.put(17, 2, name, WHITE)
     s.put(18, 2, host + ':' + port, LGREY)
-    s.put(19, 2, 'TERM', MGREY); s.put(19, 7, term, LGREY)
-    s.put(19, 17, 'LAST CALL', MGREY); s.put(19, 27, last, LGREY)
+    s.put(19, 2, term + ', ' + cols + ' COLUMNS', LGREY)
+    s.put(19, 22, 'LAST CALL', MGREY); s.put(19, 32, last, LGREY)
     sbar(s, 22, [('%d-%d OF %d BOARDS' % (first + 1, first + page, n), 'INFO')])
     fkeys(s, [('F1', 'CONNECT'), ('F3', 'TERM'), ('F5', 'HELP'), ('F7', 'CONFIG')],
              [('F2', 'EDIT'), ('F4', 'FAVS'), ('F6', 'ABOUT'), ('F8', 'QUIT')])
@@ -76,10 +83,11 @@ def board_edit(sel=1, unsaved=True):
     header(s)
     sbar(s, 1, [('EDIT BOARD', 'TITLE')])
     items = [('NAME', 'MY HOME BBS'), ('HOST', 'BBS.EXAMPLE.COM'), ('PORT', '6400'),
-             ('TERMINAL', '< COMMODORE >'), ('PALETTE', '< STANDARD >'), ('PROTOCOL', '< ZMODEM >'),
+             ('TYPE', '< C64 >'), ('COLUMNS', '< 40 >'), ('PALETTE', '< STANDARD >'),
+             ('PROTOCOL', '< ZMODEM >'),
              ('USER NAME', 'CHRIS'), ('PASSWORD', '********')]
     for i, (k, v) in enumerate(items):
-        r = 4 + i if i < 3 else 5 + i
+        r = 4 + i if i < 3 else (5 + i if i < 7 else 7 + i)
         line = (' ' + (k + ' ' * 12)[:12] + v + ' ' * 34)[:34]
         if i == sel:
             s.put(r, 3, line, BLACK, WHITE)
@@ -87,6 +95,8 @@ def board_edit(sel=1, unsaved=True):
             s.put(r, 3, line[:13], MGREY)
             s.put(r, 16, line[13:], LGREY)
     s.put(3, 3, 'CONNECTION', WHITE)
+    s.put(7, 3, 'TERMINAL', WHITE)
+    s.put(13, 3, 'LOGIN', WHITE)
     s.center(19, 'CRSR UP/DOWN PICKS, RETURN EDITS', DGREY)
     s.center(20, 'LEFT/RIGHT CHANGES < > SETTINGS', DGREY)
     sbar(s, 22, [('NOT SAVED YET', 'WARN')] if unsaved else [('SAVED', 'INFO')])
@@ -96,11 +106,11 @@ def board_edit(sel=1, unsaved=True):
 
 
 CONFIG = [
-    [('TERMINAL', [('EMULATION', 'COMMODORE'), ('PALETTE', 'STANDARD'), ('STATUS LINE', 'ON'),
-                   ('LOCAL ECHO', 'OFF')]),
-     ('FILE TRANSFERS', [('PROTOCOL', 'ZMODEM'), ('ZMODEM AUTO', 'ON'), ('SAVE TO', 'DOWNLOADS/')])],
-    [('SYSTEM', [('CPU SPEED', 'MENU SETTING'), ('SCREENSHOTS', 'SCREENSHOTS/'), ('MOUSE', 'ON')]),
+    [('NEW BOARDS START WITH', [('TYPE', 'C64'), ('COLUMNS', '40'), ('PALETTE', 'STANDARD')]),
+     ('TERMINAL', [('STATUS LINE', 'ON'), ('LOCAL ECHO', 'OFF')]),
      ('BUFFER', [('CAPTURE', 'OFF'), ('BUFFER SIZE', '8 MB')])],
+    [('FILE TRANSFERS', [('PROTOCOL', 'ZMODEM'), ('ZMODEM AUTO', 'ON'), ('SAVE TO', 'DOWNLOADS/')]),
+     ('SYSTEM', [('CPU SPEED', 'MENU SETTING'), ('SCREENSHOTS', 'SCREENSHOTS/'), ('MOUSE', 'ON')])],
 ]
 
 

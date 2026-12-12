@@ -71,9 +71,9 @@ settings live in its EDIT page. Nothing set up from the main screen.
 
 | Mockup | Screen |
 |---|---|
-| `board-list.png` | Main screen: the phone book, details of the chosen board |
-| `board-edit.png` | F2: one board's connection, terminal, palette, protocol, login |
-| `config-1.png`, `config-2.png` | F7: terminal, file transfers, system, buffer |
+| `board-list.png` | Main screen: the phone book (name, port, type, columns), details of the chosen board |
+| `board-edit.png` | F2: one board: connection, type (C64 / ANSI ...), columns (40 / 80), palette, protocol, login |
+| `config-1.png`, `config-2.png` | F7: what new boards start with, terminal, buffer, file transfers, system |
 | `terminal.png` | Online, with the status bar |
 | `terminal-menu.png` | C= while online: upload, download, buffer, screenshot, signatures, files, hang up |
 | `terminal-hangup.png` | Hang-up confirmation |
