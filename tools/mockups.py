@@ -232,14 +232,18 @@ def about(fontpath):
     s = scr()
     header(s)
     sbar(s, 1, [('ABOUT', 'TITLE')])
-    # QR code and the big STU V0.1 as one group, centered across the frame:
-    # QR (15) + gap (1) + ST U (12) + gap (1) + version (16) = 45 of 48
-    q = (W - 45) // 2
+    # QR code and the big STU V0.1 as one group, centered across the frame
+    # with equal margins: QR 15, gap 2, ST U 12, gap 1, V0.1 14 (the dot
+    # tucked in between 0 and 1) = 44 of 48, 2 each side
+    q = 2
     size = qr_cells(s, fontpath, 5, q, 'https://chriskewl.com')
-    x = q + size + 1
+    x = q + size + 2
     big_text(s, fontpath, 5, 'ST', (WHITE,) * 4, x)
     big_text(s, fontpath, 5, 'U', (YELLOW,) * 4, x + 8)
-    big_text(s, fontpath, 5, VERSION, (LGREY,) * 4, x + 13)
+    v = x + 13
+    big_text(s, fontpath, 5, '.', (LGREY,) * 4, v + 7)       # the dot first: its blank cells
+    big_text(s, fontpath, 5, 'V0', (LGREY,) * 4, v)          # are then covered by 0 and 1
+    big_text(s, fontpath, 5, '1', (LGREY,) * 4, v + 10)
     s.put(10, x + 1, 'STRIKETERM ULTIMATE', WHITE)
     s.put(11, x + 1, 'BY CHRIS KEWL', LGREY)
     s.put(13, x + 1, 'FOR THE C64 ULTIMATE', LGREY)
