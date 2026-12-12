@@ -249,7 +249,7 @@ def about(fontpath):
     s.put(13, x + 1, 'FOR THE C64 ULTIMATE', LGREY)
     s.put(4 + size, x + 1, 'INFO AND UPDATES:', LGREY)
     s.put(5 + size, x + 1, 'CHRISKEWL.COM', CYAN)
-    s.center(23, 'BASED ON STRIKETERM 2014 BY ALWYZ', DGREY)
+    s.center(23, 'SEE PAGE 2 FOR THE STRIKETERM FAMILY', DGREY)
     sbar(s, 27, [('PAGE 1/2', 'PLAIN')])
     s.put(29, 1, '+', BLACK, CYAN); s.put(29, 3, 'NEXT PAGE', LGREY)
     s.put(29, W - 8, '←', BLACK, CYAN); s.put(29, W - 6, 'BACK', LGREY)
