@@ -1,11 +1,12 @@
 # StrikeTerm Ultimate build
-# Needs petcat and c1541 from the VICE emulator.
+# Needs petcat and c1541 from the VICE emulator, and Python 3.
+# Disks are D81 (1581 format).
 
 BUILD   = build
 SRC     = src/striketerm.bas
-BASE    = reference/st2014final.d64
 PRG     = $(BUILD)/striketerm.prg
-DISK    = $(BUILD)/striketerm-ultimate.d64
+DISK    = $(BUILD)/striketerm-ultimate.d81
+BLITZ   = reference/blitz compiler.prg
 
 all: $(DISK)
 
@@ -16,11 +17,10 @@ $(BUILD):
 $(PRG): $(SRC) | $(BUILD)
 	petcat -w2 -o $(PRG) -- $(SRC)
 
-# Start from the 2014 release disk, so every module and driver is there,
-# then add the freshly built program as "striketerm"
-$(DISK): $(PRG) $(BASE)
-	cp $(BASE) $(DISK)
-	c1541 -attach $(DISK) -write $(PRG) striketerm
+# Dev disk: new build, the Blitz! compiler, then every module
+$(DISK): $(PRG) modules/manifest.csv tools/mkdisk.sh tools/fixnames.py
+	sh tools/mkdisk.sh $(DISK) $(PRG) striketerm "$(BLITZ)" "blitz compiler"
+	python3 tools/fixnames.py $(DISK)
 
 clean:
 	rm -rf $(BUILD)

@@ -22,7 +22,13 @@ the Ultimate version builds from here.
 | `modules/manifest.csv` | Maps each `.prg` to its exact name on the C64 disk, its load address and size |
 | `reference/st2014final.d64` | The StrikeTerm 2014 final release disk, untouched |
 | `reference/st2014-tester.d64` | The StrikeTerm 2014 tester disk, untouched |
-| `Makefile` | Builds a runnable development disk |
+| `reference/blitz compiler.prg` | The Blitz! BASIC compiler, from the tester disk |
+| `tools/` | Disk-building scripts used by the Makefile |
+| `Makefile` | Builds the development disk |
+
+**Disks are D81.** Everything StrikeTerm Ultimate releases ships on D81
+(1581-format) images, which load much faster than D64s. The 2014 disks in
+`reference/` stay D64 as they were.
 
 ### Modules
 
@@ -47,15 +53,35 @@ with Blitz!. It's kept for reference; `src/striketerm.bas` is the source.
 ## Building
 
 Needs `petcat` and `c1541` from the [VICE](https://vice-emu.sourceforge.io/)
-emulator.
+emulator, and Python 3.
 
 ```
 make
 ```
 
-This tokenizes `src/striketerm.bas` and writes
-`build/striketerm-ultimate.d64`: a copy of the 2014 release disk with the new
-build added as `striketerm`. Boot it with `LOAD"STRIKETERM",8` then `RUN`.
+This tokenizes `src/striketerm.bas` and writes `build/striketerm-ultimate.d81`
+with, in this order: the new build as `striketerm`, `blitz compiler`, then
+every module from `modules/` under its exact C64 name (including the 2014
+release program, `striketerm 2014`).
+
+The tokenized program is byte-identical to `ST2014` on the tester disk.
+
+### It has to be compiled to run
+
+The uncompiled program is too big for the memory map it sets up. It runs
+from `$0801` to `$8311`, but line 38 lowers the top of BASIC to `$7C00`, and
+`strike1.ml` loads at `$7F50`, on top of the program's end. Run uncompiled,
+it stops with `?OUT OF MEMORY ERROR IN 38`. That's why StrikeTerm 2014
+shipped compiled with Blitz!: the compiled program is smaller and ends at
+`$6ED6`.
+
+To get a runnable build on the dev disk:
+
+1. `LOAD"BLITZ COMPILER",8` and `RUN`
+2. Give it `STRIKETERM` as the program to compile
+3. Load and run the compiled program it writes
+
+StrikeTerm Ultimate will move off BASIC, which removes this step.
 
 ## History
 
