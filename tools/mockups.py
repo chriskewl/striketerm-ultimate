@@ -260,16 +260,15 @@ def about2():
     """F6 page 2: where StrikeTerm comes from"""
     s = scr()
     header(s)
-    sbar(s, 1, [('ABOUT', 'TITLE')])
-    # title + boxes (21 rows) centered between the top bar (row 1) and the bottom one (row 27)
-    s.center(4, 'THE STRIKETERM FAMILY', WHITE)
+    sbar(s, 1, [('ABOUT: THE STRIKETERM FAMILY', 'TITLE')])
+    # the boxes (19 rows) centered between the top bar (row 1) and the bottom one (row 27)
     family = [('NOVATERM', '1989-2001', 'NICK ROSSI', ' (CONTRIBUTIONS BY ERROL SMITH)',
                'THE C64 TERMINAL TO BEAT', LGREY),
               ('STRIKETERM 2013 & 2014', '2012-2014', 'ALWYZ OF AFTERLIFE', '',
                'A STREAMLINED HACK OF NOVATERM 9.6C', LGREY),
               ('STRIKETERM ULTIMATE', '2026', 'CHRIS KEWL', '',
                'NEW CODE, BUILT FOR THE C64 ULTIMATE', YELLOW)]
-    left, w, top = 0, W, 6
+    left, w, top = 0, W, 5
     for i, (name, years, who, extra, what, colr) in enumerate(family):
         r = top + i * 7
         box(s, r, left, 5, w, MGREY if i < 2 else LGREY)
