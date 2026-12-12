@@ -109,8 +109,9 @@ CONFIG = [
     [('NEW BOARDS START WITH', [('TYPE', 'C64'), ('COLUMNS', '40'), ('PALETTE', 'STANDARD')]),
      ('TERMINAL', [('STATUS LINE', 'ON'), ('LOCAL ECHO', 'OFF')]),
      ('BUFFER', [('CAPTURE', 'OFF'), ('BUFFER SIZE', '8 MB')])],
-    [('FILE TRANSFERS', [('PROTOCOL', 'ZMODEM'), ('ZMODEM AUTO', 'ON'), ('SAVE TO', 'DOWNLOADS/')]),
-     ('SYSTEM', [('CPU SPEED', 'MENU SETTING'), ('SCREENSHOTS', 'SCREENSHOTS/'), ('MOUSE', 'ON')])],
+    [('SCREEN', [('80 COLUMNS', 'FULL WIDTH'), ('ANSI 40 LETTERS', 'C64 STYLE')]),
+     ('FILE TRANSFERS', [('PROTOCOL', 'ZMODEM'), ('ZMODEM AUTO', 'ON'), ('SAVE TO', 'DOWNLOADS/')])],
+    [('SYSTEM', [('CPU SPEED', 'MENU SETTING'), ('SCREENSHOTS', 'SCREENSHOTS/'), ('MOUSE', 'ON')])],
 ]
 
 
@@ -223,7 +224,7 @@ if __name__ == '__main__':
     os.makedirs(out, exist_ok=True)
     font = ImageFont.truetype(fontpath, 8)
     screens = {'board-list': board_list(), 'board-edit': board_edit(),
-               'config-1': config(0), 'config-2': config(1, 0, False),
+               'config-1': config(0), 'config-2': config(1, 0, False), 'config-3': config(2, 0, False),
                'terminal': terminal(), 'terminal-menu': terminal_menu(),
                'terminal-hangup': terminal(True), 'setup-needed': needs(),
                'about': about(fontpath)}

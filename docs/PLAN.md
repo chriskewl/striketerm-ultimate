@@ -46,6 +46,12 @@ size to settle by a render test on the C64U:
 | 80 x 25 | 4.8 x 10 | all 384 across, cells 5,5,5,5,4 pixels wide in turn |
 | 80 x 32 | 4 x 8 | 320 wide, 7 extra rows (status line, scrollback peek) |
 
+All three are kept and offered in CONFIG (SCREEN, 80 COLUMNS): FULL WIDTH
+(the default: the wider the better), NARROW 80X25 and 80X32. Looks are a
+matter of taste, so where there is more than one good way, StrikeTerm
+offers them all and lets people choose; ANSI 40's letters (C64 style or PC
+style) likewise.
+
 Racing the beam for changing text is harder than for a picture: each line
 of pixels has to be turned into unrolled color writes when the text on it
 changes. That makes it the riskiest part of the project, so it gets its own
@@ -100,7 +106,7 @@ settings live in its EDIT page. Nothing set up from the main screen.
 |---|---|
 | `board-list.png` | Main screen: the phone book (name, port, type, columns), details of the chosen board |
 | `board-edit.png` | F2: one board: connection, type (C64 / ANSI ...), columns (40 / 80), palette, protocol, login |
-| `config-1.png`, `config-2.png` | F7: what new boards start with, terminal, buffer, file transfers, system |
+| `config-1.png` ... `config-3.png` | F7: what new boards start with, terminal, buffer, screen, file transfers, system |
 | `terminal.png` | Online, with the status bar |
 | `terminal-menu.png` | C= while online: upload, download, buffer, screenshot, signatures, files, hang up |
 | `terminal-hangup.png` | Hang-up confirmation |
