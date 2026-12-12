@@ -250,7 +250,7 @@ def about(fontpath):
     s.put(4 + size, x + 1, 'INFO AND UPDATES:', LGREY)
     s.put(5 + size, x + 1, 'CHRISKEWL.COM', CYAN)
     s.center(23, 'SEE PAGE 2 FOR THE STRIKETERM FAMILY', DGREY)
-    sbar(s, 27, [('PAGE 1/2', 'PLAIN')])
+    sbar(s, 27, [('PAGE 1/3', 'PLAIN')])
     s.put(29, 1, '+', BLACK, CYAN); s.put(29, 3, 'NEXT PAGE', LGREY)
     s.put(29, W - 8, '←', BLACK, CYAN); s.put(29, W - 6, 'BACK', LGREY)
     return s
@@ -281,7 +281,35 @@ def about2():
             mid = left + w // 2
             put_code(s, r + 5, mid, 0x5D, MGREY)
             put_code(s, r + 6, mid, 0x5D, MGREY)
-    sbar(s, 27, [('PAGE 2/2', 'PLAIN')])
+    sbar(s, 27, [('PAGE 2/3', 'PLAIN')])
+    s.put(29, 1, '-', BLACK, CYAN); s.put(29, 3, 'PREV PAGE', LGREY)
+    s.put(29, 18, '+', BLACK, CYAN); s.put(29, 20, 'NEXT PAGE', LGREY)
+    s.put(29, W - 8, '\u2190', BLACK, CYAN); s.put(29, W - 6, 'BACK', LGREY)
+    return s
+
+
+def thanks():
+    """F6 page 3, like sidamp-cbm's GREETZ and c64u-2600's THANKS: a name in
+    its own color, what they did under it"""
+    s = scr()
+    header(s)
+    sbar(s, 1, [('ABOUT: THANKS', 'TITLE')])
+    e = [('NICK ROSSI', 14, ['NOVATERM, WHERE IT ALL STARTED,', 'AND FOR MAKING IT FREE']),
+         ('ERROL SMITH', 3, ['FINISHING NOVATERM 10']),
+         ('ALWYZ', 4, ['STRIKETERM 2013 AND 2014']),
+         ('GIDEON ZWEIJTZER', 13, ['THE ULTIMATE 64, THE C64U AND THE', 'COMMAND INTERFACE']),
+         ('SIDAMP', 10, ['THE LOOK AND FEEL OF THE MENUS']),
+         ('RUN STOP RESTORED', 7, ['THE .FPI PICTURE FORMAT (SCREENSHOTS)'])]
+    r = 4
+    for name, c, lines in e:
+        s.put(r, 4, name, c)
+        r += 1
+        for t in lines:
+            s.put(r, 6, t, LGREY)
+            r += 1
+        r += 1
+    s.put(r + 1, 4, '...AND YOU, FOR CALLING!', WHITE)
+    sbar(s, 27, [('PAGE 3/3', 'PLAIN')])
     s.put(29, 1, '-', BLACK, CYAN); s.put(29, 3, 'PREV PAGE', LGREY)
     s.put(29, W - 8, '\u2190', BLACK, CYAN); s.put(29, W - 6, 'BACK', LGREY)
     return s
@@ -301,7 +329,7 @@ if __name__ == '__main__':
     screens = {'board-list': board_list(), 'board-edit': board_edit(),
                'config-1': config(0), 'config-2': config(1, 0, False),
                'session': session(), 'session-lost': session(False), 'setup-needed': needs(), 'setup-needed-c64': needs_plain(),
-               'about': about(fontpath), 'about-2': about2(), 'quit': quit_dialog()}
+               'about': about(fontpath), 'about-2': about2(), 'about-3': thanks(), 'quit': quit_dialog()}
     for name, s in screens.items():
         s.render(font, os.path.join(out, name + '.png'))
     print('written', out)

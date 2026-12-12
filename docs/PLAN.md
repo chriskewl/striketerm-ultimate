@@ -149,7 +149,7 @@ settings live in its EDIT page. Nothing set up from the main screen.
 | `strip-online.png`, `strip-lost.png` | Full-width 80x25 with the status strip; connection lost |
 | `c64-40-online.png`, `c64-40-download.png`, `c64-40-lost.png` | A C64 board at 40x25, StrikeTerm's lines in the borders: online, during a download, connection lost |
 | `setup-needed.png`, `setup-needed-c64.png` | Start-up check: a plain 40x25 C64 screen on purpose, since a machine without the C64U's turbo can't draw the full frame; on a C64U with a setting off, and on a stock C64 |
-| `about.png`, `about-2.png` | F6 About; page 2: the lineage (Novaterm 1989-2001 by Nick Rossi with contributions by Errol Smith, Striketerm 2013 & 2014 by Alwyz, StrikeTerm Ultimate) |
+| `about.png`, `about-2.png`, `about-3.png` | F6 About; page 3: thanks; page 2: the lineage (Novaterm 1989-2001 by Nick Rossi with contributions by Errol Smith, Striketerm 2013 & 2014 by Alwyz, StrikeTerm Ultimate) |
 | `menu-2014.png` | The 2014 main menu, captured from the release, for comparison |
 
 Font and 80-column drafts (`tools/fontmockups.py`, glyphs in `tools/fonts.py`):
