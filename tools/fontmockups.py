@@ -224,6 +224,110 @@ def lost_dialog(g):
     return g
 
 
+def c64_board40():
+    """a C64 board's main menu at 40x25 (made up): lowercase-set screen codes,
+    C64 colors"""
+    g = Grid(40, 25)
+    sc = lambda t: [fonts.ascii_to_screen_lower(c) for c in t]
+    g.put(0, 0, [112] + [64] * 38 + [110], 14)
+    for r in range(1, 4):
+        g.put(r, 0, [93], 14)
+        g.put(r, 39, [93], 14)
+    g.put(4, 0, [109] + [64] * 38 + [125], 14)
+    t = sc(' The Example 64 BBS ')
+    g.put(2, 10, [c | 0x80 for c in t], 7)
+    items = [('M', 'Message Bases'), ('F', 'File Library'), ('P', 'PETSCII Art Gallery'),
+             ('S', 'Sid Tune Jukebox'), ('E', 'E-Mail'), ('V', 'Voting Booth'), ('W', "Who's Online"),
+             ('G', 'Goodbye')]
+    for i, (k, l) in enumerate(items):
+        r = 6 + i * 2
+        g.put(r, 6, sc(k), 1)
+        g.put(r, 7, [93], 12)
+        g.put(r, 9, sc(l), 3)
+    g.put(22, 2, sc('Today: 37 calls, 12 new files.'), 15)
+    g.put(24, 2, sc('Your choice, Chris: '), 7)
+    g.put(24, 22, [160], 7)
+    return g
+
+
+def border_text(im, rom, y, x, text, colr, cs=0, rev=False, bg=None):
+    """8x8 C64 characters drawn anywhere in the frame (borders too);
+    cs 0 = uppercase set"""
+    px = im.load()
+    for i, ch in enumerate(text):
+        o = ord(ch)
+        if ch == '@':
+            code = 0
+        elif 'A' <= ch <= 'Z':
+            code = o - 64
+        elif 'a' <= ch <= 'z':
+            code = o - 96
+        elif ch == '\u2190':
+            code = 31
+        else:
+            code = o if 32 <= o < 64 else 32
+        bits = rom.bits(cs, code)
+        for yy in range(8):
+            for xx in range(8):
+                on = bool(bits[yy][xx]) != rev
+                X, Y = x + i * 8 + xx, y + yy
+                if 0 <= X < 384 and 0 <= Y < 256:
+                    if on:
+                        px[X, Y] = colr
+                    elif bg is not None:
+                        px[X, Y] = bg
+    return x + len(text) * 8
+
+
+def band(im, y0, y1, colr, x0=0, x1=384):
+    px = im.load()
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            px[x, y] = colr
+
+
+def screen40(rom, state='online'):
+    """40x25 in the middle of the 384 x 256 frame (32 left, 28 top), with
+    StrikeTerm's own lines up in the top border and down in the bottom one"""
+    g = c64_board40()
+    def glyph(code, w, h):
+        rev = code & 0x80
+        b = rom.bits(1, code & 0x7f)
+        return [[1 - v for v in row] for row in b] if rev else b
+    im = frame(g, glyph, [8] * 40, 8, PEPTO, 32, 28)
+    P = PEPTO
+    # top border: name on the left, clock and buffer on the right
+    border_text(im, rom, 10, 8, 'STRIKETERM', P[11])
+    border_text(im, rom, 10, 96, 'ULTIMATE', P[11])
+    border_text(im, rom, 10, 248, 'BUF', P[11])
+    border_text(im, rom, 10, 280, 'OFF', P[12])
+    border_text(im, rom, 10, 320, '5:19PM', P[15])
+    # bottom border: the status line
+    if state == 'lost':
+        band(im, 233, 245, (P[2]))
+        border_text(im, rom, 235, 8, ' OFFLINE ', P[0], bg=P[10])
+        border_text(im, rom, 235, 88, 'LOST AT 0:12:40', P[1])
+        border_text(im, rom, 235, 224, 'F1 REDIAL', P[7])
+    elif state == 'download':
+        band(im, 233, 245, P[6])
+        border_text(im, rom, 235, 8, ' ONLINE ', P[0], bg=P[5])
+        border_text(im, rom, 235, 80, 'ZMODEM', P[15])
+        border_text(im, rom, 235, 136, 'SIDTUNES.D81', P[1])
+        done = 0.62
+        x0, x1 = 240, 330
+        band(im, 237, 241, P[11], x0, x1)
+        band(im, 237, 241, P[13], x0, x0 + int((x1 - x0) * done))
+        border_text(im, rom, 235, 336, '62%', P[1])
+        border_text(im, rom, 247, 136, '512 OF 819 KB  9.8 KB/S', P[12])
+    else:
+        band(im, 233, 245, P[6])
+        border_text(im, rom, 235, 8, ' ONLINE ', P[0], bg=P[5])
+        border_text(im, rom, 235, 80, '0:12:40', P[1])
+        border_text(im, rom, 235, 144, 'THE EXAMPLE 64 BBS', P[15])
+        border_text(im, rom, 235, 304, 'C= TAB', P[3])
+    return im
+
+
 if __name__ == '__main__':
     rom = fonts.Rom(sys.argv[1])
     out = sys.argv[2] if len(sys.argv) > 2 else 'docs/mockups'
@@ -272,4 +376,6 @@ if __name__ == '__main__':
     strip(im, 250, [('OFFLINE', (255, 85, 85)), ('  CONNECTION LOST AT 0:12:40   THE EXAMPLE BBS   ', (170, 170, 170)),
                     ('SCREEN KEPT', (255, 255, 85))], (120, 0, 0))
     save(im, os.path.join(out, 'strip-lost.png'))
+    for st in ('online', 'download', 'lost'):
+        save(screen40(rom, st), os.path.join(out, 'c64-40-' + st + '.png'))
     print('written', out)

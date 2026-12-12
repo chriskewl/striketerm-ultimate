@@ -65,9 +65,16 @@ whether you're still connected. Three ways, all on together:
 
 - **Status strip.** A full 80x25 screen of 10-line rows uses 250 of the
   frame's 256 lines; the 6 left at the bottom hold a strip in a tiny 3x5
-  font: ONLINE (green) or OFFLINE (red), time online, board, host. At 40
-  columns and in 80x32 there's room for a normal status line instead.
-  CONFIG can turn the strip off.
+  font: ONLINE (green) or OFFLINE (red), time online, board, host. In
+  80x32 there's room for a normal status line instead. CONFIG can turn the
+  strip off.
+- **Borders at 40 columns.** The board keeps all 40x25 (C64 boards are
+  written for the full 25 rows); StrikeTerm's lines go in the borders of the
+  384 x 256 frame, in the normal 8x8 font. Bottom border: the status line
+  (ONLINE / OFFLINE, time, board), and during a transfer its progress bar,
+  file name, size and speed. Top border: the program's name, buffer state
+  and clock. The borders are StrikeTerm's own space for anything else
+  later.
 - **Session page (C= TAB).** Switches between the board's screen and a
   StrikeTerm page with the connection's state, time, traffic, scrollback
   and the online keys (download, upload, buffer, screenshot, hang up).
@@ -133,6 +140,7 @@ settings live in its EDIT page. Nothing set up from the main screen.
 | `terminal-hangup.png` | Hang-up confirmation |
 | `session.png`, `session-lost.png` | C= TAB: the session page, online and after the line dropped |
 | `strip-online.png`, `strip-lost.png` | Full-width 80x25 with the status strip; connection lost |
+| `c64-40-online.png`, `c64-40-download.png`, `c64-40-lost.png` | A C64 board at 40x25, StrikeTerm's lines in the borders: online, during a download, connection lost |
 | `setup-needed.png` | Start-up check |
 | `about.png` | F6 About |
 | `menu-2014.png` | The 2014 main menu, captured from the release, for comparison |
