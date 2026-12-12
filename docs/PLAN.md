@@ -130,7 +130,9 @@ tagged with R (v1.0R0, v1.0R1, ...).
 
 StrikeTerm's own screens use the whole C64U frame, borders included:
 384 x 256 (the turbo CPU draws the border area), not the C64's 40 x 25:
-46 x 30 characters, leaving one character of breathing room on every side. Same menu look as sidamp-cbm and c64u-2600
+46 x 30 characters, leaving one character of breathing room on every side.
+Only the terminal (the board's own screen, with its status bar and info
+line) uses the frame edge to edge. Same menu look as sidamp-cbm and c64u-2600
 (`tools/c64screen.py` is c64u-2600's screen helpers, extended to the full
 frame): the name line, SIDAmp bars, reverse-cyan F keys,
 rounded info boxes, the white bar cursor. Everything to do with
