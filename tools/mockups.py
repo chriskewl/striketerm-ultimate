@@ -246,7 +246,12 @@ def about(fontpath):
     big_text(s, fontpath, 5, '1', (LGREY,) * 4, v + 10)
     s.put(10, x + 1, 'STRIKETERM ULTIMATE', WHITE)
     s.put(11, x + 1, 'BY CHRIS KEWL', LGREY)
-    s.put(13, x + 1, 'FOR THE C64 ULTIMATE', LGREY)
+    # what it is: up to 26 characters a line, rows 13-17
+    s.put(13, x + 1, 'A BBS TERMINAL FOR THE', LGREY)
+    s.put(14, x + 1, 'C64 ULTIMATE: CALLS BOARDS', LGREY)
+    s.put(15, x + 1, 'STRAIGHT OVER THE NETWORK', LGREY)
+    s.put(16, x + 1, 'IN ANSI OR PETSCII, 40 OR', LGREY)
+    s.put(17, x + 1, '80 COLUMNS, FULL SCREEN.', LGREY)
     s.put(4 + size, x + 1, 'INFO AND UPDATES:', LGREY)
     s.put(5 + size, x + 1, 'CHRISKEWL.COM', CYAN)
     s.center(23, 'SEE PAGE 2 FOR THE STRIKETERM FAMILY', DGREY)
