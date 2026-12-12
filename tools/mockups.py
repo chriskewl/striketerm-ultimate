@@ -19,7 +19,7 @@ LBLUE, LRED, LGREEN, GREEN = 14, 10, 13, 5
 VERSION = 'V0.1'
 
 
-W, H = 48, 32           # the whole C64U frame in 8x8 cells, borders included
+W, H = 46, 30           # the whole C64U frame in 8x8 cells, less a cell all round
 
 
 def scr():
@@ -40,7 +40,7 @@ BOARDS = [('COMMODORE SERVER', 'COMMODORESERVER.COM', '1541', 'C64', '40', 'NEVE
           ('SMALL ANSI BOARD', 'SMALL.EXAMPLE.COM', '2323', 'ANSI', '40', 'NEVER')]
 BOARDS += [('EXAMPLE BOARD %02d' % i, 'EXAMPLE.COM', '6400', 'C64', '40', 'NEVER') for i in range(6, 41)]
 FAVS = {'MY HOME BBS', 'ANSI ART BOARD'}
-PAGE = 20                # boards a screen
+PAGE = 18                # boards a screen
 
 
 def board_list(sel=1, first=0):
@@ -51,9 +51,9 @@ def board_list(sel=1, first=0):
     sbar(s, 1, [('BOARD LIST', 'TITLE')])
     top, n = 3, len(BOARDS)
     s.put(2, 1, 'NAME', DGREY)
-    s.put(2, 31, 'PORT', DGREY)
-    s.put(2, 37, 'TYPE', DGREY)
-    s.put(2, 43, 'COL', DGREY)
+    s.put(2, 29, 'PORT', DGREY)
+    s.put(2, 35, 'TYPE', DGREY)
+    s.put(2, 41, 'COL', DGREY)
     for i in range(PAGE):
         name, host, port, term, cols, last = BOARDS[first + i]
         r = top + i
@@ -64,9 +64,9 @@ def board_list(sel=1, first=0):
         if name in FAVS:
             s.put(r, 0, '♥', BLACK if on else LRED, bg)
         s.put(r, 1, name, fg, bg)
-        s.put(r, 30, port.rjust(5), fg, bg)
-        s.put(r, 37, term, fg, bg)
-        s.put(r, 44, cols, fg, bg)
+        s.put(r, 28, port.rjust(5), fg, bg)
+        s.put(r, 35, term, fg, bg)
+        s.put(r, 42, cols, fg, bg)
     tsize = max(1, PAGE * PAGE // n)                      # scroll bar
     tpos = top + (PAGE - tsize) * first // max(1, n - PAGE)
     for r in range(top, top + PAGE):
@@ -74,12 +74,12 @@ def board_list(sel=1, first=0):
     for r in range(tpos, tpos + tsize):
         put_code(s, r, W - 1, 0x20, MGREY, MGREY)
     name, host, port, term, cols, last = BOARDS[sel]
-    box(s, 24, 0, 4, W)
-    s.put(25, 2, name, WHITE)
-    s.put(25, 26, 'LAST CALL', MGREY); s.put(25, 36, last, LGREY)
-    s.put(26, 2, host + ':' + port, LGREY)
-    s.put(26, 26, term + ', ' + cols + ' COLUMNS', LGREY)
-    sbar(s, 29, [('%d-%d OF %d BOARDS' % (first + 1, first + PAGE, n), 'INFO')])
+    box(s, 22, 0, 4, W)
+    s.put(23, 2, name, WHITE)
+    s.put(23, 25, 'LAST CALL', MGREY); s.put(23, 35, last, LGREY)
+    s.put(24, 2, host + ':' + port, LGREY)
+    s.put(24, 25, term + ', ' + cols + ' COLUMNS', LGREY)
+    sbar(s, 27, [('%d-%d OF %d BOARDS' % (first + 1, first + PAGE, n), 'INFO')])
     fkeys(s, [('F1', 'CONNECT'), ('F3', 'SESSION'), ('F5', 'HELP'), ('F7', 'CONFIG')],
              [('F2', 'EDIT'), ('F4', 'FAVS'), ('F6', 'ABOUT'), ('F8', 'QUIT')])
     return s
@@ -114,9 +114,9 @@ def board_edit(sel=1, unsaved=True):
         s.put(r, 5, head, WHITE)
         r, i = setting_rows(s, r + 2, items, sel, i)
         r += 1
-    s.center(26, 'CRSR UP/DOWN PICKS, RETURN EDITS', DGREY)
-    s.center(27, 'LEFT/RIGHT CHANGES < > SETTINGS', DGREY)
-    sbar(s, 29, [('NOT SAVED YET', 'WARN')] if unsaved else [('SAVED', 'INFO')])
+    s.center(23, 'CRSR UP/DOWN PICKS, RETURN EDITS', DGREY)
+    s.center(24, 'LEFT/RIGHT CHANGES < > SETTINGS', DGREY)
+    sbar(s, 27, [('NOT SAVED YET', 'WARN')] if unsaved else [('SAVED', 'INFO')])
     fkeys(s, [('F1', 'SAVE'), ('F3', 'DELETE'), ('', ''), ('←', 'BACK')],
              [('', ''), ('', ''), ('', ''), ('', '')])
     return s
@@ -143,9 +143,9 @@ def config(page=0, sel=1, unsaved=True):
         s.put(r, 5, head, WHITE)
         r, i = setting_rows(s, r + 2, items, sel, i)
         r += 1
-    s.center(26, 'CRSR UP/DOWN PICKS, LEFT/RIGHT CHANGES', DGREY)
-    s.center(27, '+ AND - TURN THE PAGE', DGREY)
-    sbar(s, 29, [('NOT SAVED YET' if unsaved else 'SAVED', 'WARN' if unsaved else 'INFO'),
+    s.center(24, 'CRSR UP/DOWN PICKS, LEFT/RIGHT CHANGES', DGREY)
+    s.center(25, '+ AND - TURN THE PAGE', DGREY)
+    sbar(s, 27, [('NOT SAVED YET' if unsaved else 'SAVED', 'WARN' if unsaved else 'INFO'),
                  ('PAGE %d/%d' % (page + 1, len(CONFIG)), 'PLAIN')])
     fkeys(s, [('F1', 'SAVE'), ('F3', 'DEFAULTS'), ('', ''), ('←', 'BACK')],
              [('', ''), ('', ''), ('', ''), ('', '')])
@@ -176,7 +176,7 @@ def session(online=True):
     else:
         s.center(19, "THE BOARD'S LAST SCREEN IS KEPT", LGREY)
         s.center(20, 'F1 SHOWS IT, F3 REDIALS', YELLOW)
-    sbar(s, 29, [('C= TAB SWITCHES BACK', 'INFO')])
+    sbar(s, 27, [('C= TAB SWITCHES BACK', 'INFO')])
     fkeys(s, [('F1', 'BOARD'), ('F3', 'REDIAL' if not online else 'DOWNLOAD'), ('F5', 'UPLOAD'), ('F7', 'SHOT')],
              [('F2', 'BUFFER'), ('F4', 'FILES'), ('F6', 'HANG UP'), ('F8', 'LIST')],
           off=() if online else ('F5', 'F6'))
@@ -235,7 +235,7 @@ def about(fontpath):
     # QR code and the big STU V0.1 as one group, centered across the frame
     # with equal margins: QR 15, gap 2, ST U 12, gap 1, V0.1 14 (the dot
     # tucked in between 0 and 1) = 44 of 48, 2 each side
-    q = 2
+    q = (W - 44) // 2
     size = qr_cells(s, fontpath, 5, q, 'https://chriskewl.com')
     x = q + size + 2
     big_text(s, fontpath, 5, 'ST', (WHITE,) * 4, x)
@@ -249,10 +249,10 @@ def about(fontpath):
     s.put(13, x + 1, 'FOR THE C64 ULTIMATE', LGREY)
     s.put(4 + size, x + 1, 'INFO AND UPDATES:', LGREY)
     s.put(5 + size, x + 1, 'CHRISKEWL.COM', CYAN)
-    s.center(25, 'BASED ON STRIKETERM 2014 BY ALWYZ', DGREY)
-    sbar(s, 29, [('PAGE 1/2', 'PLAIN')])
-    s.put(31, 1, '+', BLACK, CYAN); s.put(31, 3, 'NEXT PAGE', LGREY)
-    s.put(31, 40, '←', BLACK, CYAN); s.put(31, 42, 'BACK', LGREY)
+    s.center(23, 'BASED ON STRIKETERM 2014 BY ALWYZ', DGREY)
+    sbar(s, 27, [('PAGE 1/2', 'PLAIN')])
+    s.put(29, 1, '+', BLACK, CYAN); s.put(29, 3, 'NEXT PAGE', LGREY)
+    s.put(29, W - 8, '←', BLACK, CYAN); s.put(29, W - 6, 'BACK', LGREY)
     return s
 
 
@@ -268,7 +268,7 @@ def about2():
                'A STREAMLINED HACK OF NOVATERM 9.6C', LGREY),
               ('STRIKETERM ULTIMATE', '2026', 'CHRIS KEWL', '',
                'NEW CODE, BUILT FOR THE C64 ULTIMATE', YELLOW)]
-    left, w, top = 1, W - 2, 5
+    left, w, top = 0, W, 4
     for i, (name, years, who, extra, what, colr) in enumerate(family):
         r = top + i * 7
         box(s, r, left, 5, w, MGREY if i < 2 else LGREY)
@@ -281,9 +281,9 @@ def about2():
             mid = left + w // 2
             put_code(s, r + 5, mid, 0x5D, MGREY)
             put_code(s, r + 6, mid, 0x5D, MGREY)
-    sbar(s, 29, [('PAGE 2/2', 'PLAIN')])
-    s.put(31, 1, '-', BLACK, CYAN); s.put(31, 3, 'PREV PAGE', LGREY)
-    s.put(31, 40, '\u2190', BLACK, CYAN); s.put(31, 42, 'BACK', LGREY)
+    sbar(s, 27, [('PAGE 2/2', 'PLAIN')])
+    s.put(29, 1, '-', BLACK, CYAN); s.put(29, 3, 'PREV PAGE', LGREY)
+    s.put(29, W - 8, '\u2190', BLACK, CYAN); s.put(29, W - 6, 'BACK', LGREY)
     return s
 
 

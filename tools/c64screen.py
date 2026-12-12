@@ -83,11 +83,12 @@ def put_code(s, row, col, code, fg, bg=None):
 class Screen:
     def __init__(self, border=BLACK, bg=BLACK, full=False):
         # full=False: the C64 screen, 40x25 in a border (rows -3..27 reach into it)
-        # full=True: the whole C64U frame, 384 x 256 = 48 x 32 cells, borders included
+        # full=True: the whole C64U frame, 384 x 256, borders included, with one
+        # cell of breathing room all round: 46 x 30 cells drawn 8 pixels in
         self.full = full
-        self.cols, self.rows = (48, 32) if full else (40, 25)
+        self.cols, self.rows = (46, 30) if full else (40, 25)
         self.roff = 0 if full else 3
-        self.cells = [[(32, LGREY, None) for _ in range(self.cols)] for _ in range(32 if full else 31)]
+        self.cells = [[(32, LGREY, None) for _ in range(self.cols)] for _ in range(30 if full else 31)]
         self.border, self.bg = border, bg
         self.pic = None                          # (PIL 'L' image of C64 color numbers, x, y)
         self.wide = []                           # engine text: (y, [(text, color)]), y in pixels
@@ -107,7 +108,7 @@ class Screen:
             self.center(row, text, fg, bg)
 
     def render(self, font, path):
-        B = 0 if self.full else BORDER
+        B = 8 if self.full else BORDER
         w, h = (384, 256) if self.full else (320 + 2 * BORDER, 200 + 2 * BORDER)
         im = Image.new('RGB', (w, h), PAL[self.border])
         d = ImageDraw.Draw(im)
