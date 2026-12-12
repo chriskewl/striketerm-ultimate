@@ -263,7 +263,7 @@ def about2():
     sbar(s, 1, [('ABOUT', 'TITLE')])
     s.center(3, 'THE STRIKETERM FAMILY', WHITE)
     family = [('NOVATERM', '1989-1997', 'BY NICK ROSSI', 'THE C64 TERMINAL TO BEAT. LAST: 9.6C', LGREY),
-              ('STRIKETERM 2014', '2014', 'BY ALWYZ', 'A STREAMLINED HACK OF NOVATERM 9.6', LGREY),
+              ('STRIKETERM 2013 & 2014', '2013-2014', 'BY ALWYZ', 'A STREAMLINED HACK OF NOVATERM 9.6', LGREY),
               ('STRIKETERM ULTIMATE', '2026', 'BY CHRIS KEWL', 'NEW CODE, BUILT FOR THE C64 ULTIMATE', YELLOW)]
     left, w, top = 4, W - 8, 5
     for i, (name, years, who, what, colr) in enumerate(family):
