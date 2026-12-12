@@ -232,15 +232,19 @@ def about(fontpath):
     s = scr()
     header(s)
     sbar(s, 1, [('ABOUT', 'TITLE')])
-    size = qr_cells(s, fontpath, 5, 3, 'https://chriskewl.com')
-    big_text(s, fontpath, 5, 'ST', (WHITE,) * 4, 19)        # STU V0.1 on one line, beside the QR code
-    big_text(s, fontpath, 5, 'U', (YELLOW,) * 4, 27)
-    big_text(s, fontpath, 5, VERSION, (LGREY,) * 4, 32)
-    s.put(10, 20, 'STRIKETERM ULTIMATE', WHITE)
-    s.put(11, 20, 'BY CHRIS KEWL', LGREY)
-    s.put(13, 20, 'FOR THE C64 ULTIMATE', LGREY)
-    s.put(4 + size, 20, 'INFO AND UPDATES:', LGREY)
-    s.put(5 + size, 20, 'CHRISKEWL.COM', CYAN)
+    # QR code and the big STU V0.1 as one group, centered across the frame:
+    # QR (15) + gap (1) + ST U (12) + gap (1) + version (16) = 45 of 48
+    q = (W - 45) // 2
+    size = qr_cells(s, fontpath, 5, q, 'https://chriskewl.com')
+    x = q + size + 1
+    big_text(s, fontpath, 5, 'ST', (WHITE,) * 4, x)
+    big_text(s, fontpath, 5, 'U', (YELLOW,) * 4, x + 8)
+    big_text(s, fontpath, 5, VERSION, (LGREY,) * 4, x + 13)
+    s.put(10, x + 1, 'STRIKETERM ULTIMATE', WHITE)
+    s.put(11, x + 1, 'BY CHRIS KEWL', LGREY)
+    s.put(13, x + 1, 'FOR THE C64 ULTIMATE', LGREY)
+    s.put(4 + size, x + 1, 'INFO AND UPDATES:', LGREY)
+    s.put(5 + size, x + 1, 'CHRISKEWL.COM', CYAN)
     s.center(25, 'BASED ON STRIKETERM 2014 BY ALWYZ', DGREY)
     sbar(s, 29, [('PAGE 1/2', 'PLAIN')])
     s.put(31, 1, '+', BLACK, CYAN); s.put(31, 3, 'NEXT PAGE', LGREY)
