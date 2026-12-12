@@ -184,21 +184,46 @@ def session(online=True):
 
 
 def needs(net=False):
-    """shown at start-up when the machine can't run StrikeTerm Ultimate"""
-    s = scr()
-    header(s)
+    """shown at start-up when the machine can't run StrikeTerm Ultimate. This
+    one stays a plain 40x25 C64 screen with the C64's own header layout:
+    a machine without the C64U's turbo can't draw the full frame"""
+    s = Screen()
+    s.put(0, 8, 'STRIKETERM', WHITE)
+    s.put(0, 19, 'ULTIMATE', YELLOW)
+    s.put(0, 28, VERSION, LGREY)
     sbar(s, 1, [('SETUP NEEDED', 'ALERT')])
-    s.center(6, 'STRIKETERM ULTIMATE NEEDS AN', LGREY)
-    s.center(7, 'ULTIMATE 64 OR C64 ULTIMATE', WHITE)
-    box(s, 10, 8, 8, 32)
-    for i, (name, ok) in enumerate((('ULTIMATE 64 / C64U', True), ('REU ENABLED', True),
-                                    ('COMMAND INTERFACE', True), ('NETWORK', net))):
-        s.put(12 + i, 11, name, LGREY)
-        s.put(12 + i, 37 - (2 if ok else 7), 'OK' if ok else 'MISSING', GREEN if ok else YELLOW)
-    s.center(21, 'TURN ON IN THE ULTIMATE MENU (F2):', LGREY)
-    s.center(22, 'NETWORK SETTINGS', WHITE)
-    s.center(25, 'OR USE STRIKETERM-ULTIMATE.CFG', DGREY)
-    sbar(s, 31, [('PRESS ANY KEY TO RESET', 'INFO')])
+    s.center(4, 'STRIKETERM ULTIMATE NEEDS AN', LGREY)
+    s.center(5, 'ULTIMATE 64 OR C64 ULTIMATE', WHITE)
+    box(s, 8, 4, 9, 32)
+    for i, (name, ok) in enumerate((('ULTIMATE 64 / C64U', True), ('TURBO REGISTERS', True),
+                                    ('REU ENABLED', True), ('COMMAND INTERFACE', True),
+                                    ('NETWORK', net))):
+        s.put(10 + i, 7, name, LGREY)
+        s.put(10 + i, 33 - (2 if ok else 7), 'OK' if ok else 'MISSING', GREEN if ok else YELLOW)
+    s.center(19, 'TURN ON IN THE ULTIMATE MENU (F2):', LGREY)
+    s.center(20, 'NETWORK SETTINGS', WHITE)
+    s.center(22, 'OR USE STRIKETERM-ULTIMATE.CFG', DGREY)
+    sbar(s, 24, [('PRESS ANY KEY TO RESET', 'INFO')])
+    return s
+
+
+def needs_plain():
+    """a C64 with no Ultimate at all: everything missing"""
+    s = Screen()
+    s.put(0, 8, 'STRIKETERM', WHITE)
+    s.put(0, 19, 'ULTIMATE', YELLOW)
+    s.put(0, 28, VERSION, LGREY)
+    sbar(s, 1, [('SETUP NEEDED', 'ALERT')])
+    s.center(4, 'STRIKETERM ULTIMATE NEEDS AN', LGREY)
+    s.center(5, 'ULTIMATE 64 OR C64 ULTIMATE', WHITE)
+    box(s, 8, 4, 9, 32)
+    for i, name in enumerate(('ULTIMATE 64 / C64U', 'TURBO REGISTERS', 'REU ENABLED',
+                              'COMMAND INTERFACE', 'NETWORK')):
+        s.put(10 + i, 7, name, LGREY)
+        s.put(10 + i, 26, 'MISSING', YELLOW)
+    s.center(19, 'THIS C64 CAN STILL CALL BOARDS', LGREY)
+    s.center(20, 'WITH STRIKETERM 2014', WHITE)
+    sbar(s, 24, [('PRESS ANY KEY TO RESET', 'INFO')])
     return s
 
 
@@ -236,7 +261,7 @@ if __name__ == '__main__':
     font = ImageFont.truetype(fontpath, 8)
     screens = {'board-list': board_list(), 'board-edit': board_edit(),
                'config-1': config(0), 'config-2': config(1, 0, False),
-               'session': session(), 'session-lost': session(False), 'setup-needed': needs(),
+               'session': session(), 'session-lost': session(False), 'setup-needed': needs(), 'setup-needed-c64': needs_plain(),
                'about': about(fontpath), 'quit': quit_dialog()}
     for name, s in screens.items():
         s.render(font, os.path.join(out, name + '.png'))

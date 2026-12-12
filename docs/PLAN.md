@@ -89,8 +89,11 @@ whether you're still connected. Three ways, all on together:
 
 ## Machine check
 
-At start-up, check for the command interface, the network target and the
-REU. If something is missing, show what it is and where to turn it on.
+At start-up, check for the Ultimate (U64 / C64U), its turbo registers, the
+REU, the command interface and the network. If anything is missing, show a
+plain 40x25 C64 screen (it has to work on any C64) saying what is missing
+and where to turn it on. The full-frame screens only start once all of it
+is there.
 
 ## Carried over from 2014
 
@@ -143,7 +146,7 @@ settings live in its EDIT page. Nothing set up from the main screen.
 | `session.png`, `session-lost.png` | C= TAB: the session page, online and after the line dropped |
 | `strip-online.png`, `strip-lost.png` | Full-width 80x25 with the status strip; connection lost |
 | `c64-40-online.png`, `c64-40-download.png`, `c64-40-lost.png` | A C64 board at 40x25, StrikeTerm's lines in the borders: online, during a download, connection lost |
-| `setup-needed.png` | Start-up check |
+| `setup-needed.png`, `setup-needed-c64.png` | Start-up check: a plain 40x25 C64 screen on purpose, since a machine without the C64U's turbo can't draw the full frame; on a C64U with a setting off, and on a stock C64 |
 | `about.png` | F6 About |
 | `menu-2014.png` | The 2014 main menu, captured from the release, for comparison |
 
