@@ -10,8 +10,9 @@ More about Chris Kewl's projects: https://chriskewl.com
 
 ## Status
 
-Just starting. The code in this repository is still StrikeTerm 2014; work on
-the Ultimate version builds from here.
+Just starting. StrikeTerm Ultimate is a new program in machine language,
+using StrikeTerm 2014 as the spec for how it looks and works; see
+`docs/PLAN.md`. The 2014 code and modules here are for reference.
 
 ## Layout
 
@@ -26,9 +27,9 @@ the Ultimate version builds from here.
 | `tools/` | Disk-building scripts used by the Makefile |
 | `Makefile` | Builds the development disk |
 
-**Disks are D81.** Everything StrikeTerm Ultimate releases ships on D81
-(1581-format) images, which load much faster than D64s. The 2014 disks in
-`reference/` stay D64 as they were.
+**Releases run from a folder** on the C64U's storage, like c64u-2600 (see
+`docs/PLAN.md`). The D81 built by `make` is only a test disk for the 2014
+BASIC code. The 2014 disks in `reference/` stay D64 as they were.
 
 ### Modules
 

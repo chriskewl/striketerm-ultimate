@@ -23,7 +23,7 @@ inside is new and written for the C64 Ultimate.
 | Palettes | Ship palettes (an ANSI-tuned one first) with a matching ANSI-to-C64 color table per palette. Firmware 1.2.1+ lets a program set its own 16 colors (the Christmas Album remake gives each picture one); find the mechanism in Gideon's firmware source |
 | Screenshots | Save the screen as a full-color `.fpi` (the format c64u-2600 uses, from Run Stop Restored's C64U Christmas Album remake, credited) |
 | Mouse | USB mouse read as a 1351 (the firmware maps it); every click maps to a key, so keys still do everything |
-| Settings | `striketerm.cfg` next to the program carries the Ultimate settings it needs; StrikeTerm's own settings go in `striketerm.ini` |
+| Settings | `striketerm-ultimate.cfg` next to the program carries the Ultimate settings it needs; StrikeTerm's own settings go in `striketerm-ultimate.ini` |
 
 ## Machine check
 
@@ -41,16 +41,17 @@ REU. If something is missing, show what it is and where to turn it on.
 
 ## Releases
 
-D81 disk images (D64s are too slow), plus the `.cfg`/`.ini`. Release
-candidates are tagged with R (v1.0R0, v1.0R1, ...).
+Like c64u-2600: a zip holding a `striketerm-ultimate` folder that runs
+straight from the C64U's storage through the command interface (no disk
+image, no serial bus): the program, `striketerm-ultimate.cfg` (Ultimate
+settings) and `striketerm-ultimate.ini` (StrikeTerm's own), with
+subfolders such as `downloads/` and `screenshots/`. Any folder that would
+be empty gets a `.txt` file so FTP programs copy it. Release candidates are
+tagged with R (v1.0R0, v1.0R1, ...).
 
 ## Open questions
 
-- How a program sets the palette (firmware 1.2.1+), and the .FPL format if
-  that is the palette file that goes with .fpi pictures.
-- Fast loading from a D81: does Ultimate DOS read files inside a mounted
-  disk image, or only from folders? This decides how a D81 release gets
-  the fast path.
+- How a program sets the palette (firmware 1.2.1+).
 
 ## Lessons from SIDAmp
 
