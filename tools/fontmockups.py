@@ -302,29 +302,31 @@ def screen40(rom, state='online'):
     border_text(im, rom, 10, 248, 'BUF', P[11])
     border_text(im, rom, 10, 280, 'OFF', P[12])
     border_text(im, rom, 10, 320, '5:19PM', P[15])
-    # bottom border: the status line
+    # bottom border: the status bar on the very bottom lines; an info line
+    # above it for whatever needs saying (transfers, warnings)
+    BAR, INFO = 244, 233
     if state == 'lost':
-        band(im, 233, 245, (P[2]))
-        border_text(im, rom, 235, 8, ' OFFLINE ', P[0], bg=P[10])
-        border_text(im, rom, 235, 88, 'LOST AT 0:12:40', P[1])
-        border_text(im, rom, 235, 224, 'F1 REDIAL', P[7])
-    elif state == 'download':
-        band(im, 233, 245, P[6])
-        border_text(im, rom, 235, 8, ' ONLINE ', P[0], bg=P[5])
-        border_text(im, rom, 235, 80, 'ZMODEM', P[15])
-        border_text(im, rom, 235, 136, 'SIDTUNES.D81', P[1])
-        done = 0.62
-        x0, x1 = 240, 330
-        band(im, 237, 241, P[11], x0, x1)
-        band(im, 237, 241, P[13], x0, x0 + int((x1 - x0) * done))
-        border_text(im, rom, 235, 336, '62%', P[1])
-        border_text(im, rom, 247, 136, '512 OF 819 KB  9.8 KB/S', P[12])
+        band(im, BAR, 256, P[2])
+        border_text(im, rom, BAR + 2, 8, ' OFFLINE ', P[0], bg=P[10])
+        border_text(im, rom, BAR + 2, 88, 'LOST AT 0:12:40', P[1])
+        border_text(im, rom, BAR + 2, 224, 'THE EXAMPLE 64', P[15])
+        border_text(im, rom, INFO, 8, 'THE BOARD HUNG UP.', P[10])
+        border_text(im, rom, INFO, 168, 'F1 REDIAL', P[7])
+        border_text(im, rom, INFO, 256, 'F3 BOARD LIST', P[7])
     else:
-        band(im, 233, 245, P[6])
-        border_text(im, rom, 235, 8, ' ONLINE ', P[0], bg=P[5])
-        border_text(im, rom, 235, 80, '0:12:40', P[1])
-        border_text(im, rom, 235, 144, 'THE EXAMPLE 64 BBS', P[15])
-        border_text(im, rom, 235, 304, 'C= TAB', P[3])
+        band(im, BAR, 256, P[6])
+        border_text(im, rom, BAR + 2, 8, ' ONLINE ', P[0], bg=P[5])
+        border_text(im, rom, BAR + 2, 80, '0:12:40', P[1])
+        border_text(im, rom, BAR + 2, 144, 'THE EXAMPLE 64 BBS', P[15])
+        border_text(im, rom, BAR + 2, 304, 'C= TAB', P[3])
+        if state == 'download':
+            border_text(im, rom, INFO, 8, 'ZMODEM', P[15])
+            border_text(im, rom, INFO, 64, 'SIDTUNES.D81', P[1])
+            x0, x1 = 168, 256
+            band(im, INFO + 2, INFO + 6, P[11], x0, x1)
+            band(im, INFO + 2, INFO + 6, P[13], x0, x0 + int((x1 - x0) * 0.62))
+            border_text(im, rom, INFO, 264, '62%', P[1])
+            border_text(im, rom, INFO, 304, '9.8KB/S', P[12])
     return im
 
 

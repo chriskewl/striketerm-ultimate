@@ -70,9 +70,10 @@ whether you're still connected. Three ways, all on together:
   strip off.
 - **Borders at 40 columns.** The board keeps all 40x25 (C64 boards are
   written for the full 25 rows); StrikeTerm's lines go in the borders of the
-  384 x 256 frame, in the normal 8x8 font. Bottom border: the status line
-  (ONLINE / OFFLINE, time, board), and during a transfer its progress bar,
-  file name, size and speed. Top border: the program's name, buffer state
+  384 x 256 frame, in the normal 8x8 font. The status bar sits on the very
+  bottom lines of the frame (ONLINE / OFFLINE, time, board); anything else
+  that needs showing goes on an info line just above it (a transfer's file,
+  progress bar and speed; why the line dropped and what to press). Top border: the program's name, buffer state
   and clock. The borders are StrikeTerm's own space for anything else
   later.
 - **Session page (C= TAB).** Switches between the board's screen and a
