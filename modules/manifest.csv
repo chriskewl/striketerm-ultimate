@@ -1,0 +1,67 @@
+file,c64_name,c64_name_petscii_hex,load_address,bytes,blocks
+striketerm 2014 compiled.prg,striketerm 2014,535452494b455445524d2032303134,$0801,26327,104
+strike1.ml.prg,strike1.ml,535452494b45312e4d4c,$7F50,2472,10
+strike2.ml.prg,strike2.ml,535452494b45322e4d4c,$9531,2727,11
+strike-rtl.ml.prg,strike-rtl.ml,535452494b452d52544c2e4d4c,$C000,2995,12
+term.ANSI.prg,term.ANSI,5445524d2ec1ced3c9,$9000,1283,6
+term.VT102.prg,term.VT102,5445524d2ed6d4313032,$9000,1530,7
+term.VT52.prg,term.VT52,5445524d2ed6d43532,$9000,847,4
+term.standard.prg,term.standard,5445524d2e5354414e44415244,$9000,778,4
+term.ANSI-40col.prg,term.ANSI-40col,5445524d2ec1ced3c92d3430434f4c,$9000,1500,6
+asc.standard.prg,asc.standard,4153432e5354414e44415244,$0400,514,3
+asc.ANSI.prg,asc.ANSI,4153432ec1ced3c9,$0400,514,3
+asc.VT.prg,asc.VT,4153432ed6d4,$0400,514,3
+asc.ANSI-40col.prg,asc.ANSI-40col,4153432ec1ced3c92d3430434f4c,$0400,514,3
+font80.novaterm.prg,font80.novaterm,464f4e5438302e4e4f56415445524d,$E000,2050,9
+font80.nova wide.prg,font80.nova wide,464f4e5438302e4e4f56412057494445,$E000,2050,9
+font80.ANSI.prg,font80.ANSI,464f4e5438302ec1ced3c9,$E000,2050,9
+font80.ANSI wide.prg,font80.ANSI wide,464f4e5438302ec1ced3c92057494445,$E000,2050,9
+font80.VT102 plus 52.prg,font80.VT102+52,464f4e5438302ed6d43130322b3532,$E000,2050,9
+font80.VT wide.prg,font80.VT wide,464f4e5438302ed6d42057494445,$E000,2050,9
+font81.ANSI.prg,font81.ANSI,464f4e5438312ec1ced3c9,$E000,2050,9
+font81.VT102 plus 52.prg,font81.VT102+52,464f4e5438312ed6d43130322b3532,$E000,2050,9
+font81.novaterm.prg,font81.novaterm,464f4e5438312e4e4f56415445524d,$E000,2050,9
+font.novaterm.prg,font.novaterm,464f4e542e4e4f56415445524d,$B000,2050,9
+font.ANSI-40col.prg,font.ANSI-40col,464f4e542ec1ced3c92d3430434f4c,$B000,2050,9
+prt.Zmodem.prg,prt.Zmodem,5052542eda4d4f44454d,$C000,3029,12
+prt.Ymodem batch.prg,prt.Ymodem batch,5052542ed94d4f44454d204241544348,$C000,1957,8
+prt.Ymodem-g.prg,prt.Ymodem-g,5052542ed94d4f44454d2d47,$C000,1884,8
+prt.Xmodem-CRC.prg,prt.Xmodem-CRC,5052542ed84d4f44454d2dc3d2c3,$C000,1166,5
+prt.Xmodem-1k.prg,prt.Xmodem-1k,5052542ed84d4f44454d2d314b,$C000,1202,5
+prt.Xmodem-1k-g.prg,prt.Xmodem-1k-g,5052542ed84d4f44454d2d314b2d47,$C000,1126,5
+prt.Punter.prg,prt.Punter,5052542ed0554e544552,$C000,1999,8
+prt.Multi-Punter.prg,prt.Multi-Punter,5052542ecd554c54492dd0554e544552,$C000,2251,9
+prt.Kermit.prg,prt.Kermit,5052542ecb45524d4954,$C000,2345,10
+prt.WXmodem recv.prg,prt.WXmodem recv,5052542ed7d84d4f44454d2052454356,$C000,1621,7
+modem.Hayes fast.prg,modem.Hayes fast,4d4f44454d2ec8415945532046415354,$CF00,156,1
+reu-retrosurf.prg,reu-retrosurf,5245552d524554524f53555246,$0801,385,2
+ram.internal.prg,ram.internal,52414d2e494e5445524e414c,$CC00,384,2
+ram.alt-internal.prg,ram.alt-internal,52414d2e414c542d494e5445524e414c,$CC00,401,2
+ram.VDC plus internal.prg,ram.VDC+internal,52414d2ed6c4c32b494e5445524e414c,$CC00,722,3
+ram.VDC plus alt-int.prg,ram.VDC+alt-int,52414d2ed6c4c32b414c542d494e54,$CC00,738,3
+ram.REU.prg,ram.REU,52414d2ed2c5d5,$CB00,864,4
+ram.BBG-GEORam.prg,ram.BBG-GEORam,52414d2ec2c2c72dc7c5cfd2414d,$CC00,544,3
+ram.RAMLink.prg,ram.RAMLink,52414d2ed2c1cdcc494e4b,$CA80,1110,5
+ram.RAMDrive.prg,ram.RAMDrive,52414d2ed2c1cdc452495645,$CC00,765,4
+80col.default.prg,80col.default,3830434f4c2e44454641554c54,$8500,1792,8
+80col.fast-REU.prg,80col.fast-REU,3830434f4c2e464153542dd2c5d5,$8500,1758,7
+80col.VDC 25.prg,80col.VDC (25),3830434f4c2ed6c4c32028323529,$8500,1744,7
+80col.VDC 28.prg,80col.VDC (28),3830434f4c2ed6c4c32028323829,$8500,1750,7
+80col.VDC 43.prg,80col.VDC (43),3830434f4c2ed6c4c32028343329,$8500,1793,8
+80col.VDC 50.prg,80col.VDC (50),3830434f4c2ed6c4c32028353029,$8500,1793,8
+serial.WinVice.prg,serial.WinVice,53455249414c2e77494e76494345,$7D00,292,2
+serial.SwiftLink.prg,serial.SwiftLink,53455249414c2ed357494654cc494e4b,$7D00,292,2
+serial.Turbo232.prg,serial.Turbo232,53455249414c2ed45552424f323332,$7D00,309,2
+serial.Swift-DF.prg,serial.Swift-DF,53455249414c2ed3574946542dc4c6,$7D00,292,2
+serial.Swift-D7.prg,serial.Swift-D7,53455249414c2ed3574946542dc437,$7D00,292,2
+serial.T232-DF.prg,serial.T232-DF,53455249414c2ed43233322dc4c6,$7D00,309,2
+serial.HART.prg,serial.HART,53455249414c2ec8c1d2d4,$7D00,332,2
+serial.Comet.prg,serial.Comet,53455249414c2e634f4d4554,$7D00,590,3
+serial.User port.prg,serial.User port,53455249414c2ed553455220504f5254,$7D00,590,3
+serial.UP9600.prg,serial.UP9600,53455249414c2ed5d039363030,$7D00,591,3
+serial.RetroSurf.prg,serial.RetroSurf,53455249414c2ed24554524fd3555246,$7D00,309,2
+time.Manual.prg,time.Manual,54494d452ecd414e55414c,$C000,243,1
+time.CMD drive.prg,time.CMD drive,54494d452ec3cdc4204452495645,$C000,179,1
+time.CMD mouse.prg,time.CMD mouse,54494d452ec3cdc4204d4f555345,$C000,292,2
+time.BBRTC-port1.prg,time.BBRTC-port1,54494d452ec2c2d2d4c32d504f525431,$C000,469,2
+time.BBRTC-port2.prg,time.BBRTC-port2,54494d452ec2c2d2d4c32d504f525432,$C000,469,2

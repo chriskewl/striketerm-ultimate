@@ -1,3 +1,2 @@
 # Build output from the Makefile
-st2014.prg
-st2014.d64
+build/

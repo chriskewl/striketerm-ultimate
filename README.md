@@ -1,67 +1,70 @@
-# StrikeTerm 2014 — Archive
+# StrikeTerm Ultimate
 
-This repository is the **archive of StrikeTerm 2014** for the Commodore 64.
-It is kept as it was; no new feature work happens here. Development of the
-new, larger and faster **C64 Ultimate** version continues in its own project,
-built on this code.
+**by Chris Kewl**
+
+StrikeTerm Ultimate is the next StrikeTerm: a bigger, faster terminal program
+for the **Commodore 64 Ultimate** (and Ultimate 64), built on the code of
+StrikeTerm 2014.
 
 More about Chris Kewl's projects: https://chriskewl.com
 
-## What's here
+## Status
 
-| File | What it is |
+Just starting. The code in this repository is still StrikeTerm 2014; work on
+the Ultimate version builds from here.
+
+## Layout
+
+| Path | What it is |
 |---|---|
-| `st2014final.d64` | **The full final release.** Boot it with `LOAD"STRIKETERM 2014",8` then `RUN` |
-| `st2014-tester.d64` | The earlier tester disk: `ST2014` (uncompiled BASIC, 125 blocks) and `BLITZ COMPILER` |
-| `st2014.bas` | The tester's `ST2014` as a plain-text listing (petcat format, 954 lines, lines 14–3826) |
-| `Makefile` | Rebuilds `st2014.prg` and `st2014.d64` from `st2014.bas` |
-| `LICENSE` | GNU GPL v3 |
+| `src/striketerm.bas` | Main program source, in BASIC (petcat text format). Starts as the StrikeTerm 2014 tester listing |
+| `modules/` | Every file from the StrikeTerm 2014 final release disk, extracted as `.prg` files with readable names |
+| `modules/manifest.csv` | Maps each `.prg` to its exact name on the C64 disk, its load address and size |
+| `reference/st2014final.d64` | The StrikeTerm 2014 final release disk, untouched |
+| `reference/st2014-tester.d64` | The StrikeTerm 2014 tester disk, untouched |
+| `Makefile` | Builds a runnable development disk |
 
-The text listing matches the program on the tester disk line for line. The
-final release's main program is the Blitz!-compiled build, so the listing is
-the closest source on hand for it, not an exact match.
+### Modules
 
-## The final release disk
+The program loads its parts from disk at run time:
 
-Disk name `STRIKETERM 2014`, ID `ST`, 66 files:
+- **Core machine language:** `strike1.ml`, `strike2.ml`, `strike-rtl.ml`
+- **Terminal emulations** (`term.`, with `asc.` translation tables): standard,
+  ANSI, ANSI-40col, VT102, VT52
+- **Fonts** (`font.`, `font80.`, `font81.`)
+- **File transfer protocols** (`prt.`): Zmodem, Ymodem, Xmodem, Punter,
+  Multi-Punter, Kermit, WXmodem
+- **Drivers:** modem (`modem.`), RAM expansion (`ram.`), 80 columns
+  (`80col.`), serial (`serial.`) and clock (`time.`)
 
-- **Main program:** `STRIKETERM 2014` (Blitz!-compiled, 104 blocks)
-- **Core machine language:** `STRIKE1.ML`, `STRIKE2.ML`, `STRIKE-RTL.ML`
-- **Terminal emulations (`TERM.`):** Standard, ANSI, ANSI-40col, VT102, VT52,
-  with matching `ASC.` translation tables
-- **Fonts (`FONT.`, `FONT80.`, `FONT81.`):** NovaTerm, Nova Wide, ANSI,
-  ANSI Wide, ANSI-40col, VT102+52, VT Wide
-- **File transfer protocols (`PRT.`):** ZModem, YModem Batch, YModem-G,
-  XModem-CRC, XModem-1K, XModem-1K-G, Punter, Multi-Punter, Kermit,
-  WXModem Recv
-- **Modem:** Hayes Fast
-- **RAM expansion (`RAM.`):** Internal, Alt-Internal, VDC+Internal,
-  VDC+Alt-Int, REU, BBG-GeoRAM, RAMLink, RAMDrive; plus `REU-RETROSURF`
-- **80-column drivers (`80COL.`):** Default, Fast-REU, VDC (25, 28, 43 and
-  50 lines)
-- **Serial drivers (`SERIAL.`):** WinVICE, SwiftLink, Turbo232, Swift-DF,
-  Swift-D7, T232-DF, HART, Comet, User Port, UP9600, RetroSurf
-- **Clock (`TIME.`):** Manual, CMD Drive, CMD Mouse, BBRTC Port 1,
-  BBRTC Port 2
+Names on the C64 disk use PETSCII, so some of them can't be written exactly
+as Windows or Linux file names. `manifest.csv` keeps the exact disk name in
+hex for each file.
+
+`striketerm 2014 compiled.prg` is the release's main program as compiled
+with Blitz!. It's kept for reference; `src/striketerm.bas` is the source.
 
 ## Building
 
-Needs `petcat` and `c1541` from the [VICE](https://vice-emu.sourceforge.io/) emulator.
+Needs `petcat` and `c1541` from the [VICE](https://vice-emu.sourceforge.io/)
+emulator.
 
 ```
 make
 ```
 
-This writes `st2014.prg` and a fresh `st2014.d64`.
+This tokenizes `src/striketerm.bas` and writes
+`build/striketerm-ultimate.d64`: a copy of the 2014 release disk with the new
+build added as `striketerm`. Boot it with `LOAD"STRIKETERM",8` then `RUN`.
 
-## Notes
+## History
 
-- At startup the program loads `strike1.ml` and `strike2.ml` from the boot
-  drive. They aren't on the tester disk, so to run a build made from
-  `st2014.bas`, copy them over from `st2014final.d64`.
+- **StrikeTerm 2014** is archived at
+  [chriskewl/striketerm](https://github.com/chriskewl/striketerm). This
+  repository carries its full history.
+- The BASIC text listing and original Makefile are by Daniel Schwen
+  ([dschwen/striketerm](https://github.com/dschwen/striketerm)).
 
-## Credits
+## License
 
-- Text listing and Makefile: Daniel Schwen
-  ([dschwen/striketerm](https://github.com/dschwen/striketerm)), merged here
-  in December 2026.
+GNU General Public License v3; see `LICENSE`.
