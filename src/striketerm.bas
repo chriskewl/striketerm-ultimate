@@ -314,7 +314,7 @@
  1266 gosub2842:print#2,:ify=0goto978
  1270 bc=peek(bg+1):forbc=peek(bg+1)to1step-1:poke780,bc-1:sysbf+12
  1274 tp=(peek(bg+21)and124)/4
- 1278 iftp=bpthenprint#2,"deleting ";:print#2,bf$;:j=bc:gosub2522
+ 1278 iftp=bpthenprint#2,"{$0d}deleting ";:print#2,bf$;:j=bc:gosub2522
  1282 next:goto978
  1286 a=4:gosub2902:ifergoto978
  1290 ifpeek(6)and4goto1162
@@ -460,7 +460,7 @@
  1850 goto1786
  1854 gosub1858:goto1786
  1858 i=3:fori=3to0step-1:poke56584+i,0:next:return
- 1862 if(peek(m1+1)and1)=0thenprint"no carrier":sysmd
+ 1862 if(peek(m1+1)and1)=0thenprint"{$0d}no carrier":sysmd
  1866 poke56587,peek(56587):goto1786
  1870 ti$="000000"
  1874 sysml+81:ifpeek(780)andti$<"000010"goto1874
@@ -471,7 +471,7 @@
  1894 gosub1342:bu=1:gosub2510:tt=2:gosub2798:sysml+21:bu=0:print
  1898 poke781,0:sysml+63:goto1786
  1902 ifpeek(6)and16goto1870
- 1906 print"capture buffer is full!":sysml+12:syssl+39:goto1898
+ 1906 print"{$0d}capture buffer is full!":sysml+12:syssl+39:goto1898
  1910 ifa$="{CBM-A}"and(peek(da-1)and2)=0thena=4:goto2050
  1914 ifa$="{CBM-B}"andpeek(6)and4goto2042
  1918 ifa$="{CBM-C}"and(peek(da-1)and1)=0goto1994
@@ -482,7 +482,7 @@
  1938 ifa$="{CBM-H}"thenprint"hanging up{blk}":gosub3266
  1942 ifa$="{CBM-I}"thens$=id$(u%):goto1842
  1946 ifa$="{CBM-Z}"andu%=26thengosub3814
- 1950 ifa$="{CBM-N}"thenprint"buffer: ";:gosub1134
+ 1950 ifa$="{CBM-N}"thenprint"{$0d}buffer: ";:gosub1134
  1954 ifa$="{CBM-O}"goto1982
  1958 ifa$="{CBM-P}"thens$=pa$(u%):goto1842
  1962 ifa$="{CBM-S}"thensyssl+15
@@ -501,11 +501,11 @@
  2014 return
  2018 ifsethensysml+45:se=0:print"{clr}"
  2022 return
- 2026 gosub2422:ifer=0thenprint"device";:gosub2938:print": ";:printz$
+ 2026 gosub2422:ifer=0thenprint"{$0d}device";:gosub2938:print": ";:printz$
  2030 goto1782
  2034 gosub2018:print"{clr}";:gosub2090:gosub2770:goto1778
  2038 pokesa,62-peek(sa):pokedt+11,1:goto1786
- 2042 a=10:print"capture ";:ifpeek(sa+a)>128thenprint"paused":goto2050
+ 2042 a=10:print"{$0d}capture ";:ifpeek(sa+a)>128thenprint"paused":goto2050
  2046 print"resumed"
  2050 ifpeek(sa+a)and128thenpokesa+a,peek(sa+a)and127:goto2058
  2054 pokesa+a,peek(sa+a)or128
@@ -552,7 +552,7 @@
  2218 ifi$>""thenj$=i$
  2222 fl=0:p=1:p6=0:p%=1:r1=0:r2=0:mf=0:ts=0:gosub2950:open3,3
  2226 print"{lblu}"
- 2230 print"{clr} {rvon}f1{rvof}:abort{CTRL-W}{wht} {rvon}f3{rvof}:select{CTRL-W}{CTRL-D} {rvon}f5{rvof}:next page {rvon}f7{rvof}:start{CTRL-W}{wht} {rvon}f4{rvof}:remove{CTRL-W}{CTRL-D} {rvon}f6{rvof}:prev page{CBM-D}{rvon} directory{CTRL-W}{dish} {rvof}{CBM-F}{CBM-D}{rvon} selected{CTRL-W}{ensh} {rvof}"
+ 2230 print"{clr} {rvon}f1{rvof}:abort{CTRL-W}{wht} {rvon}f3{rvof}:select{CTRL-W}{CTRL-D} {rvon}f5{rvof}:next page{$0d} {rvon}f7{rvof}:start{CTRL-W}{wht} {rvon}f4{rvof}:remove{CTRL-W}{CTRL-D} {rvon}f6{rvof}:prev page{$0d}{CBM-D}{rvon} directory{CTRL-W}{dish} {rvof}{CBM-F}{CBM-D}{rvon} selected{CTRL-W}{ensh} {rvof}"
  2234 poke65535+usr(209),123:i=1:fori=1to21:print"{rvon}{CBM-K}{rvof}";:printtab(18);:print"{$a0}{CBM-K}{rvon}{CBM-K}{rvof}";
  2238 printtab(38);:print"{$a0}":poke65535+usr(209),97:next:print"{CBM-C}{rvon}{CTRL-W}{rvon}{CBM-I}{rvof}{CBM-V}{CBM-C}{rvon}{CTRL-W}{rvon}{CBM-I}";
  2242 pokesn+999,126:ifp%=0goto2294
@@ -609,7 +609,7 @@
  2446 get#1,a$:get#1,a$:gosub2566:gosub2566:by=val(z$):close1:return
  2450 er=0:sysml+24:input#15,e1,e2$,e3,e4:ife1>19thener=1:close1:close2:close3
  2454 return
- 2458 ife1=1thenprint"files scratched:";:printe3:return
+ 2458 ife1=1thenprint"{$0d}files scratched:";:printe3:return
  2462 e2$=chr$(asc(left$(e2$,1))+32)+mid$(e2$,2)
  2466 ife3thene2$=e2$+" in track"+str$(e3)+", sector"+str$(e4)
  2470 print:printe2$:return
@@ -623,9 +623,9 @@
  2502 gosub2558:ifj=0thene1=0:e2$="file not found":er=1:return
  2506 i=j:poke780,j-1:syssl+33:gosub2538:gosub1714:tp$=left$(tt$,1):return
  2510 ifbu=0andd%<>7thenprint#15,"s";:print#15,dv$;:print#15,i$:return
- 2514 ifpeek(6)and4thenprint"capture file still open":return
+ 2514 ifpeek(6)and4thenprint"{$0d}capture file still open":return
  2518 gosub2558:ifj=0thenreturn
- 2522 ifpeek(bg+21)and128thenprint"file locked":return
+ 2522 ifpeek(bg+21)and128thenprint"{$0d}file locked":return
  2526 poke780,j-1:sysml+78:return
  2530 ts=0:ifbc=peek(bg+1)thents=1:return
  2534 poke780,bc:sysbf+12:f$=bf$
