@@ -123,6 +123,7 @@ ansihi  !byte $00, $20, $50, $80, $60, $40, $30, $f0
 ; ------------------------------------------------------------------ drawing
 ; acell: character A at acol / arow, in acolor (the cursor doesn't move)
 acell   sta fp
+        sta achr
         lda #0
         sta fp + 1
         asl fp
@@ -166,10 +167,23 @@ acell   sta fp
         dey
         bpl -
 ++
-        jsr amptr               ; the color cell
+        jsr amptr               ; the color cell: ink and paper; a blank
+        ldy #0                  ; (no ink to show) leaves the ink of the
+        lda acolor              ; character beside it, which a space after
+        ldx achr                ; a highlighted letter would otherwise
+        cpx #' '                ; turn into the paper's color
+        beq +
+        cpx #0
+        beq +
+        cpx #255
+        bne ++
++       lda (ab), y
+        and #$f0
+        sta atmp
         lda acolor
-        ldy #0
-        sta (ab), y
+        and #$0f
+        ora atmp
+++      sta (ab), y
         jmp bgset               ; (its paper kept: bgansi.asm)
 
 ; abptr: ab = the bitmap of the cell at acol / arow
@@ -1144,6 +1158,7 @@ ablk    !byte 0                 ; 8 while blinking (iCE: bright paper)
 arev    !byte 0
 acolor  !byte $f0
 amask   !byte 0
+achr    !byte 0                 ; (acell: the character being drawn)
 acur    !byte 0                 ; the cursor is drawn
 acurv   !byte 1                 ; the cursor is wanted
 asavc   !byte 0
