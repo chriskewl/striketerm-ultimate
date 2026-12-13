@@ -49,6 +49,7 @@ ascreen lda #0
 
 ; atermfresh: a new ANSI board: white on black, cleared, cursor home
 atermfresh
+        jsr mstop               ; (a tune from before: stopped)
         lda #1
         sta amode
         sta acurv
@@ -63,6 +64,7 @@ atermfresh
         sta acur
         sta abg
         sta abold
+        sta ablk
         sta arev
         sta acol
         sta arow
@@ -84,6 +86,7 @@ asetcol lda afg
         ora #8
 +       tax
         lda abg
+        ora ablk                ; blink: a bright paper (iCE colors)
         tay
         lda arev
         beq +
@@ -449,7 +452,10 @@ anorm   ldx astate
 ++      jmp aput
 ++++    rts
 
-aesc    cpx #3                  ; after ESC ( or ESC ): the character set
+aesc    cpx #5                  ; ANSI music: kept till Ctrl-N (music.asm)
+        bne +
+        jmp mcollect
++       cpx #3                  ; after ESC ( or ESC ): the character set
         bne +                   ; it names is skipped (ESC ( 0 is VT100
         lda #0                  ; line drawing; CP437 has its own)
         sta astate
@@ -586,7 +592,16 @@ acsi    cmp #'0'
         beq acurs
         cmp #'l'
         beq acurs
-        rts
+        cmp #'N'                ; ESC[N (BananaCom) and ESC[| (SyncTERM):
+        beq +                   ; music. ESC[M too, without a number (with
+        cmp #'|'                ; one it is "delete lines", not done here)
+        beq +
+        cmp #'M'
+        bne ++
+        ldx acount
+        bne ++
++       jmp mstart
+++      rts
 
 ; ?25h / ?25l: the cursor shown / hidden
 acurs   ldx apriv
@@ -748,10 +763,10 @@ asgrn   stx asgi
         cmp #16
         bcs ++
         tay
-        and #7
         ldx atmp
         cpx #48
         beq +
+        and #7
         sta afg                 ; ink: 8-15 bright
         tya
         lsr
@@ -768,7 +783,27 @@ asgr2   lda apar, x
         lda #0
         sta abg
         sta abold
+        sta ablk
         sta arev
+        jmp asgnext
++       cmp #5                  ; 5, 6 blink: shown as iCE colors do, a
+        beq ++                  ; bright paper (how ANSI art uses it)
+        cmp #6
+        bne +
+++      lda #8
+        sta ablk
+        jmp asgnext
++       cmp #25
+        bne +
+        lda #0
+        sta ablk
+        jmp asgnext
++       cmp #100                ; 100-107: bright paper
+        bcc +
+        cmp #108
+        bcs +
+        sbc #91                 ; (carry clear: 100 -> 8)
+        sta abg
         jmp asgnext
 +       cmp #1
         bne +
@@ -1081,6 +1116,7 @@ awrap   !byte 0
 afg     !byte 7
 abg     !byte 0
 abold   !byte 0
+ablk    !byte 0                 ; 8 while blinking (iCE: bright paper)
 arev    !byte 0
 acolor  !byte $f0
 amask   !byte 0

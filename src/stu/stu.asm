@@ -497,6 +497,8 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         ldx rphase
         bne +
         jsr sbar                ; line 249: the status bar
+        jsr throt               ; (and the baud rate's allowance,
+        jsr mtick               ; and ANSI music)
         jsr cvcheck             ; (the turbo running yet?)
         lda #10
         ldx #1
@@ -693,13 +695,56 @@ checks  lda #0
         jsr netup
         bcs +
         inc ok_net
-+       lda ok_uci
-        and ok_turbo
-        and ok_reu
-        and ok_net
-        !if NOCHECK = 1 { lda #1 }
-        sta allok
-        rts
++       lda ok_uci              ; needed: an Ultimate's command interface
+        and ok_net              ; and the network. The turbo (C64U, U64)
+        !if NOCHECK = 1 { lda #1 } ; and an REU are welcome, not needed:
+        sta allok               ; an Ultimate II+ on any C64 will do
+        lda ok_uci
+        beq +
+        jsr hwident
++       rts
+
+; hwident: the Ultimate's name (CONTROL GET_HWINFO 0, firmware 3.15 on),
+; or a name from what was found: hwname, ASCII, 0-terminated
+hwident ldx #4
+        lda #$28                ; GET_HWINFO
+        jsr cmd3
+        lda #0
+        jsr addch
+        jsr udo
+        jsr statcode
+        bne hwguess
+        ldx cnt                 ; the answer: cnt bytes in RXBUF
+        beq hwguess
+        cpx #23
+        bcc +
+        ldx #23
++       lda #0
+        sta hwname, x
+-       dex
+        bmi +
+        lda RXBUF, x
+        cmp #$20                ; (control characters: spaces)
+        bcs ++
+        lda #$20
+++      sta hwname, x
+        jmp -
++       rts
+hwguess ldy #0                  ; older firmware: turbo means a U64 or C64U
+        lda ok_turbo
+        beq +
+        ldy #t_hwu64 - t_hwcart
++       ldx #0
+-       lda t_hwcart, y
+        sta hwname, x
+        beq +
+        iny
+        inx
+        bne -
++       rts
+hwname  !fill 24, 0
+t_hwcart !raw "Ultimate cartridge", 0
+t_hwu64 !raw "Ultimate 64 or C64U", 0
 
 ; netup: carry clear when an interface has an IP address
 netup   ldx #3
@@ -726,6 +771,11 @@ netup   ldx #3
         ora RXBUF + 2
         ora RXBUF + 3
         beq +
+        ldx #3                  ; (kept for About)
+-       lda RXBUF, x
+        sta myip, x
+        dex
+        bpl -
         clc
         rts
 +       inc ifn
@@ -737,6 +787,7 @@ nonet   sec
 
 ifcount !byte 0
 ifn     !byte 0
+myip    !byte 0, 0, 0, 0
 ok_uci  !byte 0
 ok_turbo !byte 0
 ok_reu  !byte 0
@@ -1074,8 +1125,8 @@ setupscr
         ldx #1
         lda #YELLOW
         jsr bar
-        +put 4, 6, LGREY, t_needs1
-        +put 5, 6, WHITE, t_needs2
+        +put 4, 4, LGREY, t_needs1
+        +put 5, 4, WHITE, t_needs2
         lda #8
         sta prow
         lda #4
@@ -1097,10 +1148,10 @@ setupscr
         jsr okmiss
         lda ok_turbo
         ldx #11
-        jsr okmiss
+        jsr okopt
         lda ok_reu
         ldx #12
-        jsr okmiss
+        jsr okopt
         lda ok_uci
         ldx #13
         jsr okmiss
@@ -1117,6 +1168,20 @@ setupscr
         ldx #24
         lda #LBLUE
         jmp bar
+
+; okopt: OK, or (not needed) "OPTIONAL" in grey
+okopt   cmp #0
+        bne okmiss
+        stx prow
+        lda #26
+        sta pcolm
+        lda #DGREY
+        sta pcl
+        lda #<t_optional
+        sta dp
+        lda #>t_optional
+        sta dp + 1
+        jmp prints
 
 okmiss  stx prow
         cmp #0
@@ -2106,6 +2171,10 @@ fakeans !byte $1b
         !byte $84, $81, $94, $8e, $99, $9a, $e1, $0d, $0a, $0a
         !raw $1b, "[12;50H", $1b, "[7m At row 12, column 50 ", $1b, "[0m"
         !raw $1b, "[14;1HKeys echo here (cursor keys too). F7 drops the line. C= F1: session.", $0d, $0a
+        !raw $1b, "[16;1H", $1b, "[5;44;37m iCE: blink as a bright blue paper ", $1b, "[0m "
+        !raw $1b, "[103;30m 103: bright yellow paper ", $1b, "[0m", $0d, $0a
+        !raw "A tune plays (ESC[M ... Ctrl-N)."
+        !raw $1b, "[MFT150L8O3CDEFGAB>C4", $0e
         !raw $1b, "[6n", 0
 !source "fakeutf.asm"
 fakehello
@@ -2133,12 +2202,20 @@ netread
         rts
 +
         }
+        ldy #240                ; CONFIG's baud rate: no more than allowed
+        lda cfspd
+        beq +
+        ldy allow
+        bne +
+        sty rxlen               ; (none yet)
+        rts
++       sty rdmax
         ldx #3
         lda #$10                ; READ_SOCKET
         jsr cmd3
         lda sock
         jsr addch
-        lda #240
+        lda rdmax
         jsr addch
         lda #0
         jsr addch
@@ -2150,7 +2227,7 @@ netread
         bne +
         lda RXBUF
         sta rxlen
-        rts
+        jmp netsub
 +       cmp #2                  ; 02,NO DATA
         bne +
         rts
@@ -2175,6 +2252,7 @@ showrx  ldx #0
         rts
 rxi     !byte 0
 rxlen   !byte 0
+rdmax   !byte 0
 
 ; telnet: bytes from the board. IAC (255) starts a telnet command: an
 ; option request gets an answer (StrikeTerm will do nothing, but lets the
@@ -2812,12 +2890,14 @@ about   jsr cls
         +put 14, 2, MGREY, t_fam2
         +put 15, 2, MGREY, t_fam3
         +put 17, 2, DGREY, t_test
-        lda cview               ; which view is running
+        +put 18, 2, DGREY, hwname ; the machine, the view, the network
+        lda cview
         beq +
         +put 19, 2, DGREY, t_viewc
         jmp ++
 +       +put 19, 2, DGREY, t_views
-++
+++      jsr ipstr
+        +put 20, 2, DGREY, ipbuf
         lda #<t_page
         sta dp
         lda #>t_page
@@ -2833,7 +2913,8 @@ about   jsr cls
         jmp boardlist
 
 ; ------------------------------------------------------------------ quit (F8)
-quit    lda online
+quit    jsr mstop
+        lda online
         beq +
         jsr hangup
 +       lda oldturbo            ; the speed it had before
@@ -2867,9 +2948,10 @@ t_name2 !raw "Ultimate", 0
 t_ver   !raw "v0.4", 0
 t_by    !raw "by Chris Kewl", 0
 t_setup !raw "SETUP NEEDED", 0
-t_needs1 !raw "StrikeTerm Ultimate needs an", 0
-t_needs2 !raw "Ultimate 64 or C64 Ultimate", 0
-t_c_ult  !raw "Ultimate 64 / C64U", 0
+t_needs1 !raw "StrikeTerm Ultimate needs a C64U,", 0
+t_needs2 !raw "an Ultimate 64 or an Ultimate II+", 0
+t_c_ult  !raw "An Ultimate", 0
+t_optional !raw "OPTIONAL", 0
 t_c_turbo !raw "Turbo registers", 0
 t_c_reu  !raw "REU enabled", 0
 t_c_uci  !raw "Command interface", 0
@@ -2962,7 +3044,7 @@ t_fam1  !raw "Novaterm by Nick Rossi", 0
 t_fam2  !raw "Striketerm 2013 & 2014 by Alwyz", 0
 t_fam3  !raw "Thanks to Errol Smith and Gideon Z.", 0
 t_test  !raw "Test build 0.4", 0
-t_viewc !raw "C64U view (64 MHz turbo)", 0
+t_viewc !raw "Ultimate view (turbo)", 0
 t_views !raw "Standard view", 0
 t_tchk1 !raw "Turbo found:     d031:", 0
 t_tchk2 !raw "Turns a line:    checks:", 0
@@ -2976,10 +3058,53 @@ anum    sta num
         sta pcl
         jmp printnum
 t_page  !raw "Page 1/1", 0
+
+; ipstr: "Network: a.b.c.d" in ipbuf
+ipstr   ldx #0
+-       lda t_net, x
+        beq +
+        sta ipbuf, x
+        inx
+        bne -
++       stx ipx
+        lda #0
+        sta ipn
+--      ldy ipn
+        lda myip, y
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr numstr
+        ldy #0
+        ldx ipx
+-       lda numtxt, y
+        beq +
+        sta ipbuf, x
+        inx
+        iny
+        bne -
++       inc ipn
+        lda ipn
+        cmp #4
+        beq +
+        lda #'.'
+        sta ipbuf, x
+        inx
+        stx ipx
+        jmp --
++       lda #0
+        sta ipbuf, x
+        rts
+ipbuf   !fill 28, 0
+ipx     !byte 0
+ipn     !byte 0
+t_net   !raw "Network: ", 0
 t_backw !raw "Back", 0
 
 !source "boards.asm"
 !source "config.asm"
+!source "music.asm"
 !source "ansi.asm"
 !source "cview.asm"
 !source "utf8tab.asm"

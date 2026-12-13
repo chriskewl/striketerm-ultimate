@@ -1,20 +1,24 @@
 ; StrikeTerm Ultimate - CONFIG (F7 on the board list)
 ; by Chris Kewl
 ;
-; Three settings for every board, kept in striketerm-ultimate.ini as a
-; [config] section:
+; Settings for every board, kept in striketerm-ultimate.ini as a [config]
+; section:
 ;   cursor=off | steady | blink     the terminal's cursor (off: the default)
-;   view=c64u | standard            C64U: the turbo at 64 MHz; standard: 1 MHz
+;   view=ultimate | standard        the turbo at its top speed (64 MHz on a
+;                                   C64U, 48 on a U64 Elite), or 1 MHz
 ;   statusbar=on | off              the sprite bar in the bottom border
-; All three default to 0, which is how 0.3 ran.
+;   speed=full | 38400 ... 300      how fast a board's text is shown, so art
+;                                   drawn for a modem plays as it did
+; All default to 0, which is how 0.3 ran.
 
-CFN     = 3                     ; fields
+CFN     = 4                     ; fields
 CFROW0  = 4                     ; on rows 4, 6, 8
 CFVAL   = 14                    ; values from column 14
 
 cfcur   !byte 0                 ; 0 off, 1 steady, 2 blinking
 cfview  !byte 0                 ; 0 C64U, 1 standard
 cfbar   !byte 0                 ; 0 on, 1 off
+cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
 
 ; capply: the settings put to work
 capply  lda cfcur
@@ -36,6 +40,53 @@ capply  lda cfcur
         sta cview
         sta cvready
         rts
+
+; throt (the raster interrupt, once a frame): the baud rate's bytes for this
+; frame added to allow (8.8, capped by ratecap: netread asks the Ultimate for
+; no more than that, so the rest waits in its socket buffer, nothing lost)
+throt   ldx cfspd
+        beq thrret
+        lda $02a6               ; PAL (1) or NTSC (0): 50 or 60 frames
+        bne +
+        txa
+        ora #8
+        tax
++       lda allowf
+        clc
+        adc ratelo, x
+        sta allowf
+        lda allow
+        adc ratehi, x
+        ldy cfspd               ; saved up while idle: a couple of frames
+        bcs +                   ; worth at most, so text after a pause
+        cmp ratecap, y          ; doesn't come in a burst
+        bcc ++
++       lda #0                  ; (whole bytes only)
+        sta allowf
+        lda ratecap, y
+++      sta allow
+thrret  rts
+ratecap !byte 0, 160, 80, 40, 10, 5, 2
+allow   !byte 0
+allowf  !byte 0
+; bytes a frame, 8.8: (baud / 10) / 50 for PAL, then / 60 for NTSC
+ratelo  !byte 0, $cd, $66, $33, $cd, $66, $9a, 0
+        !byte 0, $00, $00, $00, $00, $00, $80, 0
+ratehi  !byte 0, $4c, $26, $13, $04, $02, $00, 0
+        !byte 0, $40, $20, $10, $04, $02, $00, 0
+
+; netsub (netread): what came in taken off the allowance
+netsub  lda cfspd
+        beq +
+        sei
+        lda allow
+        sec
+        sbc rxlen
+        bcs ++
+        lda #0
+++      sta allow
+        cli
++       rts
 
 ; ablink (the terminal, waiting): a blinking cursor shown and taken away
 ; every 16 jiffies (the clock runs in the raster interrupt)
@@ -61,6 +112,8 @@ config  lda cfcur               ; a copy to change: <- leaves it as it was
         sta cview2
         lda cfbar
         sta cbar
+        lda cfspd
+        sta cspd
         lda #0
         sta cfld
         jsr cls
@@ -234,6 +287,8 @@ csave   lda ccur
         sta cfview
         lda cbar
         sta cfbar
+        lda cspd
+        sta cfspd
         jsr capply
         jmp esaved              ; (the edit screen's: saving, or its error)
 
@@ -264,6 +319,14 @@ cwrite  jsr wstart
         ldx cfbar
         lda cwbarlo, x
         ldy cwbarhi, x
+        jsr wadd
+        jsr wnl
+        lda #<s_cfspd
+        ldy #>s_cfspd
+        jsr wadd
+        ldx cfspd
+        lda cwspdlo, x
+        ldy cwspdhi, x
         jsr wadd
         jsr wnl
         jmp wsend
@@ -313,9 +376,23 @@ cfret   rts
         iny
 ++      sty cfview
         rts
-+       cmp #'s'                ; statusbar: on / off
++       cmp #'s'                ; speed / statusbar
         bne cfret
-        ldy #0
+        lda ckey2
+        cmp #'p'
+        bne cfsbar
+        ldy #6                  ; speed: by its first two letters
+-       lda cval1
+        cmp cspd1, y
+        bne +
+        lda cval2
+        cmp cspd2, y
+        beq ++
++       dey
+        bne -
+++      sty cfspd               ; (anything else: full)
+        rts
+cfsbar  ldy #0
         lda cval1
         cmp #'o'
         bne ++
@@ -333,24 +410,31 @@ cval2   !byte 0
 ccur    !byte 0                 ; the copy being changed (cursor, view,
 cview2  !byte 0                 ; bar: in the fields' order)
 cbar    !byte 0
+cspd    !byte 0
 cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfcount !byte 3, 2, 2           ; values a field has
-cfbase  !byte 0, 3, 5           ; its first in cvallo / cvalhi
+cfcount !byte 3, 2, 2, 7        ; values a field has
+cfbase  !byte 0, 3, 5, 7        ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
+        !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
-cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar
-cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar
-chelplo !byte <t_chcur, <t_chview, <t_chbar
-chelphi !byte >t_chcur, >t_chview, >t_chbar
+        !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
+cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd
+cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd
+chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd
+chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd
+cspd1   !raw "f319213"          ; speed= in the ini: its first two letters
+cspd2   !raw "u896420"          ; (full 38400 19200 9600 2400 1200 300)
 cwcurlo !byte <s_off, <s_steady, <s_blink
 cwcurhi !byte >s_off, >s_steady, >s_blink
 cwviewlo !byte <s_c64u, <s_std
 cwviewhi !byte >s_c64u, >s_std
 cwbarlo !byte <s_on, <s_off
 cwbarhi !byte >s_on, >s_off
+cwspdlo !byte <s_full, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
+cwspdhi !byte >s_full, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
 
 t_cfgt  !raw "Config", 0
 t_cret  !raw "RETURN: change", 0
@@ -362,20 +446,31 @@ t_coff  !raw "Off", 0
 t_con   !raw "On", 0
 t_csteady !raw "Steady", 0
 t_cblink !raw "Blinking", 0
-t_cv64  !raw "C64U, 64 MHz", 0
+t_cv64  !raw "Ultimate, max speed", 0
 t_cvstd !raw "Standard, 1 MHz", 0
 t_cvnone !raw "Standard (no turbo here)", 0
 t_chcur !raw "The terminal's cursor. Off by default.", 0
-t_chview !raw "C64U: the turbo on. Standard: 1 MHz.", 0
+t_chview !raw "Ultimate: the turbo at full speed.", 0
+t_cfspd !raw "Baud rate", 0
+t_chspd !raw "Slower: art plays as on a modem.", 0
+t_sfull !raw "Full", 0
+t_s384  !raw "38400", 0
+t_s192  !raw "19200", 0
+t_s96   !raw "9600", 0
+t_s24   !raw "2400", 0
+t_s12   !raw "1200", 0
+t_s3    !raw "300", 0
 t_chbar !raw "The board and time, under the screen.", 0
 
 s_cfsec !raw $0a, "[config]", $0a, 0
 s_cfcur !raw "cursor=", 0
 s_cfview !raw "view=", 0
 s_cfbar !raw "statusbar=", 0
+s_cfspd !raw "speed=", 0
+s_full  !raw "full", 0
 s_off   !raw "off", 0
 s_on    !raw "on", 0
 s_steady !raw "steady", 0
 s_blink !raw "blink", 0
-s_c64u  !raw "C64U", 0
+s_c64u  !raw "ultimate", 0
 s_std   !raw "standard", 0

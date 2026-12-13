@@ -3,8 +3,13 @@
 ; by Chris Kewl
 
 ; ------------------------------------------------------------------ records
+        !if NOCHECK = 1 {       ; (the VICE test build carries pretend boards
+BOARDS  = $c600                 ; and needs the room: 20 boards, $c600-$cfff)
+MAXB    = 20
+        } else {
 BOARDS  = $6800                 ; MAXB records of 128 bytes ($6800-$77ff)
 MAXB    = 32
+        }
 R_NAME  = 0                     ; 24: 23 + 0
 R_HOST  = 24                    ; 64: 63 + 0
 R_PORT  = 88                    ; 2
