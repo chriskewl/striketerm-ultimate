@@ -456,6 +456,9 @@ iniload lda #0
         sta cur
         lda #64                 ; at most 32K of settings
         sta rcount
+        lda #0
+        sta rtotal
+        sta rtotal + 1
 -       lda #$04                ; READ_DATA, 512
         jsr dos
         lda #<512
@@ -467,6 +470,13 @@ iniload lda #0
         lda #>FILEBUF
         sta dp + 1
         jsr udodp
+        lda cnt                 ; (counted, for the start-up report)
+        clc
+        adc rtotal
+        sta rtotal
+        lda cnt + 1
+        adc rtotal + 1
+        sta rtotal + 1
         lda cnt
         ora cnt + 1
         beq +
@@ -502,6 +512,7 @@ iniload lda #0
         sta inifile
         rts
 rcount  !byte 0
+rtotal  !word 0
 inifile !byte 0
 iniwhy  !byte 0
 

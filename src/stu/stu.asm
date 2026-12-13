@@ -237,6 +237,53 @@ initest !binary "/tmp/test.ini"
         lda #>STAT
         sta dp + 1
         jsr prints
+        lda iniwhy              ; opened: how much was read, and its start
+        cmp #2
+        bne +
+        lda #10
+        sta prow
+        lda #10
+        sta pcolm
+        lda rtotal
+        sta num
+        lda rtotal + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr printnum
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #<t_bytes
+        sta dp
+        lda #>t_bytes
+        sta dp + 1
+        jsr prints
+        ldx #0                  ; the first 36 bytes, shown as they are
+-       lda FILEBUF, x
+        cmp #$20
+        bcs ++
+        lda #'.'
+++      cmp #$7f
+        bcc ++
+        lda #'.'
+++      sta rshow, x
+        inx
+        cpx #36
+        bne -
+        lda #0
+        sta rshow, x
+        lda #11
+        sta prow
+        lda #2
+        sta pcolm
+        lda #<rshow
+        sta dp
+        lda #>rshow
+        sta dp + 1
+        jsr prints
++
         lda #12
         sta prow
         lda #2
@@ -2752,6 +2799,8 @@ t_why0  !raw "Couldn't go to that folder:", 0
 t_why1  !raw "Couldn't open the file there:", 0
 t_why2  !raw "It opened, but had no [board] in it.", 0
 t_usebuilt !raw "The built-in boards are used for now.", 0
+t_bytes !raw " bytes read; it starts:", 0
+rshow   !fill 40, 0
 t_hname !raw "Name", 0
 t_hport !raw "Port", 0
 t_htype !raw "Type", 0
