@@ -262,3 +262,17 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
 
 - (done in 0.3) Edit screen: the help line one row higher (row 20), a blank row between it and the bar.
 - C64 80 columns: PETSCII boards in 80 columns are out there, especially C128 ones. Test board: Taco Pronto (tacopronto.bbs.io) serves 80-column PETSCII on port 2128 (40 columns on 2064). When C64 80 exists, Columns gets 40 / 80 for C64 boards.
+
+## Where 0.3 stands (Dec 12, 2026)
+
+- Status bar: sprites in the opened bottom border, its own proportional
+  font (tools/barfont.py), any C64. Border painting by the turbo CPU gave
+  uneven 1-pixel text (the video chip's memory turns), so it's kept for
+  4-pixel things.
+- C64U: turbo watched for (it comes on a few seconds late), 64 MHz with
+  badline timing off; no timer interrupt (an interrupt waiting holds the
+  turbo back): keys and clock from the raster interrupt.
+- Next: ANSI per-character backgrounds ($d021 every 4 pixels; the first
+  line of each text row needs its own timing: the badline), CONFIG (cursor,
+  view, colors), downloads, the info line above the status bar.
+- The 80-column ANSI font stays (M/W can't be done well in 4 pixels).
