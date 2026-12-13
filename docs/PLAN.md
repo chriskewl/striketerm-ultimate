@@ -109,6 +109,25 @@ that from ever showing:
   set, come back in the right case, so no one sees the change (the same
   routine SIDAmp and SIDAmp Studio use on every screen change).
 
+## Where files go
+
+Downloads, screenshots and captures each have a folder, `downloads/`,
+`screenshots/` and `captures/` in StrikeTerm's folder to start with.
+
+- **Any folder the Ultimate can reach.** "Save to" opens a folder browser
+  (`save-to.png`) that walks the C64U's storage (SD, USB) through the
+  command interface's folder commands, with long names. F1 uses the folder
+  shown, F3 makes a new one (`save-to-new.png`), for example one for a new
+  board.
+- **Per board.** A board's EDIT page has its own "Save to"; blank means the
+  global folder.
+- **Folder per board** (CONFIG, on/off): files go under the board's name,
+  made the first time it is needed.
+- **Ask each time** (CONFIG): the folder browser opens when a download
+  starts.
+- **Name clashes**: a file that already exists gets `-1`, `-2` ... added,
+  unless Overwrite is on.
+
 ## Add-on modules
 
 StrikeTerm Ultimate takes add-on modules, so features can arrive later
@@ -199,6 +218,7 @@ settings live in its EDIT page. Nothing set up from the main screen.
 | `board-edit.png` | F2: one board: connection, type (C64 / ANSI ...), columns (40 / 80), palette, protocol, login |
 | `config-1.png`, `config-2.png` | F7: what new boards start with, screen, terminal, buffer; file transfers, system |
 | `quit.png` | F8: the quit pop-up |
+| `save-to.png`, `save-to-new.png` | Picking a folder for downloads, and making a new one |
 | `session.png`, `session-lost.png` | C= TAB: the session page, online and after the line dropped |
 | `strip-online.png`, `strip-lost.png` | Full-width 80x25 with the status strip; connection lost |
 | `c64-40-online.png`, `c64-40-download.png`, `c64-40-lost.png` | A C64 board at 40x25, StrikeTerm's lines in the borders: online, during a download, connection lost |

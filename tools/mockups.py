@@ -321,6 +321,45 @@ def thanks():
     return s
 
 
+FOLDERS = ['.. (up)', 'ANSI Art', 'Demos', 'Games', 'My Home BBS', 'PETSCII', 'SID Tunes', 'Text Files',
+           'Utilities']
+
+
+def folder_picker(sel=4, new=False):
+    """choosing where files go: walks the C64U's storage (SD, USB) through the
+    command interface; F3 makes a new folder"""
+    s = scr()
+    header(s)
+    sbar(s, 1, [('Save To', 'TITLE')])
+    s.put(3, 1, 'Folder', MGREY)
+    s.put(3, 8, '/Usb0/striketerm-ultimate/downloads', WHITE)
+    for i, name in enumerate(FOLDERS):
+        r = 5 + i
+        on = i == sel
+        if on:
+            s.put(r, 0, ' ' * W, BLACK, WHITE)
+        s.put(r, 2, name + ('' if name.startswith('..') else '/'), BLACK if on else (MGREY if name.startswith('..') else LGREY),
+              WHITE if on else None)
+    box(s, 22, 0, 4, W)
+    s.put(23, 2, 'Files from My Home BBS go to', MGREY)
+    s.put(24, 2, '.../downloads/My Home BBS/', WHITE)
+    sbar(s, 27, [('9 folders', 'INFO')])
+    fkeys(s, [('F1', 'Use it'), ('F3', 'New'), ('F5', 'Help'), ('\u2190', 'Back')],
+             [('', ''), ('', ''), ('', ''), ('', '')])
+    if new:
+        left, w, top = 7, 30, 10
+        for r in range(top - 1, top + 7):
+            s.put(r, left - 1, ' ' * (w + 4), LGREY, BLACK)
+        box(s, top, left, 6, w + 2, LGREY)
+        t = ' New Folder '
+        s.put(top, left + 1 + (w - len(t)) // 2, t, BLACK, WHITE)
+        s.put(top + 2, left + 2, 'Name:', MGREY)
+        s.put(top + 2, left + 8, 'Retro Board', WHITE)
+        s.put(top + 2, left + 19, ' ', BLACK, WHITE)                     # cursor
+        s.put(top + 4, left + 2, 'RETURN makes it, \u2190 cancels', DGREY)
+    return s
+
+
 def quit_dialog():
     s = board_list()
     dialog(s, 'Quit', 'You sure you wish to quit?', ['No', 'Yes'], top=12)
@@ -335,7 +374,7 @@ if __name__ == '__main__':
     screens = {'board-list': board_list(), 'board-edit': board_edit(),
                'config-1': config(0), 'config-2': config(1, 0, False),
                'session': session(), 'session-lost': session(False), 'setup-needed': needs(), 'setup-needed-c64': needs_plain(),
-               'about': about(fontpath), 'about-2': about2(), 'about-3': thanks(), 'quit': quit_dialog()}
+               'about': about(fontpath), 'about-2': about2(), 'about-3': thanks(), 'quit': quit_dialog(), 'save-to': folder_picker(), 'save-to-new': folder_picker(new=True)}
     for name, s in screens.items():
         s.render(font, os.path.join(out, name + '.png'))
     print('written', out)
