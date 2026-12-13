@@ -702,11 +702,6 @@ bgbar   lda bgused
         bpl -
         lda #$c0
         sta $d010
-        lda #LGREY
-        ldx #7
--       sta $d027, x
-        dex
-        bpl -
 +       rts
 
 bgwant  !byte 0                 ; 1: the sprites carry the papers

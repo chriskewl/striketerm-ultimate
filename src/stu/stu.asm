@@ -499,7 +499,10 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         jmp $ea31               ; changes can cut in and stay on their line
 +       sta $d019
         ldx rphase
-        cpx #4                  ; 4-7: ANSI's background bands 1-4
+        cpx #8                  ; 8: line 30 (after the top border)
+        bne +
+        jmp irq30
++       cpx #4                  ; 4-7: ANSI's background bands 1-4
         bcc +
         jmp irqband
 +       cpx #0
@@ -521,7 +524,10 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         lda uifont              ; in the menus: StrikeTerm's font, whatever
         beq nouif               ; a board or C= SHIFT did
         sta $d018
-nouif   jsr bgon                ; ANSI's background sprites: band 0, and
+nouif   lda #30                 ; line 30: the info line is done
+        ldx #8
+        jmp irqnext
+irq30   jsr bgon                ; ANSI's background sprites: band 0, and
         beq irqnobg             ; an interrupt for each band after it
         jsr bgtop
         lda #90
@@ -2203,10 +2209,6 @@ fakeans !byte $1b
         !raw $1b, "[103;30m 103: bright yellow paper ", $1b, "[0m", $0d, $0a
         !raw "A tune plays (ESC[M ... Ctrl-N)."
         !raw $1b, "[18;1H"
-        !for i, 0, 0 {
-        !raw $1b, "[41;37mR", $1b, "[42;30mG", $1b, "[44;37mB", $1b, "[43;30mY"
-        !raw $1b, "[45;37mM", $1b, "[46;30mC", $1b, "[47;30mW", $1b, "[40;37mK"
-        }
         !raw $1b, "[0m", $1b, "[20;1H", $1b, "[44;37m", "  A blue bar, the whole width (sprites behind it)  "
         !raw $1b, "[K", $1b, "[0m", $1b, "[22;3H"
         !raw $1b, "[0;1;30;45m", $1b, "[0;1;35;45m  apply    ", $1b, "[0m "

@@ -24,6 +24,11 @@ SPR3    = $c400                 ; sprite data, VIC bank 3 (menus, C64)
 SPR2    = $8400                 ; and bank 2 (ANSI): 8 x 64 bytes each
 SPRP    = (SPR3 & $3fff) / 64   ; the sprites' pointer values ($10-$17)
 SBROWS  = 9                     ; the bar's text rows
+IROW    = 12                    ; the info line: rows 12-20 of the same
+                                ; sprites, shown in the top border
+SYI     = 6                     ; its sprite y: rows 0-8 (the bar's) fall
+                                ; on lines 7-15, above the picture's top;
+                                ; its rows on lines 19-27
 SBLINE  = 268                   ; the bar's first raster line
 SBEND   = 280                   ; the line under it
 STEXT   = 270                   ; its text (9 lines)
@@ -78,6 +83,17 @@ sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
         and #$77
         sta $d011
         jsr bgbar               ; (ANSI's background sprites: done first)
+        ldx #14                 ; the bar's y and color (the info line
+        lda #SY                 ; moved them to the top)
+-       sta $d001, x
+        dex
+        dex
+        bpl -
+        lda sfg
+        ldx #7
+-       sta $d027, x
+        dex
+        bpl -
         lda #$ff                ; the sprites on (off again under the bar,
         sta $d015               ; or they'd show in the open top border)
         ldx #7
@@ -110,13 +126,29 @@ sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
                                 ; it would move the next interrupt
 -       lda $d012               ; line 280: under the bar, the colors back
         cmp #<SBEND             ; and the sprites off (the border stays
-        bcc -                   ; open through the top: they'd show there)
+        bcc -                   ; open through the top)
         lda #0
         sta $d015
         lda #BLACK
         sta $d020
         lda sv21
         sta $d021
+-       lda $d012               ; line 292: the sprites done (21 rows from
+        cmp #<(STEXT + 22)      ; 270); then up to the top border for the
+        bcc -                   ; info line (their rows 12-20), the next
+        ldx #14                 ; frame's lines 19-27
+-       lda #SYI
+        sta $d001, x
+        dex
+        dex
+        bpl -
+        lda #MGREY
+        ldx #7
+-       sta $d027, x
+        dex
+        bpl -
+        lda #$ff
+        sta $d015
         rts
 sv21    !byte 0
 
@@ -202,6 +234,7 @@ stick   lda sreset              ; a new call: from 0
         sta smin
         sta shr
         inc sdirty
+        inc idirty              ; (a new call: its host on the info line)
 +       lda online              ; online / a call open changed: redraw
         cmp slast
         beq +
@@ -212,6 +245,7 @@ stick   lda sreset              ; a new call: from 0
         beq +
         sta slast2
         inc sdirty
+        inc idirty
 +       lda online
         bne +
         rts
@@ -243,7 +277,10 @@ sfps    !byte 60, 50
 ; (every screen waits for keys here, so the bar follows within a moment;
 ; drawing at 1 MHz takes a few hundredths of a second: not in the
 ; interrupt)
-GETIN   lda sdirty
+GETIN   lda idirty
+        beq +
+        jsr ibuild
++       lda sdirty
         beq +
         jsr sbuild
 +       jmp $ffe4
@@ -309,15 +346,85 @@ sbuild  lda #0
         lda #<stime
         ldy #>stime
         jsr sbright
+; ibuild: the info line (the top border): the host and port on the
+; left; on the right the baud rate when CONFIG slows it, else the type.
+; Nothing when there's no call
+ibuild  lda #0
+        sta idirty
+        tax
+-       sta sbuf, x
+        inx
+        cpx #SBROWS * 24 + 1
+        bne -
+        lda haveterm
+        ora online
+        beq ++
+        ldx #0                  ; "host:port" at IBUF
+-       lda bhost, x
+        beq +
+        sta IBUF, x
+        inx
+        cpx #63
+        bne -
++       lda #':'
+        sta IBUF, x
+        inx
+        stx ix
+        lda port
+        sta num
+        lda port + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr numstr
+        ldx ix
+        ldy #0
+-       lda numtxt, y
+        sta IBUF, x
+        beq +
+        inx
+        iny
+        bne -
++       lda #<IBUF
+        ldy #>IBUF
+        jsr sbleft
+        ldx cfspd               ; right: the baud rate, or the type
+        beq +
+        lda cwspdlo, x
+        ldy cwspdhi, x
+        jsr sbright
+        jmp ++
++       ldx btype
+        beq +
+        lda #1
+        clc
+        adc bcset
+        tax
++       lda itypelo, x
+        ldy itypehi, x
+        jsr sbright
+++      jmp sdrawi
+ix      !byte 0
+IBUF    = $0334                 ; (the cassette buffer: free)
+itypelo !byte <t_ic64, <t_iansi, <t_iutf
+itypehi !byte >t_ic64, >t_iansi, >t_iutf
+t_ic64  !raw "C64 40", 0
+t_iansi !raw "ANSI 80", 0
+t_iutf  !raw "UTF-8 80", 0
+idirty  !byte 1
+
 ; sdraw: sbuf (24 bytes a row, 9 rows) -> both copies of the sprite data
-; (sprite s: bytes s * 3 .. s * 3 + 2 of each row)
-sdraw   lda sfg                 ; the text's color
-        ldx #7
--       sta $d027, x
-        dex
-        bpl -
-        lda sbg2                ; (the interrupt paints the bar this color)
+; (sprite s: bytes s * 3 .. s * 3 + 2 of each row): the bar's rows 0-8;
+; sdrawi: the info line's, 12-20
+sdraw   lda sbg2                ; (the interrupt paints the bar this color)
         sta sbg
+        lda #0
+        beq +
+sdrawi  lda #IROW * 3
++       sta sdy0
+        clc
+        adc #SBROWS * 3
+        sta sdy1
         lda #0
         sta ss
 --      lda ss                  ; sprite ss: sd3 / sd2 = its data
@@ -345,7 +452,7 @@ sdraw   lda sfg                 ; the text's color
         asl
         adc ss
         tax
-        ldy #0
+        ldy sdy0
 -       lda sbuf, x
         sta (sd3), y
         sta (sd2), y
@@ -362,13 +469,15 @@ sdraw   lda sfg                 ; the text's color
         clc
         adc #24
         tax
-        cpy #SBROWS * 3
+        cpy sdy1
         bne -
         inc ss
         lda ss
         cmp #8
         bne --
         rts
+sdy0    !byte 0
+sdy1    !byte 0
 
 ; sbleft: the text at A/Y from the left edge (2), up to the 136th pixel
 sbleft  ldx #2

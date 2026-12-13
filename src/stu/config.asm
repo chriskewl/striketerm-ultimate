@@ -26,6 +26,7 @@ cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
 
 ; capply: the settings put to work
 capply  jsr palmap               ; (ANSI's colors: palette.asm)
+        inc idirty              ; (the info line shows the baud rate)
         lda cfcur
         sta curon
         lda ok_turbo            ; the view: only with a turbo to turn
