@@ -1,0 +1,2214 @@
+; StrikeTerm Ultimate v0.1 (test build)
+; by Chris Kewl - https://chriskewl.com
+;
+; A BBS terminal for the C64 Ultimate. This test build:
+;   - checks the machine (Ultimate, turbo registers, REU, command
+;     interface, network) and says what is missing
+;   - shows the board list (a few boards built in, F5 for any address)
+;   - connects through the Ultimate's network target (TCP, no modem)
+;   - runs a 40x25 Commodore (PETSCII) terminal, with a status band in
+;     the bottom border: green online, red offline
+;   - C= F1 switches to the session page and back; the board's screen,
+;     colors and case are kept
+;   - hangs up, and shows CONNECTION LOST when the board drops the line
+;
+; Not yet: drawing in the full 384 x 256 frame (text in the borders),
+; ANSI, 80 columns, transfers, CONFIG, modules. Menus in this build use
+; the normal 40x25 screen with StrikeTerm's mixed-case font.
+;
+; Memory (VIC bank 3, $C000-$FFFF):
+;   $0801-      this program
+;   $9000-$97ff the board's screen and colors while another page shows
+;   $9800-      buffers (receive, command, status)
+;   $C000       the screen (the KERNAL's screen editor uses it: $0288 = $C0)
+;   $E000/$E800 the C64's own two character sets, copied from ROM (the
+;               board switches between them with CHR$(14) / CHR$(142))
+;   $F000       StrikeTerm's font: mixed case plus the menu graphics
+;
+; Assemble: acme -f cbm -o striketerm-ultimate.prg stu.asm
+
+        !cpu 6502
+
+        !ifndef NOCHECK { NOCHECK = 0 }   ; 1: skip the machine check (VICE)
+
+; ------------------------------------------------------------------ hardware
+UCTL    = $df1c                 ; command interface: control / status
+UCMD    = $df1d                 ; command bytes; reads $c9 when present
+UDAT    = $df1e                 ; response data
+USTA    = $df1f                 ; status text
+
+SCREEN  = $c000
+COLRAM  = $d800
+FONT_UP = $e000                 ; ROM uppercase/graphics set
+FONT_LO = $e800                 ; ROM lowercase/uppercase set
+FONT_UI = $f000                 ; StrikeTerm's own font
+D018_TERM = $08                 ; screen $c000, font $e000 (+2: $e800)
+D018_UI   = $0c                 ; screen $c000, font $f000
+
+SAVESCR = $9000
+SAVECOL = $9400
+RXBUF   = $9800                 ; 512
+CMDBUF  = $9a00                 ; 256
+STAT    = $9b00                 ; 64
+
+CHROUT  = $ffd2
+GETIN   = $ffe4
+
+; KERNAL screen editor state kept per session
+ZPSAVE_START = $d1              ; $d1-$f4: line pointers, cursor, link table
+ZPSAVE_LEN   = $f4 - $d1 + 1
+
+; colors
+BLACK = 0
+WHITE = 1
+RED   = 2
+CYAN  = 3
+PURPLE= 4
+GREEN = 5
+YELLOW= 7
+LRED  = 10
+DGREY = 11
+MGREY = 12
+LGREEN= 13
+LBLUE = 14
+LGREY = 15
+
+; zero page ($fb-$fe are free for programs; $02 too)
+dp      = $fb                   ; data pointer (command replies, text)
+sp      = $fd                   ; screen pointer
+cp      = $02                   ; (one byte) temp
+
+; ------------------------------------------------------------------ start
+        * = $0801
+        !byte $0b, $08, $0a, $00, $9e, $32, $30, $36, $31, $00, $00, $00
+        * = $080d
+        jmp start
+
+start   sei
+        cld
+        ldx #$ff
+        txs
+        jsr fonts               ; fonts -> $e000-$ffff (RAM under ROM)
+        lda $dd02               ; VIC bank 3
+        ora #$03
+        sta $dd02
+        lda $dd00
+        and #$fc
+        sta $dd00
+        lda #$c0                ; the KERNAL's screen is at $c000
+        sta $0288
+        lda #BLACK
+        sta $d020
+        sta $d021
+        lda #$80                ; C= SHIFT locked: StrikeTerm owns the case
+        sta $0291
+        jsr irqon
+        cli
+        lda #D018_UI
+        sta $d018
+        jsr $e544               ; clear the screen, line links for $c000
+
+recheck jsr checks
+        lda allok
+        bne +
+        jsr setupscr
+-       jsr GETIN
+        beq -
+        jmp recheck
++       jmp boardlist
+
+; ------------------------------------------------------------------ fonts
+; copy both ROM character sets, then build StrikeTerm's font: the
+; lowercase set (mixed case) with the graphics it lacks put into slots
+; it doesn't need: rounded corners, heart. Reversed copies in 128-255.
+fonts   lda #$33                ; character ROM at $d000 (I/O off)
+        sta $01
+        ldx #0
+-       !for i, 0, 15 {
+        lda $d000 + i * 256, x
+        sta FONT_UP + i * 256, x
+        }
+        inx
+        bne -
+-       !for i, 0, 7 {
+        lda $d800 + i * 256, x
+        sta FONT_UI + i * 256, x
+        }
+        inx
+        bne -
+        ldy #0                  ; patches: from the uppercase set
+-       lda patch_src, y
+        beq +
+        jsr patchone
+        iny
+        bne -
++       lda #$37
+        sta $01
+        rts
+
+; patchone: copy uppercase-set glyph patch_src,y to StrikeTerm's font slot
+; patch_dst,y (and its reverse to slot + 128)
+patchone
+        lda patch_src, y
+        jsr glyphaddr           ; dp = FONT_UP + A * 8
+        lda dp                  ; source: the same glyph in the character ROM
+        sta sp                  ; ($e000 reads the KERNAL ROM while $01 = $33)
+        lda dp + 1
+        sec
+        sbc #(>FONT_UP) - $d0
+        sta sp + 1
+        lda patch_dst, y
+        jsr glyphaddr           ; destination: StrikeTerm's font
+        lda dp + 1
+        clc
+        adc #(>FONT_UI) - (>FONT_UP)
+        sta dp + 1
+        tya
+        pha
+        ldy #7
+-       lda (sp), y
+        sta (dp), y
+        eor #$ff
+        pha
+        lda dp + 1              ; reverse: + 128 chars = + $400
+        clc
+        adc #4
+        sta dp + 1
+        pla
+        sta (dp), y
+        lda dp + 1
+        sec
+        sbc #4
+        sta dp + 1
+        dey
+        bpl -
+        pla
+        tay
+        rts
+
+; glyphaddr: dp = FONT_UP + A * 8
+glyphaddr
+        sta dp
+        lda #0
+        sta dp + 1
+        asl dp
+        rol dp + 1
+        asl dp
+        rol dp + 1
+        asl dp
+        rol dp + 1
+        lda dp + 1
+        clc
+        adc #>FONT_UP
+        sta dp + 1
+        rts
+
+G_TL = $5b                      ; StrikeTerm's font: rounded corners, heart
+G_TR = $5c
+G_BL = $5e
+G_BR = $5f
+G_HEART = $1c
+G_H  = $40                      ; horizontal line (in both sets)
+G_V  = $5d                      ; vertical line
+G_CHECK = $66                   ; checkerboard
+patch_src !byte $55, $49, $4a, $4b, $53, 0
+patch_dst !byte G_TL, G_TR, G_BL, G_BR, G_HEART
+
+; ------------------------------------------------------------------ raster band
+; a raster interrupt colors the bottom border from line 251 down: the
+; status band (green online, red offline; black in the menus)
+irqon   lda #<irq
+        sta $0314
+        lda #>irq
+        sta $0315
+        lda #251
+        sta $d012
+        lda $d011
+        and #$7f
+        sta $d011
+        lda #0
+        sta rphase
+        lda #$01
+        sta $d01a
+        sta $d019
+        rts
+
+irq     lda $d019
+        and #$01
+        beq +
+        sta $d019
+        lda rphase
+        bne ++
+        lda bandcol             ; line 251: the band
+        sta $d020
+        lda #10
+        sta $d012
+        lda #1
+        sta rphase
+        jmp $ea81
+++      lda #BLACK              ; line 10 (vertical blank): border back
+        sta $d020
+        lda #251
+        sta $d012
+        lda #0
+        sta rphase
+        jmp $ea81
++       jmp $ea31
+
+rphase  !byte 0
+bandcol !byte BLACK
+
+; ------------------------------------------------------------------ command interface
+; (the routines of chriskewl/c64u-2600's loader)
+; ucmd: send cmdlen bytes of CMDBUF, push, wait for the answer
+ucmd    lda UCTL
+        and #$08
+        beq +
+        lda #$08                ; clear an old error
+        sta UCTL
++       lda UCTL
+        and #$30
+        beq +
+        lda #$04                ; not idle: abort what was going on
+        sta UCTL
+-       lda UCTL
+        and #$30
+        bne -
++       ldx #0
+-       lda CMDBUF, x
+        sta UCMD
+        inx
+        cpx cmdlen
+        bne -
+        lda #$01                ; push
+        sta UCTL
+uwait   lda UCTL
+        and #$01                ; command still pending
+        bne uwait
+unext   lda UCTL
+        bmi +                   ; data available
+        and #$30
+        cmp #$20                ; Data Last (nothing more)
+        bne unext
++       rts
+
+; uread: this answer's data to (dp), status text to STAT; cnt += bytes
+uread   ldy #0
+-       lda UCTL
+        bpl +
+        lda UDAT
+        sta (dp), y
+        inc dp
+        bne ++
+        inc dp + 1
+++      inc cnt
+        bne -
+        inc cnt + 1
+        jmp -
++       ldx #0
+-       bit UCTL
+        bvc +
+        lda USTA
+        cpx #62
+        bcs -
+        sta STAT, x
+        inx
+        bne -
++       lda #0
+        sta STAT, x
+        rts
+
+uack    lda UCTL
+        and #$30
+        pha
+        lda #$02
+        sta UCTL
+        pla
+        rts
+
+; udo: send the command, read every packet of the answer to RXBUF
+udo     lda #<RXBUF
+        sta dp
+        lda #>RXBUF
+        sta dp + 1
+        lda #0
+        sta cnt
+        sta cnt + 1
+        jsr ucmd
+--      jsr uread
+        jsr uack
+        cmp #$30
+        bne +
+        jsr unext
+        jmp --
++       rts
+
+; statcode: A = the status's first two digits as a number (0 = OK)
+statcode
+        lda STAT
+        sec
+        sbc #$30
+        asl
+        sta cp
+        asl
+        asl
+        clc
+        adc cp                  ; * 10
+        sta cp
+        lda STAT + 1
+        sec
+        sbc #$30
+        clc
+        adc cp
+        rts
+
+cmd3    sta CMDBUF + 1          ; start a command: target X, command A
+        stx CMDBUF
+        lda #2
+        sta cmdlen
+        rts
+
+addch   ldx cmdlen
+        sta CMDBUF, x
+        inc cmdlen
+        rts
+
+cnt     !word 0
+cmdlen  !byte 0
+
+; ------------------------------------------------------------------ machine check
+checks  lda #0
+        sta ok_uci
+        sta ok_turbo
+        sta ok_reu
+        sta ok_net
+        lda UCMD                ; command interface: reads $c9
+        cmp #$c9
+        bne +
+        inc ok_uci
++       lda $d031               ; turbo registers: $ff when not there
+        cmp #$ff
+        beq +
+        inc ok_turbo
++       lda #$a5                ; REU: its address register holds a value
+        sta $df02
+        lda #$5a
+        sta $df03
+        lda $df02
+        cmp #$a5
+        bne +
+        lda $df03
+        cmp #$5a
+        bne +
+        inc ok_reu
++       lda ok_uci
+        beq +
+        jsr netup
+        bcs +
+        inc ok_net
++       lda ok_uci
+        and ok_turbo
+        and ok_reu
+        and ok_net
+        !if NOCHECK = 1 { lda #1 }
+        sta allok
+        rts
+
+; netup: carry clear when an interface has an IP address
+netup   ldx #3
+        lda #$02                ; GET_INTERFACE_COUNT
+        jsr cmd3
+        jsr udo
+        jsr statcode
+        bne nonet
+        lda RXBUF
+        beq nonet
+        sta ifcount
+        lda #0
+        sta ifn
+-       ldx #3
+        lda #$05                ; GET_IPADDR
+        jsr cmd3
+        lda ifn
+        jsr addch
+        jsr udo
+        jsr statcode
+        bne +
+        lda RXBUF
+        ora RXBUF + 1
+        ora RXBUF + 2
+        ora RXBUF + 3
+        beq +
+        clc
+        rts
++       inc ifn
+        lda ifn
+        cmp ifcount
+        bne -
+nonet   sec
+        rts
+
+ifcount !byte 0
+ifn     !byte 0
+ok_uci  !byte 0
+ok_turbo !byte 0
+ok_reu  !byte 0
+ok_net  !byte 0
+allok   !byte 0
+
+; ------------------------------------------------------------------ text output (menus)
+; everything StrikeTerm prints is ASCII; asc2scr turns it into
+; StrikeTerm's font: a-z lowercase, A-Z capitals
+asc2scr cmp #$60
+        bcc +
+        cmp #$7b
+        bcs +
+        and #$1f                ; a-z -> 1-26
+        rts
++       cmp #$40
+        bne +
+        lda #0
+        rts
++       cmp #$5b
+        bne +
+        lda #27
+        rts
++       cmp #$5d
+        bne +
+        lda #29
+        rts
++       cmp #$5f                ; _ : the C64's back arrow (screen code 31)
+        bne +
+        lda #31
++       rts
+
+; at: sp = SCREEN + row * 40 + col (prow, pcolm)
+at      ldx prow
+        lda rowlo, x
+        clc
+        adc pcolm
+        sta sp
+        lda rowhi, x
+        adc #0
+        sta sp + 1
+        rts
+
+; prints: the 0-terminated ASCII text at dp, at prow/pcolm, color pcl;
+; prev = $80 for reversed
+prints  jsr at
+        ldy #0
+-       lda (dp), y
+        beq +
+        jsr asc2scr
+        ora prev
+        sta (sp), y
+        lda sp + 1              ; color RAM: same offset, $d8 page
+        pha
+        clc
+        adc #(>COLRAM) - (>SCREEN)
+        sta sp + 1
+        lda pcl
+        sta (sp), y
+        pla
+        sta sp + 1
+        iny
+        bne -
++       sty plen
+        rts
+
+; putc: screen code A at prow/pcolm, color pcl; pcolm += 1
+putc    pha
+        jsr at
+        pla
+        ldy #0
+        sta (sp), y
+        lda sp + 1
+        clc
+        adc #(>COLRAM) - (>SCREEN)
+        sta sp + 1
+        lda pcl
+        sta (sp), y
+        inc pcolm
+        rts
+
+; fillrow: X copies of screen code A from prow/pcolm, color pcl
+fillrow sta cp + 0
+        stx fcount
+-       lda cp + 0
+        jsr putc
+        dec fcount
+        bne -
+        rts
+fcount  !byte 0
+
+!macro put .r, .c, .col, .txt {
+        lda #.r
+        sta prow
+        lda #.c
+        sta pcolm
+        lda #.col
+        sta pcl
+        lda #<.txt
+        sta dp
+        lda #>.txt
+        sta dp + 1
+        jsr prints
+}
+!macro rev .on {
+        lda #.on
+        sta prev
+}
+
+prow    !byte 0
+pcolm   !byte 0
+pcl     !byte 0
+prev    !byte 0
+plen    !byte 0
+
+; cls: menu screen: all spaces, StrikeTerm's font, black
+cls     lda #0
+        sta bandcol
+        lda #D018_UI
+        sta $d018
+        lda #1                  ; no KERNAL cursor in the menus
+        sta $cc
+        ldx #0
+-       lda #32
+        sta SCREEN, x
+        sta SCREEN + $100, x
+        sta SCREEN + $200, x
+        sta SCREEN + $2e8, x
+        lda #LGREY
+        sta COLRAM, x
+        sta COLRAM + $100, x
+        sta COLRAM + $200, x
+        sta COLRAM + $2e8, x
+        inx
+        bne -
+        lda #BLACK
+        sta $d020
+        sta $d021
+        rts
+
+; header: the name line, row 0
+header  +put 0, 8, WHITE, t_name1
+        +put 0, 19, YELLOW, t_name2
+        +put 0, 28, LGREY, t_ver
+        rts
+
+; bar: row X: a line, with the label at dp centered and reversed in color A
+bar     sta barcol
+        stx prow
+        lda #0
+        sta pcolm
+        lda #DGREY
+        sta pcl
+        lda #G_H
+        ldx #40
+        jsr fillrow
+        ldy #0                  ; label length
+-       lda (dp), y
+        beq +
+        iny
+        bne -
++       iny                     ; a space each side
+        iny
+        sty plen
+        lda #40
+        sec
+        sbc plen
+        lsr
+        sta pcolm
+        lda barcol
+        sta pcl
+        lda #$a0                ; reversed space
+        jsr putc
+        +rev $80
+        jsr prints
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #$a0
+        jsr putc
+        +rev 0
+        rts
+barcol  !byte 0
+
+; fkey: key cap at dp (reversed cyan), then the word at dp2, prow/pcolm
+; (used through the macro)
+!macro fkey .r, .c, .cap, .word, .on {
+        lda #.r
+        sta prow
+        lda #.c
+        sta pcolm
+        lda #CYAN
+        !if .on = 0 { lda #DGREY }
+        sta pcl
+        +rev $80
+        lda #<.cap
+        sta dp
+        lda #>.cap
+        sta dp + 1
+        jsr prints
+        +rev 0
+        lda #.c + 3
+        sta pcolm
+        lda #LGREY
+        !if .on = 0 { lda #DGREY }
+        sta pcl
+        lda #<.word
+        sta dp
+        lda #>.word
+        sta dp + 1
+        jsr prints
+}
+
+; box: rounded frame, top prow, left pcolm, bw wide, bh high, color pcl
+box     lda prow
+        sta brow
+        lda pcolm
+        sta bcol
+        lda #G_TL
+        jsr putc
+        lda #G_H
+        ldx bw
+        dex
+        dex
+        jsr fillrow
+        lda #G_TR
+        jsr putc
+        ldx bh
+        dex
+        dex
+        stx bcount
+-       inc prow
+        lda bcol
+        sta pcolm
+        lda #G_V
+        jsr putc
+        lda bcol
+        clc
+        adc bw
+        sec
+        sbc #1
+        sta pcolm
+        lda #G_V
+        jsr putc
+        dec bcount
+        bne -
+        inc prow
+        lda bcol
+        sta pcolm
+        lda #G_BL
+        jsr putc
+        lda #G_H
+        ldx bw
+        dex
+        dex
+        jsr fillrow
+        lda #G_BR
+        jsr putc
+        rts
+brow    !byte 0
+bcol    !byte 0
+bw      !byte 0
+bh      !byte 0
+bcount  !byte 0
+
+; printnum: the 24-bit number num (num+2 high) in decimal at prow/pcolm
+printnum
+        ldx #0
+        stx ndig
+--      lda #0                  ; num /= 10, remainder in A
+        ldy #24
+-       asl num
+        rol num + 1
+        rol num + 2
+        rol
+        cmp #10
+        bcc +
+        sbc #10
+        inc num
++       dey
+        bne -
+        clc
+        adc #$30
+        ldx ndig
+        sta numbuf, x
+        inc ndig
+        lda num
+        ora num + 1
+        ora num + 2
+        bne --
+        ldx ndig                ; reversed into digits
+        ldy #0
+-       dex
+        lda numbuf, x
+        sta numtxt, y
+        iny
+        cpx #0
+        bne -
+        lda #0
+        sta numtxt, y
+        lda #<numtxt
+        sta dp
+        lda #>numtxt
+        sta dp + 1
+        jmp prints
+num     !byte 0, 0, 0
+ndig    !byte 0
+numbuf  !fill 10, 0
+numtxt  !fill 10, 0
+
+; ------------------------------------------------------------------ setup needed
+setupscr
+        jsr cls
+        jsr header
+        lda #<t_setup
+        sta dp
+        lda #>t_setup
+        sta dp + 1
+        ldx #1
+        lda #YELLOW
+        jsr bar
+        +put 4, 6, LGREY, t_needs1
+        +put 5, 6, WHITE, t_needs2
+        lda #8
+        sta prow
+        lda #4
+        sta pcolm
+        lda #32
+        sta bw
+        lda #9
+        sta bh
+        lda #MGREY
+        sta pcl
+        jsr box
+        +put 10, 7, LGREY, t_c_ult
+        +put 11, 7, LGREY, t_c_turbo
+        +put 12, 7, LGREY, t_c_reu
+        +put 13, 7, LGREY, t_c_uci
+        +put 14, 7, LGREY, t_c_net
+        lda ok_uci
+        ldx #10
+        jsr okmiss
+        lda ok_turbo
+        ldx #11
+        jsr okmiss
+        lda ok_reu
+        ldx #12
+        jsr okmiss
+        lda ok_uci
+        ldx #13
+        jsr okmiss
+        lda ok_net
+        ldx #14
+        jsr okmiss
+        +put 19, 3, LGREY, t_turnon1
+        +put 20, 3, WHITE, t_turnon2
+        +put 22, 5, DGREY, t_orcfg
+        lda #<t_again
+        sta dp
+        lda #>t_again
+        sta dp + 1
+        ldx #24
+        lda #LBLUE
+        jmp bar
+
+okmiss  stx prow
+        cmp #0
+        beq +
+        lda #31
+        sta pcolm
+        lda #GREEN
+        sta pcl
+        lda #<t_ok
+        sta dp
+        lda #>t_ok
+        sta dp + 1
+        jmp prints
++       lda #26
+        sta pcolm
+        lda #YELLOW
+        sta pcl
+        lda #<t_missing
+        sta dp
+        lda #>t_missing
+        sta dp + 1
+        jmp prints
+
+; ------------------------------------------------------------------ board list
+NBOARDS = (boards_end - boards) / 2
+TOP     = 3
+
+boardlist
+        jsr cls
+        jsr header
+        lda #<t_blist
+        sta dp
+        lda #>t_blist
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        +put 2, 1, DGREY, t_hname
+        +put 2, 25, DGREY, t_hport
+        +put 2, 31, DGREY, t_htype
+        +put 2, 36, DGREY, t_hcol
+        jsr listrows
+        jsr details
+        jsr listbar
+        +fkey 23, 0, t_f1, t_connect, 1
+        +fkey 23, 11, t_f3, t_session, 1
+        +fkey 23, 22, t_f5, t_address, 1
+        +fkey 23, 31, t_f7, t_config, 0
+        +fkey 24, 0, t_f2, t_edit, 0
+        +fkey 24, 11, t_f4, t_favs, 0
+        +fkey 24, 22, t_f6, t_about, 1
+        +fkey 24, 33, t_f8, t_quit, 1
+blkeys  jsr GETIN
+        beq blkeys
+        cmp #$11                ; CRSR down
+        bne +
+        lda sel
+        cmp #NBOARDS - 1
+        beq blkeys
+        inc sel
+        jsr listrows
+        jsr details
+        jmp blkeys
++       cmp #$91                ; CRSR up
+        bne +
+        lda sel
+        beq blkeys
+        dec sel
+        jsr listrows
+        jsr details
+        jmp blkeys
++       cmp #$0d                ; RETURN / F1: connect
+        beq +
+        cmp #$85
+        bne ++
++       jsr selboard
+        jmp connect
+++      cmp #$86                ; F3: back to the session, if one is open
+        bne +
+        lda online
+        ora haveterm
+        beq blkeys
+        jmp session
++       cmp #$87                ; F5: any address
+        bne +
+        jmp address
++       cmp #$8b                ; F6: about
+        bne +
+        jmp about
++       cmp #$8c                ; F8: quit
+        bne +
+        jmp quit
++       jmp blkeys
+
+; boardptr: dp = the record of board A
+boardptr
+        asl
+        tax
+        lda boards, x
+        sta dp
+        lda boards + 1, x
+        sta dp + 1
+        rts
+
+; listrows: one line a board, the chosen one reversed
+listrows
+        lda #0
+        sta lrow
+-       lda lrow
+        cmp #NBOARDS
+        bne +
+        rts
++       clc
+        adc #TOP
+        sta prow
+        lda #0                  ; clear the line
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        ldx lrow
+        cpx sel
+        bne +
+        lda #WHITE
+        sta pcl
+        lda #$a0
+        ldx #40
+        jsr fillrow
+        +rev $80
+        jmp ++
++       lda #32
+        ldx #40
+        jsr fillrow
+        +rev 0
+++      lda #1                  ; name
+        sta pcolm
+        lda lrow
+        jsr boardptr
+        jsr prints
+        jsr skipstr             ; host (not shown in the list)
+        jsr skipstr
+        ldy #0                  ; port
+        lda (dp), y
+        sta num
+        iny
+        lda (dp), y
+        sta num + 1
+        lda #0
+        sta num + 2
+        lda #25
+        sta pcolm
+        lda dp
+        pha
+        lda dp + 1
+        pha
+        jsr printnum
+        pla
+        sta dp + 1
+        pla
+        sta dp
+        lda #31
+        sta pcolm
+        lda #<t_c64
+        sta tmp
+        lda #>t_c64
+        sta tmp + 1
+        jsr printtmp
+        lda #36
+        sta pcolm
+        lda #<t_40
+        sta tmp
+        lda #>t_40
+        sta tmp + 1
+        jsr printtmp
+        +rev 0
+        inc lrow
+        jmp -
+lrow    !byte 0
+
+printtmp
+        lda dp
+        pha
+        lda dp + 1
+        pha
+        lda tmp
+        sta dp
+        lda tmp + 1
+        sta dp + 1
+        jsr prints
+        pla
+        sta dp + 1
+        pla
+        sta dp
+        rts
+tmp     !word 0
+
+; skipstr: dp past the 0-terminated string at dp
+skipstr ldy #0
+-       lda (dp), y
+        beq +
+        iny
+        bne -
++       iny
+        tya
+        clc
+        adc dp
+        sta dp
+        bcc +
+        inc dp + 1
++       rts
+
+; details: the chosen board in the box under the list
+details lda #16
+        sta prow
+        lda #0
+        sta pcolm
+        lda #40
+        sta bw
+        lda #5
+        sta bh
+        lda #MGREY
+        sta pcl
+        jsr box
+        lda #32                 ; clear the inside
+        ldx #17
+        jsr clrin
+        lda #32
+        ldx #18
+        jsr clrin
+        lda #32
+        ldx #19
+        jsr clrin
+        lda sel
+        jsr boardptr
+        lda #17
+        sta prow
+        lda #2
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        jsr prints
+        jsr skipstr
+        lda #18
+        sta prow
+        lda #2
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        jsr prints              ; host
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #':'
+        jsr putc
+        jsr skipstr
+        ldy #0
+        lda (dp), y
+        sta num
+        iny
+        lda (dp), y
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr printnum
+        +put 19, 2, LGREY, t_c64cols
+        rts
+
+clrin   stx prow
+        lda #1
+        sta pcolm
+        lda #32
+        ldx #38
+        jmp fillrow
+
+listbar lda #<t_nboards
+        sta dp
+        lda #>t_nboards
+        sta dp + 1
+        ldx #22
+        lda #LBLUE
+        jmp bar
+
+; selboard: copy the chosen board's name, host and port to the session
+selboard
+        lda sel
+        jsr boardptr
+        ldx #0
+        jsr cpyname
+        jsr skipstr
+        ldx #0
+        jsr cpyhost
+        jsr skipstr
+        ldy #0
+        lda (dp), y
+        sta port
+        iny
+        lda (dp), y
+        sta port + 1
+        rts
+
+cpyname ldy #0
+-       lda (dp), y
+        sta bname, y
+        beq +
+        iny
+        cpy #31
+        bne -
+        lda #0
+        sta bname, y
++       rts
+
+cpyhost ldy #0
+-       lda (dp), y
+        sta bhost, y
+        beq +
+        iny
+        cpy #63
+        bne -
+        lda #0
+        sta bhost, y
++       rts
+
+sel     !byte 0
+port    !word 0
+bname   !fill 32, 0
+bhost   !fill 64, 0
+online  !byte 0
+haveterm !byte 0
+sock    !byte 0
+
+; ------------------------------------------------------------------ F5: any address
+address jsr cls
+        jsr header
+        lda #<t_addrt
+        sta dp
+        lda #>t_addrt
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        +put 5, 2, LGREY, t_addr1
+        +put 6, 2, DGREY, t_addr2
+        +put 9, 2, MGREY, t_addrp
+        lda #0
+        sta ilen
+--      jsr showinput
+-       jsr GETIN
+        beq -
+        cmp #$0d
+        beq adone
+        cmp #$5f                ; <- : back
+        bne +
+        jmp boardlist
++       cmp #$14                ; DEL
+        bne +
+        lda ilen
+        beq --
+        dec ilen
+        jmp --
++       jsr pet2asc
+        beq --
+        ldx ilen
+        cpx #36
+        bcs --
+        sta ibuf, x
+        inc ilen
+        jmp --
+adone   lda ilen
+        beq --
+        ldx ilen                ; host[:port]
+        lda #0
+        sta ibuf, x
+        lda #23                 ; telnet's port unless one is given
+        sta port
+        lda #0
+        sta port + 1
+        ldx #0
+-       lda ibuf, x
+        beq ++
+        cmp #':'
+        beq +
+        inx
+        bne -
++       lda #0
+        sta ibuf, x             ; host ends here
+        sta port
+        sta port + 1
+        inx
+-       lda ibuf, x             ; decimal port
+        beq ++
+        sec
+        sbc #$30
+        cmp #10
+        bcs ++
+        pha
+        lda port                ; port = port * 10 + digit
+        sta tmp
+        lda port + 1
+        sta tmp + 1
+        asl port
+        rol port + 1
+        asl port
+        rol port + 1
+        lda port
+        clc
+        adc tmp
+        sta port
+        lda port + 1
+        adc tmp + 1
+        sta port + 1
+        asl port
+        rol port + 1
+        pla
+        clc
+        adc port
+        sta port
+        bcc +
+        inc port + 1
++       inx
+        bne -
+++      ldx #0
+-       lda ibuf, x
+        sta bhost, x
+        sta bname, x
+        beq +
+        inx
+        cpx #31
+        bcc -
+        lda #0
+        sta bname + 31
+-       lda ibuf, x
+        sta bhost, x
+        beq +
+        inx
+        bne -
++       jmp connect
+
+showinput
+        lda #10
+        sta prow
+        lda #2
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        lda #32
+        ldx #37
+        jsr fillrow
+        ldx ilen
+        lda #0
+        sta ibuf, x
+        +put 10, 2, WHITE, ibuf
+        lda #2
+        clc
+        adc ilen
+        sta pcolm
+        lda #$a0                ; cursor
+        jmp putc
+
+; pet2asc: the key in A as ASCII for a host name (0: not allowed)
+pet2asc cmp #$41
+        bcc +
+        cmp #$5b
+        bcs +
+        ora #$20                ; letters, typed unshifted: lowercase
+        rts
++       cmp #$c1
+        bcc +
+        cmp #$db
+        bcs +
+        and #$7f                ; shifted letters: capitals
+        rts
++       cmp #$20
+        bcc +
+        cmp #$40
+        bcs +
+        rts                     ; digits and . : - /
++       lda #0
+        rts
+
+ilen    !byte 0
+ibuf    !fill 40, 0
+
+; ------------------------------------------------------------------ connect
+connect jsr cls
+        jsr header
+        lda #<t_connt
+        sta dp
+        lda #>t_connt
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        +put 6, 2, LGREY, t_calling
+        +put 8, 2, WHITE, bname
+        +put 9, 2, LGREY, bhost
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #':'
+        jsr putc
+        lda port
+        sta num
+        lda port + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr printnum
+        lda online              ; a call already open: hang it up first
+        beq +
+        jsr hangup
++       lda ok_uci
+        bne +
+        !if NOCHECK = 1 {
+        jmp fakeconn            ; VICE test build: a pretend board
+        }
+        +put 12, 2, YELLOW, t_nouci
+        jmp waitlist
++       ldx #3
+        lda #$07                ; OPEN_TCP
+        jsr cmd3
+        lda port
+        jsr addch
+        lda port + 1
+        jsr addch
+        ldx #0
+-       lda bhost, x
+        beq +
+        stx cp
+        jsr addch
+        ldx cp
+        inx
+        bne -
++       jsr udo
+        jsr statcode
+        beq +
+        +put 12, 2, YELLOW, t_failed
+        +put 13, 2, LGREY, STAT
+waitlist
+        +put 16, 2, DGREY, t_anykey
+-       jsr GETIN
+        beq -
+        jmp boardlist
++       lda RXBUF
+        sta sock
+        lda #1
+        sta online
+        sta haveterm
+        lda #0                  ; counters
+        sta rxcount
+        sta rxcount + 1
+        sta rxcount + 2
+        sta txcount
+        sta txcount + 1
+        sta txcount + 2
+        sta tstate
+        lda $a2                 ; start time (jiffies)
+        sta tstart
+        lda $a1
+        sta tstart + 1
+        lda $a0
+        sta tstart + 2
+        jsr termfresh
+        jmp terminal
+
+; ------------------------------------------------------------------ the terminal
+; termfresh: a new board screen: the C64's uppercase set, cleared
+termfresh
+        lda #D018_TERM
+        sta $d018
+        lda #BLACK
+        sta $d020
+        sta $d021
+        lda #LGREY
+        sta $0286
+        lda #$80
+        sta $0291
+        lda #$93
+        jsr CHROUT
+        lda #0
+        sta $cc                 ; KERNAL cursor on
+        rts
+
+terminal
+        lda #GREEN
+        ldx online
+        bne +
+        lda #RED
++       sta bandcol
+tloop   lda online
+        beq tkey
+        jsr netread             ; board -> screen
+        lda rxlen
+        beq +
+        jsr showrx
++       lda online
+        bne tkey
+        jmp lost                ; the board hung up
+tkey    jsr GETIN
+        beq tloop
+        cmp #$85                ; C= F1: the session page
+        bne +
+        pha
+        lda $028d               ; C= held?
+        and #$02
+        tax
+        pla
+        cpx #0
+        beq +
+        jmp session
++       ldx online
+        beq tloop               ; offline: keys go nowhere
+        jsr netsend
+        lda online              ; the line went while sending
+        bne +
+        jmp lost
++       jmp tloop
+
+        !if NOCHECK = 1 {
+; fakeconn: (VICE test build) a pretend connection: keys echo locally,
+; F7 drops the line
+fakeconn
+        lda #1
+        sta online
+        sta haveterm
+        lda #0
+        sta rxcount
+        sta rxcount + 1
+        sta rxcount + 2
+        sta txcount
+        sta txcount + 1
+        sta txcount + 2
+        lda $a2
+        sta tstart
+        lda $a1
+        sta tstart + 1
+        lda $a0
+        sta tstart + 2
+        jsr termfresh
+        ldx #0
+-       lda fakehello, x
+        beq +
+        jsr CHROUT
+        inx
+        bne -
++       jmp terminal
+fakehello
+        !byte $05, $0e, $93
+        !pet "Pretend board (VICE test build)", $0d, $0d
+        !byte $9e
+        !pet "Keys echo here. F7 drops the line.", $0d
+        !byte $9a
+        !pet "C= F1: the session page.", $0d, $0d
+        !byte $1e, $12
+        !pet " reversed "
+        !byte $92, $8e, $0d
+        !pet "upper case set now: "
+        !byte $73, $71, $61, $7a, $0d, 0
+        }
+
+; netread: up to 240 bytes from the board into RXBUF + 2; rxlen; online = 0
+; when the board closed the connection
+netread
+        !if NOCHECK = 1 {
+        lda ok_uci
+        bne +
+        lda #0
+        sta rxlen
+        rts
++
+        }
+        ldx #3
+        lda #$10                ; READ_SOCKET
+        jsr cmd3
+        lda sock
+        jsr addch
+        lda #240
+        jsr addch
+        lda #0
+        jsr addch
+        jsr udo
+        lda #0
+        sta rxlen
+        jsr statcode
+        cmp #0
+        bne +
+        lda RXBUF
+        sta rxlen
+        rts
++       cmp #2                  ; 02,NO DATA
+        bne +
+        rts
++       lda #0                  ; 01,CONNECTION CLOSED BY HOST (or worse)
+        sta online
+        rts
+
+; showrx: the received bytes through the telnet filter to the screen
+showrx  ldx #0
+-       stx rxi
+        lda RXBUF + 2, x
+        jsr telnet
+        inc rxcount
+        bne +
+        inc rxcount + 1
+        bne +
+        inc rxcount + 2
++       ldx rxi
+        inx
+        cpx rxlen
+        bne -
+        rts
+rxi     !byte 0
+rxlen   !byte 0
+
+; telnet: bytes from the board. IAC (255) starts a telnet command: an
+; option request gets an answer (StrikeTerm will do nothing, but lets the
+; board echo and suppress go-ahead); IAC IAC is a real 255 (PETSCII pi);
+; IAC followed by anything else wasn't a command, so both are printed.
+tout1   jmp tout
+telnet  ldx tstate
+        bne tstat1
+        cmp #$ff
+        bne tout1
+        lda #1
+        sta tstate
+        rts
+tstat1  cpx #1
+        bne tstat2
+        ldx #0
+        stx tstate
+        cmp #$ff                ; IAC IAC: a 255
+        beq tout1
+        cmp #$fa                ; SB: skip to IAC SE
+        bne +
+        lda #3
+        sta tstate
+        rts
++       cmp #$fb                ; WILL / WONT / DO / DONT: the option follows
+        bcc +
+        sta tverb
+        lda #2
+        sta tstate
+        rts
++       cmp #$f0                ; other telnet commands: ignored
+        bcs ++
+        pha                     ; not a command: print both
+        lda #$ff
+        jsr tout
+        pla
+        jmp tout
+++      rts
+tstat2  cpx #2
+        bne tstat3
+        sta topt
+        lda #0
+        sta tstate
+        lda tverb
+        cmp #$fd                ; DO x -> WONT x
+        bne +
+        lda #$fc
+        jmp tanswer
++       cmp #$fb                ; WILL x -> DO (echo, SGA) or DONT
+        bne ++
+        lda topt
+        cmp #1
+        beq +
+        cmp #3
+        beq +
+        lda #$fe
+        jmp tanswer
++       lda #$fd
+        jmp tanswer
+++      rts                     ; WONT / DONT: nothing to say
+tstat3  cpx #3                  ; inside SB: wait for IAC
+        bne tstat4
+        cmp #$ff
+        bne +
+        lda #4
+        sta tstate
++       rts
+tstat4  ldx #3                  ; IAC SE ends it; anything else: still inside
+        cmp #$f0
+        bne +
+        ldx #0
++       stx tstate
+        rts
+
+tout    cmp #0
+        beq +
+        jmp CHROUT
++       rts
+
+; tanswer: IAC A topt to the board
+tanswer sta tverb
+        ldx #3
+        lda #$11                ; WRITE_SOCKET
+        jsr cmd3
+        lda sock
+        jsr addch
+        lda #$ff
+        jsr addch
+        lda tverb
+        jsr addch
+        lda topt
+        jsr addch
+        jmp udo
+
+tstate  !byte 0
+tverb   !byte 0
+topt    !byte 0
+
+; netsend: the key in A to the board
+netsend sta cp
+        !if NOCHECK = 1 {
+        lda ok_uci
+        bne +
+        lda cp
+        cmp #$88                ; F7: pretend the board hung up
+        bne ++
+        lda #0
+        sta online
+        rts
+++      jsr CHROUT              ; pretend echo
+        inc txcount
+        rts
++
+        }
+        ldx #3
+        lda #$11                ; WRITE_SOCKET
+        jsr cmd3
+        lda sock
+        jsr addch
+        lda cp
+        jsr addch
+        inc txcount
+        bne +
+        inc txcount + 1
+        bne +
+        inc txcount + 2
++       jsr udo
+        jsr statcode
+        beq +
+        lda #0                  ; the write failed: the line is gone
+        sta online
++       rts
+
+hangup
+        !if NOCHECK = 1 {
+        lda ok_uci
+        bne +
+        lda #0
+        sta online
+        rts
++
+        }
+        ldx #3
+        lda #$09                ; CLOSE_SOCKET
+        jsr cmd3
+        lda sock
+        jsr addch
+        jsr udo
+        lda #0
+        sta online
+        rts
+
+rxcount !byte 0, 0, 0
+txcount !byte 0, 0, 0
+tstart  !byte 0, 0, 0
+tnow    !byte 0, 0, 0
+
+; ------------------------------------------------------------------ keeping the board's screen
+; savet: the board's screen, colors, case and cursor to the side
+savet   lda #1                  ; cursor off, and its character put back
+        sta $cc
+        lda $cf
+        beq +
+        ldy $d3
+        lda $ce
+        sta ($d1), y
+        lda #0
+        sta $cf
++       ldx #0
+-       lda SCREEN, x
+        sta SAVESCR, x
+        lda SCREEN + $100, x
+        sta SAVESCR + $100, x
+        lda SCREEN + $200, x
+        sta SAVESCR + $200, x
+        lda SCREEN + $300, x
+        sta SAVESCR + $300, x
+        lda COLRAM, x
+        sta SAVECOL, x
+        lda COLRAM + $100, x
+        sta SAVECOL + $100, x
+        lda COLRAM + $200, x
+        sta SAVECOL + $200, x
+        lda COLRAM + $300, x
+        sta SAVECOL + $300, x
+        inx
+        bne -
+        ldx #ZPSAVE_LEN - 1
+-       lda ZPSAVE_START, x
+        sta zpsave, x
+        dex
+        bpl -
+        lda $d018
+        sta s_d018
+        lda $0286
+        sta s_col
+        lda $c7
+        sta s_rvs
+        lda $d4
+        sta s_quote
+        lda $d8
+        sta s_ins
+        lda $d021
+        sta s_bg
+        rts
+
+; restt: the board's screen back, exactly as it was (SIDAmp's way: black
+; first, then everything, then show it, so no one sees the change)
+restt   lda #$0b                ; screen off while it changes
+        sta $d011
+        ldx #0
+-       lda SAVESCR, x
+        sta SCREEN, x
+        lda SAVESCR + $100, x
+        sta SCREEN + $100, x
+        lda SAVESCR + $200, x
+        sta SCREEN + $200, x
+        lda SAVESCR + $300, x
+        sta SCREEN + $300, x
+        lda SAVECOL, x
+        sta COLRAM, x
+        lda SAVECOL + $100, x
+        sta COLRAM + $100, x
+        lda SAVECOL + $200, x
+        sta COLRAM + $200, x
+        lda SAVECOL + $300, x
+        sta COLRAM + $300, x
+        inx
+        bne -
+        ldx #ZPSAVE_LEN - 1
+-       lda zpsave, x
+        sta ZPSAVE_START, x
+        dex
+        bpl -
+        lda s_d018
+        sta $d018
+        lda s_col
+        sta $0286
+        lda s_rvs
+        sta $c7
+        lda s_quote
+        sta $d4
+        lda s_ins
+        sta $d8
+        lda s_bg
+        sta $d021
+        lda #0
+        sta $cc
+        lda #$1b                ; screen on
+        sta $d011
+        rts
+
+zpsave  !fill ZPSAVE_LEN, 0
+s_d018  !byte 0
+s_col   !byte 0
+s_rvs   !byte 0
+s_quote !byte 0
+s_ins   !byte 0
+s_bg    !byte 0
+
+; ------------------------------------------------------------------ session page (C= F1)
+session lda #$0b                ; black while switching (SIDAmp's way)
+        sta $d011
+        lda haveterm
+        beq +
+        jsr savet
++       jsr sesspage
+        lda #$1b
+        sta $d011
+--      jsr sesstime
+-       jsr GETIN
+        bne +
+        lda online              ; keep reading, so the board's screen
+        beq --                  ; keeps up underneath? (0.1: no)
+        jmp --
++       cmp #$85                ; F1 or C= F1: back to the board
+        beq backterm
+        cmp #$8b                ; F6: hang up
+        bne +
+        lda online
+        beq --
+        jsr hangup
+        jsr sesspage
+        jmp --
++       cmp #$8c                ; F8: the board list
+        bne +
+        jmp boardlist
++       jmp --
+
+backterm
+        lda haveterm
+        bne +
+        jmp boardlist
++       jsr restt
+        jmp terminal
+
+sesspage
+        jsr cls
+        jsr header
+        lda #<t_sess
+        sta dp
+        lda #>t_sess
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        lda online
+        beq +
+        +rev $80
+        +put 3, 2, GREEN, t_online
+        +rev 0
+        jmp ++
++       +rev $80
+        +put 3, 2, LRED, t_offline
+        +rev 0
+++      lda #5
+        sta prow
+        lda #0
+        sta pcolm
+        lda #40
+        sta bw
+        lda #9
+        sta bh
+        lda #MGREY
+        sta pcl
+        jsr box
+        +put 6, 2, MGREY, t_board
+        +put 6, 13, LGREY, bname
+        +put 7, 2, MGREY, t_host
+        +put 7, 13, LGREY, bhost
+        +put 8, 2, MGREY, t_port
+        lda #8
+        sta prow
+        lda #13
+        sta pcolm
+        lda port
+        sta num
+        lda port + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr printnum
+        +put 9, 2, MGREY, t_screen
+        +put 9, 13, LGREY, t_c64cols
+        +put 10, 2, MGREY, t_recv
+        lda #10
+        sta prow
+        lda #13
+        sta pcolm
+        lda rxcount
+        sta num
+        lda rxcount + 1
+        sta num + 1
+        lda rxcount + 2
+        sta num + 2
+        jsr printnum
+        +put 11, 2, MGREY, t_sent
+        lda #11
+        sta prow
+        lda #13
+        sta pcolm
+        lda txcount
+        sta num
+        lda txcount + 1
+        sta num + 1
+        lda txcount + 2
+        sta num + 2
+        jsr printnum
+        +put 15, 7, LGREY, t_kept
+        lda #<t_back
+        sta dp
+        lda #>t_back
+        sta dp + 1
+        ldx #22
+        lda #LBLUE
+        jsr bar
+        +fkey 23, 0, t_f1, t_board2, 1
+        +fkey 24, 0, t_f6, t_hangup, 1
+        +fkey 24, 33, t_f8, t_list, 1
+        rts
+
+; sesstime: time online, hh:mm:ss, row 3 (only while online)
+sesstime
+        lda online
+        bne +
+        rts
++       sei
+        lda $a2
+        sec
+        sbc tstart
+        sta num
+        lda $a1
+        sbc tstart + 1
+        sta num + 1
+        lda $a0
+        sbc tstart + 2
+        sta num + 2
+        cli
+        ldx #60                 ; jiffies -> seconds
+        jsr div24
+        ldx #60
+        jsr div24
+        sta secs
+        ldx #60
+        jsr div24
+        sta mins
+        lda num
+        sta hrs
+        lda #3
+        sta prow
+        lda #11
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        lda hrs
+        jsr two
+        lda #':'
+        jsr asc2scr
+        jsr putc
+        lda mins
+        jsr two
+        lda #':'
+        jsr asc2scr
+        jsr putc
+        lda secs
+        jmp two
+secs    !byte 0
+mins    !byte 0
+hrs     !byte 0
+
+; div24: num /= X, remainder in A
+div24   stx dvsr
+        lda #0
+        ldy #24
+-       asl num
+        rol num + 1
+        rol num + 2
+        rol
+        cmp dvsr
+        bcc +
+        sbc dvsr
+        inc num
++       dey
+        bne -
+        rts
+dvsr    !byte 0
+
+; two: A (0-99) as two digits at prow/pcolm
+two     ldx #$2f
+        sec
+-       inx
+        sbc #10
+        bcs -
+        adc #$3a
+        pha
+        txa
+        jsr putc
+        pla
+        jmp putc
+
+; ------------------------------------------------------------------ connection lost
+lost    lda #RED
+        sta bandcol
+        jsr savet               ; (the board's last screen is kept)
+        lda #D018_UI            ; the box in StrikeTerm's font
+        sta $d018
+        lda #9
+        sta prow
+        lda #3
+        sta pcolm
+        lda #34
+        sta bw
+        lda #7
+        sta bh
+        lda #LGREY
+        sta pcl
+        jsr box
+        lda #10                 ; the inside of the box: blank
+        sta lrow
+-       lda lrow
+        sta prow
+        lda #4
+        sta pcolm
+        lda #32
+        ldx #32
+        jsr fillrow
+        inc lrow
+        lda lrow
+        cmp #15
+        bne -
+        lda #9
+        sta prow
+        lda #12
+        sta pcolm
+        +rev $80
+        +put 9, 12, WHITE, t_lostt
+        +rev 0
+        +put 11, 6, WHITE, t_hungup
+        +put 13, 6, LGREY, t_lostkeys
+-       jsr GETIN
+        beq -
+        and #$7f                ; r or R
+        cmp #'R'
+        bne +
+        jmp connect             ; redial
++       cmp #'L'
+        bne +
+        jmp boardlist
++       cmp #'S'
+        bne -
+        jsr restt               ; stay: the board's last screen
+        jmp terminal
+
+; ------------------------------------------------------------------ about (F6)
+about   jsr cls
+        jsr header
+        lda #<t_aboutt
+        sta dp
+        lda #>t_aboutt
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        +put 3, 2, WHITE, t_name1
+        +put 3, 13, YELLOW, t_name2
+        +put 3, 22, LGREY, t_ver
+        +put 4, 2, LGREY, t_by
+        +put 6, 2, LGREY, t_ab1
+        +put 7, 2, LGREY, t_ab2
+        +put 8, 2, LGREY, t_ab3
+        +put 10, 2, LGREY, t_ab4
+        +put 11, 2, CYAN, t_site
+        +put 13, 2, MGREY, t_fam1
+        +put 14, 2, MGREY, t_fam2
+        +put 15, 2, MGREY, t_fam3
+        +put 17, 2, DGREY, t_test
+        lda #<t_page
+        sta dp
+        lda #>t_page
+        sta dp + 1
+        ldx #22
+        lda #LGREY
+        jsr bar
+        +fkey 24, 33, t_larr, t_backw, 1
+-       jsr GETIN
+        beq -
+        cmp #$5f
+        bne -
+        jmp boardlist
+
+; ------------------------------------------------------------------ quit (F8)
+quit    lda online
+        beq +
+        jsr hangup
++       sei
+        lda #$31                ; KERNAL's IRQ back
+        sta $0314
+        lda #$ea
+        sta $0315
+        lda #0
+        sta $d01a
+        lda $dd00               ; VIC bank 0
+        ora #$03
+        sta $dd00
+        lda #$04
+        sta $0288
+        lda #$15
+        sta $d018
+        lda #0
+        sta $0291
+        cli
+        jmp $fce2               ; reset
+
+; ------------------------------------------------------------------ text (ASCII)
+t_name1 !raw "StrikeTerm", 0
+t_name2 !raw "Ultimate", 0
+t_ver   !raw "v0.1", 0
+t_by    !raw "by Chris Kewl", 0
+t_setup !raw "SETUP NEEDED", 0
+t_needs1 !raw "StrikeTerm Ultimate needs an", 0
+t_needs2 !raw "Ultimate 64 or C64 Ultimate", 0
+t_c_ult  !raw "Ultimate 64 / C64U", 0
+t_c_turbo !raw "Turbo registers", 0
+t_c_reu  !raw "REU enabled", 0
+t_c_uci  !raw "Command interface", 0
+t_c_net  !raw "Network", 0
+t_ok    !raw "OK", 0
+t_missing !raw "MISSING", 0
+t_turnon1 !raw "Turn on in the Ultimate menu (F2),", 0
+t_turnon2 !raw "or run it from its own folder", 0
+t_orcfg !raw "(striketerm-ultimate.cfg)", 0
+t_again !raw "Press any key to check again", 0
+t_blist !raw "Board List", 0
+t_hname !raw "Name", 0
+t_hport !raw "Port", 0
+t_htype !raw "Type", 0
+t_hcol  !raw "Col", 0
+t_c64   !raw "C64", 0
+t_40    !raw "40", 0
+t_c64cols !raw "C64, 40 columns", 0
+t_nboards !raw "Built-in boards (test build)", 0
+t_f1    !raw "F1", 0
+t_f2    !raw "F2", 0
+t_f3    !raw "F3", 0
+t_f4    !raw "F4", 0
+t_f5    !raw "F5", 0
+t_f6    !raw "F6", 0
+t_f7    !raw "F7", 0
+t_f8    !raw "F8", 0
+t_larr  !byte $5f, 0
+t_connect !raw "Connect", 0
+t_session !raw "Session", 0
+t_address !raw "Dial", 0
+t_config !raw "Config", 0
+t_edit  !raw "Edit", 0
+t_favs  !raw "Favs", 0
+t_about !raw "About", 0
+t_quit  !raw "Quit", 0
+t_addrt !raw "Call An Address", 0
+t_addr1 !raw "Type the board's address and port,", 0
+t_addr2 !raw "like bbs.example.com:6400", 0
+t_addrp !raw "Address:", 0
+t_connt !raw "Connecting", 0
+t_calling !raw "Calling", 0
+t_nouci !raw "No command interface on this machine.", 0
+t_failed !raw "Could not connect:", 0
+t_anykey !raw "Press any key for the board list", 0
+t_sess  !raw "Session", 0
+t_online !raw " Online ", 0
+t_offline !raw " Offline ", 0
+t_board !raw "Board", 0
+t_host  !raw "Host", 0
+t_port  !raw "Port", 0
+t_screen !raw "Screen", 0
+t_recv  !raw "Received", 0
+t_sent  !raw "Sent", 0
+t_kept  !raw "The board's screen is kept", 0
+t_back  !raw "C= F1 switches back", 0
+t_board2 !raw "Board", 0
+t_hangup !raw "Hang up", 0
+t_list  !raw "List", 0
+t_lostt !raw " Connection Lost ", 0
+t_hungup !raw "The board hung up.", 0
+t_lostkeys !raw "R redial  S stay  L list", 0
+t_aboutt !raw "About", 0
+t_ab1   !raw "A BBS terminal for the C64 Ultimate:", 0
+t_ab2   !raw "calls boards straight over the", 0
+t_ab3   !raw "network. No modem needed.", 0
+t_ab4   !raw "Info and updates:", 0
+t_site  !raw "chriskewl.com", 0
+t_fam1  !raw "Novaterm by Nick Rossi", 0
+t_fam2  !raw "Striketerm 2013 & 2014 by Alwyz", 0
+t_fam3  !raw "Thanks to Errol Smith and Gideon Z.", 0
+t_test  !raw "Test build 0.1", 0
+t_page  !raw "Page 1/1", 0
+t_backw !raw "Back", 0
+
+; ------------------------------------------------------------------ built-in boards
+; name, host (ASCII, 0-terminated), port (word). All Commodore (PETSCII)
+; boards from the Telnet BBS Guide, December 2026.
+boards  !word b1, b2, b3, b4, b5, b6, b7, b8
+boards_end
+b1      !raw "Cottonwood BBS", 0, "cottonwoodbbs.dyndns.org", 0
+        !word 6502
+b2      !raw "Particles! BBS", 0, "particlesbbs.dyndns.org", 0
+        !word 6400
+b3      !raw "The Oasis BBS", 0, "oasisbbs.hopto.org", 0
+        !word 6400
+b4      !raw "The Cabin BBS", 0, "thecabinbbs.com", 0
+        !word 6400
+b5      !raw "Citadel 64", 0, "citadel64.thejlab.com", 0
+        !word 6400
+b6      !raw "C64U Club", 0, "c64u.club", 0
+        !word 6400
+b7      !raw "Taco Pronto", 0, "tacopronto.bbs.io", 0
+        !word 2064
+b8      !raw "RetroBBS", 0, "lu8fjh-c64.ddns.net", 0
+        !word 6402
+
+rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }
+rowhi   !for r, 0, 24 { !byte >(SCREEN + r * 40) }
+
+end_of_program
+        !if end_of_program > SAVESCR { !error "program runs into the buffers" }

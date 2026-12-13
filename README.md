@@ -10,9 +10,20 @@ More about Chris Kewl's projects: https://chriskewl.com
 
 ## Status
 
-Just starting. StrikeTerm Ultimate is a new program in machine language,
-using StrikeTerm 2014 as the spec for how it looks and works; see
-`docs/PLAN.md`. The 2014 code and modules here are for reference.
+**v0.1 test build**: machine check, board list, calling a board over the
+C64U's network, a 40x25 PETSCII terminal with a status band in the bottom
+border, the C= F1 session page, hanging up, and CONNECTION LOST. See
+`dist/readme.txt` for what to try. StrikeTerm Ultimate is new code in
+machine language (`src/stu/stu.asm`), using Striketerm 2014 as the spec for
+how it looks and works; see `docs/PLAN.md`. The 2014 code and modules here
+are for reference.
+
+Build it (needs ACME and zip):
+
+```
+tools/build.sh          # build/striketerm-ultimate-v0.1.zip, the folder for the C64U
+tools/build.sh vice     # build/stu-vice.prg: no machine check, a pretend board, for VICE
+```
 
 ## Layout
 
