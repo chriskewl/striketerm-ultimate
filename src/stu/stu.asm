@@ -1663,7 +1663,16 @@ tstat4  ldx #3                  ; IAC SE ends it; anything else: still inside
 
 tout    cmp #0
         beq +
-        jmp CHROUT
+        jsr CHROUT
+        lda #0                  ; as C64 terminals do after every byte: no
+        sta $d4                 ; quote mode (a " in the art would print the
+        sta $d8                 ; cursor moves after it), no inserts left,
+        ldx #24                 ; and no 80-column logical lines (a line
+-       lda $d9, x              ; filled to its end isn't joined to the next)
+        ora #$80
+        sta $d9, x
+        dex
+        bpl -
 +       rts
 
 ; tanswer: IAC A topt to the board
@@ -1696,7 +1705,7 @@ netsend sta cp
         lda #0
         sta online
         rts
-++      jsr CHROUT              ; pretend echo
+++      jsr tout                ; pretend echo (as board data)
         inc txcount
         rts
 +
