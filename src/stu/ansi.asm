@@ -41,10 +41,54 @@ ansiinit
         }
         inx
         bne -
+        lda #<hdtail            ; the settings file's header, and the
+        ldx #>hdtail            ; built-in boards, under the I/O chips
+        ldy #>HDKEEP
+        jsr bicopy
+        lda #<bitail
+        ldx #>bitail
+        ldy #>BIKEEP
+        jmp bicopy
+
+; bicopy: 3 pages from A/X to page Y, all RAM showing (under I/O and ROM);
+; bicopy2: 2 pages
+bicopy2 pha
+        lda #2
+        bne +
+bicopy  pha
+        lda #3
++       sta bipg
+        pla
+        sta zs
+        stx zs + 1
+        sty zd + 1
+        lda #0
+        sta zd
+        php
+        sei
+        lda $01
+        pha
+        lda #$34
+        sta $01
+        ldx bipg
+        ldy #0
+-       lda (zs), y
+        sta (zd), y
+        iny
+        bne -
+        inc zs + 1
+        inc zd + 1
+        dex
+        bne -
+        pla
+        sta $01
+        plp
         rts
+bipg    !byte 3
 
 ; ascreen: show the ANSI screen
-ascreen lda #0
+ascreen jsr palansi             ; (the PC's colors, if CONFIG says)
+        lda #0
         sta uifont
         sta split
         lda $dd00               ; VIC bank 2

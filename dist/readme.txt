@@ -27,12 +27,18 @@ NEW IN 0.4
   a board's text at that modem speed, so ANSI art drawn to be watched
   as it arrives plays as it did. Nothing is lost: the rest waits in the
   Ultimate's network buffer.
+  ANSI colors: PC colors (the default) or C64 colors. PC colors loads
+  the PC's 16 colors into the palette while an ANSI board shows (C64U and
+  Ultimate 64 family), so every ANSI color is exact, bright magenta and
+  bright cyan included; the C64's colors come back for menus and C64
+  boards, and when you quit. Never saved to the Ultimate's settings.
+  Without a palette it stays C64 colors.
   CRSR up/down picks a setting; RETURN, space or CRSR right changes it
   (CRSR left goes back one). F1 saves and uses them; <- goes back
   without changing anything.
 - The settings are a [config] section in striketerm-ultimate.ini:
   cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
-  speed=full/38400/19200/9600/2400/1200/300. An ini without one (0.3's)
+  speed=full/38400/19200/9600/2400/1200/300, colors=pc/c64. An ini without one (0.3's)
   gives the defaults. (view=C64U from earlier 0.4 builds still reads.)
 - ANSI in the Ultimate view: every character has its own background
   color, not one shared by two characters. Sprites behind the text

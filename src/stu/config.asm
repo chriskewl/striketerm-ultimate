@@ -9,9 +9,12 @@
 ;   statusbar=on | off              the sprite bar in the bottom border
 ;   speed=full | 38400 ... 300      how fast a board's text is shown, so art
 ;                                   drawn for a modem plays as it did
+;   colors=pc | c64                 ANSI boards in the PC's 16 colors (the
+;                                   palette: Ultimate 64 family, C64U) or
+;                                   the C64's
 ; All default to 0, which is how 0.3 ran.
 
-CFN     = 4                     ; fields
+CFN     = 5                     ; fields
 CFROW0  = 4                     ; on rows 4, 6, 8
 CFVAL   = 14                    ; values from column 14
 
@@ -19,9 +22,11 @@ cfcur   !byte 0                 ; 0 off, 1 steady, 2 blinking
 cfview  !byte 0                 ; 0 C64U, 1 standard
 cfbar   !byte 0                 ; 0 on, 1 off
 cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
+cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
 
 ; capply: the settings put to work
-capply  lda cfcur
+capply  jsr palmap               ; (ANSI's colors: palette.asm)
+        lda cfcur
         sta curon
         lda ok_turbo            ; the view: only with a turbo to turn
         beq ++
@@ -114,6 +119,8 @@ config  lda cfcur               ; a copy to change: <- leaves it as it was
         sta cbar
         lda cfspd
         sta cspd
+        lda cfpal
+        sta cpal
         lda #0
         sta cfld
         jsr cls
@@ -192,10 +199,15 @@ cprev   ldx cfld
         lda cfcount, x
         sec
         sbc #1
-cset    ldy cfld                ; (no turbo: the view stays standard)
-        cpy #1
+cset    ldy cfld                ; (no turbo: the view stays standard;
+        cpy #1                  ; no palette: the C64's colors)
         bne +
         ldy ok_turbo
+        bne +
+        jmp ckeys
++       cpy #4
+        bne +
+        ldy palok
         bne +
         jmp ckeys
 +       sta ccur, x
@@ -255,6 +267,17 @@ cfield  lda cfx
         lda #>t_cvnone
         sta dp + 1
         jmp prints
++       cpx #4                  ; the colors, without the palette
+        bne +
+        lda palok
+        bne +
+        lda #DGREY
+        sta pcl
+        lda #<t_cpnone
+        sta dp
+        lda #>t_cpnone
+        sta dp + 1
+        jmp prints
 +       lda cfbase, x           ; the value's text: table cfbase + value
         clc
         adc ccur, x
@@ -289,6 +312,8 @@ csave   lda ccur
         sta cfbar
         lda cspd
         sta cfspd
+        lda cpal
+        sta cfpal
         jsr capply
         jmp esaved              ; (the edit screen's: saving, or its error)
 
@@ -329,6 +354,17 @@ cwrite  jsr wstart
         ldy cwspdhi, x
         jsr wadd
         jsr wnl
+        lda #<s_cfpal
+        ldy #>s_cfpal
+        jsr wadd
+        lda #<s_cpc
+        ldy #>s_cpc
+        ldx cfpal
+        beq +
+        lda #<s_cc64
+        ldy #>s_cc64
++       jsr wadd
+        jsr wnl
         jmp wsend
 
 ; cfkey (iniline, in [config]): key=value, X at the key in lbuf
@@ -357,6 +393,17 @@ cfkey   lda lbuf, x
         lda ckey1
         cmp #'c'                ; cursor: off / steady / blink
         bne +
+        lda ckey2               ; (colors: pc / c64)
+        cmp #'o'
+        bne cfcurs
+        ldy #0
+        lda cval1
+        cmp #'c'
+        bne ++
+        iny
+++      sty cfpal
+        rts
+cfcurs
         ldy #0
         lda cval1
         cmp #'s'
@@ -411,20 +458,23 @@ ccur    !byte 0                 ; the copy being changed (cursor, view,
 cview2  !byte 0                 ; bar: in the fields' order)
 cbar    !byte 0
 cspd    !byte 0
+cpal    !byte 0
 cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfcount !byte 3, 2, 2, 7        ; values a field has
-cfbase  !byte 0, 3, 5, 7        ; its first in cvallo / cvalhi
+cfcount !byte 3, 2, 2, 7, 2     ; values a field has
+cfbase  !byte 0, 3, 5, 7, 14    ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
+        !byte <t_cpc, <t_cc64
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
-cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd
-cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd
-chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd
-chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd
+        !byte >t_cpc, >t_cc64
+cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal
+cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal
+chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal
+chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal
 cspd1   !raw "f319213"          ; speed= in the ini: its first two letters
 cspd2   !raw "u896420"          ; (full 38400 19200 9600 2400 1200 300)
 cwcurlo !byte <s_off, <s_steady, <s_blink
@@ -452,6 +502,14 @@ t_cvnone !raw "Standard (no turbo here)", 0
 t_chcur !raw "The terminal's cursor. Off by default.", 0
 t_chview !raw "Ultimate: the turbo at full speed.", 0
 t_cfspd !raw "Baud rate", 0
+t_cfpal !raw "ANSI colors", 0
+t_cpc   !raw "PC colors", 0
+t_cc64  !raw "C64 colors", 0
+t_cpnone !raw "C64 (no palette here)", 0
+t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0
+s_cfpal !raw "colors=", 0
+s_cpc   !raw "pc", 0
+s_cc64  !raw "c64", 0
 t_chspd !raw "Slower: art plays as on a modem.", 0
 t_sfull !raw "Full", 0
 t_s384  !raw "38400", 0

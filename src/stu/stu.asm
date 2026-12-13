@@ -126,6 +126,7 @@ recheck jsr checks
         jmp recheck
 +       jsr turboon
         jsr cvinit              ; the C64U view, if the turbo comes on
+        jsr palinit             ; (the palette in use kept: palette.asm)
         !ifdef BRKTEST {        ; (test: a BRK keeps the stack at $9c00)
         lda #<brkh
         sta $0316
@@ -171,6 +172,9 @@ wlog = $06
         sta cfcur
         lda #1
         sta cfbar
+        lda #<s_inihead
+        ldy #>s_inihead
+        jsr wtext
         jsr cwrite
         lda #11
         sta wsi
@@ -925,7 +929,8 @@ prev    !byte 0
 plen    !byte 0
 
 ; cls: menu screen: all spaces, StrikeTerm's font, black
-cls     lda #0
+cls     jsr palc64              ; (the C64's colors back)
+        lda #0
         sta bandcol
         sta vbmm                ; (text mode: the status bar keeps it)
         lda $dd00               ; VIC bank 3, text (from ANSI's bitmap)
@@ -2038,6 +2043,7 @@ freshterm
 ; boards expect, as with CCGMS and Novaterm; a board can switch with
 ; CHR$(142) and CHR$(14))
 termfresh
+        jsr palc64
         lda #0
         sta amode
         sta vbmm
@@ -2962,6 +2968,7 @@ about   jsr cls
 
 ; ------------------------------------------------------------------ quit (F8)
 quit    jsr mstop
+        jsr palc64
         lda online
         beq +
         jsr hangup
@@ -3153,10 +3160,38 @@ t_backw !raw "Back", 0
 !source "boards.asm"
 !source "music.asm"
 !source "bgansi.asm"
+!source "capture.asm"
+!source "palette.asm"
 !source "ansi.asm"
 !source "cview.asm"
 !source "utf8tab.asm"
 
+
+rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }
+rowhi   !for r, 0, 24 { !byte >(SCREEN + r * 40) }
+
+end_of_program
+        !if end_of_program > BOARDS { !error "program runs into the boards" }
+; the ANSI font last: ansiinit copies it to AFL before the boards are
+; loaded over it
+        !if * > AFL - $800 { !error "the font's copy would overlap itself" }
+ansifl  !binary "ansifont.bin"  ; 256 x 8, left-hand (high nibbles)
+; then the high code: run at $c600-$cfff, copied there by ansiinit
+HICODE  = $c600
+hitail
+        !pseudopc HICODE {
+!source "config.asm"
+!source "ansi256.asm"           ; (ANSI's 256 colors as its 16)
+!source "acolors.asm"
+        }
+hiend
+        !if hiend - hitail > $a00 { !error "the high code is over 2.5K" }
+; then the built-in boards: kept under the I/O chips ($d000) from start-up,
+; brought out to BIRUN ($a000, the ANSI bitmap's room) when they're used
+BIRUN   = $a000
+BIKEEP  = $d000
+bitail
+        !pseudopc BIRUN {
 ; ------------------------------------------------------------------ built-in boards
 ; used when there is no striketerm-ultimate.ini: name, host (ASCII,
 ; 0-terminated), port (word), type (0 C64, 1 ANSI), columns. From the
@@ -3200,27 +3235,28 @@ b11     !raw "RetroCampus Linux", 0, "bbs.retrocampus.com", 0
 b12     !raw "Clutch BBS", 0, "clutchbbs.com", 0
         !word 23                ; Mystic: DOS ANSI, 80 columns
         !byte 1, 80, 0
-
-rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }
-rowhi   !for r, 0, 24 { !byte >(SCREEN + r * 40) }
-
-end_of_program
-        !if end_of_program > BOARDS { !error "program runs into the boards" }
-; the ANSI font last: ansiinit copies it to AFL before the boards are
-; loaded over it
-        !if * > AFL - $800 { !error "the font's copy would overlap itself" }
-ansifl  !binary "ansifont.bin"  ; 256 x 8, left-hand (high nibbles)
-; then the high code: run at $c600-$cfff, copied there by ansiinit
-HICODE  = $c600
-hitail
-        !pseudopc HICODE {
-!source "config.asm"
-!source "ansi256.asm"           ; (ANSI's 256 colors as its 16)
-!source "capture.asm"
-!source "acolors.asm"
         }
-hiend
-        !if hiend - hitail > $a00 { !error "the high code is over 2.5K" }
-        !if * > $8400 { !error "the program's tail runs past $8400" }
-                                ; (ANSI's colors at $8000 and the bar's
-                                ; sprites at $8400 come after the copies)
+biend
+BILEN   = biend - bitail
+        !if BILEN > $300 { !error "the built-in boards are over 3 pages" }
+; and the settings file's header, read in place there when it's written
+HDKEEP  = $d300
+hdtail
+        !pseudopc HDKEEP {
+s_inihead
+        !raw "; StrikeTerm Ultimate settings - by Chris Kewl", $0a
+        !raw "; One [board] section a board. type: C64 or ANSI. columns: 40 or 80.", $0a
+        !raw "; charset (ANSI boards): CP437 (the PC's) or UTF-8 (Linux boards).", $0a
+        !raw "; saveto: the folder for that board's downloads (empty: the default).", $0a
+        !raw "; [config]: cursor=off, steady or blink. view=ultimate (the turbo)", $0a
+        !raw "; or standard (1 MHz). statusbar=on or off. speed=full, 38400,", $0a
+        !raw "; 19200, 9600, 2400, 1200 or 300. colors=pc (ANSI in the PC's", $0a
+        !raw "; colors, where the palette can change) or c64.", $0a
+        !raw "; StrikeTerm writes this file when you save a board or CONFIG.", $0a, 0
+        }
+hdend
+        !if hdend - hdtail > $300 { !error "the header is over 3 pages" }
+        !if * > $9000 { !error "the program's tail runs past $9000" }
+        !if * > $9000 { !error "the program's tail runs past $9000" }
+                                ; (ANSI's colors at $8000, the sprites at
+                                ; $8400 and $8600 come after the copies)

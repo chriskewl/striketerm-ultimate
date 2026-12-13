@@ -55,7 +55,11 @@ recclear
         rts
 
 ; builtin: the boards built into the program, when there is no settings file
-builtin lda #0
+builtin lda #<BIKEEP            ; the list out from under the I/O chips
+        ldx #>BIKEEP
+        ldy #>BIRUN
+        jsr bicopy
+        lda #0
         sta nboards
 bnext   lda nboards
         cmp #NBLOAD
@@ -1030,7 +1034,7 @@ wtext   sta zd
         sty zd + 1
 wtline  jsr wstart
         ldy #0
--       lda (zd), y            ; to the end of the line, or of the text
+-       jsr rdio                ; to the end of the line, or of the text
         beq +
         sty dosy
         jsr addch
@@ -1048,11 +1052,26 @@ wtline  jsr wstart
         bcc ++
         inc zd + 1
 ++      ldy #0
-        lda (zd), y
+        jsr rdio
         bne wtline
         clc
 +       rts
 wtn     !byte 0
+; rdio: (zd), y with all RAM showing (the header lives under the I/O chips)
+rdio    php
+        sei
+        lda $01
+        pha
+        lda #$34
+        sta $01
+        lda (zd), y
+        sta rdv
+        pla
+        sta $01
+        plp
+        lda rdv
+        rts
+rdv     !byte 0
 wstart  lda #$05
         jsr dos
         lda #0
@@ -1097,14 +1116,6 @@ s_folder !raw "striketerm-ultimate", 0
 s_ini   !raw "striketerm-ultimate.ini", 0
 s_initmp !raw "striketerm-ultimate.tmp", 0
 s_board !raw "board]"
-s_inihead
-        !raw "; StrikeTerm Ultimate settings - by Chris Kewl", $0a
-        !raw "; One [board] section a board. type: C64 or ANSI. columns: 40 or 80.", $0a
-        !raw "; charset (ANSI boards): CP437 (the PC's) or UTF-8 (Linux boards).", $0a
-        !raw "; saveto: the folder for that board's downloads (empty: the default).", $0a
-        !raw "; [config]: cursor=off, steady or blink. view=C64U (64 MHz) or", $0a
-        !raw "; standard (1 MHz). statusbar=on or off.", $0a
-        !raw "; StrikeTerm writes this file when you save a board or CONFIG.", $0a, 0
 s_wboard !raw $0a, "[board]", $0a, 0
 s_wname !raw "name=", 0
 s_whost !raw "host=", 0
