@@ -60,9 +60,6 @@ IN THIS BUILD
   screen, borders included, comes after its render test on the C64U.
   Two characters share one color cell, as on every C64 80-column screen,
   so a color change can tint its neighbor.
-- Our ANSI font doesn't draw every CP437 character yet: the symbols
-  below 32 (hearts, arrows, notes), some Greek and math, and a few
-  accented letters (c cedilla, sharp s) are blank for now.
 - Columns: C64 boards run at 40 and ANSI boards at 80 whatever the
   setting says; ANSI 40 and C64 80 come later.
 - Save to is kept with each board; downloads aren't in yet.
