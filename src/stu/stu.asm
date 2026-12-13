@@ -2835,8 +2835,8 @@ t_backw !raw "Back", 0
 ; used when there is no striketerm-ultimate.ini: name, host (ASCII,
 ; 0-terminated), port (word), type (0 C64, 1 ANSI), columns. From the
 ; Telnet BBS Guide, December 2026.
-builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11
-NBUILT  = 11
+builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12
+NBUILT  = 12
 b1      !raw "Cottonwood BBS", 0, "cottonwoodbbs.dyndns.org", 0
         !word 6502
         !byte 0, 40, 0
@@ -2870,6 +2870,9 @@ b10     !raw "RetroCampus PETSCII", 0, "bbs.retrocampus.com", 0
 b11     !raw "RetroCampus Linux", 0, "bbs.retrocampus.com", 0
         !word 8086              ; its Telnet Linux port: UTF-8
         !byte 1, 80, 1
+b12     !raw "Clutch BBS", 0, "clutchbbs.com", 0
+        !word 23                ; Mystic: DOS ANSI, 80 columns
+        !byte 1, 80, 0
 
 rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }
 rowhi   !for r, 0, 24 { !byte >(SCREEN + r * 40) }
