@@ -23,8 +23,9 @@
 ;       S  the stall (0-15)
 ;       P  where it falls (0-7)     CRSR right / left  O +1 / -1
 ;       T  turbo on / off
-;       + / -  the start: K +1 / -1 microsecond (8 pixels), counted on the
-;          1 MHz clock (CIA timer A), so each line starts on the same beat
+;       + / -  the start: K +1 / -1 microsecond (8 pixels), after one
+;          read of a chip (reads wait for the 1 MHz beat: each line starts
+;          on it)
 ;       F7 diagnostics: the drawing code timed (CIA timer B, microseconds
 ;          for 64 runs): R1 the 1-pixel ruler's code, NP a row of NOPs,
 ;          ST 384 stores back to back. F7 again: the plan's numbers
@@ -138,14 +139,15 @@ rn      !byte 0
 ; again after it
 line    cmp $d012
         bne line
-        ldx kvar                ; then K + 1 ticks of the 1 MHz clock (CIA
-        inx                     ; timer A's low byte changing): each line
---      lda $dc04               ; starts on the same beat
--       cmp $dc04
-        beq -
+        bit $dc04               ; one read of a chip: it waits for the
+        ldx kvar                ; 1 MHz beat, so each line starts on it;
+        beq ++                  ; then K microseconds counted in cycles
+--      ldy #11                 ; (reads wait; this loop touches no chip):
+-       dey                     ; 11 x 5 + 7 = 62 cycles, a microsecond at
+        bne -                   ; the C64U's 62 a microsecond
         dex
         bne --
-        jsr SLIDE               ; (patched: SLIDE + 254 - O/2)
+++      jsr SLIDE               ; (patched: SLIDE + 254 - O/2)
 slidejsr = * - 2
         ldx zr
         lda rowhi, x
