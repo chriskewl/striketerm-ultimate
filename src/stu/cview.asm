@@ -77,6 +77,7 @@ sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
 +       lda $d011               ; 24 rows: the bottom border doesn't close
         and #$77
         sta $d011
+        jsr bgbar               ; (ANSI's background sprites: done first)
         lda #$ff                ; the sprites on (off again under the bar,
         sta $d015               ; or they'd show in the open top border)
         ldx #7
@@ -95,8 +96,13 @@ sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
         lda $d012
         cmp #<SBLINE
         bcc -
-        lda sbg
-        sta $d020
+        lda sbg                 ; (the turbo set but not running yet,
+        ldx ok_turbo            ; the first seconds: no band color, it
+        beq +                   ; would shimmer at 1 MHz; the text only)
+        ldx cview
+        bne +
+        lda #BLACK
++       sta $d020
         sta $d021
         lda $d011               ; text mode for the open border (a bitmap's
         and #$5f                ; idle color is black); bit 7 clear: read

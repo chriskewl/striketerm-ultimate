@@ -495,6 +495,10 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         jmp $ea31               ; changes can cut in and stay on their line
 +       sta $d019
         ldx rphase
+        cpx #4                  ; 4-7: ANSI's background bands 1-4
+        bcc +
+        jmp irqband
++       cpx #0
         bne +
         jsr sbar                ; line 249: the status bar
         jsr throt               ; (and the baud rate's allowance,
@@ -513,7 +517,13 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         lda uifont              ; in the menus: StrikeTerm's font, whatever
         beq nouif               ; a board or C= SHIFT did
         sta $d018
-nouif   lda split
+nouif   jsr bgon                ; ANSI's background sprites: band 0, and
+        beq +                   ; an interrupt for each band after it
+        jsr bgtop
+        lda #90
+        ldx #4
+        jmp irqnext
++       lda split
         beq irq251
         lda splitd              ; the board's font at the top
         sta $d018
@@ -531,6 +541,20 @@ nouif   lda split
         sta $d018
 irq251  lda #249
         ldx #0
+        jmp irqnext
+irqband txa                     ; band 1-4 (phase 4-7)
+        sec
+        sbc #3
+        tax
+        jsr bgswitch
+        ldx bgi
+        cpx #4
+        beq irq251
+        lda bgline1 + 1, x      ; the next band's: 3 lines before it
+        sec
+        sbc #2
+        ldx rphase
+        inx
 irqnext sta $d012
         stx rphase
         jmp $ea81
@@ -2047,6 +2071,7 @@ terminal
         lda #RED
 +       sta bandcol
 tloop   jsr ablink              ; (a blinking cursor, if CONFIG says)
+        jsr bgsync              ; (ANSI's papers to the sprites)
         lda online
         beq tkey
         jsr netread             ; board -> screen
@@ -2171,6 +2196,13 @@ fakeans !byte $1b
         !raw $1b, "[16;1H", $1b, "[5;44;37m iCE: blink as a bright blue paper ", $1b, "[0m "
         !raw $1b, "[103;30m 103: bright yellow paper ", $1b, "[0m", $0d, $0a
         !raw "A tune plays (ESC[M ... Ctrl-N)."
+        !raw $1b, "[18;1H"
+        !for i, 0, 2 {
+        !raw $1b, "[41;37mR", $1b, "[42;30mG", $1b, "[44;37mB", $1b, "[43;30mY"
+        !raw $1b, "[45;37mM", $1b, "[46;30mC", $1b, "[47;30mW", $1b, "[40;37mK"
+        }
+        !raw $1b, "[0m", $1b, "[20;1H", $1b, "[44;37m", "  A blue bar, the whole width (sprites behind it)  "
+        !raw $1b, "[K", $1b, "[0m", $1b, "[22;3H"
         !raw $1b, "[MFT150L8O3CDEFGAB>C4", $0e
         !raw $1b, "[6n", 0
 !source "fakeutf.asm"
@@ -3106,6 +3138,7 @@ t_backw !raw "Back", 0
 
 !source "boards.asm"
 !source "music.asm"
+!source "bgansi.asm"
 !source "ansi.asm"
 !source "cview.asm"
 !source "utf8tab.asm"

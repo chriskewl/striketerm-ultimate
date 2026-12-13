@@ -170,7 +170,7 @@ acell   sta fp
         lda acolor
         ldy #0
         sta (ab), y
-        rts
+        jmp bgset               ; (its paper kept: bgansi.asm)
 
 ; abptr: ab = the bitmap of the cell at acol / arow
 abptr   lda acol
@@ -263,6 +263,7 @@ ascroll lda #<(ABMP + 320)
         }
         inx
         bne -
+        jsr bgscroll            ; (the papers too)
         ldx #24
         jmp aclrrow
 
@@ -290,7 +291,7 @@ aclrrow lda abrlo, x
 -       sta (zd), y
         dey
         bpl -
-        rts
+        jmp bgrowp              ; (the papers kept: bgansi.asm)
 
 ; aclear: the whole screen empty
 aclear  lda #0
@@ -306,7 +307,7 @@ aclear  lda #0
         }
         inx
         bne -
-        rts
+        jmp bgclr               ; (the papers too)
 
 ; aerase: columns X to Y (both in) of the cursor's row, spaces
 aerase  stx aex
