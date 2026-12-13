@@ -1,102 +1,148 @@
-; StrikeTerm Ultimate - the C64U view: the status bar painted into the
-; bottom border, one pixel at a time, by the turbo CPU
+; StrikeTerm Ultimate - the status bar, and watching for the C64U's turbo
 ; by Chris Kewl
 ;
-; Found with src/test/bordertest.asm on a C64U: at 64 MHz with badline
-; timing off, a border color write every 8 cycles is one pixel; synced to
-; the raster every line (to within 6 cycles), the picture is steady; the
-; frame's left edge is 728 cycles after the raster line starts (the test's
-; code); its last 8 lines are raster lines 271-278. The turbo takes a few
-; frames to come on after $d031 is set, so nothing is painted until it has.
+; The status bar is at the very bottom of the frame, in the border: the
+; bottom border is kept open (24 rows at line 249, 25 again at line 10),
+; the bar's color is the border and background from line 269, and its text
+; is 8 sprites (6 on the left: the state and the board; 2 on the right: the
+; time), in StrikeTerm's 4-pixel ANSI font, 48 characters. The video chip
+; draws it: steady, every pixel even, on any C64 (both views).
 ;
-; The drawing: CDRAW, made at start-up, is 384 of LDA CPIX + p * 8, X /
-; STA $D020 (8 cycles a pixel); X is the pixel row. CPIX holds each pixel's
-; color, 8 rows a pixel column (3K), made from the status text in
-; StrikeTerm's font.
+; (Painting the border pixel by pixel with the turbo CPU, tried in 0.3's
+; first builds and src/test/bordertest.asm, gave text whose columns came
+; out uneven: the video chip takes memory turns at the same places in every
+; line. It stays the plan for ANSI's per-character backgrounds: 4-pixel
+; blocks, where a cycle either way doesn't show.)
 
-CPIX    = $c400                 ; 384 x 8 colors ($c400-$cfff)
-CDRAW   = $8400                 ; 384 x 6 + 1 bytes
-CSLED   = $8d10                 ; NOPs, then RTS
-CSLEDN  = 440
-SBTOP   = 271                   ; the status bar's first raster line
-SBOFF   = 735                   ; cycles to pixel 0: the test's 728, plus
-                                ; the 7 its code took more to its first
-                                ; write than this code does
-!if (SBOFF & 1) = 1 {
-SLOTC   = 3                     ; odd: BIT $02 in the slot
-} else {
-SLOTC   = 4                     ; even: NOP NOP
-}
 sz      = $18                   ; zero page, the interrupt's own
 sz2     = $1a
+sd3     = $1c                   ; the sprite data being written (bank 3,
+sd2     = $1e                   ; bank 2)
+SPR3    = $c400                 ; sprite data, VIC bank 3 (menus, C64)
+SPR2    = $8400                 ; and bank 2 (ANSI): 8 x 64 bytes each
+SPRP    = (SPR3 & $3fff) / 64   ; the sprites' pointer values ($10-$17)
+SBLINE  = 269                   ; the bar's first raster line
+SBEND   = 281                   ; the line under it
+STEXT   = 271                   ; its text (8 lines)
+SY      = STEXT - 256           ; sprite Y (the video chip compares the
+                                ; line's low 8 bits: 15 is also 271)
 
-; cvinit: the C64U view if the turbo is there and comes on: the drawing
-; code, the sled, a RESTORE that does nothing while the KERNAL is switched
-; out; cview = 1
+; sbinit: sprite data cleared, the sprites placed and switched on
+sbinit  lda #0
+        tax
+-       sta SPR3, x
+        sta SPR3 + $100, x
+        sta SPR2, x
+        sta SPR2 + $100, x
+        inx
+        bne -
+        sta $ffff               ; the open border's idle byte, both banks:
+        sta $bfff               ; nothing (just the background color)
+        sta $d017               ; not stretched, not multicolor, in front
+        sta $d01d
+        sta $d01c
+        sta $d01b
+        ldx #7
+-       txa
+        asl
+        tay
+        lda sbx, x
+        sta $d000, y
+        lda #SY
+        sta $d001, y
+        dex
+        bpl -
+        lda #$c0                ; sprites 6 and 7 past x 255
+        sta $d010
+        lda #$ff
+        sta $d015
+        lda #1
+        sta sdirty
+        rts
+; left: 6 sprites from x 32; right: 2 ending at 336 (the open border shows
+; sprites between x 24 and 343)
+sbx     !byte 32, 56, 80, 104, 128, 152, <288, <312   ; (the last two: 256+)
+
+; sbar (the raster interrupt, line 249): the border opened; the sprite
+; pointers (ANSI's screen clears its own); the text rebuilt if it changed;
+; from line 269, the bar's color
+sbar    lda $d011               ; 24 rows: the bottom border doesn't close
+        and #$77
+        sta $d011
+        lda #$ff                ; the sprites on (off again under the bar,
+        sta $d015               ; or they'd show in the open top border)
+        ldx #7
+-       txa
+        clc
+        adc #SPRP
+        sta $c3f8, x            ; (bank 3's screen, $c000)
+        sta $83f8, x            ; (bank 2's, ANSI's colors, $8000)
+        dex
+        bpl -
+        jsr stick
+        lda sdirty
+        beq +
+        jsr sbuild
++       lda $d021
+        sta sv21
+-       lda $d011               ; line 269: past 255, then its low byte
+        bpl -
+        lda $d012
+        cmp #<SBLINE
+        bcc -
+        lda sbg
+        sta $d020
+        sta $d021
+        lda $d011               ; text mode for the open border (a bitmap's
+        and #$5f                ; idle color is black); bit 7 clear: read
+        sta $d011               ; past line 255 it's the raster's, written
+                                ; it would move the next interrupt
+-       lda $d012               ; line 281: under the bar, the colors back
+        cmp #<SBEND             ; and the sprites off (the border stays
+        bcc -                   ; open through the top: they'd show there)
+        lda #0
+        sta $d015
+        lda #BLACK
+        sta $d020
+        lda sv21
+        sta $d021
+        rts
+sv21    !byte 0
+
+; sbtop (line 10): 25 rows again, the bitmap back if ANSI's screen shows,
+; the background back
+sbtop   lda $d011
+        and #$5f
+        ora #$08
+        ora vbmm
+        sta $d011
+        rts
+vbmm    !byte 0                 ; $20 while ANSI's bitmap is the screen
+
+; ------------------------------------------------------------------ the turbo
+; cvinit: watching for the turbo begins if the registers are there (it
+; comes on a while after it's set, not always soon: so it's watched, not
+; waited for); cview = 1 once it runs (About shows it)
 cvinit  lda #0
         sta cview
         sta cvready
-        !ifndef CVTEST {
         lda ok_turbo
-        bne +
-        rts
-+
-        }
-+       lda #<CDRAW             ; CDRAW: LDA CPIX + p * 8, X / STA $D020
-        sta sz
-        lda #>CDRAW
-        sta sz + 1
-        lda #<CPIX
-        sta sz2
-        lda #>CPIX
-        sta sz2 + 1
-        ldx #0                  ; 384 = 256 + 128
-        ldy #0
--       jsr cvpix
-        inx
-        bne -
--       jsr cvpix
-        inx
-        cpx #128
-        bne -
-        lda #$60                ; RTS
-        ldy #0
-        sta (sz), y
-        lda #<CSLED             ; the sled
-        sta sz
-        lda #>CSLED
-        sta sz + 1
-        ldx #>(CSLEDN + 255)
-        ldy #0
-        lda #$ea
--       sta (sz), y
-        iny
-        bne -
-        inc sz + 1
-        dex
-        bne -
-        lda #$60
-        sta CSLED + CSLEDN
-        lda #<cvnmi             ; RESTORE while the KERNAL is out: nothing
+        beq +
+        lda #1
+        sta cvready
+        sta cvcount
++       lda #<cvnmi             ; RESTORE: nothing
         sta $fffa
         lda #>cvnmi
         sta $fffb
-        lda #1
-        sta sdirty
-        sta cvready             ; drawn once the turbo is seen running
-        lda #1
-        sta cvcount
-        !ifdef CVTEST {
-        sta cview
-        }
         rts
 cvnmi   rti
 
-; cvcheck (the raster interrupt, line 251, standard view): every half
-; second, is the turbo running? (it comes on a while after it's set, not
-; always soon: so it's watched, not waited for). Then the C64U view
+; cvcheck (line 249, until the turbo is seen running): every half second
 cvcheck lda cvready
         beq +
+        lda cview
+        bne +
         dec cvcount
         bne +
         lda #25
@@ -107,7 +153,6 @@ cvcheck lda cvready
         bcc +
         lda #1
         sta cview
-        sta sdirty
 +       rts
 
 ; cvmeasure: X = turns of a 15-cycle loop in one raster line (255: more)
@@ -129,130 +174,14 @@ tw255   ldx #255
         rts
 cvready !byte 0
 cvcount !byte 1
-
-; cvpix: one pixel's code at sz: LDA sz2, X / STA $D020; sz += 6, sz2 += 8
-cvpix   ldy #0
-        lda #$bd                ; LDA abs, X
-        sta (sz), y
-        iny
-        lda sz2
-        sta (sz), y
-        iny
-        lda sz2 + 1
-        sta (sz), y
-        iny
-        lda #$8d                ; STA $d020
-        sta (sz), y
-        iny
-        lda #$20
-        sta (sz), y
-        iny
-        lda #$d0
-        sta (sz), y
-        lda sz
-        clc
-        adc #6
-        sta sz
-        bcc +
-        inc sz + 1
-+       lda sz2
-        clc
-        adc #8
-        sta sz2
-        bcc +
-        inc sz2 + 1
-+       rts
-
 tw      !byte 0
 twx     !byte 0                 ; turns of the loop in a line, last try
 tl0     !byte 0
 
-; ------------------------------------------------------------------ the bar
-; sbar (the raster interrupt, line 251): the status text rebuilt if it
-; changed, the seconds counted, then the 8 lines painted; border black
-sbar    jsr stick
-        lda sdirty
-        beq +
-        jsr sbuild
-+       lda #<SBTOP
-        sta nextl
-        lda #>SBTOP
-        sta nextl + 1
-        lda #0
-        sta srow
--       jsr cvsync              ; the line, then the offset
-        ldx srow                ; (2 cycles: in SBOFF)
-        jsr CDRAW
-        inc srow
-        lda srow
-        cmp #8
-        bne -
-        lda #BLACK
-        sta $d020
-        rts
-srow    !byte 0
-
-; cvsync: wait for raster line nextl (to within 6 cycles), then SBOFF
-cvsync  lda nextl               ; coarse: the line before
-        sec
-        sbc #1
-        sta tl
-        lda nextl + 1
-        sbc #0
-        sta th
--       lda $d011
-        asl
-        lda #0
-        rol
-        cmp th
-        bne -
-        lda $d012
-        cmp tl
-        bne -
-        lda tl                  ; fine: every exit the same time
-cvf     cmp $d012
-        bne c0
-        cmp $d012
-        bne c1
-        cmp $d012
-        bne c2
-        cmp $d012
-        bne c3
-        cmp $d012
-        bne c4
-        cmp $d012
-        bne c5
-        cmp $d012
-        bne c6
-        cmp $d012
-        beq cvf
-        jmp cx
-c0      jmp cx
-c1      jmp cx
-c2      jmp cx
-c3      jmp cx
-c4      jmp cx
-c5      jmp cx
-c6      jmp cx
-cx      inc nextl
-        bne +
-        inc nextl + 1
-+
-cvslot                          ; the offset: the slot, then into the sled
-        !if SLOTC = 3 {
-        bit $02
-        } else {
-        nop
-        nop
-        }
-        jmp (cvsled)
-cvsled  !word CSLED + CSLEDN - (SBOFF - SLOTC) / 2
-nextl   !word 0
-tl      !byte 0
-th      !byte 0
-
+; ------------------------------------------------------------------ the text
 ; stick: once a frame: the time online counted while online (frames ->
-; seconds -> minutes -> hours), the bar redrawn each new second
+; seconds -> minutes -> hours), the bar redrawn each new second and when
+; the call opens or closes
 stick   lda sreset              ; a new call: from 0
         beq +
         lda #0
@@ -299,13 +228,13 @@ stick   lda sreset              ; a new call: from 0
 ++      rts
 sfps    !byte 60, 50
 
-; sbuild: the status text (48 columns) and its colors, into CPIX
-;   a call open: " Online   Cottonwood BBS            00:12:34 "  (green)
-;                " Offline  Cottonwood BBS            00:12:34 "  (red)
-;   none:        " StrikeTerm Ultimate v0.2       by Chris Kewl" (grey)
+; sbuild: the bar's text (36 on the left, 12 on the right) and colors
+;   a call open: "Online   Cottonwood BBS"       "00:12:34"  (green)
+;                "Offline  Cottonwood BBS"       "00:12:34"  (red)
+;   none:        "StrikeTerm Ultimate v0.3"    "Chris Kewl"  (grey)
 sbuild  lda #0
         sta sdirty
-        ldx #47                 ; spaces
+        ldx #47
         lda #' '
 -       sta stxt, x
         dex
@@ -319,11 +248,11 @@ sbuild  lda #0
         sta sfg
         ldx #<t_sbidle
         ldy #>t_sbidle
-        lda #1
+        lda #0
         jsr sput
         ldx #<t_sbby
         ldy #>t_sbby
-        lda #34
+        lda #38
         jsr sput
         jmp sdraw
 +       lda #WHITE
@@ -339,37 +268,63 @@ sbuild  lda #0
         sta sbg
         ldx #<t_sboff
         ldy #>t_sboff
-++      lda #1
+++      lda #0
         jsr sput
-        ldx #<bname
+        ldx #<bname             ; (left half: 36 at most)
         ldy #>bname
-        lda #10
+        lda #9
         jsr sput
-        lda shr                 ; hh:mm:ss at 38
-        ldx #38
+        lda #' '
+        sta stxt + 35
+        sta stxt + 36
+        sta stxt + 37
+        sta stxt + 38
+        sta stxt + 39
+        lda shr                 ; hh:mm:ss at the right
+        ldx #40
         jsr stwo
         lda #':'
-        sta stxt + 40
+        sta stxt + 42
         lda smin
-        ldx #41
+        ldx #43
         jsr stwo
         lda #':'
-        sta stxt + 43
+        sta stxt + 45
         lda ssec
-        ldx #44
+        ldx #46
         jsr stwo
-; sdraw: stxt in StrikeTerm's font -> CPIX (read with the KERNAL out: the
-; font is in the RAM under it)
-sdraw   lda $01
-        pha
-        lda #$35
-        sta $01
+; sdraw: stxt in the 4-pixel font -> both copies of the sprite data: sprite
+; s shows characters s * 6 .. s * 6 + 5, two to a byte
+sdraw   lda sfg                 ; the text's color
+        ldx #7
+-       sta $d027, x
+        dex
+        bpl -
         lda #0
-        sta scol
---      ldx scol                ; column scol: its glyph
-        lda stxt, x
-        jsr asc2scr
-        sta sz                  ; sz = FONT_UI + code * 8
+        sta scol                ; character pair: 0, 2, ... 46
+        sta sbyte               ; its byte in the sprite data
+        sta sbyte + 1
+--      ldx scol
+        lda stxt, x             ; left: the font's high nibbles
+        sta sz
+        lda #0
+        sta sz + 1
+        asl sz
+        rol sz + 1
+        asl sz
+        rol sz + 1
+        asl sz
+        rol sz + 1
+        lda sz
+        clc
+        adc #<ansifl
+        sta sz2
+        lda sz + 1
+        adc #>ansifl
+        sta sz2 + 1
+        ldx scol
+        lda stxt + 1, x         ; right: the low-nibble copy
+        sta sz
         lda #0
         sta sz + 1
         asl sz
@@ -380,50 +335,61 @@ sdraw   lda $01
         rol sz + 1
         lda sz + 1
         clc
-        adc #>FONT_UI
+        adc #>AFR
         sta sz + 1
-        lda scol                ; sz2 = CPIX + column * 64
-        sta sz2
-        lda #0
-        sta sz2 + 1
-        ldx #6
--       asl sz2
-        rol sz2 + 1
-        dex
+        ldy #0                  ; the pair's 8 rows
+-       lda (sz2), y
+        ora (sz), y
+        sta rowv, y
+        iny
+        cpy #8
         bne -
-        lda sz2 + 1
+        lda #<SPR3              ; into both copies at sbyte (16 bits:
+        clc                     ; sprite 7 starts at byte 448)
+        adc sbyte
+        sta sd3
+        lda #>SPR3
+        adc sbyte + 1
+        sta sd3 + 1
+        lda #<SPR2
         clc
-        adc #>CPIX
-        sta sz2 + 1
-        lda #0
-        sta sr
--       ldy sr                  ; row sr: 8 pixels, one every 8 bytes
-        lda (sz), y
-        sta sbits
-        ldy sr
-        ldx #8
----     asl sbits
-        lda sbg
+        adc sbyte
+        sta sd2
+        lda #>SPR2
+        adc sbyte + 1
+        sta sd2 + 1
+        ldx #0                  ; rows 3 bytes apart
+        ldy #0
+-       lda rowv, x
+        sta (sd3), y
+        sta (sd2), y
+        iny
+        iny
+        iny
+        inx
+        cpx #8
+        bne -
+        inc sbyte               ; the next byte: 3 to a sprite row, then
+        bne +                   ; the next sprite (64 on)
+        inc sbyte + 1
++       lda sbyte
+        and #63
+        cmp #3
         bcc +
-        lda sfg
-+       sta (sz2), y
-        tya
+        lda sbyte
         clc
-        adc #8
-        tay
-        dex
-        bne ---
-        inc sr
-        lda sr
-        cmp #8
-        bne -
-        inc scol
-        lda scol
+        adc #61
+        sta sbyte
+        bcc +
+        inc sbyte + 1
++       lda scol
+        clc
+        adc #2
+        sta scol
         cmp #48
-        bne --
-        pla
-        sta $01
-        rts
+        bcs +
+        jmp --
++       rts
 
 ; sput: the 0-terminated text at X/Y into stxt from column A (to 47)
 sput    stx sz
@@ -451,11 +417,11 @@ stwo    ldy #$2f
         sta stxt, x
         rts
 
-cview   !byte 0                 ; 1: the C64U view
+cview   !byte 0                 ; 1: the C64U's turbo is running
+sdirty  !byte 0                 ; the text changed: rebuild
+sreset  !byte 0                 ; a new call: the time back to 0
 slast   !byte 0
 slast2  !byte 0
-sdirty  !byte 0                 ; the text changed: rebuild before drawing
-sreset  !byte 0                 ; a new call: the time back to 0
 sfr     !byte 0
 ssec    !byte 0
 smin    !byte 0
@@ -463,11 +429,11 @@ shr     !byte 0
 sfg     !byte 0
 sbg     !byte 0
 scol    !byte 0
-sr      !byte 0
-sbits   !byte 0
+sbyte   !word 0
+rowv    !fill 8, 0
 stxt    !fill 48, 32
 
 t_sbon  !raw "Online", 0
 t_sboff !raw "Offline", 0
 t_sbidle !raw "StrikeTerm Ultimate v0.3", 0
-t_sbby  !raw "by Chris Kewl", 0
+t_sbby  !raw "Chris Kewl", 0

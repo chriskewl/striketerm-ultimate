@@ -111,6 +111,7 @@ start   sei
         sta $d021
         lda #$80                ; C= SHIFT locked: StrikeTerm owns the case
         sta $0291
+        jsr sbinit              ; the status bar's sprites
         jsr irqon
         cli
         lda #D018_UI
@@ -409,13 +410,13 @@ patch_src !byte $55, $49, $4a, $4b, $53, 0
 patch_dst !byte G_TL, G_TR, G_BL, G_BR, G_HEART
 
 ; ------------------------------------------------------------------ raster band
-; a raster interrupt colors the bottom border from line 251 down: the
-; status band (green online, red offline; black in the menus)
+; the raster interrupt: line 249, the status bar (cview.asm); line 10, keys,
+; clock, the border closed again; the lost box's font split
 irqon   lda #<irq
         sta $0314
         lda #>irq
         sta $0315
-        lda #251
+        lda #249
         sta $d012
         lda $d011
         and #$7f
@@ -443,14 +444,8 @@ irqcia  cli                     ; acknowledged and opened up, so the border
 +       sta $d019
         ldx rphase
         bne +
-        lda cview               ; line 251: the C64U view's status bar,
-        beq irqband             ; or the band
-        jsr sbar
-        jmp irqb2
-irqband lda bandcol
-        sta $d020
+        jsr sbar                ; line 249: the status bar
         jsr cvcheck             ; (the turbo running yet?)
-irqb2
         lda #10
         ldx #1
         jmp irqnext
@@ -458,6 +453,7 @@ irqb2
         bne +
         jsr $ffea               ; line 10: the clock (UDTIM) and the keys
         jsr $ff9f               ; (SCNKEY), once a frame
+        jsr sbtop               ; the bottom border closed again
         lda #BLACK              ; (vertical blank): border back
         sta $d020
         lda uifont              ; in the menus: StrikeTerm's font, whatever
@@ -479,7 +475,7 @@ nouif   lda split
         jmp irqnext
 +       lda splitd              ; below the box: the board's font again
         sta $d018
-irq251  lda #251
+irq251  lda #249
         ldx #0
 irqnext sta $d012
         stx rphase
@@ -807,6 +803,7 @@ plen    !byte 0
 ; cls: menu screen: all spaces, StrikeTerm's font, black
 cls     lda #0
         sta bandcol
+        sta vbmm                ; (text mode: the status bar keeps it)
         lda $dd00               ; VIC bank 3, text (from ANSI's bitmap)
         and #$fc
         sta $dd00
@@ -1902,6 +1899,7 @@ freshterm
 termfresh
         lda #0
         sta amode
+        sta vbmm
         lda $dd00               ; VIC bank 3, text
         and #$fc
         sta $dd00
@@ -2764,32 +2762,6 @@ about   jsr cls
         jmp ++
 +       +put 19, 2, DGREY, t_views
 ++
-        +put 20, 2, DGREY, t_tchk1 ; (the turbo check's numbers, for testing)
-        +put 21, 2, DGREY, t_tchk2
-        lda #20
-        sta prow
-        lda #16
-        sta pcolm
-        lda ok_turbo
-        jsr anum
-        lda #20
-        sta prow
-        lda #28
-        sta pcolm
-        lda $d031
-        jsr anum
-        lda #21
-        sta prow
-        lda #16
-        sta pcolm
-        lda twx
-        jsr anum
-        lda #21
-        sta prow
-        lda #28
-        sta pcolm
-        lda tw
-        jsr anum
         lda #<t_page
         sta dp
         lda #>t_page
@@ -2813,6 +2785,8 @@ quit    lda online
         beq +
         sta $d031
 +       sei
+        lda #0                  ; the status bar's sprites off
+        sta $d015
         lda #$31                ; KERNAL's IRQ back
         sta $0314
         lda #$ea
@@ -2932,7 +2906,7 @@ t_fam1  !raw "Novaterm by Nick Rossi", 0
 t_fam2  !raw "Striketerm 2013 & 2014 by Alwyz", 0
 t_fam3  !raw "Thanks to Errol Smith and Gideon Z.", 0
 t_test  !raw "Test build 0.3", 0
-t_viewc !raw "C64U view (turbo, border status bar)", 0
+t_viewc !raw "C64U view (64 MHz turbo)", 0
 t_views !raw "Standard view", 0
 t_tchk1 !raw "Turbo found:     d031:", 0
 t_tchk2 !raw "Turns a line:    checks:", 0

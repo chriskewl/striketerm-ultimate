@@ -17,13 +17,15 @@ UPDATING: keep your own striketerm-ultimate.ini (your boards) when you
 copy a new build over the folder.
 
 NEW IN 0.3
-- Two views. On a C64U with its turbo (Turbo Control: C64U Turbo
-  Registers), StrikeTerm paints a status bar into the bottom border, one
-  pixel at a time: green "Online", the board and the time online; red
-  "Offline" when the line is gone; grey with StrikeTerm's name when there
-  is no call. Elsewhere (no turbo) it's the standard view: the colored
-  band, as before.
-- In the C64U view StrikeTerm runs at 64 MHz with badline timing off.
+- The status bar, at the very bottom of the picture, in the border:
+  green "Online" with the board and the time online, red "Offline" when
+  the line is gone, grey with StrikeTerm's name when there's no call. It
+  shows on every screen, so you can see you're still online from the
+  menus. (The bottom border is opened; the text is sprites in StrikeTerm's
+  narrow font. Works on any C64.)
+- On a C64U, StrikeTerm runs at 64 MHz (badline timing off) as soon as
+  the turbo comes on; About (F6) says which view is running.
+- No timer interrupt: keys and the clock are read once a frame instead.
 
 NEW IN 0.2
 - ANSI boards: 80 x 25, the PC's characters (box lines, blocks, shades,

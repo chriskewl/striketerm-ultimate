@@ -36,6 +36,8 @@ ascreen lda #0
         sta $dd00
         lda #$08                ; matrix $8000, bitmap $a000
         sta $d018
+        lda #$20                ; (the status bar puts it back each frame)
+        sta vbmm
         lda #$3b                ; bitmap mode, screen on
         sta $d011
         lda #BLACK
