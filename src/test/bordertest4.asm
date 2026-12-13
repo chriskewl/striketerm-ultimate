@@ -22,7 +22,9 @@
 ; Keys: W / SHIFT+W  pixel length +0.25 / -0.25 (4-10)
 ;       S  the stall (0-15)
 ;       P  where it falls (0-7)     CRSR right / left  O +1 / -1
-;       + / -  O + 8 / - 8          T  turbo on / off
+;       T  turbo on / off
+;       + / -  the start: K +1 / -1 microsecond (8 pixels), counted on the
+;          1 MHz clock (CIA timer A), so each line starts on the same beat
 ;       F7 diagnostics: the drawing code timed (CIA timer B, microseconds
 ;          for 64 runs): R1 the 1-pixel ruler's code, NP a row of NOPs,
 ;          ST 384 stores back to back. F7 again: the plan's numbers
@@ -78,7 +80,13 @@ start   sei
         sta $d031
         lda #1
         sta turbo
-+       jsr genall
++       !ifdef DIAGSTART {
+        lda #1
+        sta diag
+        jsr genall
+        jsr timing
+        }
+        jsr genall
 
 ; ------------------------------------------------------------------ the frame
 frame   ldx #0                  ; the text: rows 0-7, two lines each
@@ -130,6 +138,13 @@ rn      !byte 0
 ; again after it
 line    cmp $d012
         bne line
+        ldx kvar                ; then K + 1 ticks of the 1 MHz clock (CIA
+        inx                     ; timer A's low byte changing): each line
+--      lda $dc04               ; starts on the same beat
+-       cmp $dc04
+        beq -
+        dex
+        bne --
         jsr SLIDE               ; (patched: SLIDE + 254 - O/2)
 slidejsr = * - 2
         ldx zr
@@ -465,8 +480,11 @@ settext lda diag
 -       lda vplan, x
         sta vpos, x
         inx
-        cpx #17
+        cpx #20
         bne -
+        ldx #vpos - text + 19
+        lda kvar
+        jsr dec2
         ldx #vpos - text + 1
         lda wq
         lsr
@@ -488,7 +506,7 @@ settext lda diag
         lda ovar
         jmp dec3
 qtr     !raw "0257"             ; (.00 .25 .50 .75: the tenth shown)
-vplan   !raw "W00.0 S00 P0 O000"
+vplan   !raw "W00.0 S00 P0 O000 K00"
 setdiag ldx #0
 -       lda vdiag, x
         sta vpos, x
@@ -589,12 +607,17 @@ keys    lda #$fd                ; row 1: W (bit 1), S (bit 5)
         sta $dc00
         lda $dc01
         sta k2
+        lda #$ef                ; row 4: M (bit 4)
+        sta $dc00
+        lda $dc01
+        sta k4
         lda #$ff
         sta $dc00
         lda k1                  ; any key down?
         and k5
         and k0
         and k2
+        and k4
         cmp #$ff
         bne +
         lda #0                  ; none: the next press counts
@@ -646,19 +669,18 @@ wok     jmp kgen
 +       lda k5
         and #$01
         bne +
-        lda ovar                ; + : O + 8
-        clc
-        adc #8
-        sta ovar
-        jmp kgen
+        lda kvar                ; + : K + 1 (to 40)
+        cmp #40
+        bcs ++
+        inc kvar
+++      jmp kgen
 +       lda k5
         and #$08
         bne +
-        lda ovar                ; - : O - 8
-        sec
-        sbc #8
-        sta ovar
-        jmp kgen
+        lda kvar                ; - : K - 1
+        beq ++
+        dec kvar
+++      jmp kgen
 +       lda k0                  ; F7: diagnostics on / off (timed now)
         and #$08
         bne +
@@ -701,7 +723,8 @@ kgen    lda ovar                ; (O: 0-252, even)
         jmp genall
 
 rowhi   !for r, 0, 12 { !byte >(CODE + r * $c00) }
-wq      !byte 32                ; W in quarter cycles
+wq      !byte 31                ; W in quarter cycles (7.75: the C64U's
+                                ; 62 cycles a microsecond, from F7)
 svar    !byte 0
 pvar    !byte 0
 ovar    !byte 40
@@ -711,11 +734,13 @@ k0      !byte 0
 k1      !byte 0
 k2      !byte 0
 k5      !byte 0
+k4      !byte 0
+kvar    !byte 11            ; K: microseconds to the line's start
 k6      !byte 0
 
 ; 96 characters (ASCII = CP437 here)
 text    !raw "StrikeTerm frame: The quick brown fox jumps over the lazy dog! "
-vpos    !raw "W00.0 S00 P0 O000         "
+vpos    !raw "W00.0 S00 P0 O000 K00     "
         !fill 96 - (* - text), ' '
 
 font    !binary "../stu/ansifont.bin"
