@@ -19,7 +19,7 @@
 ; stall makes it up. O: turbo cycles from the line's start to the first
 ; pixel. The values are shown at the end of the text line.
 ;
-; Keys: W / SHIFT+W  pixel length +0.25 / -0.25 (4-10)
+; Keys: W / SHIFT+W  pixel length +1/8 / -1/8 cycle (4-10)
 ;       S  the stall (0-15)
 ;       P  where it falls (0-7)     CRSR right / left  O +1 / -1
 ;       T  turbo on / off
@@ -198,7 +198,7 @@ gen     ldx zr
         sta zi
         sta zi + 1
         sta zf
-        lda #2                  ; (half a cycle: rounded)
+        lda #4                  ; (half a cycle: rounded)
         sta zf
         lda #$ff
         sta zcol
@@ -221,19 +221,20 @@ gen     ldx zr
         sta zt
         lda zl + 1
         sta zt + 1
-+       lda wq                  ; this pixel's length: W (quarters: the
-        and #3                  ; fraction carried on), less S at P
++       lda wq                  ; this pixel's length: W (eighths: the
+        and #7                  ; fraction carried on), less S at P
         clc
         adc zf
         sta zf
         lda wq
         lsr
         lsr
+        lsr
         tax
         lda zf
-        cmp #4
+        cmp #8
         bcc +
-        sbc #4
+        sbc #8
         sta zf
         inx
 +       lda zi
@@ -482,33 +483,37 @@ settext lda diag
 -       lda vplan, x
         sta vpos, x
         inx
-        cpx #20
+        cpx #22
         bne -
-        ldx #vpos - text + 19
-        lda kvar
-        jsr dec2
         ldx #vpos - text + 1
         lda wq
         lsr
         lsr
+        lsr
         jsr dec2
         lda wq
-        and #3
+        and #7
+        asl
         tax
-        lda qtr, x
+        lda eig, x
         sta vpos + 4
-        ldx #vpos - text + 7
+        lda eig + 1, x
+        sta vpos + 5
+        ldx #vpos - text + 8
         lda svar
         jsr dec2
         lda pvar
         clc
         adc #'0'
-        sta vpos + 11
-        ldx #vpos - text + 14
+        sta vpos + 12
+        ldx #vpos - text + 15
         lda ovar
-        jmp dec3
-qtr     !raw "0257"             ; (.00 .25 .50 .75: the tenth shown)
-vplan   !raw "W00.0 S00 P0 O000 K00"
+        jsr dec3
+        ldx #vpos - text + 20
+        lda kvar
+        jmp dec2
+eig     !raw "0012253750627587" ; (eighths: .00 .12 .25 ... .87)
+vplan   !raw "W00.00 S00 P0 O000 K00"
 setdiag ldx #0
 -       lda vdiag, x
         sta vpos, x
@@ -615,7 +620,8 @@ keys    lda #$fd                ; row 1: W (bit 1), S (bit 5)
         sta k4
         lda #$ff
         sta $dc00
-        lda k1                  ; any key down?
+        lda k1                  ; any key down? (SHIFT isn't one)
+        ora #$80
         and k5
         and k0
         and k2
@@ -632,24 +638,24 @@ keys    lda #$fd                ; row 1: W (bit 1), S (bit 5)
         lda k1
         and #$02
         bne +
-        lda k6                  ; W +0.25, SHIFT+W -0.25 (4-10)
+        lda k6                  ; W +1/8, SHIFT+W -1/8 (4-10)
         and #$10
         beq wdn
         lda k1
         and #$80
         beq wdn
-        inc wq
+        inc wq                  ; (eighths: 4.000 - 10.000)
         lda wq
-        cmp #41
+        cmp #81
         bcc wok
-        lda #40
+        lda #80
         sta wq
         bne wok
 wdn     dec wq
         lda wq
-        cmp #16
+        cmp #32
         bcs wok
-        lda #16
+        lda #32
         sta wq
 wok     jmp kgen
 +       lda k1
@@ -725,8 +731,8 @@ kgen    lda ovar                ; (O: 0-252, even)
         jmp genall
 
 rowhi   !for r, 0, 12 { !byte >(CODE + r * $c00) }
-wq      !byte 31                ; W in quarter cycles (7.75: the C64U's
-                                ; 62 cycles a microsecond, from F7)
+wq      !byte 63                ; W in eighths of a cycle (7.875: from the
+                                ; C64U's ruler, a pixel ahead every 65)
 svar    !byte 0
 pvar    !byte 0
 ovar    !byte 40
