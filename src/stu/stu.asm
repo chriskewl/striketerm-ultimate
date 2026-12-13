@@ -1468,10 +1468,10 @@ tloop   lda online
         jmp lost                ; the board hung up
 tkey    jsr GETIN
         beq tloop
-        cmp #$85                ; C= F1: the session page
-        bne +
+        cmp #$89                ; C= F1 (with C= held the KERNAL gives
+        bne +                   ; F1 the shifted code, the same as F2)
         pha
-        lda $028d               ; C= held?
+        lda $028d               ; C= held? (SHIFT F1 goes to the board)
         and #$02
         tax
         pla
@@ -1479,7 +1479,12 @@ tkey    jsr GETIN
         beq +
         jmp session
 +       ldx online
-        beq tloop               ; offline: keys go nowhere
+        bne ++
+        cmp #$8c                ; offline: F8 the board list
+        bne +
+        jmp boardlist
++       jmp tloop               ; other keys go nowhere
+++
         jsr netsend
         lda online              ; the line went while sending
         bne +
@@ -1863,7 +1868,9 @@ session lda #$0b                ; black while switching (SIDAmp's way)
         lda online              ; keep reading, so the board's screen
         beq --                  ; keeps up underneath? (0.1: no)
         jmp --
-+       cmp #$85                ; F1 or C= F1: back to the board
++       cmp #$85                ; F1: back to the board
+        beq backterm
+        cmp #$89                ; C= F1 (gives F2's code): back as well
         beq backterm
         cmp #$8b                ; F6: hang up
         bne +
