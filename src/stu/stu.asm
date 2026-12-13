@@ -1902,6 +1902,7 @@ waitlist
         sta online
         sta haveterm
         sta sreset              ; (the status bar's time from 0)
+        jsr sbreset             ; (no scrollback yet)
         lda #0                  ; counters
         sta rxcount
         sta rxcount + 1
@@ -2035,6 +2036,7 @@ fakeconn
         sta online
         sta haveterm
         sta sreset              ; (the status bar's time from 0)
+        jsr sbreset             ; (no scrollback yet)
         lda #0
         sta rxcount
         sta rxcount + 1
@@ -2277,7 +2279,8 @@ tout    cmp #0
         ldx amode
         beq tout64
         jmp ansiout
-tout64  jsr CHROUT
+tout64  jsr sbpet               ; (what scrolls away: scrollback)
+        jsr CHROUT
         lda #0                  ; as C64 terminals do after every byte: no
         sta $d4                 ; quote mode (a " in the art would print the
         sta $d8                 ; cursor moves after it), no inserts left,
@@ -3021,6 +3024,7 @@ t_backw !raw "Back", 0
 !source "cview.asm"
 !source "utf8tab.asm"
 !source "dialog.asm"
+!source "scroll.asm"
 
 
 rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }

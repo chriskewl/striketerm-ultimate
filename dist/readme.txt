@@ -48,7 +48,7 @@ NEW IN 0.4
 - The status bar's color band waits until the turbo is running (the
   first seconds after start-up show its text only): at 1 MHz it would
   shimmer.
-- Capture: F3 on the session page (C= F1) saves everything the board
+- Capture: C= F3 on the board (or F3 on the session page) saves all the board
   sends, exactly as it came, to downloads/capture.ans; F3 again (or
   hanging up) ends it. Handy to send in when a screen looks wrong.
 - ANSI: 256 colors and true color show as the nearest of the 16.
@@ -60,6 +60,27 @@ NEW IN 0.4
   the network address.
 - The start-up check needs only the command interface and the network;
   the turbo and an REU show as OPTIONAL.
+- The info line, in the top border during a call: the board (green
+  online, red offline), REC while capturing, the mode (PET, ANSI, UTF8)
+  and the time online (it stops when the call ends).
+- The status bar at the bottom shows the keys on the board's screen:
+  C= F1 Menu, C= F3 Capture, C= F5 Scroll, C= F7 Hang up; after the
+  call ends, F5 Redial and F8 Board list. On other screens it shows
+  StrikeTerm's name. Plain F-keys still go to the board.
+- Scrollback (C= F5, needs the REU): the lines that scroll off the top,
+  and each screen before the board clears it. CRSR up/down a line, F1/F7
+  a page, HOME the oldest; RUN/STOP, RETURN or C= F5 back. The info line
+  shows how far back you are. While you look, the board waits: nothing
+  it sends is lost. It starts empty with each call.
+- Yes/No before anything that ends a call: hanging up, quitting, or
+  calling a board while one is open. Y or N, or the cursor keys and
+  RETURN; No is picked first; RUN/STOP is No.
+- CONNECTION LOST: Redial, View the last screen or Board list, picked
+  with the cursor keys and RETURN, or R, V, B.
+- ANSI boards: CTRL + A-Z sends codes 1-26 (Ctrl-C, Ctrl-X and so on),
+  as a PC does.
+- The program is st-ultimate.prg, with st-ultimate.cfg and
+  st-ultimate.ini, in the st-ultimate folder (C64-friendly names).
 
 NEW IN 0.3
 - The status bar, at the very bottom of the picture, in the border:
@@ -97,7 +118,8 @@ NEW IN 0.2
 
 KEYS IN AN ANSI BOARD
 Letters typed unshifted are lowercase. RETURN, DEL (backspace), the
-cursor keys and HOME are sent as a PC sends them. <- is ESC.
+cursor keys and HOME are sent as a PC sends them. <- is ESC. CTRL + a
+letter sends its control code.
 StrikeTerm runs the C64U at full speed (turbo) and puts your speed back
 when you quit.
 
@@ -105,13 +127,15 @@ WHAT TO TRY
 - The board list: CRSR up/down picks, RETURN or F1 calls the board.
   F2 edits it. F5 (Dial) calls any address you type, like
   bbs.example.com:6400 (port 23 if you leave it out). F6 About, F8 Quit.
-- The bottom border is the status band: green while online, red when the
-  line is gone.
-- C= F1 (hold C= and press F1): the session page (time online, bytes
-  received and sent). F1 goes back to the board, exactly as it was.
-  F6 hangs up, F8 goes to the board list.
-- When the board hangs up: a CONNECTION LOST box. R redials, S stays on
-  the board's last screen, L goes to the board list.
+- On the board's screen, hold C= and press:
+  F1 the session page (time online, bytes received and sent; F1 goes
+     back to the board, exactly as it was, F3 capture, F6 hangs up,
+     F8 the board list)
+  F3 capture on/off (REC on the info line)
+  F5 scrollback
+  F7 hang up (Yes/No)
+- When the board hangs up: a CONNECTION LOST box: Redial, View the last
+  screen, Board list.
 
 IN THIS BUILD
 - ANSI uses the plain 80-column screen (320 x 200). The full-frame

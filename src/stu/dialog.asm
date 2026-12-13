@@ -251,6 +251,3 @@ askhang lda online
 t_qhang !raw "Hang up this call?", 0
 t_qnew  !raw "A call is open. Hang it up?", 0
 t_qquit !raw "Hang up and quit?", 0
-
-; scrollb: C= F5 (scrollback.asm to come)
-scrollb jmp tloop

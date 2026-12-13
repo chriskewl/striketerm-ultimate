@@ -149,6 +149,7 @@ atermfresh
         sta afg
         jsr asetcol
         jsr aclear
+        jsr sbreset             ; (what was in the bitmap isn't the board's)
         jsr ascreen
         jmp ashow
 
@@ -307,7 +308,8 @@ alf     inc arow
 +       rts
 
 ; ascroll: everything up a line, a new empty one at the bottom
-ascroll lda #<(ABMP + 320)
+ascroll jsr sbrow0              ; (the top row to the scrollback)
+        lda #<(ABMP + 320)
         sta zs
         lda #>(ABMP + 320)
         sta zs + 1
@@ -363,7 +365,8 @@ aclrrow lda abrlo, x
         jmp bgrowp              ; (the papers kept: bgansi.asm)
 
 ; aclear: the whole screen empty
-aclear  lda #0
+aclear  jsr sbsnap              ; (the screen to the scrollback)
+        lda #0
         tax
 -       !for i, 0, 31 {
         sta ABMP + i * 256, x
@@ -1224,6 +1227,9 @@ akey    ldx #0
         cmp #$88                ; (VICE test build: F7 drops the line)
         bne +
         jmp netsend
++       cmp #$86                ; (and F3 prints 40 numbered lines, to
+        bne +                   ; scroll)
+        jmp ftest
 +
         }
         rts
@@ -1283,3 +1289,43 @@ amrhi   !for r, 0, 24 { !byte >(AMAT + r * 40) }
 
 ; (the font itself: ansifl, at the program's very end, stu.asm)
 ;  ; 256 x 8, left-hand (high nibbles)
+
+!if NOCHECK = 1 {
+; ftest: (VICE test build) 40 numbered lines, to scroll
+ftest
+        lda #40
+        sta tln
+-       lda tln
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr numstr
+        lda #'L'
+        jsr ansiout
+        lda #'i'
+        jsr ansiout
+        lda #'n'
+        jsr ansiout
+        lda #'e'
+        jsr ansiout
+        lda #' '
+        jsr ansiout
+        ldx #0
+--      lda numtxt, x
+        beq ++
+        stx tlx
+        jsr ansiout
+        ldx tlx
+        inx
+        bne --
+++      lda #$0d
+        jsr ansiout
+        lda #$0a
+        jsr ansiout
+        dec tln
+        bne -
+        rts
+tln     !byte 0
+tlx     !byte 0
+}

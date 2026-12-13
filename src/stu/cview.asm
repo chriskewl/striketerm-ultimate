@@ -579,7 +579,34 @@ ibuild  lda #0
         lda #LGREY              ; the time: sprites 6-7, flush right
         sta tcol + 6
         sta tcol + 7
-        lda shr
+        lda sbon                ; (looking back: how far, instead)
+        beq +
+        lda sback
+        sta num
+        lda sback + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr numstr
+        ldx #4
+-       lda t_back2, x
+        sta IBUF, x
+        dex
+        bpl -
+        ldx #0
+-       lda numtxt, x
+        sta IBUF + 5, x
+        beq ++
+        inx
+        bne -
+++      lda #YELLOW
+        sta tcol + 6
+        sta tcol + 7
+        lda #<IBUF
+        ldy #>IBUF
+        jsr sbright
+        jmp sdrawi
++       lda shr
         ldx #0
         jsr stwo
         lda #':'
@@ -604,6 +631,8 @@ t_ipet  !raw "PET", 0
 t_iansi !raw "ANSI", 0
 t_iutf  !raw "UTF8", 0
 t_rec   !raw "REC", 0
+t_back2 !raw "Back "
+IBUF    = $0334                 ; (the cassette buffer: free)
 idirty  !byte 1
 interm  !byte 0                 ; 1: the board's screen is showing
 
