@@ -2197,14 +2197,15 @@ fakeans !byte $1b
         !raw $1b, "[103;30m 103: bright yellow paper ", $1b, "[0m", $0d, $0a
         !raw "A tune plays (ESC[M ... Ctrl-N)."
         !raw $1b, "[18;1H"
-        !for i, 0, 1 {
+        !for i, 0, 0 {
         !raw $1b, "[41;37mR", $1b, "[42;30mG", $1b, "[44;37mB", $1b, "[43;30mY"
         !raw $1b, "[45;37mM", $1b, "[46;30mC", $1b, "[47;30mW", $1b, "[40;37mK"
         }
         !raw $1b, "[0m", $1b, "[20;1H", $1b, "[44;37m", "  A blue bar, the whole width (sprites behind it)  "
         !raw $1b, "[K", $1b, "[0m", $1b, "[22;3H"
         !raw $1b, "[0;1;30;45m", $1b, "[0;1;35;45m  apply    ", $1b, "[0m "
-        !raw $1b, "[38;2;255;255;0;48;2;0;0;170m true color ", $1b, "[0m", $1b, "[23;3H"
+        !raw $1b, "[38;2;255;255;0;48;2;0;0;170m true color ", $1b, "[0m "
+        !raw $1b, "[1musername", $1b, "[0;1;30m:", $1b, "[0m", $1b, "[23;3H"
         !raw $1b, "[MFT150L8O3CDEFGAB>C4", $0e
         !raw $1b, "[6n", 0
 !source "fakeutf.asm"

@@ -112,3 +112,51 @@ t_capon !raw "On: downloads/capture.ans", 0
 t_capoff !raw "Off", 0
 t_capno !raw "Couldn't open capture.ans", 0
 t_capk  !raw "Capture", 0
+
+; inkpick (acell, high code): which of a color cell's two characters gives
+; it its ink (the bitmap has one a cell). inkkeep = 1 when the one beside
+; has more pixels than the one being drawn: a letter then keeps its color
+; next to a thin ':' or '.' (the last one drawn no longer always wins)
+; (fp: the glyph, ab: the cell's bitmap, acol: the half)
+inkpick lda #0
+        sta inkn
+        sta inko
+        ldy #7
+-       lda (fp), y             ; the new character (high nibbles)
+        lsr
+        lsr
+        lsr
+        lsr
+        tax
+        lda pop4, x
+        clc
+        adc inkn
+        sta inkn
+        lda acol                ; the one beside: the cell's other half
+        lsr
+        lda (ab), y
+        bcs +                   ; (odd column: it's on the left)
+        and #$0f
+        jmp ++
++       lsr
+        lsr
+        lsr
+        lsr
+++      tax
+        lda pop4, x
+        clc
+        adc inko
+        sta inko
+        dey
+        bpl -
+        ldx #0
+        lda inkn
+        cmp inko
+        bcs +
+        inx
++       stx inkkeep
+        rts
+pop4    !byte 0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4
+inkn    !byte 0
+inko    !byte 0
+inkkeep !byte 0

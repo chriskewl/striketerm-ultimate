@@ -179,11 +179,14 @@ acell   sta fp
         dey
         bpl -
 ++
+        jsr inkpick             ; (keep the ink? capture.asm)
         jsr amptr               ; the color cell: ink and paper; a blank
         ldy #0                  ; (no ink to show) leaves the ink of the
         lda acolor              ; character beside it, which a space after
-        ldx achr                ; a highlighted letter would otherwise
-        cpx #' '                ; turn into the paper's color
+        ldx inkkeep             ; a highlighted letter would otherwise
+        bne +                   ; turn into the paper's color; so does a
+        ldx achr                ; character with fewer pixels than the
+        cpx #' '                ; one beside it
         beq +
         cpx #0
         beq +
