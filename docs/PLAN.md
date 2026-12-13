@@ -20,7 +20,7 @@ inside is new and written for the C64 Ultimate.
 | Fast files | Ultimate DOS target: OPEN_DIR / READ_DIR / CHANGE_DIR / GET_PATH (long names), OPEN_FILE / READ_DATA, and LOAD_REU / SAVE_REU (a whole file into or out of the REU in one command). The screen keeps running during loads. Find its own folder at start-up and remember it |
 | CPU turbo | `$D031` speed register (needs Turbo Control set to C64U Turbo Registers; reads `$FF` when it isn't). Respect the speed the user set in the menu rather than forcing the top speed. Drop to 1 MHz (keeping bit 7) around any serial-bus disk access and restore after: SIDAmp saw writes corrupt at high speed |
 | Big buffers | The REU: scrollback, capture buffer, transfer buffers, phone book |
-| Palettes | Ship palettes (an ANSI-tuned one first) with a matching ANSI-to-C64 color table per palette. Firmware 1.2.1+ lets a program set its own 16 colors (the Christmas Album remake gives each picture one); find the mechanism in Gideon's firmware source |
+| Palettes | Ship palettes (an ANSI-tuned one first) with a matching ANSI-to-C64 color table per palette. The control target ($04) sets them: CTRL_CMD_GET_PALETTE $51, SET_PALETTE $52 (16 x RGB, 48 bytes), SET_PALETTE_COLOR $53 (one color), RESET_PALETTE $54 (Ultimate 64 family; in Gideon's source as of commit dc4ca52, December 2026) |
 | Screenshots | Save the screen as a full-color `.fpi` (the format c64u-2600 uses, from Run Stop Restored's C64U Christmas Album remake, credited) |
 | Mouse | USB mouse read as a 1351 (the firmware maps it); every click maps to a key, so keys still do everything |
 | Settings | `striketerm-ultimate.cfg` next to the program carries the Ultimate settings it needs; StrikeTerm's own settings go in `striketerm-ultimate.ini` |
@@ -109,6 +109,17 @@ that from ever showing:
   set, come back in the right case, so no one sees the change (the same
   routine SIDAmp and SIDAmp Studio use on every screen change).
 
+## Command interface reference
+
+From Gideon's firmware source (GideonZ/1541ultimate, `software/filemanager/dos.h`
+and `software/io/command_interface/control_target.h`, commit dc4ca52):
+
+| Target | Commands StrikeTerm uses |
+|---|---|
+| DOS ($01) | OPEN_FILE $02, CLOSE_FILE $03, READ_DATA $04, WRITE_DATA $05, FILE_STAT $08, DELETE_FILE $09, RENAME_FILE $0A, CHANGE_DIR $11, GET_PATH $12, OPEN_DIR $13, READ_DIR $14, **CREATE_DIR $16** (makes a folder in the current one), COPY_HOME_PATH $17, LOAD_REU $21, SAVE_REU $22, GET_TIME $26 (the clock in the top border) |
+| Network ($03) | TCP connections to the board |
+| Control ($04) | GET_HWINFO $28, LOAD_CONFIG $50, GET/SET/SET_COLOR/RESET_PALETTE $51-$54 |
+
 ## Where files go
 
 Downloads, screenshots and captures each have a folder, `downloads/`,
@@ -189,7 +200,7 @@ tagged with R (v1.0R0, v1.0R1, ...).
 
 ## Open questions
 
-- How a program sets the palette (firmware 1.2.1+).
+- Which C64U firmware version first has the palette commands (Commodore ships its own build of the firmware).
 
 ## Lessons from SIDAmp
 
