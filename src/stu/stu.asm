@@ -524,10 +524,11 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         lda uifont              ; in the menus: StrikeTerm's font, whatever
         beq nouif               ; a board or C= SHIFT did
         sta $d018
-nouif   lda #30                 ; line 30: the info line is done
+nouif   lda #ITOP               ; line 34: the info line
         ldx #8
         jmp irqnext
-irq30   jsr bgon                ; ANSI's background sprites: band 0, and
+irq30   jsr itop                ; (back at line 46)
+        jsr bgon                ; ANSI's background sprites: band 0, and
         beq irqnobg             ; an interrupt for each band after it
         jsr bgtop
         lda #90

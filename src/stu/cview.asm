@@ -26,12 +26,14 @@ SPRP    = (SPR3 & $3fff) / 64   ; the sprites' pointer values ($10-$17)
 SBROWS  = 9                     ; the bar's text rows
 IROW    = 12                    ; the info line: rows 12-20 of the same
                                 ; sprites, shown in the top border
-SYI     = 6                     ; its sprite y: rows 0-8 (the bar's) fall
-                                ; on lines 7-15, above the picture's top;
-                                ; its rows on lines 19-27
-SBLINE  = 268                   ; the bar's first raster line
-SBEND   = 280                   ; the line under it
-STEXT   = 270                   ; its text (9 lines)
+SYI     = 23                    ; its sprite y: its rows on lines 36-44;
+                                ; rows 0-8 (the bar's) on 24-32, in black
+ITOP    = 34                    ; the line its color goes on
+IEND    = 46                    ; under it: the sprites done
+SBLINE  = 262                   ; the bar's first raster line (after
+                                ; ANSI's last background band, 261)
+SBEND   = 274                   ; the line under it
+STEXT   = 264                   ; its text (9 lines)
 SY      = STEXT - 256           ; sprite Y (the video chip compares the
                                 ; line's low 8 bits: 15 is also 271)
 
@@ -124,30 +126,39 @@ sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
         and #$5f                ; idle color is black); bit 7 clear: read
         sta $d011               ; past line 255 it's the raster's, written
                                 ; it would move the next interrupt
--       lda $d012               ; line 280: under the bar, the colors back
-        cmp #<SBEND             ; and the sprites off (the border stays
-        bcc -                   ; open through the top)
-        lda #0
-        sta $d015
-        lda #BLACK
+-       lda $d012               ; line 274: under the bar, the colors back;
+        cmp #<SBEND             ; the sprites black (turning them off
+        bcc -                   ; doesn't stop rows already started: the
+        lda #BLACK              ; info line's rows 12-20 would show)
         sta $d020
+        ldx #7
+-       sta $d027, x
+        dex
+        bpl -
         lda sv21
         sta $d021
--       lda $d012               ; line 292: the sprites done (21 rows from
-        cmp #<(STEXT + 22)      ; 270); then up to the top border for the
-        bcc -                   ; info line (their rows 12-20), the next
-        ldx #14                 ; frame's lines 19-27
+-       lda $d012               ; line 286: the sprites done (21 rows from
+        cmp #<(STEXT + 22)      ; 264); then up to the top border for the
+        bcc -                   ; info line, the next frame's lines 36-44
+        ldx #14
 -       lda #SYI
         sta $d001, x
         dex
         dex
         bpl -
-        lda #MGREY
+        rts
+
+; itop: the info line's interrupt (line 34): its color on, then under it
+; (line 46) the sprites off, for ANSI's backgrounds or nothing
+itop    lda #MGREY
         ldx #7
 -       sta $d027, x
         dex
         bpl -
-        lda #$ff
+-       lda $d012
+        cmp #IEND
+        bcc -
+        lda #0
         sta $d015
         rts
 sv21    !byte 0
@@ -346,6 +357,8 @@ sbuild  lda #0
         lda #<stime
         ldy #>stime
         jsr sbright
+        jmp sdraw
+
 ; ibuild: the info line (the top border): the host and port on the
 ; left; on the right the baud rate when CONFIG slows it, else the type.
 ; Nothing when there's no call
