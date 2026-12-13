@@ -236,7 +236,9 @@ irqon   lda #<irq
 irq     lda $d019
         and #$01
         bne +
-        jmp $ea31
+        lda $dc0d               ; the KERNAL's timer IRQ (keys, clock):
+        cli                     ; acknowledged and opened up, so the border
+        jmp $ea31               ; changes can cut in and stay on their line
 +       sta $d019
         ldx rphase
         bne +
