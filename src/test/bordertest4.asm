@@ -19,9 +19,13 @@
 ; stall makes it up. O: turbo cycles from the line's start to the first
 ; pixel. The values are shown at the end of the text line.
 ;
-; Keys: W  pixel length (4-10)      S  the stall (0-15)
+; Keys: W / SHIFT+W  pixel length +0.25 / -0.25 (4-10)
+;       S  the stall (0-15)
 ;       P  where it falls (0-7)     CRSR right / left  O +1 / -1
 ;       + / -  O + 8 / - 8          T  turbo on / off
+;       F7 diagnostics: the drawing code timed (CIA timer B, microseconds
+;          for 64 runs): R1 the 1-pixel ruler's code, NP a row of NOPs,
+;          ST 384 stores back to back. F7 again: the plan's numbers
 ;       RUN/STOP + RESTORE or a reset to leave
 
         * = $0801
@@ -45,6 +49,7 @@ zi      = $f6                   ; pixel 0-383
 zr      = $f8                   ; the row 0-10
 zcol    = $f9                   ; the color now
 zb      = $fa                   ; a font byte
+zf      = $fe                   ; the time's fraction (quarters)
 pf      = $fc                   ; a font pointer
 
 start   sei
@@ -140,7 +145,7 @@ rowjsr  = * - 2
 
 ; ------------------------------------------------------------------ the code
 ; genall: the text line (with the values at its end), then all 11 rows
-genall  jsr settext
+genall
         lda ovar                ; O: into the slide, 2 cycles a NOP
         lsr
         sta wv
@@ -158,7 +163,9 @@ genall  jsr settext
         lda zr
         cmp #11
         bne -
-        rts
+        jsr genblank            ; rows 11 and 12: for the timing
+        jsr genst
+        jmp settext
 
 ; gen: row zr's code: for each pixel, a store if its color differs from the
 ; one before, placed at the pixel's planned time
@@ -173,6 +180,9 @@ gen     ldx zr
         sta zl + 1
         sta zi
         sta zi + 1
+        sta zf
+        lda #2                  ; (half a cycle: rounded)
+        sta zf
         lda #$ff
         sta zcol
 --      jsr pix                 ; A: 0 paper, 1 ink
@@ -194,9 +204,23 @@ gen     ldx zr
         sta zt
         lda zl + 1
         sta zt + 1
-+       lda zi                  ; this pixel's length: W, less S at P
++       lda wq                  ; this pixel's length: W (quarters: the
+        and #3                  ; fraction carried on), less S at P
+        clc
+        adc zf
+        sta zf
+        lda wq
+        lsr
+        lsr
+        tax
+        lda zf
+        cmp #4
+        bcc +
+        sbc #4
+        sta zf
+        inx
++       lda zi
         and #7
-        ldx wvar
         cmp pvar
         bne +
         txa
@@ -288,7 +312,11 @@ emit    ldy #0
 
 ; pix: pixel zi of row zr: 1 ink, 0 paper
 pix     lda zr
-        cmp #8
+        cmp #11                 ; row 11: blank
+        bne +
+        lda #0
+        rts
++       cmp #8
         bcs prul
         lda zi + 1              ; the character: zi / 4
         lsr
@@ -340,11 +368,174 @@ prul    sec                     ; rulers: 1, 2, 4 pixels a stripe
 +       and #1
         rts
 
+; genblank: row 11, all paper (a store, NOPs, a store)
+genblank
+        lda #11
+        sta zr
+        jmp gen
+; genst: row 12, 384 stores back to back
+genst   ldx #12
+        lda rowhi, x
+        sta zc + 1
+        lda #0
+        sta zc
+        lda #<384
+        sta zi
+        lda #>384
+        sta zi + 1
+-       lda #$8e
+        jsr emit
+        lda #$20
+        jsr emit
+        lda #$d0
+        jsr emit
+        lda zi
+        bne +
+        dec zi + 1
++       dec zi
+        lda zi
+        ora zi + 1
+        bne -
+        lda #$60
+        jmp emit
+
+; timing: rows 8, 11 and 12 run 64 times each against CIA timer B
+timing  lda #$ff
+        sta $dc06
+        sta $dc07
+        lda #$11                ; start, continuous, phi2 (1 MHz)
+        sta $dc0f
+        lda #8
+        jsr time64
+        stx tr1
+        sty tr1 + 1
+        lda #11
+        jsr time64
+        stx tnp
+        sty tnp + 1
+        lda #12
+        jsr time64
+        stx tst
+        sty tst + 1
+        rts
+; time64: row A's code 64 times; X/Y: microseconds
+time64  tax
+        lda rowhi, x
+        sta tjsr + 1
+        jsr tread
+        stx t0
+        sty t0 + 1
+        lda #64
+        sta tn
+-       ldx #ink
+        ldy #paper
+        jsr CODE
+tjsr    = * - 2
+        dec tn
+        bne -
+        jsr tread
+        lda t0                  ; (counting down: start - end)
+        stx t0
+        sec
+        sbc t0
+        tax
+        lda t0 + 1
+        sty t0 + 1
+        sbc t0 + 1
+        tay
+        rts
+tread   ldy $dc07               ; timer B: high, low, high again
+        ldx $dc06
+        cpy $dc07
+        bne tread
+        rts
+t0      !word 0
+tn      !byte 0
+tr1     !word 0
+tnp     !word 0
+tst     !word 0
+diag    !byte 0
+
 ; ------------------------------------------------------------------ text, keys
 ; settext: the values into the line's end: W.. S.. P. O...
-settext ldx #vpos - text + 1
-        lda wvar
+settext lda diag
+        beq +
+        jmp setdiag
++       ldx #0
+-       lda vplan, x
+        sta vpos, x
+        inx
+        cpx #17
+        bne -
+        ldx #vpos - text + 1
+        lda wq
+        lsr
+        lsr
         jsr dec2
+        lda wq
+        and #3
+        tax
+        lda qtr, x
+        sta vpos + 4
+        ldx #vpos - text + 7
+        lda svar
+        jsr dec2
+        lda pvar
+        clc
+        adc #'0'
+        sta vpos + 11
+        ldx #vpos - text + 14
+        lda ovar
+        jmp dec3
+qtr     !raw "0257"             ; (.00 .25 .50 .75: the tenth shown)
+vplan   !raw "W00.0 S00 P0 O000"
+setdiag ldx #0
+-       lda vdiag, x
+        sta vpos, x
+        inx
+        cpx #26
+        bne -
+        lda tr1
+        ldy tr1 + 1
+        ldx #vpos - text + 2
+        jsr dec5
+        lda tnp
+        ldy tnp + 1
+        ldx #vpos - text + 9
+        jsr dec5
+        lda tst
+        ldy tst + 1
+        ldx #vpos - text + 16
+        jmp dec5
+vdiag   !raw "R1     NP     ST     "
+        !raw "     "
+; dec5: A/Y (16 bits) as 5 digits at text + X
+dec5    sta dv
+        sty dv + 1
+        ldy #0
+--      lda #'0'
+        sta text, x
+-       lda dv
+        sec
+        sbc p10lo, y
+        pha
+        lda dv + 1
+        sbc p10hi, y
+        bcc +
+        sta dv + 1
+        pla
+        sta dv
+        inc text, x
+        jmp -
++       pla
+        inx
+        iny
+        cpy #5
+        bne --
+        rts
+dv      !word 0
+p10lo   !byte <10000, <1000, <100, <10, <1
+p10hi   !byte >10000, >1000, >100, >10, >1
         ldx #vpos - text + 5
         lda svar
         jsr dec2
@@ -386,7 +577,7 @@ keys    lda #$fd                ; row 1: W (bit 1), S (bit 5)
         sta $dc00
         lda $dc01
         sta k5
-        lda #$fe                ; row 0: CRSR right (bit 2)
+        lda #$fe                ; row 0: CRSR right (bit 2), F7 (bit 3)
         sta $dc00
         lda $dc01
         sta k0
@@ -416,12 +607,25 @@ keys    lda #$fd                ; row 1: W (bit 1), S (bit 5)
         lda k1
         and #$02
         bne +
-        inc wvar                ; W: 4-10
-        lda wvar
-        cmp #11
+        lda k6                  ; W +0.25, SHIFT+W -0.25 (4-10)
+        and #$10
+        beq wdn
+        lda k1
+        and #$80
+        beq wdn
+        inc wq
+        lda wq
+        cmp #41
         bcc wok
-        lda #4
-        sta wvar
+        lda #40
+        sta wq
+        bne wok
+wdn     dec wq
+        lda wq
+        cmp #16
+        bcs wok
+        lda #16
+        sta wq
 wok     jmp kgen
 +       lda k1
         and #$20
@@ -455,6 +659,15 @@ wok     jmp kgen
         sbc #8
         sta ovar
         jmp kgen
++       lda k0                  ; F7: diagnostics on / off (timed now)
+        and #$08
+        bne +
+        lda diag
+        eor #1
+        sta diag
+        beq kgen
+        jsr timing
+        jmp kgen
 +       lda k0
         and #$04
         bne +
@@ -487,8 +700,8 @@ kgen    lda ovar                ; (O: 0-252, even)
 +       sta ovar
         jmp genall
 
-rowhi   !for r, 0, 10 { !byte >(CODE + r * $c00) }
-wvar    !byte 8
+rowhi   !for r, 0, 12 { !byte >(CODE + r * $c00) }
+wq      !byte 32                ; W in quarter cycles
 svar    !byte 0
 pvar    !byte 0
 ovar    !byte 40
@@ -501,8 +714,8 @@ k5      !byte 0
 k6      !byte 0
 
 ; 96 characters (ASCII = CP437 here)
-text    !raw "StrikeTerm full frame: The quick brown fox jumps over the lazy dog! "
-vpos    !raw "W00 S00 P0 O000  "
+text    !raw "StrikeTerm frame: The quick brown fox jumps over the lazy dog! "
+vpos    !raw "W00.0 S00 P0 O000         "
         !fill 96 - (* - text), ' '
 
 font    !binary "../stu/ansifont.bin"
