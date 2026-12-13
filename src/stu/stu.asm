@@ -251,7 +251,10 @@ irq     lda $d019
         bne +
         lda #BLACK              ; line 10 (vertical blank): border back
         sta $d020
-        lda split
+        lda uifont              ; in the menus: StrikeTerm's font, whatever
+        beq nouif               ; a board or C= SHIFT did
+        sta $d018
+nouif   lda split
         beq irq251
         lda splitd              ; the board's font at the top
         sta $d018
@@ -279,6 +282,7 @@ irqnext sta $d012
 SPLIT1  = 51 + 8 * 8 + 3        ; inside row 8
 SPLIT2  = 51 + 16 * 8 + 3       ; inside row 16
 split   !byte 0
+uifont  !byte 0
 splitd  !byte D018_TERM
 rphase  !byte 0
 bandcol !byte BLACK
@@ -593,8 +597,11 @@ plen    !byte 0
 ; cls: menu screen: all spaces, StrikeTerm's font, black
 cls     lda #0
         sta bandcol
+        lda #$80                ; C= SHIFT locked in the menus
+        sta $0291
         lda #D018_UI
         sta $d018
+        sta uifont              ; and set back every frame
         lda #1                  ; no KERNAL cursor in the menus
         sta $cc
         ldx #0
@@ -1435,8 +1442,9 @@ termfresh
         sta $d021
         lda #LGREY
         sta $0286
-        lda #$80
+        lda #0                  ; C= SHIFT works in the terminal
         sta $0291
+        sta uifont
         lda #$93
         jsr CHROUT
         lda #0
@@ -1767,6 +1775,8 @@ savet   lda #1                  ; cursor off, and its character put back
         bpl -
         lda $d018
         sta s_d018
+        lda $0291
+        sta s_shl
         lda $0286
         sta s_col
         lda $c7
@@ -1807,8 +1817,12 @@ restt   lda #$0b                ; screen off while it changes
         sta ZPSAVE_START, x
         dex
         bpl -
+        lda #0
+        sta uifont
         lda s_d018
         sta $d018
+        lda s_shl
+        sta $0291
         lda s_col
         sta $0286
         lda s_rvs
@@ -1827,6 +1841,7 @@ restt   lda #$0b                ; screen off while it changes
 
 zpsave  !fill ZPSAVE_LEN, 0
 s_d018  !byte 0
+s_shl   !byte 0
 s_col   !byte 0
 s_rvs   !byte 0
 s_quote !byte 0
