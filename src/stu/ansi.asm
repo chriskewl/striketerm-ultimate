@@ -515,7 +515,7 @@ aesc    cpx #5                  ; ANSI music: kept till Ctrl-N (music.asm)
         sta anp
         sta aseen
         sta apriv
-        ldx #7
+        ldx #APMAX
 -       sta apar, x
         dex
         bpl -
@@ -559,7 +559,7 @@ acsi    cmp #'0'
         lda #1
         sta aseen
         lda anp
-        cmp #7
+        cmp #APMAX
         bcs ++
         inc anp
 ++      rts
@@ -777,30 +777,54 @@ asgr    lda acount
 +       ldx #0
 asgrn   stx asgi
         lda apar, x
-        cmp #38                 ; 38;5;n / 48;5;n: 256 colors (the first
-        beq +                   ; 16 are ANSI's); 38;2;r;g;b: skipped
+        cmp #38                 ; 38;5;n / 48;5;n: 256 colors, 38;2;r;g;b
+        beq +                   ; true color: as the nearest of the 16
         cmp #48
-        bne asgr2
-+       sta atmp
+        beq +
+        jmp asgr2
++       sta atmp                ; 38 ink / 48 paper
         lda apar + 1, x
         cmp #2
         bne +
-        inx                     ; 2;r;g;b
+        lda apar + 2, x         ; 2;r;g;b: into the 6 x 6 x 6 cube's
+        jsr aq6                 ; 16-231 (each part 0-5), then as those
+        sta atmp + 1
+        asl                     ; r * 36
+        asl
+        asl
+        adc atmp + 1            ; * 9
+        asl
+        asl                     ; * 36
+        sta atmp + 1
+        lda apar + 3, x
+        jsr aq6
+        sta atq
+        asl
+        adc atq                 ; g * 3
+        asl                     ; * 6
+        adc atmp + 1
+        sta atmp + 1
+        lda apar + 4, x
+        jsr aq6
+        adc atmp + 1
+        adc #16
         inx
         inx
         inx
-        stx asgi
-        jmp asgnext
+        inx
+        jmp asg256
 +       cmp #5
         beq +
         jmp asgnext
-+       inx
++       lda apar + 2, x         ; 5;n
         inx
-        stx asgi
-        lda apar, x
-        cmp #16
-        bcs ++
+        inx
+asg256  stx asgi
+        cmp #16                 ; 16-255: the nearest of the 16 (a256)
+        bcc +
         tay
+        lda a256 - 16, y
++       tay
         ldx atmp
         cpx #48
         beq +
@@ -813,7 +837,19 @@ asgrn   stx asgi
         sta abold
         jmp asgnext
 +       sta abg
-++      jmp asgnext
+        jmp asgnext
+; aq6: a color part 0-255 as the cube's step 0-5 (carry clear after)
+aq6     ldy #0
+-       cmp aq6t, y
+        bcc +
+        iny
+        cpy #5
+        bne -
++       tya
+        clc
+        rts
+aq6t    !byte 48, 115, 155, 195, 235
+atq     !byte 0
 asgr2   lda apar, x
         bne +
         lda #7                  ; 0: back to white on black
@@ -1172,7 +1208,8 @@ aex     !byte 0
 aey     !byte 0
 atmp    !word 0
 akx     !byte 0
-apar    !fill 8, 0
+APMAX   = 15                    ; numbers in one command: 16 (two true
+apar    !fill APMAX + 1, 0      ; colors and more fit)
 
 abrlo   !for r, 0, 24 { !byte <(ABMP + r * 320) }
 abrhi   !for r, 0, 24 { !byte >(ABMP + r * 320) }
