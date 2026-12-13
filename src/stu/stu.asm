@@ -874,17 +874,17 @@ blkeys  jsr GETIN
         lda sel
         cmp #NBOARDS - 1
         beq blkeys
+        sta oldsel
         inc sel
-        jsr listrows
-        jsr details
+        jsr movesel
         jmp blkeys
 +       cmp #$91                ; CRSR up
         bne +
         lda sel
         beq blkeys
+        sta oldsel
         dec sel
-        jsr listrows
-        jsr details
+        jsr movesel
         jmp blkeys
 +       cmp #$0d                ; RETURN / F1: connect
         beq +
@@ -919,6 +919,17 @@ boardptr
         sta dp + 1
         rts
 
+; movesel: the cursor moved: redraw only the line it left, the line it
+; is on, and the text in the details box
+movesel lda oldsel
+        sta lrow
+        jsr listrow
+        lda sel
+        sta lrow
+        jsr listrow
+        jmp detailtext
+oldsel  !byte 0
+
 ; listrows: one line a board, the chosen one reversed
 listrows
         lda #0
@@ -927,7 +938,13 @@ listrows
         cmp #NBOARDS
         bne +
         rts
-+       clc
++       jsr listrow
+        inc lrow
+        jmp -
+
+; listrow: the line of board lrow
+listrow lda lrow
+        clc
         adc #TOP
         sta prow
         lda #0                  ; clear the line
@@ -989,8 +1006,7 @@ listrows
         sta tmp + 1
         jsr printtmp
         +rev 0
-        inc lrow
-        jmp -
+        rts
 lrow    !byte 0
 
 printtmp
@@ -1037,6 +1053,8 @@ details lda #16
         lda #MGREY
         sta pcl
         jsr box
+; detailtext: the chosen board's text inside the box
+detailtext
         lda #32                 ; clear the inside
         ldx #17
         jsr clrin
