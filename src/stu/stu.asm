@@ -235,26 +235,49 @@ irqon   lda #<irq
 
 irq     lda $d019
         and #$01
-        beq +
-        sta $d019
-        lda rphase
-        bne ++
+        bne +
+        jmp $ea31
++       sta $d019
+        ldx rphase
+        bne +
         lda bandcol             ; line 251: the band
         sta $d020
         lda #10
-        sta $d012
-        lda #1
-        sta rphase
-        jmp $ea81
-++      lda #BLACK              ; line 10 (vertical blank): border back
+        ldx #1
+        jmp irqnext
++       dex
+        bne +
+        lda #BLACK              ; line 10 (vertical blank): border back
         sta $d020
-        lda #251
-        sta $d012
-        lda #0
-        sta rphase
+        lda split
+        beq irq251
+        lda splitd              ; the board's font at the top
+        sta $d018
+        lda #SPLIT1
+        ldx #2
+        jmp irqnext
++       dex
+        bne +
+        lda #D018_UI            ; the box rows: StrikeTerm's font
+        sta $d018
+        lda #SPLIT2
+        ldx #3
+        jmp irqnext
++       lda splitd              ; below the box: the board's font again
+        sta $d018
+irq251  lda #251
+        ldx #0
+irqnext sta $d012
+        stx rphase
         jmp $ea81
-+       jmp $ea31
 
+; the lost box splits the screen: rows 8-16 use StrikeTerm's font, the
+; rest keeps the board's font, so its picture isn't turned into letters.
+; rows 8 and 16 are blank, so the switch can't be seen
+SPLIT1  = 51 + 8 * 8 + 3        ; inside row 8
+SPLIT2  = 51 + 16 * 8 + 3       ; inside row 16
+split   !byte 0
+splitd  !byte D018_TERM
 rphase  !byte 0
 bandcol !byte BLACK
 
@@ -2010,8 +2033,23 @@ two     ldx #$2f
 lost    lda #RED
         sta bandcol
         jsr savet               ; (the board's last screen is kept)
-        lda #D018_UI            ; the box in StrikeTerm's font
-        sta $d018
+        lda $d018               ; the board's font stays outside the box
+        sta splitd
+        lda #8                  ; rows 8-16 cleared full width
+        sta lrow
+-       lda lrow
+        sta prow
+        lda #0
+        sta pcolm
+        lda #32
+        ldx #40
+        jsr fillrow
+        inc lrow
+        lda lrow
+        cmp #17
+        bne -
+        lda #1
+        sta split
         lda #9
         sta prow
         lda #3
@@ -2047,6 +2085,8 @@ lost    lda #RED
         +put 13, 6, LGREY, t_lostkeys
 -       jsr GETIN
         beq -
+        ldx #0                  ; any choice ends the split
+        stx split
         and #$7f                ; r or R
         cmp #'R'
         bne +
@@ -2055,8 +2095,10 @@ lost    lda #RED
         bne +
         jmp boardlist
 +       cmp #'S'
+        beq +
+        inc split
         bne -
-        jsr restt               ; stay: the board's last screen
++       jsr restt               ; stay: the board's last screen
         jmp terminal
 
 ; ------------------------------------------------------------------ about (F6)
