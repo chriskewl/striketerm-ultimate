@@ -261,3 +261,4 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
 ## Next release: small fixes
 
 - Edit screen: the help line one row higher (row 20), a blank row between it and the bar.
+- C64 80 columns: PETSCII boards in 80 columns are out there, especially C128 ones. Test board: Taco Pronto (tacopronto.bbs.io) serves 80-column PETSCII on port 2128 (40 columns on 2064). When C64 80 exists, Columns gets 40 / 80 for C64 boards.
