@@ -34,6 +34,26 @@ ansiinit
         inc zd + 1
         dex
         bne -
+        lda #<hdtail            ; the settings file's header, the built-in
+        ldx #>hdtail            ; boards and the overlays, under the I/O
+        ldy #>HDKEEP            ; chips and the KERNAL; before the font's
+        jsr bicopy              ; copy, which lands on part of them
+        lda #<bitail
+        ldx #>bitail
+        ldy #>BIKEEP
+        jsr bicopy
+        lda #OV1PG
+        sta bicnt
+        lda #<ov1tail
+        ldx #>ov1tail
+        ldy #>OV1KEEP
+        jsr bicopyn
+        lda #OV2PG
+        sta bicnt
+        lda #<ov2tail
+        ldx #>ov2tail
+        ldy #>OV2KEEP
+        jsr bicopyn
         ldx #0
 -       !for i, 0, 7 {
         lda ansifl + i * 256, x
@@ -41,17 +61,13 @@ ansiinit
         }
         inx
         bne -
-        lda #<hdtail            ; the settings file's header, and the
-        ldx #>hdtail            ; built-in boards, under the I/O chips
-        ldy #>HDKEEP
-        jsr bicopy
-        lda #<bitail
-        ldx #>bitail
-        ldy #>BIKEEP
-        jmp bicopy
+        rts
 
 ; bicopy: 3 pages from A/X to page Y, all RAM showing (under I/O and ROM);
 ; bicopy2: 2 pages
+bicopyn pha                     ; bicopyn: bicnt pages
+        lda bicnt
+        bne +
 bicopy2 pha
         lda #2
         bne +
@@ -85,6 +101,7 @@ bicopy  pha
         plp
         rts
 bipg    !byte 3
+bicnt   !byte 0
 
 ; ascreen: show the ANSI screen
 ascreen jsr palansi             ; (the PC's colors, if CONFIG says)

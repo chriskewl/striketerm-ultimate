@@ -45,6 +45,10 @@ FONT_UI = $f000                 ; StrikeTerm's own font
 D018_TERM = $08                 ; screen $c000, font $e000 (+2: $e800)
 D018_UI   = $0c                 ; screen $c000, font $f000
 
+OVL     = $8600                 ; overlays run here (ANSI's background
+OVLEND  = $8f00                 ; sprites' room, BGSPR; up to MBUF)
+OV1KEEP = $d600                 ; overlay 1 kept under the I/O chips,
+OV2KEEP = $f800                 ; 2 under the KERNAL
 SAVESCR = $9000
 SAVECOL = $9400
 RXBUF   = $9800                 ; 512
@@ -736,48 +740,6 @@ checks  lda #0
         sta allok               ; an Ultimate II+ on any C64 will do
         rts
 
-; hwident: the Ultimate's name (CONTROL GET_HWINFO 0, firmware 3.15 on),
-; or a name from what was found: hwname, ASCII, 0-terminated
-hwident ldx #4
-        lda #$28                ; GET_HWINFO
-        jsr cmd3
-        lda #0
-        jsr addch
-        jsr udo
-        jsr statcode
-        bne hwguess
-        ldx cnt                 ; the answer: cnt bytes in RXBUF
-        beq hwguess
-        cpx #23
-        bcc +
-        ldx #23
-+       lda #0
-        sta hwname, x
--       dex
-        bmi +
-        lda RXBUF, x
-        cmp #$20                ; (control characters: spaces)
-        bcs ++
-        lda #$20
-++      sta hwname, x
-        jmp -
-+       rts
-hwguess ldy #0                  ; older firmware: turbo means a U64 or C64U
-        lda ok_turbo
-        beq +
-        ldy #t_hwu64 - t_hwcart
-+       ldx #0
--       lda t_hwcart, y
-        sta hwname, x
-        beq +
-        iny
-        inx
-        bne -
-+       rts
-hwname  !fill 24, 0
-t_hwcart !raw "Ultimate cartridge", 0
-t_hwu64 !raw "Ultimate 64 or C64U", 0
-
 ; netup: carry clear when an interface has an IP address
 netup   ldx #3
         lda #$02                ; GET_INTERFACE_COUNT
@@ -1147,96 +1109,6 @@ ndig    !byte 0
 numbuf  !fill 10, 0
 numtxt  !fill 10, 0
 
-; ------------------------------------------------------------------ setup needed
-setupscr
-        jsr cls
-        jsr header
-        lda #<t_setup
-        sta dp
-        lda #>t_setup
-        sta dp + 1
-        ldx #1
-        lda #YELLOW
-        jsr bar
-        +put 4, 4, LGREY, t_needs1
-        +put 5, 4, WHITE, t_needs2
-        lda #8
-        sta prow
-        lda #4
-        sta pcolm
-        lda #32
-        sta bw
-        lda #9
-        sta bh
-        lda #MGREY
-        sta pcl
-        jsr box
-        +put 10, 7, LGREY, t_c_ult
-        +put 11, 7, LGREY, t_c_turbo
-        +put 12, 7, LGREY, t_c_reu
-        +put 13, 7, LGREY, t_c_uci
-        +put 14, 7, LGREY, t_c_net
-        lda ok_uci
-        ldx #10
-        jsr okmiss
-        lda ok_turbo
-        ldx #11
-        jsr okopt
-        lda ok_reu
-        ldx #12
-        jsr okopt
-        lda ok_uci
-        ldx #13
-        jsr okmiss
-        lda ok_net
-        ldx #14
-        jsr okmiss
-        +put 19, 3, LGREY, t_turnon1
-        +put 20, 3, WHITE, t_turnon2
-        +put 22, 5, DGREY, t_orcfg
-        lda #<t_again
-        sta dp
-        lda #>t_again
-        sta dp + 1
-        ldx #24
-        lda #LBLUE
-        jmp bar
-
-; okopt: OK, or (not needed) "OPTIONAL" in grey
-okopt   cmp #0
-        bne okmiss
-        stx prow
-        lda #26
-        sta pcolm
-        lda #DGREY
-        sta pcl
-        lda #<t_optional
-        sta dp
-        lda #>t_optional
-        sta dp + 1
-        jmp prints
-
-okmiss  stx prow
-        cmp #0
-        beq +
-        lda #31
-        sta pcolm
-        lda #GREEN
-        sta pcl
-        lda #<t_ok
-        sta dp
-        lda #>t_ok
-        sta dp + 1
-        jmp prints
-+       lda #26
-        sta pcolm
-        lda #YELLOW
-        sta pcl
-        lda #<t_missing
-        sta dp
-        lda #>t_missing
-        sta dp + 1
-        jmp prints
 
 ; ------------------------------------------------------------------ board list
 LTOP    = 3                     ; the list: screen rows 3-15
@@ -2919,55 +2791,37 @@ lostbox lda #9
 +       jsr restt               ; stay: the board's last screen
         jmp terminal
 
-; ------------------------------------------------------------------ about (F6)
-about   jsr cls
-        jsr header
-        lda #<t_aboutt
-        sta dp
-        lda #>t_aboutt
-        sta dp + 1
-        ldx #1
-        lda #WHITE
-        jsr bar
-        +put 3, 2, WHITE, t_name1
-        +put 3, 13, YELLOW, t_name2
-        +put 3, 22, LGREY, t_ver
-        +put 4, 2, LGREY, t_by
-        +put 6, 2, LGREY, t_ab1
-        +put 7, 2, LGREY, t_ab2
-        +put 8, 2, LGREY, t_ab3
-        +put 10, 2, LGREY, t_ab4
-        +put 11, 2, CYAN, t_site
-        +put 13, 2, MGREY, t_fam1
-        +put 14, 2, MGREY, t_fam2
-        +put 15, 2, MGREY, t_fam3
-        +put 17, 2, DGREY, t_test
-        lda hwname              ; the machine (asked the first time About
-        bne +                   ; opens, never at start-up), the view, the
-        lda ok_uci              ; network
+; ------------------------------------------------------------------ overlays
+; code used only on its own screen, kept under the I/O chips (1, the edit
+; screen) or the KERNAL (2: setup needed, About) and brought out to OVL
+; when it's wanted. OVL is ANSI's background sprites: not shown then, and
+; drawn again when the board's screen is (bgall)
+edit    lda #1
+        jsr ovload
+        jmp edit_
+setupscr
+        lda #2
+        jsr ovload
+        jmp setupscr_
+about   lda #2
+        jsr ovload
+        jmp about_
+; ovload: overlay A at OVL (if it isn't there now)
+ovload  cmp ovcur
         beq +
-        jsr hwident
-+       +put 18, 2, DGREY, hwname
-        lda cview
-        beq +
-        +put 19, 2, DGREY, t_viewc
-        jmp ++
-+       +put 19, 2, DGREY, t_views
-++      jsr ipstr
-        +put 20, 2, DGREY, ipbuf
-        lda #<t_page
-        sta dp
-        lda #>t_page
-        sta dp + 1
-        ldx #22
-        lda #LGREY
-        jsr bar
-        +fkey 24, 33, t_larr, t_backw, 1
--       jsr GETIN
-        beq -
-        cmp #$5f
-        bne -
-        jmp boardlist
+        sta ovcur
+        tay
+        lda ovpg - 1, y
+        sta bicnt
+        ldx ovkeep - 1, y       ; from its page under the chips or ROM
+        lda #0
+        ldy #>OVL               ; to OVL
+        jsr bicopyn
+        jsr bgall
++       rts
+ovcur   !byte 0
+ovpg    !byte OV1PG, OV2PG
+ovkeep  !byte >OV1KEEP, >OV2KEEP
 
 ; ------------------------------------------------------------------ quit (F8)
 quit    jsr mstop
@@ -3258,6 +3112,24 @@ s_inihead
         !raw "; StrikeTerm writes this file when you save a board or CONFIG.", $0a, 0
         }
 hdend
+; and the overlays (see ovload)
+ov1tail
+        !pseudopc OVL {
+!source "edit.asm"
+        }
+ov1end
+        !if ov1end - ov1tail > OVLEND - OVL { !error "overlay 1 is too big for OVL" }
+        !if ov1end - ov1tail > $a00 { !error "overlay 1 is too big for its keep" }
+OV1PG   = >(ov1end - ov1tail + 255)
+ov2tail
+        !pseudopc OVL {
+!source "ov2.asm"
+        }
+ov2end
+        !if ov2end - ov2tail > OVLEND - OVL { !error "overlay 2 is too big for OVL" }
+        !if ov2end - ov2tail > $7f0 { !error "overlay 2 is too big for its keep" }
+OV2PG   = >(ov2end - ov2tail + 255)
+        !if ov2end > $9000 { !error "the program's tail is past $9000" }
         !if hdend - hdtail > $300 { !error "the header is over 3 pages" }
         !if * > $9000 { !error "the program's tail runs past $9000" }
         !if * > $9000 { !error "the program's tail runs past $9000" }
