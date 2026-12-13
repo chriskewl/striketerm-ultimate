@@ -9,7 +9,7 @@
 
 AMAT    = $8000                 ; color matrix: ink high nibble, paper low
 ABMP    = $a000                 ; bitmap
-AFR     = $7000                 ; the font, right-hand copy (low nibbles)
+AFR     = $7800                 ; the font, right-hand copy (low nibbles)
 
 ; ansiinit (start-up): the right-hand copy of the font
 ansiinit

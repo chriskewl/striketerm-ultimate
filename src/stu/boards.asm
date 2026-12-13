@@ -3,7 +3,7 @@
 ; by Chris Kewl
 
 ; ------------------------------------------------------------------ records
-BOARDS  = $6000                 ; MAXB records of 128 bytes
+BOARDS  = $6800                 ; MAXB records of 128 bytes ($6800-$77ff)
 MAXB    = 32
 R_NAME  = 0                     ; 24: 23 + 0
 R_HOST  = 24                    ; 64: 63 + 0
@@ -1225,7 +1225,7 @@ ekeys   jsr GETIN
         bne ++
         inc edel
         jsr eclr
-        +put 21, 2, YELLOW, t_delask
+        +put 20, 2, YELLOW, t_delask
         jmp ekeys
 ++      jmp edelete
 +       lda edel                ; any other key: no deleting
@@ -1484,7 +1484,7 @@ ehelp   jsr eclr
         sta dp
         lda ehelphi, x
         sta dp + 1
-        lda #21                 ; (just above the bar, apart from the fields)
+        lda #20                 ; (above the bar, a row apart from it)
         sta prow
         lda #2
         sta pcolm
@@ -1510,12 +1510,12 @@ csettxt cmp #0
 esave   lda ebuf + R_NAME       ; a name and a host are needed
         bne +
         jsr eclr
-        +put 21, 2, YELLOW, t_needname
+        +put 20, 2, YELLOW, t_needname
         jmp ekeys
 +       lda ebuf + R_HOST
         bne +
         jsr eclr
-        +put 21, 2, YELLOW, t_needhost
+        +put 20, 2, YELLOW, t_needhost
         jmp ekeys
 +       lda #<eport             ; the port from its text (none: telnet's)
         sta zs
@@ -1555,7 +1555,7 @@ esave   lda ebuf + R_NAME       ; a name and a host are needed
 esaved  lda ok_uci              ; to the file
         beq +
         jsr eclr
-        +put 21, 2, LGREY, t_saving
+        +put 20, 2, LGREY, t_saving
         jsr inisave
         bcc +
         jsr eclr

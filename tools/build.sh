@@ -7,7 +7,7 @@
 #                              board instead of the network, for VICE)
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-VER=0.2
+VER=0.3
 B="$HERE/build"
 mkdir -p "$B"
 if [ "$1" = "vice" ]; then

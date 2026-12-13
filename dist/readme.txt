@@ -1,4 +1,4 @@
-StrikeTerm Ultimate v0.2 (test build)
+StrikeTerm Ultimate v0.3 (test build)
 by Chris Kewl - https://chriskewl.com
 
 A BBS terminal for the C64 Ultimate (and Ultimate 64): it calls boards
@@ -15,6 +15,15 @@ The network must be set up in the C64U's menu (F2) first.
 
 UPDATING: keep your own striketerm-ultimate.ini (your boards) when you
 copy a new build over the folder.
+
+NEW IN 0.3
+- Two views. On a C64U with its turbo (Turbo Control: C64U Turbo
+  Registers), StrikeTerm paints a status bar into the bottom border, one
+  pixel at a time: green "Online", the board and the time online; red
+  "Offline" when the line is gone; grey with StrikeTerm's name when there
+  is no call. Elsewhere (no turbo) it's the standard view: the colored
+  band, as before.
+- In the C64U view StrikeTerm runs at 64 MHz with badline timing off.
 
 NEW IN 0.2
 - ANSI boards: 80 x 25, the PC's characters (box lines, blocks, shades,

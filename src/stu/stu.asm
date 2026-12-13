@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate v0.2 (test build)
+; StrikeTerm Ultimate v0.3 (test build)
 ; by Chris Kewl - https://chriskewl.com
 ;
 ; A BBS terminal for the C64 Ultimate. This test build:
@@ -125,6 +125,7 @@ recheck jsr checks
         beq -
         jmp recheck
 +       jsr turboon
+        jsr cvinit              ; the C64U view, if the turbo comes on
         jsr loadboards
         jmp boardlist
 
@@ -138,8 +139,8 @@ turboon lda ok_turbo
         bne ++
         lda $d031
         sta oldturbo
-++      lda #$0f
-        sta $d031
+++      lda #$8f                ; (badline timing off: the C64U view's
+        sta $d031               ; drawing needs it)
 +       rts
 oldturbo !byte $ff
 
@@ -435,8 +436,13 @@ irq     lda $d019
 +       sta $d019
         ldx rphase
         bne +
-        lda bandcol             ; line 251: the band
+        lda cview               ; line 251: the C64U view's status bar,
+        beq irqband             ; or the band
+        jsr sbar
+        jmp irqb2
+irqband lda bandcol
         sta $d020
+irqb2
         lda #10
         ldx #1
         jmp irqnext
@@ -1854,6 +1860,7 @@ waitlist
         lda #1
         sta online
         sta haveterm
+        sta sreset              ; (the status bar's time from 0)
         lda #0                  ; counters
         sta rxcount
         sta rxcount + 1
@@ -1964,6 +1971,7 @@ fakeconn
         lda #1
         sta online
         sta haveterm
+        sta sreset              ; (the status bar's time from 0)
         lda #0
         sta rxcount
         sta rxcount + 1
@@ -2780,7 +2788,7 @@ quit    lda online
 ; ------------------------------------------------------------------ text (ASCII)
 t_name1 !raw "StrikeTerm", 0
 t_name2 !raw "Ultimate", 0
-t_ver   !raw "v0.2", 0
+t_ver   !raw "v0.3", 0
 t_by    !raw "by Chris Kewl", 0
 t_setup !raw "SETUP NEEDED", 0
 t_needs1 !raw "StrikeTerm Ultimate needs an", 0
@@ -2877,12 +2885,13 @@ t_site  !raw "chriskewl.com", 0
 t_fam1  !raw "Novaterm by Nick Rossi", 0
 t_fam2  !raw "Striketerm 2013 & 2014 by Alwyz", 0
 t_fam3  !raw "Thanks to Errol Smith and Gideon Z.", 0
-t_test  !raw "Test build 0.2", 0
+t_test  !raw "Test build 0.3", 0
 t_page  !raw "Page 1/1", 0
 t_backw !raw "Back", 0
 
 !source "boards.asm"
 !source "ansi.asm"
+!source "cview.asm"
 !source "utf8tab.asm"
 
 ; ------------------------------------------------------------------ built-in boards
