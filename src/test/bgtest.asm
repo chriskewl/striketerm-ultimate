@@ -29,6 +29,7 @@ NSPR    = 7
 FIRST   = 51                    ; the picture's first line
         !ifndef SP { SP = 42 }  ; lines a band
         !ifndef YOFF { YOFF = 0 }  ; (sprite y: the line before it shows)
+        !ifndef DELAY { DELAY = 16 }  ; 1 MHz cycles into the line
 
 start   sei
         lda #$7f                ; no CIA interrupts: the frame is ours
@@ -56,6 +57,11 @@ start   sei
         jsr copy
         lda #$35                ; I/O back, ROMs out
         sta $01
+        lda #$ff                ; CIA timer A: counting down at 1 MHz,
+        sta $dc04               ; round and round
+        sta $dc05
+        lda #$11
+        sta $dc0e
         lda $dd02               ; VIC bank 2 ($8000-$bfff)
         ora #3
         sta $dd02
@@ -149,7 +155,19 @@ sety    sta $d001
         rts
 
 ; setp: the pointers for band X (unrolled: one raster line at 1 MHz)
-setp    clc
+setp    lda turbo               ; with the turbo running: wait till the
+        beq +                   ; line's sprite 3-7 fetches (cycles 1-10)
+        lda $d031               ; are over, by CIA timer A (1 MHz even
+        and #$0f                ; under the turbo), then switch. Earlier,
+        beq +                   ; sprites 3-6 show the new band one line
+        lda $dc04               ; early.
+        sta tstart
+-       lda tstart
+        sec
+        sbc $dc04
+        cmp #DELAY
+        bcc -
++       clc
         lda pbase, x
         sta PTR
         adc #1
@@ -166,6 +184,7 @@ setp    clc
         sta PTR + 6
         rts
 pbase   !byte 16, 23, 30, 37, 44
+tstart  !byte 0
 
 ; keys: S and T, once a press
 keys    lda #$fd                ; row 1: S is column 5
