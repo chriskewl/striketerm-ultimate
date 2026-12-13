@@ -518,12 +518,12 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         beq nouif               ; a board or C= SHIFT did
         sta $d018
 nouif   jsr bgon                ; ANSI's background sprites: band 0, and
-        beq +                   ; an interrupt for each band after it
+        beq irqnobg             ; an interrupt for each band after it
         jsr bgtop
         lda #90
         ldx #4
         jmp irqnext
-+       lda split
+irqnobg lda split
         beq irq251
         lda splitd              ; the board's font at the top
         sta $d018
@@ -2206,6 +2206,10 @@ fakeans !byte $1b
         !raw $1b, "[0;1;30;45m", $1b, "[0;1;35;45m  apply    ", $1b, "[0m "
         !raw $1b, "[38;2;255;255;0;48;2;0;0;170m true color ", $1b, "[0m "
         !raw $1b, "[1musername", $1b, "[0;1;30m:", $1b, "[0m", $1b, "[23;3H"
+        !byte $de
+        !raw $1b, "[30;47m1", $1b, "[37;40m"
+        !byte $dd
+        !raw "Intl ", $de, $1b, "[30;47mA", $1b, "[37;40m", $dd, " Chat", $1b, "[24;3H"
         !raw $1b, "[MFT150L8O3CDEFGAB>C4", $0e
         !raw $1b, "[6n", 0
 !source "fakeutf.asm"
@@ -3213,6 +3217,7 @@ hitail
 !source "config.asm"
 !source "ansi256.asm"           ; (ANSI's 256 colors as its 16)
 !source "capture.asm"
+!source "acolors.asm"
         }
 hiend
         !if hiend - hitail > $a00 { !error "the high code is over 2.5K" }

@@ -178,28 +178,7 @@ acell   sta fp
         sta (ab), y
         dey
         bpl -
-++
-        jsr inkpick             ; (keep the ink? capture.asm)
-        jsr amptr               ; the color cell: ink and paper; a blank
-        ldy #0                  ; (no ink to show) leaves the ink of the
-        lda acolor              ; character beside it, which a space after
-        ldx inkkeep             ; a highlighted letter would otherwise
-        bne +                   ; turn into the paper's color; so does a
-        ldx achr                ; character with fewer pixels than the
-        cpx #' '                ; one beside it
-        beq +
-        cpx #0
-        beq +
-        cpx #255
-        bne ++
-+       lda (ab), y
-        and #$f0
-        sta atmp
-        lda acolor
-        and #$0f
-        ora atmp
-++      sta (ab), y
-        jmp bgset               ; (its paper kept: bgansi.asm)
+++      jmp acolors             ; the color cell (acolors.asm)
 
 ; abptr: ab = the bitmap of the cell at acol / arow
 abptr   lda acol

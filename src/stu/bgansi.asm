@@ -24,15 +24,23 @@ ABG     = $9c00                 ; the papers, 80 x 25 nibbles ($9c00-$9fe7)
 BGDELAY = 16                    ; 1 MHz cycles into the switch line (bgtest)
 bgm     = $20                   ; (a zero page pointer: BASIC's, BASIC is out)
 
-; bgset (acell): the paper (acolor's low nibble) of the character at
-; acol / arow kept, its bands marked
-bgset   ldx arow
+; bggetx: the paper of column X in row arow (zd: the row)
+bggetx  stx bgxx
+        ldx arow
         jsr bgrow
-        lda acol
+        ldx bgxx
+        jmp bgget
+
+; bgsetx (acolors): paper A for column X of row arow kept, its bands
+; marked
+bgsetx  sta bgn
+        stx bgxx
+        ldx arow
+        jsr bgrow
+        lda bgxx
         lsr
         tay
-        lda acolor
-        and #$0f
+        lda bgn
         bcs +
         sta atmp                ; even column: the low nibble
         lda (zd), y
