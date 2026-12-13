@@ -5,8 +5,10 @@
 ; bottom border is kept open (24 rows at line 249, 25 again at line 10),
 ; the bar's color is the border and background from line 269, and its text
 ; is 8 sprites (6 on the left: the state and the board; 2 on the right: the
-; time), in StrikeTerm's 4-pixel ANSI font, 48 characters. The video chip
-; draws it: steady, every pixel even, on any C64 (both views).
+; time), in the bar's own proportional font (barfont.asm, 9 rows). The
+; video chip draws it: steady, every pixel even, on any C64 (both views).
+; The text is drawn into the sprites outside the interrupt: GETIN (which
+; every screen calls while it waits for keys) does it when it changed.
 ;
 ; (Painting the border pixel by pixel with the turbo CPU, tried in 0.3's
 ; first builds and src/test/bordertest.asm, gave text whose columns came
@@ -14,16 +16,17 @@
 ; line. It stays the plan for ANSI's per-character backgrounds: 4-pixel
 ; blocks, where a cycle either way doesn't show.)
 
-sz      = $18                   ; zero page, the interrupt's own
-sz2     = $1a
+sz      = $18                   ; zero page: the bar's drawing
+sp2     = $1a                   ; (a glyph)
 sd3     = $1c                   ; the sprite data being written (bank 3,
 sd2     = $1e                   ; bank 2)
 SPR3    = $c400                 ; sprite data, VIC bank 3 (menus, C64)
 SPR2    = $8400                 ; and bank 2 (ANSI): 8 x 64 bytes each
 SPRP    = (SPR3 & $3fff) / 64   ; the sprites' pointer values ($10-$17)
-SBLINE  = 269                   ; the bar's first raster line
-SBEND   = 281                   ; the line under it
-STEXT   = 271                   ; its text (8 lines)
+SBROWS  = 9                     ; the bar's text rows
+SBLINE  = 268                   ; the bar's first raster line
+SBEND   = 280                   ; the line under it
+STEXT   = 270                   ; its text (9 lines)
 SY      = STEXT - 256           ; sprite Y (the video chip compares the
                                 ; line's low 8 bits: 15 is also 271)
 
@@ -80,12 +83,9 @@ sbar    lda $d011               ; 24 rows: the bottom border doesn't close
         dex
         bpl -
         jsr stick
-        lda sdirty
-        beq +
-        jsr sbuild
-+       lda $d021
+        lda $d021
         sta sv21
--       lda $d011               ; line 269: past 255, then its low byte
+-       lda $d011               ; line 268: past 255, then its low byte
         bpl -
         lda $d012
         cmp #<SBLINE
@@ -97,7 +97,7 @@ sbar    lda $d011               ; 24 rows: the bottom border doesn't close
         and #$5f                ; idle color is black); bit 7 clear: read
         sta $d011               ; past line 255 it's the raster's, written
                                 ; it would move the next interrupt
--       lda $d012               ; line 281: under the bar, the colors back
+-       lda $d012               ; line 280: under the bar, the colors back
         cmp #<SBEND             ; and the sprites off (the border stays
         bcc -                   ; open through the top: they'd show there)
         lda #0
@@ -228,194 +228,309 @@ stick   lda sreset              ; a new call: from 0
 ++      rts
 sfps    !byte 60, 50
 
-; sbuild: the bar's text (36 on the left, 12 on the right) and colors
-;   a call open: "Online   Cottonwood BBS"       "00:12:34"  (green)
-;                "Offline  Cottonwood BBS"       "00:12:34"  (red)
-;   none:        "StrikeTerm Ultimate v0.3"    "Chris Kewl"  (grey)
+; GETIN: the KERNAL's, after the status bar's text is drawn if it changed
+; (every screen waits for keys here, so the bar follows within a moment;
+; drawing at 1 MHz takes a few hundredths of a second: not in the
+; interrupt)
+GETIN   lda sdirty
+        beq +
+        jsr sbuild
++       jmp $ffe4
+
+; sbuild: the bar's text and colors; left (136 pixels), right (48, the
+; time, flush right)
+;   a call open: "Online   Cottonwood BBS"        "00:12:34"  (green)
+;                "Offline  Cottonwood BBS"        "00:12:34"  (red)
+;   none:        "StrikeTerm Ultimate v0.3"     "Chris Kewl"  (grey)
 sbuild  lda #0
         sta sdirty
-        ldx #47
-        lda #' '
--       sta stxt, x
-        dex
-        bpl -
+        tax                     ; the pixels cleared (216: past 127, so
+-       sta sbuf, x             ; counted up)
+        inx
+        cpx #SBROWS * 24 + 1
+        bne -
         lda haveterm
         ora online
         bne +
         lda #DGREY
-        sta sbg
+        sta sbg2
         lda #LGREY
         sta sfg
-        ldx #<t_sbidle
+        lda #<t_sbidle
         ldy #>t_sbidle
-        lda #0
-        jsr sput
-        ldx #<t_sbby
+        jsr sbleft
+        lda #<t_sbby
         ldy #>t_sbby
-        lda #38
-        jsr sput
+        jsr sbright
         jmp sdraw
 +       lda #WHITE
         sta sfg
         lda online
         beq +
         lda #GREEN
-        sta sbg
-        ldx #<t_sbon
+        sta sbg2
+        lda #<t_sbon
         ldy #>t_sbon
         jmp ++
 +       lda #RED
-        sta sbg
-        ldx #<t_sboff
+        sta sbg2
+        lda #<t_sboff
         ldy #>t_sboff
-++      lda #0
-        jsr sput
-        ldx #<bname             ; (left half: 36 at most)
+++      jsr sbleft              ; the state, then the board from 38
+        lda #38
+        sta sx
+        lda #<bname
         ldy #>bname
-        lda #9
-        jsr sput
-        lda #' '
-        sta stxt + 35
-        sta stxt + 36
-        sta stxt + 37
-        sta stxt + 38
-        sta stxt + 39
-        lda shr                 ; hh:mm:ss at the right
-        ldx #40
+        jsr sbtext
+        lda shr                 ; hh:mm:ss, flush right
+        ldx #0
         jsr stwo
         lda #':'
-        sta stxt + 42
+        sta stime + 2
         lda smin
-        ldx #43
+        ldx #3
         jsr stwo
         lda #':'
-        sta stxt + 45
+        sta stime + 5
         lda ssec
-        ldx #46
+        ldx #6
         jsr stwo
-; sdraw: stxt in the 4-pixel font -> both copies of the sprite data: sprite
-; s shows characters s * 6 .. s * 6 + 5, two to a byte
+        lda #<stime
+        ldy #>stime
+        jsr sbright
+; sdraw: sbuf (24 bytes a row, 9 rows) -> both copies of the sprite data
+; (sprite s: bytes s * 3 .. s * 3 + 2 of each row)
 sdraw   lda sfg                 ; the text's color
         ldx #7
 -       sta $d027, x
         dex
         bpl -
+        lda sbg2                ; (the interrupt paints the bar this color)
+        sta sbg
         lda #0
-        sta scol                ; character pair: 0, 2, ... 46
-        sta sbyte               ; its byte in the sprite data
-        sta sbyte + 1
---      ldx scol
-        lda stxt, x             ; left: the font's high nibbles
-        sta sz
-        lda #0
-        sta sz + 1
-        asl sz
-        rol sz + 1
-        asl sz
-        rol sz + 1
-        asl sz
-        rol sz + 1
-        lda sz
-        clc
-        adc #<ansifl
-        sta sz2
-        lda sz + 1
-        adc #>ansifl
-        sta sz2 + 1
-        ldx scol
-        lda stxt + 1, x         ; right: the low-nibble copy
-        sta sz
-        lda #0
-        sta sz + 1
-        asl sz
-        rol sz + 1
-        asl sz
-        rol sz + 1
-        asl sz
-        rol sz + 1
-        lda sz + 1
-        clc
-        adc #>AFR
-        sta sz + 1
-        ldy #0                  ; the pair's 8 rows
--       lda (sz2), y
-        ora (sz), y
-        sta rowv, y
-        iny
-        cpy #8
-        bne -
-        lda #<SPR3              ; into both copies at sbyte (16 bits:
-        clc                     ; sprite 7 starts at byte 448)
-        adc sbyte
-        sta sd3
-        lda #>SPR3
-        adc sbyte + 1
+        sta ss
+--      lda ss                  ; sprite ss: sd3 / sd2 = its data
+        lsr
+        lsr
         sta sd3 + 1
-        lda #<SPR2
-        clc
-        adc sbyte
+        lda ss
+        and #3
+        asl
+        asl
+        asl
+        asl
+        asl
+        asl
+        sta sd3
         sta sd2
-        lda #>SPR2
-        adc sbyte + 1
+        lda sd3 + 1
+        clc
+        adc #>SPR3
+        sta sd3 + 1
+        sec
+        sbc #(SPR3 - SPR2) >> 8 ; (bank 2's copy: $4000 lower)
         sta sd2 + 1
-        ldx #0                  ; rows 3 bytes apart
+        lda ss                  ; its bytes in sbuf: from ss * 3
+        asl
+        adc ss
+        tax
         ldy #0
--       lda rowv, x
+-       lda sbuf, x
         sta (sd3), y
         sta (sd2), y
         iny
+        lda sbuf + 1, x
+        sta (sd3), y
+        sta (sd2), y
         iny
+        lda sbuf + 2, x
+        sta (sd3), y
+        sta (sd2), y
         iny
-        inx
-        cpx #8
+        txa
+        clc
+        adc #24
+        tax
+        cpy #SBROWS * 3
         bne -
-        inc sbyte               ; the next byte: 3 to a sprite row, then
-        bne +                   ; the next sprite (64 on)
-        inc sbyte + 1
-+       lda sbyte
-        and #63
-        cmp #3
-        bcc +
-        lda sbyte
-        clc
-        adc #61
-        sta sbyte
-        bcc +
-        inc sbyte + 1
-+       lda scol
-        clc
-        adc #2
-        sta scol
-        cmp #48
-        bcs +
-        jmp --
+        inc ss
+        lda ss
+        cmp #8
+        bne --
+        rts
+
+; sbleft: the text at A/Y from the left edge (2), up to the 136th pixel
+sbleft  ldx #2
+        stx sx
+; sbtext: the text at A/Y from pixel sx, up to sxmax
+sbtext  sta sz
+        sty sz + 1
+        lda #136
+        sta sxmax
+-       ldy #0
+        lda (sz), y
+        beq +
+        jsr sbchar
+        bcs +                   ; (no room)
+        inc sz
+        bne -
+        inc sz + 1
+        bne -
 +       rts
 
-; sput: the 0-terminated text at X/Y into stxt from column A (to 47)
-sput    stx sz
+; sbright: the text at A/Y flush right (ending at pixel 190)
+sbright sta sz
         sty sz + 1
-        tax
+        lda #0                  ; its width: the glyphs and gaps
+        sta sx
         ldy #0
 -       lda (sz), y
         beq +
-        sta stxt, x
-        inx
+        jsr glyph
+        ldx #0
+        lda (sp2, x)
+        sec                     ; + 1 gap
+        adc sx
+        sta sx
         iny
-        cpx #48
+        bne -
++       lda #191                ; from 191 - width + 1 (the last gap)
+        sec
+        sbc sx
+        clc
+        adc #1
+        sta sx
+        lda #192
+        sta sxmax
+-       ldy #0
+        lda (sz), y
+        beq +
+        jsr sbchar
+        inc sz
+        bne -
+        inc sz + 1
         bne -
 +       rts
 
-; stwo: A (0-99) as two digits into stxt at X
+; glyph: sp2 = the bar font's glyph for character A (? if none); Y kept
+glyph   cmp #32
+        bcc +
+        cmp #127
+        bcc ++
++       lda #'?'
+++      sec
+        sbc #32
+        sta sp2                 ; * 10: * 8 + * 2
+        lda #0
+        sta sp2 + 1
+        asl sp2
+        rol sp2 + 1
+        lda sp2
+        sta gt
+        lda sp2 + 1
+        sta gt + 1
+        asl sp2
+        rol sp2 + 1
+        asl sp2
+        rol sp2 + 1
+        lda sp2
+        clc
+        adc gt
+        sta sp2
+        lda sp2 + 1
+        adc gt + 1
+        sta sp2 + 1
+        lda sp2
+        clc
+        adc #<barfont
+        sta sp2
+        lda sp2 + 1
+        adc #>barfont
+        sta sp2 + 1
+        rts
+
+; sbchar: character A at pixel sx; sx += its width + 1. Carry set if it
+; doesn't fit before sxmax (nothing drawn)
+sbchar  jsr glyph
+        ldy #0
+        lda (sp2), y            ; its width
+        sta gw
+        clc
+        adc sx
+        cmp sxmax
+        bcc +
+        beq +
+        sec
+        rts
++       lda sx                  ; its byte and bit
+        lsr
+        lsr
+        lsr
+        sta gb
+        lda sx
+        and #7
+        sta gsh
+        lda #0
+        sta gr
+-       ldy gr                  ; row gr
+        iny
+        lda (sp2), y
+        beq ++                  ; (empty row)
+        sta gt
+        lda #0
+        sta gt + 1
+        ldx gsh
+        beq +
+---     lsr gt
+        ror gt + 1
+        dex
+        bne ---
++       ldx gr                  ; into sbuf: row * 24 + byte
+        lda sbrow, x
+        clc
+        adc gb
+        tax
+        lda sbuf, x
+        ora gt
+        sta sbuf, x
+        lda sbuf + 1, x
+        ora gt + 1
+        sta sbuf + 1, x
+++      inc gr
+        lda gr
+        cmp #SBROWS
+        bne -
+        lda sx                  ; on: width + 1
+        sec
+        adc gw
+        sta sx
+        clc
+        rts
+sbrow   !for r, 0, SBROWS - 1 { !byte r * 24 }
+
+; stwo: A (0-99) as two digits into stime at X
 stwo    ldy #$2f
         sec
 -       iny
         sbc #10
         bcs -
         adc #$3a
-        sta stxt + 1, x
+        sta stime + 1, x
         tya
-        sta stxt, x
+        sta stime, x
         rts
+
+sbuf    !fill SBROWS * 24 + 1, 0
+stime   !raw "00:00:00", 0
+sx      !byte 0
+sxmax   !byte 0
+gw      !byte 0
+gb      !byte 0
+gsh     !byte 0
+gr      !byte 0
+gt      !word 0
+ss      !byte 0
+sbg2    !byte DGREY
 
 cview   !byte 0                 ; 1: the C64U's turbo is running
 sdirty  !byte 0                 ; the text changed: rebuild
@@ -428,12 +543,10 @@ smin    !byte 0
 shr     !byte 0
 sfg     !byte 0
 sbg     !byte 0
-scol    !byte 0
-sbyte   !word 0
-rowv    !fill 8, 0
-stxt    !fill 48, 32
 
 t_sbon  !raw "Online", 0
 t_sboff !raw "Offline", 0
 t_sbidle !raw "StrikeTerm Ultimate v0.3", 0
+
+!source "barfont.asm"
 t_sbby  !raw "Chris Kewl", 0

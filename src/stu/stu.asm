@@ -53,7 +53,6 @@ STAT    = $9b00                 ; 64
 TXB     = $9b40                 ; bytes to send (64)
 
 CHROUT  = $ffd2
-GETIN   = $ffe4
 
 ; KERNAL screen editor state kept per session
 ZPSAVE_START = $d1              ; $d1-$f4: line pointers, cursor, link table
@@ -127,6 +126,40 @@ recheck jsr checks
         jmp recheck
 +       jsr turboon
         jsr cvinit              ; the C64U view, if the turbo comes on
+        !ifdef BRKTEST {        ; (test: a BRK keeps the stack at $9c00)
+        lda #<brkh
+        sta $0316
+        lda #>brkh
+        sta $0317
+        jmp brkgo
+brkh    tsx
+        stx $9cff
+        ldx #0
+-       lda $0100, x
+        sta $9c00, x
+        inx
+        bne -
+        lda #2
+        sta $d020
+        jmp *
+brkgo
+        }
+        !ifdef SBTEST {         ; (test: the online bar's text built now)
+        lda #1
+        sta online
+        sta haveterm
+        ldx #0
+-       lda sbtname, x
+        sta bname, x
+        beq +
+        inx
+        bne -
++       jsr sbuild
+        lda #$42
+        sta $0400
+        jmp *
+sbtname !raw "Cottonwood BBS", 0
+        }
         jsr loadboards
         jmp boardlist
 

@@ -21,7 +21,7 @@ NEW IN 0.3
   green "Online" with the board and the time online, red "Offline" when
   the line is gone, grey with StrikeTerm's name when there's no call. It
   shows on every screen, so you can see you're still online from the
-  menus. (The bottom border is opened; the text is sprites in StrikeTerm's
+  menus. (The bottom border is opened; the text is sprites, in the bar's
   narrow font. Works on any C64.)
 - On a C64U, StrikeTerm runs at 64 MHz (badline timing off) as soon as
   the turbo comes on; About (F6) says which view is running.
