@@ -699,10 +699,7 @@ checks  lda #0
         and ok_net              ; and the network. The turbo (C64U, U64)
         !if NOCHECK = 1 { lda #1 } ; and an REU are welcome, not needed:
         sta allok               ; an Ultimate II+ on any C64 will do
-        lda ok_uci
-        beq +
-        jsr hwident
-+       rts
+        rts
 
 ; hwident: the Ultimate's name (CONTROL GET_HWINFO 0, firmware 3.15 on),
 ; or a name from what was found: hwname, ASCII, 0-terminated
@@ -2890,7 +2887,12 @@ about   jsr cls
         +put 14, 2, MGREY, t_fam2
         +put 15, 2, MGREY, t_fam3
         +put 17, 2, DGREY, t_test
-        +put 18, 2, DGREY, hwname ; the machine, the view, the network
+        lda hwname              ; the machine (asked the first time About
+        bne +                   ; opens, never at start-up), the view, the
+        lda ok_uci              ; network
+        beq +
+        jsr hwident
++       +put 18, 2, DGREY, hwname
         lda cview
         beq +
         +put 19, 2, DGREY, t_viewc
@@ -3103,7 +3105,6 @@ t_net   !raw "Network: ", 0
 t_backw !raw "Back", 0
 
 !source "boards.asm"
-!source "config.asm"
 !source "music.asm"
 !source "ansi.asm"
 !source "cview.asm"
@@ -3115,6 +3116,7 @@ t_backw !raw "Back", 0
 ; Telnet BBS Guide, December 2026.
 builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12
 NBUILT  = 12
+        !if NBUILT > MAXB { NBLOAD = MAXB } else { NBLOAD = NBUILT }
 b1      !raw "Cottonwood BBS", 0, "cottonwoodbbs.dyndns.org", 0
         !word 6502
         !byte 0, 40, 0
@@ -3159,5 +3161,14 @@ end_of_program
         !if end_of_program > BOARDS { !error "program runs into the boards" }
 ; the ANSI font last: ansiinit copies it to AFL before the boards are
 ; loaded over it
+        !if * > AFL - $800 { !error "the font's copy would overlap itself" }
 ansifl  !binary "ansifont.bin"  ; 256 x 8, left-hand (high nibbles)
-        !if * > AFR { !error "the font runs into AFR" }
+; then the high code: run at $c600-$cfff, copied there by ansiinit
+HICODE  = $c600
+hitail
+        !pseudopc HICODE {
+!source "config.asm"
+        }
+hiend
+        !if hiend - hitail > $a00 { !error "the high code is over 2.5K" }
+        !if * > $8000 { !error "the program's tail runs past $8000" }

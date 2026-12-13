@@ -9,21 +9,35 @@
 
 AMAT    = $8000                 ; color matrix: ink high nibble, paper low
 ABMP    = $a000                 ; bitmap
-AFR     = $7800                 ; the font, right-hand copy (low nibbles)
-AFL     = $8800                 ; and left-hand (high nibbles), $8800-$8fff
+AFL     = $7800                 ; the font (high nibbles), $7800-$7fff;
+                                ; right-hand characters shifted as drawn
 
-; ansiinit (start-up): the font out of the program's tail (ansifl, where the
-; boards go next) to AFL, and its right-hand copy to AFR
+; ansiinit (start-up): out of the program's tail (where the boards go next):
+; the high code to $c600 first, then the font to AFL (the high code's
+; copy may lie where the font goes)
 ansiinit
+        lda #<hitail
+        sta zs
+        lda #>hitail
+        sta zs + 1
+        lda #<HICODE
+        sta zd
+        lda #>HICODE
+        sta zd + 1
+        ldx #>(hiend - hitail + 255)
+        ldy #0
+-       lda (zs), y
+        sta (zd), y
+        iny
+        bne -
+        inc zs + 1
+        inc zd + 1
+        dex
+        bne -
         ldx #0
 -       !for i, 0, 7 {
         lda ansifl + i * 256, x
         sta AFL + i * 256, x
-        lsr
-        lsr
-        lsr
-        lsr
-        sta AFR + i * 256, x
         }
         inx
         bne -
@@ -117,32 +131,41 @@ acell   sta fp
         rol fp + 1
         asl fp
         rol fp + 1
-        lda acol
-        lsr
-        bcs +
-        lda fp                  ; even column: left half of the byte
+        lda fp
         clc
         adc #<AFL
         sta fp
         lda fp + 1
         adc #>AFL
         sta fp + 1
-        lda #$0f
-        bne ++
-+       lda fp + 1              ; odd: the right half
-        clc
-        adc #>AFR
-        sta fp + 1
-        lda #$f0
-++      sta amask
         jsr abptr
         ldy #7
--       lda (ab), y
-        and amask
-        ora (fp), y
+        lda acol
+        lsr
+        bcs +
+-       lda (fp), y             ; even column: the left half of the byte
+        sta atmp
+        lda (ab), y
+        and #$0f
+        ora atmp
         sta (ab), y
         dey
         bpl -
+        bmi ++
++
+-       lda (fp), y             ; odd: the right half
+        lsr
+        lsr
+        lsr
+        lsr
+        sta atmp
+        lda (ab), y
+        and #$f0
+        ora atmp
+        sta (ab), y
+        dey
+        bpl -
+++
         jsr amptr               ; the color cell
         lda acolor
         ldy #0

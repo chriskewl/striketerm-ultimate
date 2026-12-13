@@ -4,8 +4,8 @@
 
 ; ------------------------------------------------------------------ records
         !if NOCHECK = 1 {       ; (the VICE test build carries pretend boards
-BOARDS  = $c600                 ; and needs the room: 20 boards, $c600-$cfff)
-MAXB    = 20
+BOARDS  = $9c00                 ; and needs the room: 8 boards, $9c00-$9fff)
+MAXB    = 8
         } else {
 BOARDS  = $6800                 ; MAXB records of 128 bytes ($6800-$77ff)
 MAXB    = 32
@@ -58,7 +58,7 @@ recclear
 builtin lda #0
         sta nboards
 bnext   lda nboards
-        cmp #NBUILT
+        cmp #NBLOAD
         bne +
         rts
 +       jsr recclear

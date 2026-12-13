@@ -12,7 +12,8 @@
 ; Anything else in a tune (a CR, an ESC) means it wasn't one: StrikeTerm
 ; drops it and goes on with the text.
 
-MBUF    = $9e00                 ; the tune, 255 bytes at most
+MBUF    = $8f00                 ; the tune, 255 bytes at most (bank 2,
+                                ; after the background sprites)
 
 ; mstart (acsi): a tune begins
 mstart  jsr mstop
