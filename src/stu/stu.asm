@@ -1445,6 +1445,7 @@ termfresh
         lda #0                  ; C= SHIFT works in the terminal
         sta $0291
         sta uifont
+        sta tsaved
         lda #$93
         jsr CHROUT
         lda #0
@@ -1745,7 +1746,13 @@ tnow    !byte 0, 0, 0
 
 ; ------------------------------------------------------------------ keeping the board's screen
 ; savet: the board's screen, colors, case and cursor to the side
-savet   lda #1                  ; cursor off, and its character put back
+; savet only once: a board screen already saved isn't saved again (from
+; the board list, the screen showing is the list, not the board's)
+savet   lda tsaved
+        beq +
+        rts
++       inc tsaved
+        lda #1                  ; cursor off, and its character put back
         sta $cc
         lda $cf
         beq +
@@ -1824,6 +1831,7 @@ restt   lda #$0b                ; screen off while it changes
         bpl -
         lda #0
         sta uifont
+        sta tsaved
         lda s_d018
         sta $d018
         lda s_shl
@@ -1847,6 +1855,7 @@ restt   lda #$0b                ; screen off while it changes
 zpsave  !fill ZPSAVE_LEN, 0
 s_d018  !byte 0
 s_shl   !byte 0
+tsaved  !byte 0
 s_col   !byte 0
 s_rvs   !byte 0
 s_quote !byte 0
