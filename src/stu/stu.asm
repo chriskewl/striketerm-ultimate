@@ -25,7 +25,7 @@
 ;               board switches between them with CHR$(14) / CHR$(142))
 ;   $F000       StrikeTerm's font: mixed case plus the menu graphics
 ;
-; Assemble: acme -f cbm -o striketerm-ultimate.prg stu.asm
+; Assemble: acme -f cbm -o st-ultimate.prg stu.asm
 
         !cpu 6502
 
@@ -3018,7 +3018,7 @@ t_ok    !raw "OK", 0
 t_missing !raw "MISSING", 0
 t_turnon1 !raw "Turn on in the Ultimate menu (F2),", 0
 t_turnon2 !raw "or run it from its own folder", 0
-t_orcfg !raw "(striketerm-ultimate.cfg)", 0
+t_orcfg !raw "(st-ultimate.cfg)", 0
 t_again !raw "Press any key to check again", 0
 t_blist !raw "Board List", 0
 t_loading !raw "Reading st-ultimate.ini...", 0

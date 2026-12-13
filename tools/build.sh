@@ -15,14 +15,14 @@ if [ "$1" = "vice" ]; then
     echo "wrote $B/stu-vice.prg"
     exit 0
 fi
-R="$B/release/striketerm-ultimate"
+R="$B/release/st-ultimate"
 rm -rf "$B/release"
 mkdir -p "$R"
 ( cd "$HERE/src/stu" && acme -f cbm -o "$R/st-ultimate.prg" stu.asm )
-cp "$HERE/dist/striketerm-ultimate.cfg" "$R/st-ultimate.cfg"
+cp "$HERE/dist/st-ultimate.cfg" "$R/"
 cp "$HERE/dist/st-ultimate.ini" "$R/"
 cp "$HERE/dist/readme.txt" "$R/readme.txt"
 mkdir -p "$R/downloads"                 # the default folder for downloads
 cp "$HERE/dist/downloads.txt" "$R/downloads/downloads.txt"
-( cd "$B/release" && rm -f "../striketerm-ultimate-v$VER.zip" && zip -q -r "../striketerm-ultimate-v$VER.zip" striketerm-ultimate )
+( cd "$B/release" && rm -f "../striketerm-ultimate-v$VER.zip" && zip -q -r "../striketerm-ultimate-v$VER.zip" st-ultimate )
 echo "wrote $B/striketerm-ultimate-v$VER.zip"

@@ -191,7 +191,7 @@ fclose  lda #$03
 
 ; ------------------------------------------------------------------ StrikeTerm's folder
 ; findhome: inidir = the folder of st-ultimate.ini. Where it starts
-; (if the file is there), else its striketerm-ultimate folder, else a
+; (if the file is there), else its st-ultimate folder, else a
 ; search of the drives (3 folders deep) for that folder; if none, where it
 ; started (the file is made there on the first save)
 findhome
@@ -232,7 +232,7 @@ cdhome  lda #<inidir
         sta zs + 1
         jmp cdstr
 
-; walk: (c64u-2600's search) look for the striketerm-ultimate folder on
+; walk: (c64u-2600's search) look for the st-ultimate folder on
 ; the drives, 3 folders deep; carry clear with it the current folder
 MAXD    = 4                     ; / , drive, 2 folders
 NAMEL   = 32
@@ -1112,7 +1112,7 @@ wsend
         jmp dosok
 
 s_root  !raw "/", 0
-s_folder !raw "striketerm-ultimate", 0
+s_folder !raw "st-ultimate", 0
 s_ini   !raw "st-ultimate.ini", 0
 s_initmp !raw "st-ultimate.tmp", 0
 s_board !raw "board]"
