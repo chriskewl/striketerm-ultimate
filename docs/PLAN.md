@@ -109,6 +109,38 @@ that from ever showing:
   set, come back in the right case, so no one sees the change (the same
   routine SIDAmp and SIDAmp Studio use on every screen change).
 
+## Add-on modules
+
+StrikeTerm Ultimate takes add-on modules, so features can arrive later
+without a new StrikeTerm: the Novaterm family's module idea, done for the
+C64U.
+
+- **Files in `modules/`** in StrikeTerm's folder. At start-up StrikeTerm
+  lists them, loads each one into the REU through the command interface,
+  and brings it into memory only while it runs.
+- **A header on each module:** an ID, its name and version, the module API
+  version it was built for (StrikeTerm refuses one that is too new), and
+  its entry points.
+- **Entry points** a module can fill in: start-up and shut-down; a tick
+  called 50/60 times a second from the timer interrupt (for music); a key
+  handler (its own hot keys); a line of text for the info line; and a page
+  of its own, opened from the session page or the board list.
+- **Services StrikeTerm gives modules**, through a jump table: open, read
+  and write files; borrow REU space; draw text on StrikeTerm's screens;
+  show a dialog; read the connection's state; and, for protocol modules,
+  send and receive bytes on the connection.
+- **CONFIG lists the modules** with an on/off switch for each and their
+  own settings.
+
+First modules planned, none of them needed for 1.0:
+
+- **SIDAmp Lite**: background music while online, with SIDAmp's engine
+  (.SAX, .MUS/.STR, stereo), songs held in the REU, now playing on the info
+  line. Waits for SIDAmp's clean-room engine.
+- **ANSI music**: plays the tunes some ANSI boards send, through the SID.
+- File transfer protocols and terminal emulations could also live as
+  modules, as they did in Novaterm.
+
 ## Machine check
 
 At start-up, check for the Ultimate (U64 / C64U), its turbo registers, the
