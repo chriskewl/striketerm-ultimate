@@ -168,6 +168,12 @@ First modules planned, none of them needed for 1.0:
   (.SAX, .MUS/.STR, stereo), songs held in the REU, now playing on the info
   line. Waits for SIDAmp's clean-room engine.
 - **ANSI music**: plays the tunes some ANSI boards send, through the SID.
+- **RetroBBS (Turbo56K)**: the multimedia protocol RetroBBS boards speak
+  (github.com/retrocomputacion/retrobbs): pictures, PCM audio and SID tunes
+  streamed by the board, and fast downloads. The protocol is documented in
+  Retroterm's `docs/turbo56k.md` (github.com/retrocomputacion/retroterm),
+  which already has an Ultimate build to compare against. On the C64U the
+  pictures could use the full frame and the REU.
 - File transfer protocols and terminal emulations could also live as
   modules, as they did in Novaterm.
 
