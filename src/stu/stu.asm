@@ -1303,25 +1303,41 @@ lrboard lda #1                  ; name
         rts
 lrow    !byte 0
 
-; rectype: dp = "C64" or "ANSI" for record A
-rectype jsr recptr
+; a board's kind: 0 C64, 1 ANSI (CP437), 2 ANSI UTF-8 (its type and
+; charset in one)
+; reckind: A = the kind of record A
+reckind jsr recptr
         ldy #R_TYPE
         lda (dp), y
-typetxt cmp #0
         beq +
-        lda #<t_ansi
-        sta dp
-        lda #>t_ansi
-        sta dp + 1
-        rts
-+       lda #<t_c64
-        sta dp
-        lda #>t_c64
-        sta dp + 1
-        rts
+        ldy #R_CSET
+        lda (dp), y
+        clc
+        adc #1
++       rts
 
-; kindline: "C64, 40 columns" / "ANSI, 80 columns" for type A, columns X,
-; at prow/pcolm
+; rectype: dp = the list's short name for record A's kind
+rectype jsr reckind
+        tax
+        lda kshlo, x
+        sta dp
+        lda kshhi, x
+        sta dp + 1
+        rts
+; typetxt: dp = the name of kind A
+typetxt tax
+        lda knamlo, x
+        sta dp
+        lda knamhi, x
+        sta dp + 1
+        rts
+kshlo   !byte <t_c64, <t_ansi, <t_utf8s
+kshhi   !byte >t_c64, >t_ansi, >t_utf8s
+knamlo  !byte <t_c64, <t_ansi, <t_ansiu
+knamhi  !byte >t_c64, >t_ansi, >t_ansiu
+
+; kindline: "C64, 40 columns" / "ANSI UTF-8, 80 columns" for kind A,
+; columns X, at prow/pcolm
 kindline
         stx kcols
         jsr typetxt
@@ -1464,28 +1480,14 @@ detailtext
         jsr recptr
         ldy #R_COLS
         lda (dp), y
-        tax
-        ldy #R_TYPE
-        lda (dp), y
-        jsr kindline
+        pha
         lda sel
-        jsr recptr
-        ldy #R_TYPE
-        lda (dp), y
-        beq +
-        ldy #R_CSET
-        lda (dp), y
-        beq +
-        lda pcolm
-        clc
-        adc plen
-        sta pcolm
-        lda #<t_utf8c
-        sta dp
-        lda #>t_utf8c
-        sta dp + 1
-        jmp prints
-+       rts
+        jsr reckind
+        tay
+        pla
+        tax
+        tya
+        jmp kindline
 
 clrin   stx prow
         lda #1
@@ -2514,6 +2516,8 @@ sesspage
         lda btype
         beq +
         ldx #80
+        clc
+        adc bcset               ; (kind: 1 ANSI, 2 ANSI UTF-8)
 +       jsr kindline
         +put 10, 2, MGREY, t_recv
         lda #10
@@ -2812,7 +2816,8 @@ t_builtin !raw " (built in)", 0
 t_of    !raw " of ", 0
 t_ansi  !raw "ANSI", 0
 t_comma !raw ", ", 0
-t_utf8c !raw ", UTF-8", 0
+t_utf8s !raw "UTF8", 0
+t_ansiu !raw "ANSI UTF-8", 0
 t_columns !raw " columns", 0
 t_addb  !raw "+ Add a board", 0
 t_addb1 !raw "RETURN or F2: a new board, saved", 0

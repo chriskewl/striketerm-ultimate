@@ -508,9 +508,36 @@ iniload lda #0
         lda #2
         sta iniwhy
         jmp builtin
-+       lda #1
++       jsr bnorm
+        lda #1
         sta inifile
         rts
+
+; bnorm: each board's columns as its type gives them for now (C64 40,
+; ANSI 80), and no charset on C64 boards
+bnorm   ldx #0
+-       cpx nboards
+        beq ++
+        stx bni
+        txa
+        jsr recptr
+        ldy #R_TYPE
+        lda (dp), y
+        beq +
+        ldy #R_COLS
+        lda #80
+        sta (dp), y
+        jmp +++
++       ldy #R_CSET
+        sta (dp), y
+        ldy #R_COLS
+        lda #40
+        sta (dp), y
++++     ldx bni
+        inx
+        bne -
+++      rts
+bni     !byte 0
 rcount  !byte 0
 rtotal  !word 0
 inifile !byte 0
@@ -940,6 +967,11 @@ wboard  jsr wstart
         ldy #>numtxt
         jsr wadd
         jsr wnl
+        lda wsi                 ; (charset: ANSI boards only)
+        jsr recptr
+        ldy #R_TYPE
+        lda (dp), y
+        beq wnocs
         lda #<s_wcset
         ldy #>s_wcset
         jsr wadd
@@ -955,7 +987,7 @@ wboard  jsr wstart
         ldy #>s_cp437
 +++     jsr wadd
         jsr wnl
-        lda #<s_wsave
+wnocs   lda #<s_wsave
         ldy #>s_wsave
         jsr wadd
         lda #R_SAVE
@@ -1046,7 +1078,7 @@ s_c64   !raw "C64", 0
 ; edits a copy of the board (ebuf); F1 saves it to striketerm-ultimate.ini,
 ; F7 twice takes it away, <- goes back without saving. The last line of the
 ; list (Add a board) makes a new one.
-NFIELDS = 7
+NFIELDS = 6
 EROW0   = 4                     ; fields on rows 4, 6, ... 14
 EVAL    = 11                    ; values from column 11
 EWIDE   = 27                    ; columns a value shows in
@@ -1192,7 +1224,8 @@ ekeys   jsr GETIN
         lda edel
         bne ++
         inc edel
-        +put 18, 2, YELLOW, t_delask
+        jsr eclr
+        +put 21, 2, YELLOW, t_delask
         jmp ekeys
 ++      jmp edelete
 +       lda edel                ; any other key: no deleting
@@ -1216,21 +1249,30 @@ ekeys   jsr GETIN
         jmp ekeys
 +       ldx efld
         lda ekind, x
-        cmp #4
-        bne +
+        cmp #2
+        beq +
+        jmp ekeys               ; (columns: set by the type)
++       lda ebuf + R_TYPE       ; C64 -> ANSI -> ANSI UTF-8 -> C64
+        beq ++
         lda ebuf + R_CSET
-        eor #1
-        sta ebuf + R_CSET
-        jmp eshow
-+       cmp #2
         bne +
-        lda ebuf + R_TYPE
-        eor #1
-        sta ebuf + R_TYPE
+        inc ebuf + R_CSET       ; ANSI -> ANSI UTF-8
         jmp eshow
-+       lda ebuf + R_COLS
-        eor #120                ; 40 <-> 80
++       lda #0                  ; -> C64, 40 columns
+        sta ebuf + R_TYPE
+        sta ebuf + R_CSET
+        lda #40
         sta ebuf + R_COLS
+        jmp eshowc
+++      lda #1                  ; -> ANSI, 80 columns
+        sta ebuf + R_TYPE
+        lda #0
+        sta ebuf + R_CSET
+        lda #80
+        sta ebuf + R_COLS
+eshowc  lda #4                  ; (the columns line too)
+        sta efx
+        jsr efield
 eshow   lda efld
         sta efx
         jsr efield
@@ -1348,15 +1390,13 @@ efield  lda efx
         lda ekind, x
         cmp #2
         bcc eftext
-        cmp #4
         bne +
-        lda ebuf + R_CSET       ; charset
-        jsr csettxt
-        jmp ++
-+       cmp #2
-        bne +
-        lda ebuf + R_TYPE       ; type
-        jsr typetxt
+        lda ebuf + R_TYPE       ; type: the kind's name
+        beq ++
+        lda ebuf + R_CSET
+        clc
+        adc #1
+++      jsr typetxt
         jmp ++
 +       lda ebuf + R_COLS       ; columns
         sta num
@@ -1367,6 +1407,9 @@ efield  lda efx
 ++      jsr prints
         ldx efx
         cpx efld
+        bne +
+        lda ekind, x            ; (the hint: on the type only)
+        cmp #2
         bne +
         lda pcolm
         clc
@@ -1412,29 +1455,36 @@ eftext  lda efld                ; the text, its end if it's too long
         sta pcolm
         lda #$a0                ; the cursor
         jsr putc
++       ldx efx                 ; an empty Save to: the default, in grey
+        lda eofs, x
+        cmp #R_SAVE
+        bne +
+        lda elen
+        bne +
+        lda #EVAL
+        sta pcolm
+        ldx efx
+        cpx efld
+        bne ++
+        lda #EVAL + 2           ; (after the cursor)
+        sta pcolm
+++      lda #DGREY
+        sta pcl
+        lda #<t_dfdef
+        sta dp
+        lda #>t_dfdef
+        sta dp + 1
+        jsr prints
 +       rts
 
 ; ehelp: a line about the field being edited
-ehelp   lda #18
-        sta prow
-        lda #0
-        sta pcolm
-        lda #32
-        ldx #40
-        jsr fillrow
-        lda #19
-        sta prow
-        lda #0
-        sta pcolm
-        lda #32
-        ldx #40
-        jsr fillrow
+ehelp   jsr eclr
         ldx efld
         lda ehelplo, x
         sta dp
         lda ehelphi, x
         sta dp + 1
-        lda #18
+        lda #21                 ; (just above the bar, apart from the fields)
         sta prow
         lda #2
         sta pcolm
@@ -1459,11 +1509,13 @@ csettxt cmp #0
 ; esave: the copy back into the list, and the list into the file
 esave   lda ebuf + R_NAME       ; a name and a host are needed
         bne +
-        +put 18, 2, YELLOW, t_needname
+        jsr eclr
+        +put 21, 2, YELLOW, t_needname
         jmp ekeys
 +       lda ebuf + R_HOST
         bne +
-        +put 18, 2, YELLOW, t_needhost
+        jsr eclr
+        +put 21, 2, YELLOW, t_needhost
         jmp ekeys
 +       lda #<eport             ; the port from its text (none: telnet's)
         sta zs
@@ -1503,24 +1555,24 @@ esave   lda ebuf + R_NAME       ; a name and a host are needed
 esaved  lda ok_uci              ; to the file
         beq +
         jsr eclr
-        +put 18, 2, LGREY, t_saving
+        +put 21, 2, LGREY, t_saving
         jsr inisave
         bcc +
         jsr eclr
-        +put 18, 2, YELLOW, t_savefail
-        +put 19, 2, LGREY, STAT
-        +put 20, 2, DGREY, t_anykey
+        +put 19, 2, YELLOW, t_savefail
+        +put 20, 2, LGREY, STAT
+        +put 21, 2, DGREY, t_anykey
 -       jsr GETIN
         beq -
 +       jmp boardlist
 
-; eclr: the message lines (18, 19) empty
-eclr    lda #18
+; eclr: the help and message lines empty
+eclr    lda #19                 ; (the lines for help and messages, 19-21)
         sta prow
         lda #0
         sta pcolm
         lda #32
-        ldx #80
+        ldx #120
         jmp fillrow
 
 ; edelete: board eidx taken out of the list (the ones after it move up)
@@ -1587,14 +1639,15 @@ ebuf    !fill 128, 0
 eport   !fill 8, 0
 
 ; the fields: name, host, port, type, columns, save to
-; (0 text, 1 digits, 2 type, 3 columns, 4 charset)
-ekind   !byte 0, 0, 1, 2, 4, 3, 0
-emax    !byte NAMEMAX, HOSTMAX, 5, 0, 0, 0, SAVEMAX
-eofs    !byte R_NAME, R_HOST, $ff, R_TYPE, R_CSET, R_COLS, R_SAVE
-enamelo !byte <t_fname, <t_fhost, <t_fport, <t_ftype, <t_fcset, <t_fcols, <t_fsave
-enamehi !byte >t_fname, >t_fhost, >t_fport, >t_ftype, >t_fcset, >t_fcols, >t_fsave
-ehelplo !byte <t_hlname, <t_hlhost, <t_hlport, <t_hltype, <t_hlcset, <t_hlcols, <t_hlsave
-ehelphi !byte >t_hlname, >t_hlhost, >t_hlport, >t_hltype, >t_hlcset, >t_hlcols, >t_hlsave
+; (0 text, 1 digits, 2 type: C64 / ANSI / ANSI UTF-8, 3 columns: shown,
+; set by the type)
+ekind   !byte 0, 0, 1, 2, 3, 0
+emax    !byte NAMEMAX, HOSTMAX, 5, 0, 0, SAVEMAX
+eofs    !byte R_NAME, R_HOST, $ff, R_TYPE, R_COLS, R_SAVE
+enamelo !byte <t_fname, <t_fhost, <t_fport, <t_ftype, <t_fcols, <t_fsave
+enamehi !byte >t_fname, >t_fhost, >t_fport, >t_ftype, >t_fcols, >t_fsave
+ehelplo !byte <t_hlname, <t_hlhost, <t_hlport, <t_hltype, <t_hlcols, <t_hlsave
+ehelphi !byte >t_hlname, >t_hlhost, >t_hlport, >t_hltype, >t_hlcols, >t_hlsave
 
 t_editt !raw "Edit Board", 0
 t_newt  !raw "New Board", 0
@@ -1627,15 +1680,15 @@ t_fhost !raw "Host", 0
 t_fport !raw "Port", 0
 t_ftype !raw "Type", 0
 t_fcols !raw "Columns", 0
-t_fcset !raw "Charset", 0
-t_hlcset !raw "ANSI: CP437 (PC) or UTF-8 (Linux).", 0
+
 t_fsave !raw "Save to", 0
 t_hlname !raw "What the list calls it.", 0
 t_hlhost !raw "Its address, as bbs.example.com.", 0
 t_hlport !raw "Telnet's is 23; C64 boards often 6400.", 0
-t_hltype !raw "C64: PETSCII.  ANSI: PC boards.", 0
-t_hlcols !raw "This build: C64 40, ANSI 80.", 0
-t_hlsave !raw "Downloads' folder (empty: default).", 0
+t_hltype !raw "C64: PETSCII. ANSI: PC. UTF-8: Linux.", 0
+t_hlcols !raw "Set by the type, for now.", 0
+t_hlsave !raw "Where its downloads go.", 0
+t_dfdef !raw "downloads/ (default)", 0
 t_delask !raw "Press F7 again to take it away.", 0
 t_needname !raw "It needs a name.", 0
 t_needhost !raw "It needs a host.", 0

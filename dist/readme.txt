@@ -21,8 +21,8 @@ NEW IN 0.2
   accented letters) in StrikeTerm's own narrow font, ANSI colors, cursor
   moves, erasing, and the cursor-position question many boards ask to
   detect ANSI.
-- Charset, for ANSI boards: CP437 (the PC's set, most ANSI BBSs) or
-  UTF-8 (Linux-style boards). UTF-8 box lines (heavy, rounded and dashed
+- Type: C64 (PETSCII), ANSI (the PC's CP437 set, most ANSI BBSs) or
+  ANSI UTF-8 (Linux-style boards). UTF-8 box lines (heavy, rounded and dashed
   ones too), blocks and accented letters become StrikeTerm's CP437 ones;
   what CP437 hasn't got shows as ?. The first 16 of the 256 colors
   (ESC[38;5;n) work too. A CP437 board that sends UTF-8 box lines anyway
@@ -32,8 +32,9 @@ NEW IN 0.2
 - Your boards: striketerm-ultimate.ini, read at start-up, written when
   you save a board. It's plain text: you can edit it on a PC too.
 - F2 on the board list edits a board: Name, Host, Port, Type (C64 or
-  ANSI), Charset, Columns, Save to. CRSR up/down moves between fields; RETURN
-  changes Type and Columns. F1 saves, F7 twice deletes, <- goes back.
+  ANSI or ANSI UTF-8), Columns, Save to. CRSR up/down moves between fields; RETURN
+  changes Type; Columns follow it (C64 40, ANSI 80 for now). Save to
+  left empty means the downloads folder next to the program. F1 saves, F7 twice deletes, <- goes back.
   "+ Add a board" at the end of the list makes a new one.
 - No cursor in the terminal (turning one on is a choice for CONFIG later).
 - After a board hangs up and you stay, F8 goes to the board list.

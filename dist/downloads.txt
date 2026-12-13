@@ -1,0 +1,9 @@
+StrikeTerm Ultimate - downloads
+by Chris Kewl - https://chriskewl.com
+
+The default folder for downloads from every board. A board's own folder
+can be set with F2 on the board list (Save to); left empty, its files
+come here.
+
+(This file is here so the folder isn't empty: some FTP programs won't
+copy an empty folder.)

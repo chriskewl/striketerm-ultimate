@@ -22,5 +22,7 @@ mkdir -p "$R"
 cp "$HERE/dist/striketerm-ultimate.cfg" "$R/"
 cp "$HERE/dist/striketerm-ultimate.ini" "$R/"
 cp "$HERE/dist/readme.txt" "$R/readme.txt"
+mkdir -p "$R/downloads"                 # the default folder for downloads
+cp "$HERE/dist/downloads.txt" "$R/downloads/downloads.txt"
 ( cd "$B/release" && rm -f "../striketerm-ultimate-v$VER.zip" && zip -q -r "../striketerm-ultimate-v$VER.zip" striketerm-ultimate )
 echo "wrote $B/striketerm-ultimate-v$VER.zip"
