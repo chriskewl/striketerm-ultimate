@@ -101,7 +101,7 @@ def setting_rows(s, r, items, sel, i0, keyw=18, left=5):
     return r, i
 
 
-def board_edit(sel=1, unsaved=True):
+def board_edit(sel=7, unsaved=True):
     """F2 on the list: one board's own settings (config style)"""
     s = scr()
     header(s)
@@ -109,14 +109,14 @@ def board_edit(sel=1, unsaved=True):
     groups = [('Connection', [('Name', 'My Home BBS'), ('Host', 'bbs.example.com'), ('Port', '6400')]),
               ('Terminal', [('Type', '< C64 >'), ('Columns', '< 40 >'), ('Palette', '< Standard >'),
                             ('Protocol', '< Zmodem >')]),
+              ('Files', [('Save to', 'downloads/My Home BBS/')]),
               ('Login', [('User name', 'Chris'), ('Password', '********')])]
-    r, i = 4, 0
+    r, i = 3, 0
     for head, items in groups:
         s.put(r, 5, head, WHITE)
-        r, i = setting_rows(s, r + 2, items, sel, i)
+        r, i = setting_rows(s, r + 2, items, sel, i, keyw=12)
         r += 1
-    s.center(23, 'CRSR up/down picks, RETURN edits', DGREY)
-    s.center(24, 'Left/right changes < > settings', DGREY)
+    s.center(25, 'CRSR picks, RETURN edits, left/right changes', DGREY)
     sbar(s, 27, [('Not saved yet', 'WARN')] if unsaved else [('Saved', 'INFO')])
     fkeys(s, [('F1', 'Save'), ('F3', 'Delete'), ('', ''), ('←', 'Back')],
              [('', ''), ('', ''), ('', ''), ('', '')])
