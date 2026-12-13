@@ -10,10 +10,11 @@ R_HOST  = 24                    ; 64: 63 + 0
 R_PORT  = 88                    ; 2
 R_TYPE  = 90                    ; 0 C64, 1 ANSI
 R_COLS  = 91                    ; 40 / 80
-R_SAVE  = 92                    ; 36: 35 + 0 (a folder; empty: the default)
+R_SAVE  = 92                    ; 35: 34 + 0 (a folder; empty: the default)
+R_CSET  = 127                   ; ANSI boards: 0 CP437, 1 UTF-8
 NAMEMAX = 23
 HOSTMAX = 63
-SAVEMAX = 35
+SAVEMAX = 34
 
 LISTS   = $a000                 ; folder search at start-up: 4 x $400 (in
 FILEBUF = $a000                 ; ANSI's screen, not in use yet); settings
@@ -98,6 +99,10 @@ bnext   lda nboards
         ldy #3
         lda (zs), y
         ldy #R_COLS
+        sta (dp), y
+        ldy #4
+        lda (zs), y
+        ldy #R_CSET
         sta (dp), y
         inc nboards
         jmp bnext
@@ -556,35 +561,31 @@ ilkey   ldy cur
         cpy #$ff
         beq ilret2
         stx kpos
-        ldy #0                  ; which key: the first letter, then the
--       lda keys, y             ; whole word
-        beq ilret
-        sta kfirst
-        ldx kpos
-        lda lbuf, x
-        jsr lower
-        cmp kfirst
-        beq +
-        tya
-        clc
-        adc #8
-        tay
-        jmp -
+        ldy #0                  ; which key: each in the table, its word
+knext   lda keys, y             ; (5 letters at most) against the line's
+        bne +
+        rts                     ; (none: an unknown key, ignored)
 +       sty kidx
-        lda #5                  ; the word (5 letters at most in the table)
+        lda #5
         sta kc
         ldx kpos
 -       lda keys, y
-        beq +                   ; its end
+        beq kmatch              ; its end
         lda lbuf, x
         jsr lower
         cmp keys, y
-        bne ilret2
+        bne +
         inx
         iny
         dec kc
         bne -
-+
+        beq kmatch
++       lda kidx                ; not this one: the next
+        clc
+        adc #8
+        tay
+        jmp knext
+kmatch
 -       lda lbuf, x             ; (the rest of a long word: "columns")
         jsr lower
         cmp #'a'
@@ -629,6 +630,20 @@ ilkey   ldy cur
         sta (dp), y
         iny
         lda port + 1
+        sta (dp), y
+        rts
++       cmp #4
+        bne +
+        ldx vpos                ; charset: UTF-8 or CP437
+        lda lbuf, x
+        jsr lower
+        ldy #R_CSET
+        cmp #'u'
+        beq ++
+        lda #0
+        sta (dp), y
+        rts
+++      lda #1
         sta (dp), y
         rts
 +       cmp #2
@@ -698,6 +713,8 @@ keys    !raw "name", 0
         !byte 0, 3, R_COLS
         !raw "savet"
         !byte SAVEMAX, 0, R_SAVE
+        !raw "chars"
+        !byte 0, 4, R_CSET
         !byte 0
 
 ; vnum: the decimal number at lbuf + vpos -> port
@@ -817,8 +834,9 @@ wboard  jsr wstart
         jsr wadd
         jsr wnl
         jsr wsend
-        bcs +
-        jsr wstart
+        bcc +
+        rts
++       jsr wstart
         lda #<s_wtype
         ldy #>s_wtype
         jsr wadd
@@ -849,6 +867,21 @@ wboard  jsr wstart
         lda #<numtxt
         ldy #>numtxt
         jsr wadd
+        jsr wnl
+        lda #<s_wcset
+        ldy #>s_wcset
+        jsr wadd
+        lda wsi
+        jsr recptr
+        ldy #R_CSET
+        lda (dp), y
+        beq ++
+        lda #<s_utf8
+        ldy #>s_utf8
+        jmp +++
+++      lda #<s_cp437
+        ldy #>s_cp437
++++     jsr wadd
         jsr wnl
         lda #<s_wsave
         ldy #>s_wsave
@@ -901,6 +934,7 @@ s_board !raw "board]"
 s_inihead
         !raw "; StrikeTerm Ultimate settings - by Chris Kewl", $0a
         !raw "; One [board] section a board. type: C64 or ANSI. columns: 40 or 80.", $0a
+        !raw "; charset (ANSI boards): CP437 (the PC's) or UTF-8 (Linux boards).", $0a
         !raw "; saveto: the folder for that board's downloads (empty: the default).", $0a
         !raw "; StrikeTerm writes this file when you save a board in it.", $0a, 0
 s_wboard !raw $0a, "[board]", $0a, 0
@@ -910,6 +944,9 @@ s_wport !raw "port=", 0
 s_wtype !raw "type=", 0
 s_wcols !raw "columns=", 0
 s_wsave !raw "saveto=", 0
+s_wcset !raw "charset=", 0
+s_utf8  !raw "UTF-8", 0
+s_cp437 !raw "CP437", 0
 s_ansi  !raw "ANSI", 0
 s_c64   !raw "C64", 0
 
@@ -917,7 +954,7 @@ s_c64   !raw "C64", 0
 ; edits a copy of the board (ebuf); F1 saves it to striketerm-ultimate.ini,
 ; F7 twice takes it away, <- goes back without saving. The last line of the
 ; list (Add a board) makes a new one.
-NFIELDS = 6
+NFIELDS = 7
 EROW0   = 4                     ; fields on rows 4, 6, ... 14
 EVAL    = 11                    ; values from column 11
 EWIDE   = 27                    ; columns a value shows in
@@ -1063,7 +1100,7 @@ ekeys   jsr GETIN
         lda edel
         bne ++
         inc edel
-        +put 17, 2, YELLOW, t_delask
+        +put 18, 2, YELLOW, t_delask
         jmp ekeys
 ++      jmp edelete
 +       lda edel                ; any other key: no deleting
@@ -1087,7 +1124,13 @@ ekeys   jsr GETIN
         jmp ekeys
 +       ldx efld
         lda ekind, x
-        cmp #2
+        cmp #4
+        bne +
+        lda ebuf + R_CSET
+        eor #1
+        sta ebuf + R_CSET
+        jmp eshow
++       cmp #2
         bne +
         lda ebuf + R_TYPE
         eor #1
@@ -1213,6 +1256,12 @@ efield  lda efx
         lda ekind, x
         cmp #2
         bcc eftext
+        cmp #4
+        bne +
+        lda ebuf + R_CSET       ; charset
+        jsr csettxt
+        jmp ++
++       cmp #2
         bne +
         lda ebuf + R_TYPE       ; type
         jsr typetxt
@@ -1274,14 +1323,14 @@ eftext  lda efld                ; the text, its end if it's too long
 +       rts
 
 ; ehelp: a line about the field being edited
-ehelp   lda #17
+ehelp   lda #18
         sta prow
         lda #0
         sta pcolm
         lda #32
         ldx #40
         jsr fillrow
-        lda #18
+        lda #19
         sta prow
         lda #0
         sta pcolm
@@ -1293,7 +1342,7 @@ ehelp   lda #17
         sta dp
         lda ehelphi, x
         sta dp + 1
-        lda #17
+        lda #18
         sta prow
         lda #2
         sta pcolm
@@ -1301,14 +1350,28 @@ ehelp   lda #17
         sta pcl
         jmp prints
 
+; csettxt: dp = "CP437" or "UTF-8" for A
+csettxt cmp #0
+        beq +
+        lda #<s_utf8
+        sta dp
+        lda #>s_utf8
+        sta dp + 1
+        rts
++       lda #<s_cp437
+        sta dp
+        lda #>s_cp437
+        sta dp + 1
+        rts
+
 ; esave: the copy back into the list, and the list into the file
 esave   lda ebuf + R_NAME       ; a name and a host are needed
         bne +
-        +put 17, 2, YELLOW, t_needname
+        +put 18, 2, YELLOW, t_needname
         jmp ekeys
 +       lda ebuf + R_HOST
         bne +
-        +put 17, 2, YELLOW, t_needhost
+        +put 18, 2, YELLOW, t_needhost
         jmp ekeys
 +       lda #<eport             ; the port from its text (none: telnet's)
         sta zs
@@ -1347,11 +1410,11 @@ esave   lda ebuf + R_NAME       ; a name and a host are needed
         bpl -
 esaved  lda ok_uci              ; to the file
         beq +
-        +put 17, 2, LGREY, t_saving
+        +put 18, 2, LGREY, t_saving
         jsr inisave
         bcc +
-        +put 17, 2, YELLOW, t_savefail
-        +put 18, 2, LGREY, STAT
+        +put 18, 2, YELLOW, t_savefail
+        +put 19, 2, LGREY, STAT
         +put 20, 2, DGREY, t_anykey
 -       jsr GETIN
         beq -
@@ -1421,13 +1484,14 @@ ebuf    !fill 128, 0
 eport   !fill 8, 0
 
 ; the fields: name, host, port, type, columns, save to
-ekind   !byte 0, 0, 1, 2, 3, 0  ; 0 text, 1 digits, 2 type, 3 columns
-emax    !byte NAMEMAX, HOSTMAX, 5, 0, 0, SAVEMAX
-eofs    !byte R_NAME, R_HOST, $ff, R_TYPE, R_COLS, R_SAVE
-enamelo !byte <t_fname, <t_fhost, <t_fport, <t_ftype, <t_fcols, <t_fsave
-enamehi !byte >t_fname, >t_fhost, >t_fport, >t_ftype, >t_fcols, >t_fsave
-ehelplo !byte <t_hlname, <t_hlhost, <t_hlport, <t_hltype, <t_hlcols, <t_hlsave
-ehelphi !byte >t_hlname, >t_hlhost, >t_hlport, >t_hltype, >t_hlcols, >t_hlsave
+; (0 text, 1 digits, 2 type, 3 columns, 4 charset)
+ekind   !byte 0, 0, 1, 2, 4, 3, 0
+emax    !byte NAMEMAX, HOSTMAX, 5, 0, 0, 0, SAVEMAX
+eofs    !byte R_NAME, R_HOST, $ff, R_TYPE, R_CSET, R_COLS, R_SAVE
+enamelo !byte <t_fname, <t_fhost, <t_fport, <t_ftype, <t_fcset, <t_fcols, <t_fsave
+enamehi !byte >t_fname, >t_fhost, >t_fport, >t_ftype, >t_fcset, >t_fcols, >t_fsave
+ehelplo !byte <t_hlname, <t_hlhost, <t_hlport, <t_hltype, <t_hlcset, <t_hlcols, <t_hlsave
+ehelphi !byte >t_hlname, >t_hlhost, >t_hlport, >t_hltype, >t_hlcset, >t_hlcols, >t_hlsave
 
 t_editt !raw "Edit Board", 0
 t_newt  !raw "New Board", 0
@@ -1460,6 +1524,8 @@ t_fhost !raw "Host", 0
 t_fport !raw "Port", 0
 t_ftype !raw "Type", 0
 t_fcols !raw "Columns", 0
+t_fcset !raw "Charset", 0
+t_hlcset !raw "ANSI: CP437 (PC) or UTF-8 (Linux).", 0
 t_fsave !raw "Save to", 0
 t_hlname !raw "What the list calls it.", 0
 t_hlhost !raw "Its address, as bbs.example.com.", 0

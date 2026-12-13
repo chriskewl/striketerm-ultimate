@@ -1348,7 +1348,25 @@ detailtext
         tax
         ldy #R_TYPE
         lda (dp), y
-        jmp kindline
+        jsr kindline
+        lda sel
+        jsr recptr
+        ldy #R_TYPE
+        lda (dp), y
+        beq +
+        ldy #R_CSET
+        lda (dp), y
+        beq +
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #<t_utf8c
+        sta dp
+        lda #>t_utf8c
+        sta dp + 1
+        jmp prints
++       rts
 
 clrin   stx prow
         lda #1
@@ -1441,6 +1459,9 @@ selboard
         ldy #R_COLS
         lda (dp), y
         sta bcols
+        ldy #R_CSET
+        lda (dp), y
+        sta bcset
         rts
 
 cpyname ldy #0
@@ -1469,6 +1490,7 @@ sel     !byte 0
 nboards !byte 0
 btype   !byte 0                 ; the session's board: 0 C64, 1 ANSI
 bcols   !byte 40
+bcset   !byte 0                 ; 0 CP437, 1 UTF-8 (ANSI boards)
 port    !word 0
 bname   !fill 32, 0
 bhost   !fill 64, 0
@@ -1528,6 +1550,7 @@ address jsr cls
 adone   lda ilen
         beq --
         lda #0                  ; a C64 board, 40 columns
+        sta bcset
         sta btype
         lda #40
         sta bcols
@@ -1850,6 +1873,13 @@ fakeansi
         sta zs                  ; bytes would be
         lda #>fakeans
         sta zs + 1
+        lda bcset
+        beq +
+        lda #<fakeutf           ; (a UTF-8 board: its own page)
+        sta zs
+        lda #>fakeutf
+        sta zs + 1
++
         jsr ahide
 -       ldy #0
         lda (zs), y
@@ -1882,6 +1912,7 @@ fakeans !byte $1b
         !raw $1b, "[12;50H", $1b, "[7m At row 12, column 50 ", $1b, "[0m"
         !raw $1b, "[14;1HKeys echo here (cursor keys too). F7 drops the line. C= F1: session.", $0d, $0a
         !raw $1b, "[6n", 0
+!source "fakeutf.asm"
 fakehello
         !byte $05, $0e, $93
         !pet "Pretend board (VICE test build)", $0d, $0d
@@ -2653,6 +2684,7 @@ t_builtin !raw " (built in)", 0
 t_of    !raw " of ", 0
 t_ansi  !raw "ANSI", 0
 t_comma !raw ", ", 0
+t_utf8c !raw ", UTF-8", 0
 t_columns !raw " columns", 0
 t_addb  !raw "+ Add a board", 0
 t_addb1 !raw "RETURN or F2: a new board, saved", 0
@@ -2718,43 +2750,47 @@ t_backw !raw "Back", 0
 
 !source "boards.asm"
 !source "ansi.asm"
+!source "utf8tab.asm"
 
 ; ------------------------------------------------------------------ built-in boards
 ; used when there is no striketerm-ultimate.ini: name, host (ASCII,
 ; 0-terminated), port (word), type (0 C64, 1 ANSI), columns. From the
 ; Telnet BBS Guide, December 2026.
-builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10
-NBUILT  = 10
+builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11
+NBUILT  = 11
 b1      !raw "Cottonwood BBS", 0, "cottonwoodbbs.dyndns.org", 0
         !word 6502
-        !byte 0, 40
+        !byte 0, 40, 0
 b2      !raw "Particles! BBS", 0, "particlesbbs.dyndns.org", 0
         !word 6400
-        !byte 0, 40
+        !byte 0, 40, 0
 b3      !raw "The Oasis BBS", 0, "oasisbbs.hopto.org", 0
         !word 6400
-        !byte 0, 40
+        !byte 0, 40, 0
 b4      !raw "The Cabin BBS", 0, "thecabinbbs.com", 0
         !word 6400
-        !byte 0, 40
+        !byte 0, 40, 0
 b5      !raw "Citadel 64", 0, "citadel64.thejlab.com", 0
         !word 6400
-        !byte 0, 40
+        !byte 0, 40, 0
 b6      !raw "C64U Club", 0, "c64u.club", 0
         !word 6400
-        !byte 0, 40
+        !byte 0, 40, 0
 b7      !raw "Taco Pronto", 0, "tacopronto.bbs.io", 0
         !word 2064
-        !byte 0, 40
+        !byte 0, 40, 0
 b8      !raw "RetroBBS", 0, "lu8fjh-c64.ddns.net", 0
         !word 6402
-        !byte 0, 40
+        !byte 0, 40, 0
 b9      !raw "RetroCampus ANSI", 0, "bbs.retrocampus.com", 0
         !word 8088              ; its DOS CP437 port (23 asks; 6 picks it)
-        !byte 1, 80
+        !byte 1, 80, 0
 b10     !raw "RetroCampus PETSCII", 0, "bbs.retrocampus.com", 0
         !word 6510
-        !byte 0, 40
+        !byte 0, 40, 0
+b11     !raw "RetroCampus Linux", 0, "bbs.retrocampus.com", 0
+        !word 8086              ; its Telnet Linux port: UTF-8
+        !byte 1, 80, 1
 
 rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }
 rowhi   !for r, 0, 24 { !byte >(SCREEN + r * 40) }

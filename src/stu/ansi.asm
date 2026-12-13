@@ -47,7 +47,10 @@ atermfresh
         lda #1
         sta amode
         sta acurv
+        lda bcset               ; CP437 or UTF-8
+        sta ucset
         lda #0
+        sta uneed
         sta tsaved
         sta astate
         sta awrap
@@ -353,7 +356,10 @@ acxor   jsr abptr
 ; ANSI.SYS and ANSI BBSs: cursor moves (A B C D H f s u), erasing (J K),
 ; colors (m), the cursor's position asked for (6n), the cursor hidden
 ; and shown (?25l, ?25h). Other bytes below 32 are CP437 characters.
-ansiout ldx astate
+ansiout ldx ucset               ; a UTF-8 board: its characters first
+        beq anorm
+        jmp utf8
+anorm   ldx astate
         beq +
         jmp aesc
 +       cmp #$1b
@@ -681,6 +687,44 @@ asgr    lda acount
 +       ldx #0
 asgrn   stx asgi
         lda apar, x
+        cmp #38                 ; 38;5;n / 48;5;n: 256 colors (the first
+        beq +                   ; 16 are ANSI's); 38;2;r;g;b: skipped
+        cmp #48
+        bne asgr2
++       sta atmp
+        lda apar + 1, x
+        cmp #2
+        bne +
+        inx                     ; 2;r;g;b
+        inx
+        inx
+        inx
+        stx asgi
+        jmp asgnext
++       cmp #5
+        beq +
+        jmp asgnext
++       inx
+        inx
+        stx asgi
+        lda apar, x
+        cmp #16
+        bcs ++
+        tay
+        and #7
+        ldx atmp
+        cpx #48
+        beq +
+        sta afg                 ; ink: 8-15 bright
+        tya
+        lsr
+        lsr
+        lsr
+        sta abold
+        jmp asgnext
++       sta abg
+++      jmp asgnext
+asgr2   lda apar, x
         bne +
         lda #7                  ; 0: back to white on black
         sta afg
@@ -797,6 +841,115 @@ adec    ldx #0
         inc txn
         rts
 
+; ------------------------------------------------------------------ UTF-8
+; utf8: a byte from a UTF-8 board: 2- and 3-byte characters gathered and
+; turned into CP437 (u8lat, u8box, u8more from tools/utf8tab.py); what
+; CP437 hasn't got is ?. A finished character is drawn as it is: even one
+; that is a CP437 symbol below 32 (a note, an arrow) isn't a control code
+utf8    ldx uneed
+        bne ucont
+        cmp #$80                ; ASCII
+        bcc ugo
+        cmp #$c0                ; a stray continuation byte
+        bcc uqm
+        ldx #0
+        stx ubig
+        stx ucp + 1
+        cmp #$e0
+        bcs +
+        and #$1f                ; 2 bytes
+        sta ucp
+        lda #1
+        sta uneed
+        rts
++       cmp #$f0
+        bcs +
+        and #$0f                ; 3 bytes
+        sta ucp
+        lda #2
+        sta uneed
+        rts
++       lda #1                  ; 4 bytes: past what CP437 has
+        sta ubig
+        lda #3
+        sta uneed
+        rts
+ucont   cmp #$80                ; not a continuation: the character was
+        bcc +                   ; cut short; this byte as it is
+        cmp #$c0
+        bcc ++
++       ldx #0
+        stx uneed
+ugo     jmp anorm
+++      and #$3f
+        sta ut
+        ldx #6
+-       asl ucp
+        rol ucp + 1
+        dex
+        bne -
+        lda ucp
+        ora ut
+        sta ucp
+        dec uneed
+        beq +
+        rts
++       jsr umap
+        jmp aput
+uqm     lda #'?'
+        jmp aput
+
+; umap: the code point ucp -> its CP437 byte in A (? if none)
+umap    lda ubig
+        bne umq
+        lda ucp + 1
+        bne +
+        lda ucp                 ; U+0080-U+00FF
+        cmp #$a0
+        bcc umq
+        tax
+        lda u8lat - $a0, x
+        bne umok
+        beq umq
++       cmp #$25                ; U+2500-U+259F
+        bne +
+        lda ucp
+        cmp #$a0
+        bcs +
+        tax
+        lda u8box, x
+        bne umok
+        beq umq
++       lda #<u8more            ; the others: a list
+        sta fp
+        lda #>u8more
+        sta fp + 1
+-       ldy #0
+        lda (fp), y
+        iny
+        ora (fp), y
+        beq umq                 ; (its end)
+        dey
+        lda (fp), y
+        cmp ucp
+        bne +
+        iny
+        lda (fp), y
+        cmp ucp + 1
+        bne +
+        iny
+        lda (fp), y
+        rts
++       lda fp
+        clc
+        adc #3
+        sta fp
+        bcc -
+        inc fp + 1
+        bne -
+umq     lda #'?'
+umok    rts
+
 ; ------------------------------------------------------------------ the keyboard
 ; akey: a key in the ANSI terminal, sent as ASCII: letters typed unshifted
 ; are lowercase; RETURN is CR (a NUL after it, as telnet has it, was taken
@@ -878,6 +1031,11 @@ atx     ldx txn
 
 ; ------------------------------------------------------------------ state
 amode   !byte 0                 ; 1: the session's board is ANSI
+ucset   !byte 0                 ; 1: it sends UTF-8
+uneed   !byte 0                 ; continuation bytes still to come
+ubig    !byte 0                 ; a 4-byte character (not in CP437)
+ucp     !word 0                 ; the code point so far
+ut      !byte 0
 astate  !byte 0                 ; 0 text, 1 after ESC, 2 inside ESC [
 acol    !byte 0
 arow    !byte 0

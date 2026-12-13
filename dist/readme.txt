@@ -20,12 +20,18 @@ NEW IN 0.2
 - ANSI boards: 80 x 25, the PC's characters (box lines, blocks, shades,
   accented letters) in StrikeTerm's own narrow font, ANSI colors, cursor
   moves, erasing, and the cursor-position question many boards ask to
-  detect ANSI. RetroCampus ANSI uses its DOS CP437 port, 8088 (on port
-  23, pick 6, DOS CP437: 8, Telnet Linux, sends UTF-8, not read yet).
+  detect ANSI.
+- Charset, for ANSI boards: CP437 (the PC's set, most ANSI BBSs) or
+  UTF-8 (Linux-style boards). UTF-8 box lines (heavy, rounded and dashed
+  ones too), blocks and accented letters become StrikeTerm's CP437 ones;
+  what CP437 hasn't got shows as ?. The first 16 of the 256 colors
+  (ESC[38;5;n) work too.
+- RetroCampus: ANSI on 8088 (CP437), Linux on 8086 (UTF-8), PETSCII on
+  6510. On its port 23 menu, 6 is CP437 and 8 is UTF-8.
 - Your boards: striketerm-ultimate.ini, read at start-up, written when
   you save a board. It's plain text: you can edit it on a PC too.
 - F2 on the board list edits a board: Name, Host, Port, Type (C64 or
-  ANSI), Columns, Save to. CRSR up/down moves between fields; RETURN
+  ANSI), Charset, Columns, Save to. CRSR up/down moves between fields; RETURN
   changes Type and Columns. F1 saves, F7 twice deletes, <- goes back.
   "+ Add a board" at the end of the list makes a new one.
 - No cursor in the terminal (turning one on is a choice for CONFIG later).
@@ -54,6 +60,9 @@ IN THIS BUILD
   screen, borders included, comes after its render test on the C64U.
   Two characters share one color cell, as on every C64 80-column screen,
   so a color change can tint its neighbor.
+- Our ANSI font doesn't draw every CP437 character yet: the symbols
+  below 32 (hearts, arrows, notes), some Greek and math, and a few
+  accented letters (c cedilla, sharp s) are blank for now.
 - Columns: C64 boards run at 40 and ANSI boards at 80 whatever the
   setting says; ANSI 40 and C64 80 come later.
 - Save to is kept with each board; downloads aren't in yet.
