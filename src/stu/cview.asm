@@ -150,7 +150,7 @@ sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
 
 ; itop: the info line's interrupt (line 34): its color on, then under it
 ; (line 46) the sprites off, for ANSI's backgrounds or nothing
-itop    lda #MGREY
+itop    lda #LGREY               ; (not mid grey: the PC palette makes it cyan)
         ldx #7
 -       sta $d027, x
         dex
