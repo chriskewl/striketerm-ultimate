@@ -108,10 +108,22 @@ asetcol lda afg
         tya
         tax
         ldy atmp
++       lda ansihi, x           ; ink and paper the same C64 color
+        lsr                     ; (bright and plain magenta are both
+        lsr                     ; purple, both cyans cyan): the ink
+        lsr                     ; takes a near shade, so the letters
+        lsr                     ; still show
+        cmp ansilo, y
+        bne +
+        lda ansialt, x
+        bne ++
 +       lda ansihi, x
-        ora ansilo, y
+++      ora ansilo, y
         sta acolor
         rts
+; ansialt: the ink for when it would match its paper (0: none needed)
+ansialt !byte $00, $00, $00, $00, $00, $a0, $10, $00
+        !byte $00, $00, $00, $00, $00, $a0, $10, $00
 
 ; ANSI's 16 colors as the C64's: black, red, green, brown (orange), blue,
 ; magenta (purple), cyan, white (light grey); bright: dark grey, light red,

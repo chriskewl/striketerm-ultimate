@@ -2203,7 +2203,7 @@ fakeans !byte $1b
         }
         !raw $1b, "[0m", $1b, "[20;1H", $1b, "[44;37m", "  A blue bar, the whole width (sprites behind it)  "
         !raw $1b, "[K", $1b, "[0m", $1b, "[22;3H"
-        !raw $1b, "[35;45;38;5;231m apply ", $1b, "[0m "
+        !raw $1b, "[0;1;30;45m", $1b, "[0;1;35;45m  apply    ", $1b, "[0m "
         !raw $1b, "[38;2;255;255;0;48;2;0;0;170m true color ", $1b, "[0m", $1b, "[23;3H"
         !raw $1b, "[MFT150L8O3CDEFGAB>C4", $0e
         !raw $1b, "[6n", 0
