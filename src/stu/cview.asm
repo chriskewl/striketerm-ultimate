@@ -122,7 +122,7 @@ cvpix   ldy #0
 +       rts
 
 ; turbowait: carry clear once the turbo is running (a raster line long
-; enough for 40 turns of a 13-cycle loop; 1 MHz gives 5); up to 3 seconds
+; enough for 40 turns of a 15-cycle loop; 1 MHz gives 4); up to 3 seconds
 turbowait
         lda #150
         sta tw
@@ -132,11 +132,13 @@ turbowait
         lda $d012
         sta tl0
         ldx #0
--       inx                     ; 13 cycles a turn
-        beq +                   ; (256: plenty)
+-       inx                     ; 15 cycles a turn
+        beq tw255               ; (past 255: plenty; 64 MHz gives ~268)
         lda $d012
         cmp tl0
         beq -
+        jmp +
+tw255   ldx #255
 +       cpx #40
         bcs +
         lda #0                  ; not yet: a frame later

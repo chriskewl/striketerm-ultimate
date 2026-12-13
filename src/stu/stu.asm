@@ -2744,6 +2744,12 @@ about   jsr cls
         +put 14, 2, MGREY, t_fam2
         +put 15, 2, MGREY, t_fam3
         +put 17, 2, DGREY, t_test
+        lda cview               ; which view is running
+        beq +
+        +put 19, 2, DGREY, t_viewc
+        jmp ++
++       +put 19, 2, DGREY, t_views
+++
         lda #<t_page
         sta dp
         lda #>t_page
@@ -2886,6 +2892,8 @@ t_fam1  !raw "Novaterm by Nick Rossi", 0
 t_fam2  !raw "Striketerm 2013 & 2014 by Alwyz", 0
 t_fam3  !raw "Thanks to Errol Smith and Gideon Z.", 0
 t_test  !raw "Test build 0.3", 0
+t_viewc !raw "C64U view (turbo, border status bar)", 0
+t_views !raw "Standard view", 0
 t_page  !raw "Page 1/1", 0
 t_backw !raw "Back", 0
 
