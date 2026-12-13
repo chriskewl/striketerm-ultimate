@@ -256,17 +256,18 @@ def border_text(im, rom, y, x, text, colr, cs=0, rev=False, bg=None):
     px = im.load()
     for i, ch in enumerate(text):
         o = ord(ch)
+        set_ = cs
         if ch == '@':
             code = 0
-        elif 'A' <= ch <= 'Z':
-            code = o - 64
+        elif 'A' <= ch <= 'Z':                   # StrikeTerm's mixed-case font: letters
+            code, set_ = o, 1                    # from the lowercase set
         elif 'a' <= ch <= 'z':
-            code = o - 96
+            code, set_ = o - 96, 1
         elif ch == '\u2190':
             code = 31
         else:
             code = o if 32 <= o < 64 else 32
-        bits = rom.bits(cs, code)
+        bits = rom.bits(set_, code)
         for yy in range(8):
             for xx in range(8):
                 on = bool(bits[yy][xx]) != rev
@@ -300,36 +301,36 @@ def screen40(rom, state='online', ansi=False):
         im = frame(g, glyph, [8] * 40, 8, PEPTO, 32, 28)
     P = PEPTO
     # top border: name on the left, clock and buffer on the right
-    border_text(im, rom, 10, 8, 'STRIKETERM', P[11])
-    border_text(im, rom, 10, 96, 'ULTIMATE', P[11])
-    border_text(im, rom, 10, 248, 'BUF', P[11])
-    border_text(im, rom, 10, 280, 'OFF', P[12])
-    border_text(im, rom, 10, 320, '5:19PM', P[15])
+    border_text(im, rom, 10, 8, 'StrikeTerm', P[11])
+    border_text(im, rom, 10, 96, 'Ultimate', P[11])
+    border_text(im, rom, 10, 248, 'Buf', P[11])
+    border_text(im, rom, 10, 280, 'off', P[12])
+    border_text(im, rom, 10, 320, '5:19pm', P[15])
     # bottom border: the status bar on the very bottom lines; an info line
     # above it for whatever needs saying (transfers, warnings)
     BAR, INFO = 244, 233
     if state == 'lost':
         band(im, BAR, 256, P[2])
-        border_text(im, rom, BAR + 2, 8, ' OFFLINE ', P[0], bg=P[10])
-        border_text(im, rom, BAR + 2, 88, 'LOST AT 0:12:40', P[1])
-        border_text(im, rom, BAR + 2, 224, 'THE EXAMPLE 64', P[15])
-        border_text(im, rom, INFO, 8, 'THE BOARD HUNG UP.', P[10])
-        border_text(im, rom, INFO, 168, 'F1 REDIAL', P[7])
-        border_text(im, rom, INFO, 256, 'F3 BOARD LIST', P[7])
+        border_text(im, rom, BAR + 2, 8, ' Offline ', P[0], bg=P[10])
+        border_text(im, rom, BAR + 2, 88, 'Lost at 0:12:40', P[1])
+        border_text(im, rom, BAR + 2, 224, 'The Example 64', P[15])
+        border_text(im, rom, INFO, 8, 'The board hung up.', P[10])
+        border_text(im, rom, INFO, 168, 'F1 Redial', P[7])
+        border_text(im, rom, INFO, 256, 'F3 Board list', P[7])
     else:
         band(im, BAR, 256, P[6])
-        border_text(im, rom, BAR + 2, 8, ' ONLINE ', P[0], bg=P[5])
+        border_text(im, rom, BAR + 2, 8, ' Online ', P[0], bg=P[5])
         border_text(im, rom, BAR + 2, 80, '0:12:40', P[1])
-        border_text(im, rom, BAR + 2, 144, ('THE EXAMPLE BBS' if ansi else 'THE EXAMPLE 64 BBS'), P[15])
+        border_text(im, rom, BAR + 2, 144, ('The Example BBS' if ansi else 'The Example 64 BBS'), P[15])
         border_text(im, rom, BAR + 2, 304, 'C= TAB', P[3])
         if state == 'download':
-            border_text(im, rom, INFO, 8, 'ZMODEM', P[15])
-            border_text(im, rom, INFO, 64, 'SIDTUNES.D81', P[1])
+            border_text(im, rom, INFO, 8, 'Zmodem', P[15])
+            border_text(im, rom, INFO, 64, 'sidtunes.d81', P[1])
             x0, x1 = 168, 256
             band(im, INFO + 2, INFO + 6, P[11], x0, x1)
             band(im, INFO + 2, INFO + 6, P[13], x0, x0 + int((x1 - x0) * 0.62))
             border_text(im, rom, INFO, 264, '62%', P[1])
-            border_text(im, rom, INFO, 304, '9.8KB/S', P[12])
+            border_text(im, rom, INFO, 304, '9.8KB/s', P[12])
     return im
 
 
