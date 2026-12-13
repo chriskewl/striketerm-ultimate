@@ -42,6 +42,10 @@ NEW IN 0.4
 - The status bar's color band waits until the turbo is running (the
   first seconds after start-up show its text only): at 1 MHz it would
   shimmer.
+- Capture: F3 on the session page (C= F1) saves everything the board
+  sends, exactly as it came, to downloads/capture.ans; F3 again (or
+  hanging up) ends it. Handy to send in when a screen looks wrong.
+- ANSI: 256 colors and true color show as the nearest of the 16.
 - ANSI: blink shows as a bright background (iCE colors, the way ANSI
   art uses it), and 100-107 give bright backgrounds too.
 - ANSI music: tunes a board sends (ESC[M, ESC[N or ESC[| with GW-BASIC

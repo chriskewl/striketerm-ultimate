@@ -2197,7 +2197,7 @@ fakeans !byte $1b
         !raw $1b, "[103;30m 103: bright yellow paper ", $1b, "[0m", $0d, $0a
         !raw "A tune plays (ESC[M ... Ctrl-N)."
         !raw $1b, "[18;1H"
-        !for i, 0, 2 {
+        !for i, 0, 1 {
         !raw $1b, "[41;37mR", $1b, "[42;30mG", $1b, "[44;37mB", $1b, "[43;30mY"
         !raw $1b, "[45;37mM", $1b, "[46;30mC", $1b, "[47;30mW", $1b, "[40;37mK"
         }
@@ -2258,6 +2258,7 @@ netread
         bne +
         lda RXBUF
         sta rxlen
+        jsr capwrite            ; (a capture: the bytes as they came)
         jmp netsub
 +       cmp #2                  ; 02,NO DATA
         bne +
@@ -2449,7 +2450,7 @@ netsendb
 txn     !byte 0
 txi     !byte 0
 
-hangup
+hangup  jsr capoff              ; (a capture ends with the call)
         !if NOCHECK = 1 {
         lda ok_uci
         bne +
@@ -2628,6 +2629,11 @@ session lda #$0b                ; black while switching (SIDAmp's way)
         jsr hangup
         jsr sesspage
         jmp --
++       cmp #$86                ; F3: capture on / off
+        bne +
+        jsr captoggle
+        jsr capline
+        jmp --
 +       cmp #$8c                ; F8: the board list
         bne +
         jmp boardlist
@@ -2735,7 +2741,7 @@ sesspage
         +fkey 23, 0, t_f1, t_board2, 1
         +fkey 24, 0, t_f6, t_hangup, 1
         +fkey 24, 33, t_f8, t_list, 1
-        rts
+        jmp capline             ; (capture: capture.asm)
 
 ; sesstime: time online, hh:mm:ss, row 3 (only while online)
 sesstime
@@ -2821,7 +2827,8 @@ two     ldx #$2f
         jmp putc
 
 ; ------------------------------------------------------------------ connection lost
-lost    lda #RED
+lost    jsr capoff              ; (the line's gone: a capture ends)
+        lda #RED
         sta bandcol
         jsr savet               ; (the board's last screen is kept)
         lda amode               ; ANSI: the box on a screen of its own
@@ -3204,7 +3211,10 @@ hitail
         !pseudopc HICODE {
 !source "config.asm"
 !source "ansi256.asm"           ; (ANSI's 256 colors as its 16)
+!source "capture.asm"
         }
 hiend
         !if hiend - hitail > $a00 { !error "the high code is over 2.5K" }
-        !if * > $8000 { !error "the program's tail runs past $8000" }
+        !if * > $8400 { !error "the program's tail runs past $8400" }
+                                ; (ANSI's colors at $8000 and the bar's
+                                ; sprites at $8400 come after the copies)
