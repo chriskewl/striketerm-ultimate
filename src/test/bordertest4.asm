@@ -735,7 +735,7 @@ k1      !byte 0
 k2      !byte 0
 k5      !byte 0
 k4      !byte 0
-kvar    !byte 11            ; K: microseconds to the line's start
+kvar    !byte 9             ; K: microseconds to the line's start (more: the line can run into the next one)
 k6      !byte 0
 
 ; 96 characters (ASCII = CP437 here)
