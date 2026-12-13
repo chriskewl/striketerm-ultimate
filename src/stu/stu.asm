@@ -769,10 +769,10 @@ netup   ldx #3
         ora RXBUF + 3
         beq +
         ldx #3                  ; (kept for About)
--       lda RXBUF, x
+nipcopy lda RXBUF, x
         sta myip, x
         dex
-        bpl -
+        bpl nipcopy
         clc
         rts
 +       inc ifn
