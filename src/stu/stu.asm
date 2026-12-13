@@ -2750,6 +2750,34 @@ about   jsr cls
         jmp ++
 +       +put 19, 2, DGREY, t_views
 ++
+        +put 20, 2, DGREY, t_tchk1 ; (the turbo check's numbers, for testing)
+        +put 21, 2, DGREY, t_tchk2
+        lda #20
+        sta prow
+        lda #16
+        sta pcolm
+        lda ok_turbo
+        jsr anum
+        lda #20
+        sta prow
+        lda #28
+        sta pcolm
+        lda $d031
+        jsr anum
+        lda #21
+        sta prow
+        lda #16
+        sta pcolm
+        lda twx
+        jsr anum
+        lda #21
+        sta prow
+        lda #28
+        sta pcolm
+        lda #150
+        sec
+        sbc tw
+        jsr anum
         lda #<t_page
         sta dp
         lda #>t_page
@@ -2894,6 +2922,17 @@ t_fam3  !raw "Thanks to Errol Smith and Gideon Z.", 0
 t_test  !raw "Test build 0.3", 0
 t_viewc !raw "C64U view (turbo, border status bar)", 0
 t_views !raw "Standard view", 0
+t_tchk1 !raw "Turbo found:     d031:", 0
+t_tchk2 !raw "Turns a line:    frames:", 0
+
+; anum: A in decimal at prow/pcolm (DGREY)
+anum    sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        lda #DGREY
+        sta pcl
+        jmp printnum
 t_page  !raw "Page 1/1", 0
 t_backw !raw "Back", 0
 

@@ -139,7 +139,8 @@ turbowait
         beq -
         jmp +
 tw255   ldx #255
-+       cpx #40
++       stx twx                 ; (kept: About shows them)
+        cpx #40
         bcs +
         lda #0                  ; not yet: a frame later
 -       cmp $d012
@@ -151,6 +152,7 @@ tw255   ldx #255
 +       clc
         rts
 tw      !byte 0
+twx     !byte 0                 ; turns of the loop in a line, last try
 tl0     !byte 0
 
 ; ------------------------------------------------------------------ the bar
