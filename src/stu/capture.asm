@@ -3,7 +3,7 @@
 ;
 ; F3 on the session page (C= F1) turns it on and off. The bytes go, raw
 ; (telnet's included), to capture.ans in the downloads folder beside
-; striketerm-ultimate.ini (in that folder itself when there is none). A
+; st-ultimate.ini (in that folder itself when there is none). A
 ; new capture starts the file again. Hanging up or the line going ends it.
 ; (High code: runs at $c600.)
 

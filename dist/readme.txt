@@ -13,7 +13,7 @@ registers) while it runs. Your own settings come back when you switch off.
 
 The network must be set up in the C64U's menu (F2) first.
 
-UPDATING: keep your own striketerm-ultimate.ini (your boards) when you
+UPDATING: keep your own st-ultimate.ini (your boards) when you
 copy a new build over the folder.
 
 NEW IN 0.4
@@ -36,7 +36,7 @@ NEW IN 0.4
   CRSR up/down picks a setting; RETURN, space or CRSR right changes it
   (CRSR left goes back one). F1 saves and uses them; <- goes back
   without changing anything.
-- The settings are a [config] section in striketerm-ultimate.ini:
+- The settings are a [config] section in st-ultimate.ini:
   cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
   speed=full/38400/19200/9600/2400/1200/300, colors=pc/c64. An ini without one (0.3's)
   gives the defaults. (view=C64U from earlier 0.4 builds still reads.)
@@ -85,7 +85,7 @@ NEW IN 0.2
   is switched to UTF-8 for that call by itself.
 - RetroCampus: ANSI on 8088 (CP437), Linux on 8086 (UTF-8), PETSCII on
   6510. On its port 23 menu, 6 is CP437 and 8 is UTF-8.
-- Your boards: striketerm-ultimate.ini, read at start-up, written when
+- Your boards: st-ultimate.ini, read at start-up, written when
   you save a board. It's plain text: you can edit it on a PC too.
 - F2 on the board list edits a board: Name, Host, Port, Type (C64 or
   ANSI or ANSI UTF-8), Columns, Save to. CRSR up/down moves between fields; RETURN

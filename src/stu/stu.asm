@@ -201,7 +201,7 @@ turboon lda ok_turbo
 +       rts
 oldturbo !byte $ff
 
-; loadboards: the boards from striketerm-ultimate.ini (the built-in ones
+; loadboards: the boards from st-ultimate.ini (the built-in ones
 ; if there is none, or no command interface)
 loadboards
         !ifdef INITEST {        ; (a test build: a settings file parsed
@@ -3021,8 +3021,8 @@ t_turnon2 !raw "or run it from its own folder", 0
 t_orcfg !raw "(striketerm-ultimate.cfg)", 0
 t_again !raw "Press any key to check again", 0
 t_blist !raw "Board List", 0
-t_loading !raw "Reading striketerm-ultimate.ini...", 0
-t_noini !raw "striketerm-ultimate.ini wasn't read.", 0
+t_loading !raw "Reading st-ultimate.ini...", 0
+t_noini !raw "st-ultimate.ini wasn't read.", 0
 t_why0  !raw "Couldn't go to that folder:", 0
 t_why1  !raw "Couldn't open the file there:", 0
 t_why2  !raw "It opened, but had no [board] in it.", 0
@@ -3045,7 +3045,7 @@ t_ansiu !raw "ANSI UTF-8", 0
 t_columns !raw " columns", 0
 t_addb  !raw "+ Add a board", 0
 t_addb1 !raw "RETURN or F2: a new board, saved", 0
-t_addb2 !raw "in striketerm-ultimate.ini.", 0
+t_addb2 !raw "in st-ultimate.ini.", 0
 t_f1    !raw "F1", 0
 t_f2    !raw "F2", 0
 t_f3    !raw "F3", 0
@@ -3196,7 +3196,7 @@ BIKEEP  = $d000
 bitail
         !pseudopc BIRUN {
 ; ------------------------------------------------------------------ built-in boards
-; used when there is no striketerm-ultimate.ini: name, host (ASCII,
+; used when there is no st-ultimate.ini: name, host (ASCII,
 ; 0-terminated), port (word), type (0 C64, 1 ANSI), columns. From the
 ; Telnet BBS Guide, December 2026.
 builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12

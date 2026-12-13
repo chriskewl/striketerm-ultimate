@@ -1,5 +1,5 @@
 ; StrikeTerm Ultimate - the boards: records, the settings file
-; (striketerm-ultimate.ini), finding StrikeTerm's folder, the edit screen
+; (st-ultimate.ini), finding StrikeTerm's folder, the edit screen
 ; by Chris Kewl
 
 ; ------------------------------------------------------------------ records
@@ -190,7 +190,7 @@ fclose  lda #$03
         jmp udo
 
 ; ------------------------------------------------------------------ StrikeTerm's folder
-; findhome: inidir = the folder of striketerm-ultimate.ini. Where it starts
+; findhome: inidir = the folder of st-ultimate.ini. Where it starts
 ; (if the file is there), else its striketerm-ultimate folder, else a
 ; search of the drives (3 folders deep) for that folder; if none, where it
 ; started (the file is made there on the first save)
@@ -421,7 +421,7 @@ startp  !fill 96, 0
 inidir  !fill 96, 0
 
 ; ------------------------------------------------------------------ the settings file
-; iniopen: OPEN_FILE striketerm-ultimate.ini to read, here; carry clear if
+; iniopen: OPEN_FILE st-ultimate.ini to read, here; carry clear if
 ; it opened
 iniopen lda #$02
         jsr dos
@@ -433,7 +433,7 @@ iniopen lda #$02
         sta zs + 1
         jsr addstr
         jmp dosok
-; iniopenw: striketerm-ultimate.tmp, new, to write (the .ini is only
+; iniopenw: st-ultimate.tmp, new, to write (the .ini is only
 ; replaced once all of it is written)
 iniopenw
         lda #$02
@@ -447,7 +447,7 @@ iniopenw
         jsr addstr
         jmp dosok
 
-; iniload: the boards from striketerm-ultimate.ini in inidir; the built-in
+; iniload: the boards from st-ultimate.ini in inidir; the built-in
 ; ones if there is no file. inifile = 1 when it was read
 iniload lda #0
         sta inifile
@@ -847,7 +847,7 @@ lower   cmp #'A'
         ora #$20
 +       rts
 
-; inisave: the boards to striketerm-ultimate.ini in inidir; carry set on
+; inisave: the boards to st-ultimate.ini in inidir; carry set on
 ; an error (STAT has it)
 inisave jsr cdhome
         bcc +
@@ -1113,8 +1113,8 @@ wsend
 
 s_root  !raw "/", 0
 s_folder !raw "striketerm-ultimate", 0
-s_ini   !raw "striketerm-ultimate.ini", 0
-s_initmp !raw "striketerm-ultimate.tmp", 0
+s_ini   !raw "st-ultimate.ini", 0
+s_initmp !raw "st-ultimate.tmp", 0
 s_board !raw "board]"
 s_wboard !raw $0a, "[board]", $0a, 0
 s_wname !raw "name=", 0
@@ -1130,7 +1130,7 @@ s_ansi  !raw "ANSI", 0
 s_c64   !raw "C64", 0
 
 ; ------------------------------------------------------------------ the edit screen (F2)
-; edits a copy of the board (ebuf); F1 saves it to striketerm-ultimate.ini,
+; edits a copy of the board (ebuf); F1 saves it to st-ultimate.ini,
 ; F7 twice takes it away, <- goes back without saving. The last line of the
 ; list (Add a board) makes a new one.
 NFIELDS = 6
