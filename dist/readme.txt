@@ -34,6 +34,8 @@ NEW IN 0.2
 KEYS IN AN ANSI BOARD
 Letters typed unshifted are lowercase. RETURN, DEL (backspace), the
 cursor keys and HOME are sent as a PC sends them. <- is ESC.
+StrikeTerm runs the C64U at full speed (turbo) and puts your speed back
+when you quit.
 
 WHAT TO TRY
 - The board list: CRSR up/down picks, RETURN or F1 calls the board.

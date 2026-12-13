@@ -799,14 +799,13 @@ adec    ldx #0
 
 ; ------------------------------------------------------------------ the keyboard
 ; akey: a key in the ANSI terminal, sent as ASCII: letters typed unshifted
-; are lowercase; RETURN is CR NUL (telnet's bare CR); DEL is backspace;
+; are lowercase; RETURN is CR (a NUL after it, as telnet has it, was taken
+; by some boards as the next line's first key); DEL is backspace;
 ; the cursor keys and HOME are ANSI's; <- is ESC
 akey    ldx #0
         stx txn
         cmp #$0d
         bne +
-        jsr atx
-        lda #0
         jmp atxsend
 +       cmp #$14
         bne +

@@ -124,8 +124,24 @@ recheck jsr checks
 -       jsr GETIN
         beq -
         jmp recheck
-+       jsr loadboards
++       jsr turboon
+        jsr loadboards
         jmp boardlist
+
+; turboon: the C64U at full speed while StrikeTerm runs (the ANSI screen
+; scrolls 8K a line; at 1 MHz that is a tenth of a second); the speed it
+; had is put back on quitting
+turboon lda ok_turbo
+        beq +
+        lda oldturbo
+        cmp #$ff
+        bne ++
+        lda $d031
+        sta oldturbo
+++      lda #$0f
+        sta $d031
++       rts
+oldturbo !byte $ff
 
 ; loadboards: the boards from striketerm-ultimate.ini (the built-in ones
 ; if there is none, or no command interface)
@@ -2582,6 +2598,10 @@ about   jsr cls
 quit    lda online
         beq +
         jsr hangup
++       lda oldturbo            ; the speed it had before
+        cmp #$ff
+        beq +
+        sta $d031
 +       sei
         lda #$31                ; KERNAL's IRQ back
         sta $0314
