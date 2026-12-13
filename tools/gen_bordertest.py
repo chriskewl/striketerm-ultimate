@@ -13,6 +13,7 @@ import os
 here = os.path.dirname(os.path.abspath(__file__))
 font = open(os.path.join(here, '..', 'src', 'stu', 'ansifont.bin'), 'rb').read()
 BLOCKA, LINEB, LINEEND, FIRSTSYNC = 0x2800, 0xa800, 0x27f0, 0x27f3
+TDRAW, TPIX = 0xb300, 0xc000   # the table way (StrikeTerm 0.3's)
 
 def glyph_row(ch, r):
     b = font[ord(ch) * 8 + r] >> 4
@@ -50,10 +51,26 @@ for c in range(80):
 lb += bytes([0xa9, 0x00, 0x8d, 0x21, 0xd0, 0x60])        # paper back to black
 open(os.path.join(here, '..', 'src', 'test', 'lineb.bin'), 'wb').write(lb)
 
+# block C, StrikeTerm 0.3's way: one routine, LDA TPIX + p * 8, X / STA $D020,
+# X = the pixel row; the colors in a table (8 a pixel column)
+td = bytearray()
+for p in range(384):
+    a = TPIX + p * 8
+    td += bytes([0xbd, a & 255, a >> 8, 0x8d, 0x20, 0xd0])
+td.append(0x60)
+open(os.path.join(here, '..', 'src', 'test', 'tdraw.bin'), 'wb').write(td)
+tp = bytearray(384 * 8)
+for r in range(8):
+    px = text_pixels('Table way (0.3): ' + L1, r, True)
+    for p in range(384):
+        tp[p * 8 + r] = 1 if px[p] else 2              # white on red
+open(os.path.join(here, '..', 'src', 'test', 'tpix.bin'), 'wb').write(tp)
+
 with open(os.path.join(here, '..', 'src', 'test', 'consts.asm'), 'w') as f:
     f.write('; made by tools/gen_bordertest.py\n')
     f.write('BLOCKA = $%04x\nLINEB = $%04x\nLINEEND = $%04x\nFIRSTSYNC = $%04x\n' % (BLOCKA, LINEB, LINEEND, FIRSTSYNC))
     f.write('NROWS = %d\n' % len(rows))
+    f.write('TDRAW = $%04x\nTPIX = $%04x\n' % (TDRAW, TPIX))
     # cycles of one line outside LINEEND's own (slot + jmp () + sled + rts)
     f.write('KFIXA = %d\n' % (4 + 384 * 8 + 6))
     f.write('KFIXB = %d\n' % (6 + 256 + 80 * 32 + 6 + 6 + 5 + 2 + 6 + 3))

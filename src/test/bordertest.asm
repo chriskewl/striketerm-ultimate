@@ -66,7 +66,21 @@ start   lda #$36                ; BASIC out: code runs at $a000+
         jsr shownums
 
 ; ------------------------------------------------------------------ the frame
-frame   lda #<(51 + ROWB * 8)   ; per-character backgrounds behind row 15
+frame   lda #36                 ; top border: StrikeTerm 0.3's way (the
+        sta nextl               ; colors read from a table)
+        lda #0
+        sta nextl + 1
+        sta trow
+-       jsr FIRSTSYNC
+        ldx trow
+        jsr TDRAW
+        inc trow
+        lda trow
+        cmp #8
+        bne -
+        lda #0
+        sta $d020
+        lda #<(51 + ROWB * 8)   ; per-character backgrounds behind row 15
         sta nextl
         lda #0
         sta nextl + 1
@@ -497,6 +511,7 @@ oldturbo !byte $ff
 ncyc    !word 0
 nextl   !word 0
 bcnt    !byte 0
+trow    !byte 0
 linea   !word 262               ; the border text's first raster line
 offs    !word 728               ; cycles from the line's start to pixel 0
 
@@ -505,7 +520,7 @@ t_modes !scr "every   counted "
 t_onoff !scr "on off"
 
 intro   !byte $93, $05
-        !pet "StrikeTerm Ultimate - border test", $0d, $0d
+        !pet "StrikeTerm Ultimate - border test 2", $0d, $0d
         !pet "Cycles a line:", $0d
         !pet "Border text line:", $0d
         !pet "Offset (cycles):", $0d
@@ -538,3 +553,7 @@ end_of_program
         !binary "blocka.bin"
         * = LINEB
         !binary "lineb.bin"
+        * = TDRAW
+        !binary "tdraw.bin"
+        * = TPIX
+        !binary "tpix.bin"
