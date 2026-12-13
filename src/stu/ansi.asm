@@ -51,6 +51,7 @@ atermfresh
         sta ucset
         lda #0
         sta uneed
+        sta apend
         sta tsaved
         sta astate
         sta awrap
@@ -357,8 +358,39 @@ acxor   jsr abptr
 ; colors (m), the cursor's position asked for (6n), the cursor hidden
 ; and shown (?25l, ?25h). Other bytes below 32 are CP437 characters.
 ansiout ldx ucset               ; a UTF-8 board: its characters first
-        beq anorm
+        beq aauto
         jmp utf8
+; aauto: a CP437 board that sends UTF-8 box lines or blocks after all (E2
+; then 94, 95 or 96: "Gamma o" in CP437, which CP437 art doesn't use) is
+; read as UTF-8 from there on, for this call
+aauto   ldx apend
+        bne +
+        cmp #$e2
+        bne anorm
+        ldx astate
+        bne anorm
+        inc apend               ; held: what comes next decides
+        rts
++       ldx #0
+        stx apend
+        cmp #$94
+        bcc ++
+        cmp #$97
+        bcs ++
+        ldx #1                  ; UTF-8
+        stx ucset
+        ldx #2                  ; E2's bits, and the last byte to come
+        stx ucp
+        stx uneed
+        ldx #0
+        stx ucp + 1
+        stx ubig
+        jmp utf8
+++      pha                     ; CP437 after all: the E2, then this byte
+        lda #$e2
+        jsr anorm
+        pla
+        jmp ansiout
 anorm   ldx astate
         beq +
         jmp aesc
@@ -1032,6 +1064,7 @@ atx     ldx txn
 ; ------------------------------------------------------------------ state
 amode   !byte 0                 ; 1: the session's board is ANSI
 ucset   !byte 0                 ; 1: it sends UTF-8
+apend   !byte 0                 ; an E2 held, to see if UTF-8 follows
 uneed   !byte 0                 ; continuation bytes still to come
 ubig    !byte 0                 ; a 4-byte character (not in CP437)
 ucp     !word 0                 ; the code point so far

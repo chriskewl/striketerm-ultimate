@@ -25,7 +25,8 @@ NEW IN 0.2
   UTF-8 (Linux-style boards). UTF-8 box lines (heavy, rounded and dashed
   ones too), blocks and accented letters become StrikeTerm's CP437 ones;
   what CP437 hasn't got shows as ?. The first 16 of the 256 colors
-  (ESC[38;5;n) work too.
+  (ESC[38;5;n) work too. A CP437 board that sends UTF-8 box lines anyway
+  is switched to UTF-8 for that call by itself.
 - RetroCampus: ANSI on 8088 (CP437), Linux on 8086 (UTF-8), PETSCII on
   6510. On its port 23 menu, 6 is CP437 and 8 is UTF-8.
 - Your boards: striketerm-ultimate.ini, read at start-up, written when

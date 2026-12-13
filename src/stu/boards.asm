@@ -789,14 +789,29 @@ inisave jsr cdhome
         inc wsi
         jmp -
 +       clc
-wsdone  php
-        jsr fclose
+wsdone  php                     ; (an error: its text kept, not the
+        bcc +                   ; close's "00,OK")
+        ldx #63
+-       lda STAT, x
+        sta stat2, x
+        dex
+        bpl -
++       jsr fclose
         plp
+        bcc +
+        ldx #63
+-       lda stat2, x
+        sta STAT, x
+        dex
+        bpl -
+        sec
++
         bcs +
         lda #1
         sta inifile
 +       rts
 wsi     !byte 0
+stat2   !fill 64, 0
 
 ; wboard: board wsi as a [board] section
 wboard  jsr wstart
@@ -895,15 +910,34 @@ wboard  jsr wstart
 ; wstart: start a WRITE_DATA; wadd: the 0-terminated text at A/Y; wfield:
 ; record wsi's text at offset A; wnl: a new line; wsend: send it (carry set
 ; on an error); wtext: all four for the text at A/Y
-wtext   pha
-        tya
-        pha
-        jsr wstart
-        pla
-        tay
-        pla
-        jsr wadd
-        jmp wsend
+; (wtext sends a line at a time: a command holds 255 bytes at most)
+wtext   sta zd
+        sty zd + 1
+wtline  jsr wstart
+        ldy #0
+-       lda (zd), y            ; to the end of the line, or of the text
+        beq +
+        sty dosy
+        jsr addch
+        ldy dosy
+        iny
+        cmp #$0a
+        bne -
++       sty wtn
+        jsr wsend
+        bcs +
+        lda wtn                 ; the next line
+        clc
+        adc zd
+        sta zd
+        bcc ++
+        inc zd + 1
+++      ldy #0
+        lda (zd), y
+        bne wtline
+        clc
++       rts
+wtn     !byte 0
 wstart  lda #$05
         jsr dos
         lda #0
@@ -1410,15 +1444,26 @@ esave   lda ebuf + R_NAME       ; a name and a host are needed
         bpl -
 esaved  lda ok_uci              ; to the file
         beq +
+        jsr eclr
         +put 18, 2, LGREY, t_saving
         jsr inisave
         bcc +
+        jsr eclr
         +put 18, 2, YELLOW, t_savefail
         +put 19, 2, LGREY, STAT
         +put 20, 2, DGREY, t_anykey
 -       jsr GETIN
         beq -
 +       jmp boardlist
+
+; eclr: the message lines (18, 19) empty
+eclr    lda #18
+        sta prow
+        lda #0
+        sta pcolm
+        lda #32
+        ldx #80
+        jmp fillrow
 
 ; edelete: board eidx taken out of the list (the ones after it move up)
 edelete lda eidx

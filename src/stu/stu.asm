@@ -1873,9 +1873,11 @@ fakeansi
         sta zs                  ; bytes would be
         lda #>fakeans
         sta zs + 1
+        lda sel                 ; (the UTF-8 page: UTF-8 boards, and any
+        bne ++                  ; but the first, to test the CP437 switch)
         lda bcset
         beq +
-        lda #<fakeutf           ; (a UTF-8 board: its own page)
+++      lda #<fakeutf           ; (a UTF-8 board: its own page)
         sta zs
         lda #>fakeutf
         sta zs + 1
