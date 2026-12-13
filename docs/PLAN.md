@@ -314,3 +314,18 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   sprite's own color.
 - Later: the Kawari's 80-column text mode (a third view) and the II+
   on a stock C64, once the C64U version is tidied up.
+
+## ANSI backgrounds (in StrikeTerm, Dec 13)
+
+- bgansi.asm: ABG ($9c00, a nibble a character), sprite blocks $8600
+  (35), bands rebuilt when dirty (bgsync in the terminal loop). Per band:
+  MC0/MC1 = the colors in the most 12-character stretches, each sprite's
+  own = its stretch's commonest other; the rest falls back to the color
+  cell. Interrupts: line 10 band 0 (bgtop), then lines 90/132/174/216:
+  y first, pointers after the CIA delay on the band's line - 1, colors on
+  its first line. bgbar gives the status bar its set-up back at line 261.
+- The ANSI font is kept once ($7800); CONFIG runs from $c600.
+- Next: border test 4 (full-frame text, timing compensated per line, as
+  the Christmas Album remake's scenes), then the top info line, then
+  modems (user port, SwiftLink/Turbo232, the II+'s modem; Nick Rossi
+  has said Novaterm's code may be used).

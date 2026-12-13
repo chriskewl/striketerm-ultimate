@@ -34,6 +34,14 @@ NEW IN 0.4
   cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
   speed=full/38400/19200/9600/2400/1200/300. An ini without one (0.3's)
   gives the defaults. (view=C64U from earlier 0.4 builds still reads.)
+- ANSI in the Ultimate view: every character has its own background
+  color, not one shared by two characters. Sprites behind the text
+  carry the colors (each stretch of 12 characters in a band of about
+  5 rows can show black plus 3 colors; a spot busier than that falls
+  back to shared cells, as before). The Standard view stays as it was.
+- The status bar's color band waits until the turbo is running (the
+  first seconds after start-up show its text only): at 1 MHz it would
+  shimmer.
 - ANSI: blink shows as a bright background (iCE colors, the way ANSI
   art uses it), and 100-107 give bright backgrounds too.
 - ANSI music: tunes a board sends (ESC[M, ESC[N or ESC[| with GW-BASIC
