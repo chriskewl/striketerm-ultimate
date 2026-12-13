@@ -430,8 +430,12 @@ irqon   lda #<irq
 irq     lda $d019
         and #$01
         bne +
-        lda $dc0d               ; the KERNAL's timer IRQ (keys, clock):
-        cli                     ; acknowledged and opened up, so the border
+        lda $dc0d               ; the KERNAL's timer IRQ (keys, clock)?
+        bmi irqcia
+        jmp $ea81               ; neither: a false one (at turbo speed the
+                                ; CPU is back before the 1 MHz chips let go
+                                ; of the IRQ line): straight back out
+irqcia  cli                     ; acknowledged and opened up, so the border
         jmp $ea31               ; changes can cut in and stay on their line
 +       sta $d019
         ldx rphase
