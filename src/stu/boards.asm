@@ -442,9 +442,11 @@ iniopenw
 ; ones if there is no file. inifile = 1 when it was read
 iniload lda #0
         sta inifile
+        sta iniwhy
         jsr cdhome
         bcs +
-        jsr iniopen
+        inc iniwhy              ; (1: the folder was there; 2: the file
+        jsr iniopen             ; opened, but held no boards)
         bcc ++
 +       jmp builtin
 ++      lda #0
@@ -493,12 +495,15 @@ iniload lda #0
         jsr fclose
         lda nboards             ; no boards in it (empty, or cut short):
         bne +                   ; the built-in ones
+        lda #2
+        sta iniwhy
         jmp builtin
 +       lda #1
         sta inifile
         rts
 rcount  !byte 0
 inifile !byte 0
+iniwhy  !byte 0
 
 ; inich: one byte of the file: lines into lbuf
 inich   cmp #$0d

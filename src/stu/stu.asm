@@ -192,7 +192,76 @@ initest !binary "/tmp/test.ini"
         sta dp + 1
         jsr prints
         jsr findhome
-        jmp iniload
+        jsr iniload
+        lda inifile             ; not read: why, and where it looked
+        beq +
+        rts
++       lda #5
+        sta prow
+        lda #2
+        sta pcolm
+        lda #YELLOW
+        sta pcl
+        lda #<t_noini
+        sta dp
+        lda #>t_noini
+        sta dp + 1
+        jsr prints
+        lda #7
+        sta prow
+        lda #2
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        lda #<inidir
+        sta dp
+        lda #>inidir
+        sta dp + 1
+        jsr prints
+        lda #9
+        sta prow
+        lda #2
+        sta pcolm
+        ldx iniwhy
+        lda whylo, x
+        sta dp
+        lda whyhi, x
+        sta dp + 1
+        jsr prints
+        lda #10
+        sta prow
+        lda #2
+        sta pcolm
+        lda #<STAT
+        sta dp
+        lda #>STAT
+        sta dp + 1
+        jsr prints
+        lda #12
+        sta prow
+        lda #2
+        sta pcolm
+        lda #<t_usebuilt
+        sta dp
+        lda #>t_usebuilt
+        sta dp + 1
+        jsr prints
+        lda #14
+        sta prow
+        lda #2
+        sta pcolm
+        lda #DGREY
+        sta pcl
+        lda #<t_anykey
+        sta dp
+        lda #>t_anykey
+        sta dp + 1
+        jsr prints
+-       jsr GETIN
+        beq -
+        rts
+whylo   !byte <t_why0, <t_why1, <t_why2
+whyhi   !byte >t_why0, >t_why1, >t_why2
 
 ; ------------------------------------------------------------------ fonts
 ; copy both ROM character sets, then build StrikeTerm's font: the
@@ -2678,6 +2747,11 @@ t_orcfg !raw "(striketerm-ultimate.cfg)", 0
 t_again !raw "Press any key to check again", 0
 t_blist !raw "Board List", 0
 t_loading !raw "Reading striketerm-ultimate.ini...", 0
+t_noini !raw "striketerm-ultimate.ini wasn't read.", 0
+t_why0  !raw "Couldn't go to that folder:", 0
+t_why1  !raw "Couldn't open the file there:", 0
+t_why2  !raw "It opened, but had no [board] in it.", 0
+t_usebuilt !raw "The built-in boards are used for now.", 0
 t_hname !raw "Name", 0
 t_hport !raw "Port", 0
 t_htype !raw "Type", 0
