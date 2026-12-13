@@ -418,16 +418,22 @@ iniopen lda #$02
         jsr dos
         lda #$01                ; read
         jsr addch
-        jmp +
-; iniopenw: the same, to write: a new file over the old one
+        lda #<s_ini
+        sta zs
+        lda #>s_ini
+        sta zs + 1
+        jsr addstr
+        jmp dosok
+; iniopenw: striketerm-ultimate.tmp, new, to write (the .ini is only
+; replaced once all of it is written)
 iniopenw
         lda #$02
         jsr dos
         lda #$0a                ; write, create always
         jsr addch
-+       lda #<s_ini
+        lda #<s_initmp
         sta zs
-        lda #>s_ini
+        lda #>s_initmp
         sta zs + 1
         jsr addstr
         jmp dosok
@@ -485,7 +491,10 @@ iniload lda #0
 +       lda #$0a                ; the last line
         jsr inich
         jsr fclose
-        lda #1
+        lda nboards             ; no boards in it (empty, or cut short):
+        bne +                   ; the built-in ones
+        jmp builtin
++       lda #1
         sta inifile
         rts
 rcount  !byte 0
@@ -799,16 +808,48 @@ wsdone  php                     ; (an error: its text kept, not the
 +       jsr fclose
         plp
         bcc +
+        lda #$09                ; it failed: the .tmp away, the .ini as it
+        jsr dos                 ; was
+        lda #<s_initmp
+        sta zs
+        lda #>s_initmp
+        sta zs + 1
+        jsr addstr
+        jsr udo
         ldx #63
 -       lda stat2, x
         sta STAT, x
         dex
         bpl -
         sec
-+
+        rts
++       lda #$09                ; written: the old .ini away (none is fine)
+        jsr dos
+        lda #<s_ini
+        sta zs
+        lda #>s_ini
+        sta zs + 1
+        jsr addstr
+        jsr udo
+        lda #$0a                ; and the .tmp becomes the .ini
+        jsr dos
+        lda #<s_initmp
+        sta zs
+        lda #>s_initmp
+        sta zs + 1
+        jsr addstr
+        lda #0
+        jsr addch
+        lda #<s_ini
+        sta zs
+        lda #>s_ini
+        sta zs + 1
+        jsr addstr
+        jsr dosok
         bcs +
         lda #1
         sta inifile
+        clc
 +       rts
 wsi     !byte 0
 stat2   !fill 64, 0
@@ -964,6 +1005,7 @@ wsend   jmp dosok
 s_root  !raw "/", 0
 s_folder !raw "striketerm-ultimate", 0
 s_ini   !raw "striketerm-ultimate.ini", 0
+s_initmp !raw "striketerm-ultimate.tmp", 0
 s_board !raw "board]"
 s_inihead
         !raw "; StrikeTerm Ultimate settings - by Chris Kewl", $0a

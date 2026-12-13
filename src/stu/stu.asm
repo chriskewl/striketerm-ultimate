@@ -166,7 +166,10 @@ loadboards
         bne -
 +       lda #$0a
         jsr inich
-        lda #1
+        lda nboards             ; (as iniload: none -> the built-in ones)
+        bne +
+        jmp builtin
++       lda #1
         sta inifile
         rts
 initest !binary "/tmp/test.ini"
