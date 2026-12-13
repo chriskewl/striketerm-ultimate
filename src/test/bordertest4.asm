@@ -162,7 +162,7 @@ rowjsr  = * - 2
 
 ; ------------------------------------------------------------------ the code
 ; genall: the text line (with the values at its end), then all 11 rows
-genall
+genall  jsr settext              ; (the values first: they're in the text)
         lda ovar                ; O: into the slide, 2 cycles a NOP
         lsr
         sta wv
@@ -181,8 +181,7 @@ genall
         cmp #11
         bne -
         jsr genblank            ; rows 11 and 12: for the timing
-        jsr genst
-        jmp settext
+        jmp genst
 
 ; gen: row zr's code: for each pixel, a store if its color differs from the
 ; one before, placed at the pixel's planned time
@@ -748,7 +747,7 @@ k6      !byte 0
 
 ; 96 characters (ASCII = CP437 here)
 text    !raw "StrikeTerm frame: The quick brown fox jumps over the lazy dog! "
-vpos    !raw "W00.0 S00 P0 O000 K00     "
+vpos    !raw "W00.00 S00 P0 O000 K00    "
         !fill 96 - (* - text), ' '
 
 font    !binary "../stu/ansifont.bin"
