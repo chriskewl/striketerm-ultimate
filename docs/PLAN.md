@@ -257,3 +257,7 @@ Font and 80-column drafts (`tools/fontmockups.py`, glyphs in `tools/fonts.py`):
 
 Made with `python3 tools/mockups.py c64_mono.ttf` and
 `python3 tools/fontmockups.py c64_mono.ttf` (the SIDAmp C64 Mono font).
+
+## Next release: small fixes
+
+- Edit screen: the help line one row higher (row 20), a blank row between it and the bar.
