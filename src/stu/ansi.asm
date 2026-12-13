@@ -406,9 +406,21 @@ ansiout ldx astate
 ++      jmp aput
 ++++    rts
 
-aesc    cpx #1
+aesc    cpx #3                  ; after ESC ( or ESC ): the character set
+        bne +                   ; it names is skipped (ESC ( 0 is VT100
+        lda #0                  ; line drawing; CP437 has its own)
+        sta astate
+        rts
++       cpx #1
         bne acsi
-        cmp #'['                ; ESC [ : a command follows
+        cmp #'('
+        beq +
+        cmp #')'
+        bne ++
++       lda #3
+        sta astate
+        rts
+++      cmp #'['                ; ESC [ : a command follows
         bne +
         lda #2
         sta astate

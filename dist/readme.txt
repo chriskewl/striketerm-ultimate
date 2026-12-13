@@ -20,7 +20,8 @@ NEW IN 0.2
 - ANSI boards: 80 x 25, the PC's characters (box lines, blocks, shades,
   accented letters) in StrikeTerm's own narrow font, ANSI colors, cursor
   moves, erasing, and the cursor-position question many boards ask to
-  detect ANSI. RetroCampus (port 23) is set up as an ANSI board.
+  detect ANSI. RetroCampus ANSI uses its DOS CP437 port, 8088 (on port
+  23, pick 6, DOS CP437: 8, Telnet Linux, sends UTF-8, not read yet).
 - Your boards: striketerm-ultimate.ini, read at start-up, written when
   you save a board. It's plain text: you can edit it on a PC too.
 - F2 on the board list edits a board: Name, Host, Port, Type (C64 or

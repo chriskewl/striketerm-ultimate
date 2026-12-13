@@ -969,8 +969,13 @@ boardlist
         jsr details
         jsr listbar
         +fkey 23, 0, t_f1, t_connect, 1
-        +fkey 23, 11, t_f3, t_session, 1
-        +fkey 23, 22, t_f5, t_address, 1
+        lda online              ; F3: lit only with a session to go back to
+        ora haveterm
+        bne +
+        +fkey 23, 11, t_f3, t_session, 0
+        jmp ++
++       +fkey 23, 11, t_f3, t_session, 1
+++      +fkey 23, 22, t_f5, t_address, 1
         +fkey 23, 31, t_f7, t_config, 0
         +fkey 24, 0, t_f2, t_edit, 1
         +fkey 24, 11, t_f4, t_favs, 0
@@ -1336,17 +1341,59 @@ clrin   stx prow
         ldx #38
         jmp fillrow
 
-listbar lda #<t_nboards
-        ldx #>t_nboards
-        ldy inifile
+listbar lda nboards              ; "10 boards" ("(built in)": no file yet)
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr numstr
+        jsr tbstart
+        lda #<t_boards
+        ldy #>t_boards
+        ldx nboards
+        dex
+        bne +
+        lda #<t_board1
+        ldy #>t_board1
++       jsr tbadd
+        lda inifile
+        bne +
+        lda #<t_builtin
+        ldy #>t_builtin
+        jsr tbadd
++       jmp tbbar
+
+; tbstart / tbadd / tbbar: a bar label made of pieces: numtxt, then the
+; texts at A/Y, shown on row 22
+tbstart ldy #0
+-       lda numtxt, y
+        sta tbuf, y
         beq +
-        lda #<t_inifile
-        ldx #>t_inifile
-+       sta dp
-        stx dp + 1
+        iny
+        bne -
++       sty tblen
+        rts
+tbadd   sta zs
+        sty zs + 1
+        ldy #0
+        ldx tblen
+-       lda (zs), y
+        sta tbuf, x
+        beq +
+        inx
+        iny
+        bne -
++       stx tblen
+        rts
+tbbar   lda #<tbuf
+        sta dp
+        lda #>tbuf
+        sta dp + 1
         ldx #22
         lda #LBLUE
         jmp bar
+tblen   !byte 0
+tbuf    !fill 40, 0
 
 ; selboard: the chosen board's name, host, port, type and columns to the
 ; session
@@ -1426,6 +1473,18 @@ address jsr cls
         +put 5, 2, LGREY, t_addr1
         +put 6, 2, DGREY, t_addr2
         +put 9, 2, MGREY, t_addrp
+        lda #<t_addrb
+        sta dp
+        lda #>t_addrb
+        sta dp + 1
+        ldx #22
+        lda #LBLUE
+        jsr bar
+        +fkey 23, 0, t_larr, t_backw, 1
+        +rev $80
+        +put 23, 11, CYAN, t_return
+        +rev 0
+        +put 23, 18, LGREY, t_dial
         lda #0
         sta ilen
 --      jsr showinput
@@ -2568,8 +2627,10 @@ t_hport !raw "Port", 0
 t_htype !raw "Type", 0
 t_hcol  !raw "Col", 0
 t_c64   !raw "C64", 0
-t_nboards !raw "Built-in boards (not saved yet)", 0
-t_inifile !raw "striketerm-ultimate.ini", 0
+t_boards !raw " boards", 0
+t_board1 !raw " board", 0
+t_builtin !raw " (built in)", 0
+t_of    !raw " of ", 0
 t_ansi  !raw "ANSI", 0
 t_comma !raw ", ", 0
 t_columns !raw " columns", 0
@@ -2597,6 +2658,9 @@ t_addrt !raw "Call An Address", 0
 t_addr1 !raw "Type the board's address and port,", 0
 t_addr2 !raw "like bbs.example.com:6400", 0
 t_addrp !raw "Address:", 0
+t_addrb !raw "Port 23 if none is given", 0
+t_return !raw "RETURN", 0
+t_dial  !raw "Dial", 0
 t_connt !raw "Connecting", 0
 t_calling !raw "Calling", 0
 t_nouci !raw "No command interface on this machine.", 0
@@ -2665,8 +2729,8 @@ b7      !raw "Taco Pronto", 0, "tacopronto.bbs.io", 0
 b8      !raw "RetroBBS", 0, "lu8fjh-c64.ddns.net", 0
         !word 6402
         !byte 0, 40
-b9      !raw "RetroCampus", 0, "bbs.retrocampus.com", 0
-        !word 23                ; telnet: pick your system (ANSI here)
+b9      !raw "RetroCampus ANSI", 0, "bbs.retrocampus.com", 0
+        !word 8088              ; its DOS CP437 port (23 asks; 6 picks it)
         !byte 1, 80
 b10     !raw "RetroCampus PETSCII", 0, "bbs.retrocampus.com", 0
         !word 6510

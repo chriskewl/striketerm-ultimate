@@ -990,13 +990,42 @@ edit    lda sel
         cmp #NFIELDS
         bne -
         jsr ehelp
-        lda #<t_ebar
+        lda enew                ; "Board 3 of 10" / "New board"
+        beq +
+        lda #<t_newb
         sta dp
-        lda #>t_ebar
+        lda #>t_newb
         sta dp + 1
         ldx #22
         lda #LBLUE
         jsr bar
+        jmp ++
++       ldx eidx
+        inx
+        stx num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr numstr
+        jsr tbstart
+        lda #<t_of
+        ldy #>t_of
+        jsr tbadd
+        ldx tblen               ; (numstr writes over numtxt)
+        stx tbkeep
+        lda nboards
+        sta num
+        jsr numstr
+        lda #<numtxt
+        ldy #>numtxt
+        jsr tbadd
+        lda #<t_boardw          ; "Board " in front
+        sta zs
+        lda #>t_boardw
+        sta zs + 1
+        jsr tbfront
+        jsr tbbar
+++
         +fkey 23, 0, t_f1, t_save, 1
         +put 23, 11, MGREY, t_crsrf
         lda enew
@@ -1402,7 +1431,26 @@ ehelphi !byte >t_hlname, >t_hlhost, >t_hlport, >t_hltype, >t_hlcols, >t_hlsave
 
 t_editt !raw "Edit Board", 0
 t_newt  !raw "New Board", 0
-t_ebar  !raw "Saved in striketerm-ultimate.ini", 0
+t_newb  !raw "New board", 0
+t_boardw !raw "Board ", 0
+tbkeep  !byte 0
+
+; tbfront: the text at zs (6 bytes: "Board ") put in front of tbuf
+tbfront ldx tblen
+-       lda tbuf, x             ; (from the end, with its 0)
+        sta tbuf + 6, x
+        dex
+        bpl -
+        ldy #5
+-       lda (zs), y
+        sta tbuf, y
+        dey
+        bpl -
+        lda tblen
+        clc
+        adc #6
+        sta tblen
+        rts
 t_save  !raw "Save", 0
 t_crsrf !raw "CRSR: field", 0
 t_delete !raw "Delete", 0
