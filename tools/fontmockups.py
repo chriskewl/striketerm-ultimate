@@ -286,15 +286,18 @@ def band(im, y0, y1, colr, x0=0, x1=384):
             px[x, y] = colr
 
 
-def screen40(rom, state='online'):
+def screen40(rom, state='online', ansi=False):
     """40x25 in the middle of the 384 x 256 frame (32 left, 28 top), with
     StrikeTerm's own lines up in the top border and down in the bottom one"""
-    g = c64_board40()
-    def glyph(code, w, h):
-        rev = code & 0x80
-        b = rom.bits(1, code & 0x7f)
-        return [[1 - v for v in row] for row in b] if rev else b
-    im = frame(g, glyph, [8] * 40, 8, PEPTO, 32, 28)
+    if ansi:
+        im = frame(ansi_board(40), lambda c, w, h: fonts.ansi40(rom, c), [8] * 40, 8, VGA, 32, 28)
+    else:
+        g = c64_board40()
+        def glyph(code, w, h):
+            rev = code & 0x80
+            b = rom.bits(1, code & 0x7f)
+            return [[1 - v for v in row] for row in b] if rev else b
+        im = frame(g, glyph, [8] * 40, 8, PEPTO, 32, 28)
     P = PEPTO
     # top border: name on the left, clock and buffer on the right
     border_text(im, rom, 10, 8, 'STRIKETERM', P[11])
@@ -317,7 +320,7 @@ def screen40(rom, state='online'):
         band(im, BAR, 256, P[6])
         border_text(im, rom, BAR + 2, 8, ' ONLINE ', P[0], bg=P[5])
         border_text(im, rom, BAR + 2, 80, '0:12:40', P[1])
-        border_text(im, rom, BAR + 2, 144, 'THE EXAMPLE 64 BBS', P[15])
+        border_text(im, rom, BAR + 2, 144, ('THE EXAMPLE BBS' if ansi else 'THE EXAMPLE 64 BBS'), P[15])
         border_text(im, rom, BAR + 2, 304, 'C= TAB', P[3])
         if state == 'download':
             border_text(im, rom, INFO, 8, 'ZMODEM', P[15])
@@ -380,4 +383,5 @@ if __name__ == '__main__':
     save(im, os.path.join(out, 'strip-lost.png'))
     for st in ('online', 'download', 'lost'):
         save(screen40(rom, st), os.path.join(out, 'c64-40-' + st + '.png'))
+    save(screen40(rom, 'online', ansi=True), os.path.join(out, 'ansi40.png'))
     print('written', out)
