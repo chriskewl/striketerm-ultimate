@@ -329,3 +329,20 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   the Christmas Album remake's scenes), then the top info line, then
   modems (user port, SwiftLink/Turbo232, the II+'s modem; Nick Rossi
   has said Novaterm's code may be used).
+
+## Border test 4 results (Dec 13, C64U)
+
+- Reads from the C64's chips wait for the 1 MHz bus (about a microsecond);
+  writes ($d020) don't. One read (bit $dc04) after catching the raster
+  line puts every line on the same beat: the stripes run straight.
+- F7 timing: about 62 turbo cycles a CIA tick; the ruler (projector
+  capture) gives 7.875 cycles a pixel. At W 7.875 the 1-, 2- and 4-pixel
+  rulers measure even across all 384 pixels: single pixels can be timed.
+- The wall is memory, not timing: drawing code is about 1-2 KB a raster
+  line, a full 80x25 screen is 200 lines (200-300 KB), and the C64 has 64
+  KB. A line buffer read by fixed code (lda abs / sta $d020, 7 of 8 abs and
+  1 zero page to make 7.875) needs 384 bytes a line refilled in the 14
+  microseconds between lines: too slow. So full-frame ANSI stays out;
+  80 columns keep the bitmap with sprite backgrounds and PC colors.
+- What racing can still do: short pieces in the borders (a line or two),
+  if they're worth the memory.
