@@ -425,7 +425,10 @@ irqon   lda #<irq
         lda #$01
         sta $d01a
         sta $d019
-        rts
+        lda #$7f                ; no timer interrupt: an interrupt waiting
+        sta $dc0d               ; holds the C64U's turbo CPU back, and the
+        lda $dc0d               ; status bar shook. Keys and clock are done
+        rts                     ; by the raster interrupt instead (line 10)
 
 irq     lda $d019
         and #$01
@@ -453,7 +456,9 @@ irqb2
         jmp irqnext
 +       dex
         bne +
-        lda #BLACK              ; line 10 (vertical blank): border back
+        jsr $ffea               ; line 10: the clock (UDTIM) and the keys
+        jsr $ff9f               ; (SCNKEY), once a frame
+        lda #BLACK              ; (vertical blank): border back
         sta $d020
         lda uifont              ; in the menus: StrikeTerm's font, whatever
         beq nouif               ; a board or C= SHIFT did
@@ -2586,7 +2591,11 @@ sesstime
         sbc tstart + 2
         sta num + 2
         cli
-        ldx #60                 ; jiffies -> seconds
+        ldx #60                 ; jiffies (a frame each: PAL 50, NTSC 60)
+        lda $02a6               ; -> seconds
+        beq +
+        ldx #50
++
         jsr div24
         ldx #60
         jsr div24
