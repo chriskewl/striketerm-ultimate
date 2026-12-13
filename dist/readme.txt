@@ -7,8 +7,8 @@ No modem needed.
 
 INSTALL
 Copy the striketerm-ultimate folder to your C64U's SD card or USB stick.
-Run striketerm-ultimate.prg from that folder: the C64U applies
-striketerm-ultimate.cfg (REU on, command interface on, C64U turbo
+Run st-ultimate.prg from that folder: the C64U applies
+st-ultimate.cfg (REU on, command interface on, C64U turbo
 registers) while it runs. Your own settings come back when you switch off.
 
 The network must be set up in the C64U's menu (F2) first.

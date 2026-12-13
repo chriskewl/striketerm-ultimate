@@ -18,8 +18,8 @@ fi
 R="$B/release/striketerm-ultimate"
 rm -rf "$B/release"
 mkdir -p "$R"
-( cd "$HERE/src/stu" && acme -f cbm -o "$R/striketerm-ultimate.prg" stu.asm )
-cp "$HERE/dist/striketerm-ultimate.cfg" "$R/"
+( cd "$HERE/src/stu" && acme -f cbm -o "$R/st-ultimate.prg" stu.asm )
+cp "$HERE/dist/striketerm-ultimate.cfg" "$R/st-ultimate.cfg"
 cp "$HERE/dist/striketerm-ultimate.ini" "$R/"
 cp "$HERE/dist/readme.txt" "$R/readme.txt"
 mkdir -p "$R/downloads"                 # the default folder for downloads
