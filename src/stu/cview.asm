@@ -69,7 +69,12 @@ sbx     !byte 32, 56, 80, 104, 128, 152, <288, <312   ; (the last two: 256+)
 ; sbar (the raster interrupt, line 249): the border opened; the sprite
 ; pointers (ANSI's screen clears its own); the text rebuilt if it changed;
 ; from line 269, the bar's color
-sbar    lda $d011               ; 24 rows: the bottom border doesn't close
+sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
+        beq +
+        lda #0
+        sta $d015
+        jmp stick
++       lda $d011               ; 24 rows: the bottom border doesn't close
         and #$77
         sta $d011
         lda #$ff                ; the sprites on (off again under the bar,
@@ -241,7 +246,7 @@ GETIN   lda sdirty
 ; time, flush right)
 ;   a call open: "Online   Cottonwood BBS"        "00:12:34"  (green)
 ;                "Offline  Cottonwood BBS"        "00:12:34"  (red)
-;   none:        "StrikeTerm Ultimate v0.3"     "Chris Kewl"  (grey)
+;   none:        "StrikeTerm Ultimate v0.4"     "Chris Kewl"  (grey)
 sbuild  lda #0
         sta sdirty
         tax                     ; the pixels cleared (216: past 127, so
@@ -546,7 +551,7 @@ sbg     !byte 0
 
 t_sbon  !raw "Online", 0
 t_sboff !raw "Offline", 0
-t_sbidle !raw "StrikeTerm Ultimate v0.3", 0
+t_sbidle !raw "StrikeTerm Ultimate v0.4", 0
 
 !source "barfont.asm"
 t_sbby  !raw "Chris Kewl", 0

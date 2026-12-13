@@ -588,6 +588,7 @@ iniline ldx #0
         cmp #'['
         bne ilkey
         inx                     ; [board]?
+        stx ilsec
         ldy #0
 -       lda lbuf, x
         jsr lower
@@ -604,14 +605,32 @@ iniline ldx #0
         jsr recclear
         inc nboards
 ilret   rts
-ilother lda #$ff                ; another section: ignored
+ilother ldx ilsec               ; [config]: the settings (config.asm)
+        ldy #0
+-       lda lbuf, x
+        jsr lower
+        cmp s_cfgsec, y
+        bne +
+        inx
+        iny
+        cpy #7
+        bne -
+        lda #$fe
         sta cur
         rts
++       lda #$ff                ; another section: ignored
+        sta cur
         rts
+ilsec   !byte 0
+s_cfgsec !raw "config]"
 ilret2  rts
 ilkey   ldy cur
         cpy #$ff
         beq ilret2
+        cpy #$fe
+        bne +
+        jmp cfkey
++
         stx kpos
         ldy #0                  ; which key: each in the table, its word
 knext   lda keys, y             ; (5 letters at most) against the line's
@@ -650,7 +669,7 @@ kmatch
         cmp #'='
         beq +
         cmp #' '
-        bne ilret
+        bne ilret2
 -       inx                     ; spaces, then =
         lda lbuf, x
         cmp #' '
@@ -830,6 +849,8 @@ inisave jsr cdhome
 +       lda #<s_inihead
         ldy #>s_inihead
         jsr wtext
+        bcs wsdone
+        jsr cwrite              ; [config]
         bcs wsdone
         lda #0
         sta wsi
@@ -1048,7 +1069,23 @@ wfield  pha
         jmp addstr
 wnl     lda #$0a
         jmp addch
-wsend   jmp dosok
+wsend
+        !ifdef WTEST {          ; (test: what would be written, kept at
+        ldx #4                  ; wlog from $9c00)
+-       cpx cmdlen
+        beq +
+        lda CMDBUF, x
+        ldy #0
+        sta (wlog), y
+        inc wlog
+        bne ++
+        inc wlog + 1
+++      inx
+        bne -
++       clc
+        rts
+        }
+        jmp dosok
 
 s_root  !raw "/", 0
 s_folder !raw "striketerm-ultimate", 0
@@ -1060,7 +1097,9 @@ s_inihead
         !raw "; One [board] section a board. type: C64 or ANSI. columns: 40 or 80.", $0a
         !raw "; charset (ANSI boards): CP437 (the PC's) or UTF-8 (Linux boards).", $0a
         !raw "; saveto: the folder for that board's downloads (empty: the default).", $0a
-        !raw "; StrikeTerm writes this file when you save a board in it.", $0a, 0
+        !raw "; [config]: cursor=off, steady or blink. view=C64U (64 MHz) or", $0a
+        !raw "; standard (1 MHz). statusbar=on or off.", $0a
+        !raw "; StrikeTerm writes this file when you save a board or CONFIG.", $0a, 0
 s_wboard !raw $0a, "[board]", $0a, 0
 s_wname !raw "name=", 0
 s_whost !raw "host=", 0

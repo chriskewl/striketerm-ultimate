@@ -276,3 +276,19 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   line of each text row needs its own timing: the badline), CONFIG (cursor,
   view, colors), downloads, the info line above the status bar.
 - The 80-column ANSI font stays (M/W can't be done well in 4 pixels).
+
+## 0.4: CONFIG (Dec 13, 2026)
+
+- F7 on the board list: Cursor (Off / Steady / Blinking), View (C64U,
+  64 MHz / Standard, 1 MHz; Standard only without the turbo), Status bar
+  (On / Off). Same layout as the edit screen; F1 saves and uses, <- backs
+  out. Kept as `[config]` in striketerm-ultimate.ini (cursor=, view=,
+  statusbar=); an ini without it gives the defaults, which are 0.3's.
+- Blinking: every 16 jiffies, from the terminal's wait loop (ablink).
+- Status bar off: the border stays closed, the sprites off; the session
+  clock still runs.
+- Room: the ANSI font now sits at the program's end and is copied to
+  $8800 at start-up (the boards load over it), about 2K back for code.
+- Test hooks: WTEST (the ini writer's output kept at $9c00).
+- Next: ANSI per-character backgrounds, downloads, the info line above
+  the status bar.

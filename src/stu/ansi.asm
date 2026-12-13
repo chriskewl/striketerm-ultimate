@@ -10,12 +10,15 @@
 AMAT    = $8000                 ; color matrix: ink high nibble, paper low
 ABMP    = $a000                 ; bitmap
 AFR     = $7800                 ; the font, right-hand copy (low nibbles)
+AFL     = $8800                 ; and left-hand (high nibbles), $8800-$8fff
 
-; ansiinit (start-up): the right-hand copy of the font
+; ansiinit (start-up): the font out of the program's tail (ansifl, where the
+; boards go next) to AFL, and its right-hand copy to AFR
 ansiinit
         ldx #0
 -       !for i, 0, 7 {
         lda ansifl + i * 256, x
+        sta AFL + i * 256, x
         lsr
         lsr
         lsr
@@ -116,10 +119,10 @@ acell   sta fp
         bcs +
         lda fp                  ; even column: left half of the byte
         clc
-        adc #<ansifl
+        adc #<AFL
         sta fp
         lda fp + 1
-        adc #>ansifl
+        adc #>AFL
         sta fp + 1
         lda #$0f
         bne ++
@@ -1101,4 +1104,5 @@ abrhi   !for r, 0, 24 { !byte >(ABMP + r * 320) }
 amrlo   !for r, 0, 24 { !byte <(AMAT + r * 40) }
 amrhi   !for r, 0, 24 { !byte >(AMAT + r * 40) }
 
-ansifl  !binary "ansifont.bin"  ; 256 x 8, left-hand (high nibbles)
+; (the font itself: ansifl, at the program's very end, stu.asm)
+;  ; 256 x 8, left-hand (high nibbles)

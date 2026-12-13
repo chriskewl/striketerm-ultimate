@@ -1,4 +1,4 @@
-StrikeTerm Ultimate v0.3 (test build)
+StrikeTerm Ultimate v0.4 (test build)
 by Chris Kewl - https://chriskewl.com
 
 A BBS terminal for the C64 Ultimate (and Ultimate 64): it calls boards
@@ -15,6 +15,19 @@ The network must be set up in the C64U's menu (F2) first.
 
 UPDATING: keep your own striketerm-ultimate.ini (your boards) when you
 copy a new build over the folder.
+
+NEW IN 0.4
+- CONFIG (F7 on the board list), for every board:
+  Cursor: Off (the default), Steady or Blinking.
+  View: C64U (the turbo on, 64 MHz) or Standard (1 MHz). On a machine
+  without the turbo it stays Standard.
+  Status bar: On or Off.
+  CRSR up/down picks a setting; RETURN, space or CRSR right changes it
+  (CRSR left goes back one). F1 saves and uses them; <- goes back
+  without changing anything.
+- The settings are a [config] section in striketerm-ultimate.ini:
+  cursor=off/steady/blink, view=C64U/standard, statusbar=on/off.
+  An ini without one (0.3's) gives the defaults.
 
 NEW IN 0.3
 - The status bar, at the very bottom of the picture, in the border:
@@ -76,6 +89,6 @@ IN THIS BUILD
 - Columns: C64 boards run at 40 and ANSI boards at 80 whatever the
   setting says; ANSI 40 and C64 80 come later.
 - Save to is kept with each board; downloads aren't in yet.
-- Not yet: text in the borders, file transfers, CONFIG, modules.
+- Not yet: text in the borders, file transfers, modules.
 
 The built-in boards come from the Telnet BBS Guide (December 2026).

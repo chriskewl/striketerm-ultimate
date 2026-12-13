@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate v0.3 (test build)
+; StrikeTerm Ultimate v0.4 (test build)
 ; by Chris Kewl - https://chriskewl.com
 ;
 ; A BBS terminal for the C64 Ultimate. This test build:
@@ -161,6 +161,25 @@ brkgo
 sbtname !raw "Cottonwood BBS", 0
         }
         jsr loadboards
+        !ifdef WTEST {
+wlog = $06
+        lda #0
+        sta wlog
+        lda #$9c
+        sta wlog + 1
+        lda #2
+        sta cfcur
+        lda #1
+        sta cfbar
+        jsr cwrite
+        lda #11
+        sta wsi
+        jsr wboard
+        lda #0
+        tay
+        sta (wlog), y
+        }
+        jsr capply              ; the settings from the file at work
         jmp boardlist
 
 ; turboon: the C64U at full speed while StrikeTerm runs (the ANSI screen
@@ -1157,7 +1176,7 @@ boardlist
         jmp ++
 +       +fkey 23, 11, t_f3, t_session, 1
 ++      +fkey 23, 22, t_f5, t_address, 1
-        +fkey 23, 31, t_f7, t_config, 0
+        +fkey 23, 31, t_f7, t_config, 1
         +fkey 24, 0, t_f2, t_edit, 1
         +fkey 24, 11, t_f4, t_favs, 0
         +fkey 24, 22, t_f6, t_about, 1
@@ -1203,6 +1222,9 @@ blkeys  jsr GETIN
 +       cmp #$87                ; F5: any address
         bne +
         jmp address
++       cmp #$88                ; F7: config
+        bne +
+        jmp config
 +       cmp #$8b                ; F6: about
         bne +
         jmp about
@@ -1962,7 +1984,8 @@ terminal
         bne +
         lda #RED
 +       sta bandcol
-tloop   lda online
+tloop   jsr ablink              ; (a blinking cursor, if CONFIG says)
+        lda online
         beq tkey
         jsr netread             ; board -> screen
         lda rxlen
@@ -2841,7 +2864,7 @@ quit    lda online
 ; ------------------------------------------------------------------ text (ASCII)
 t_name1 !raw "StrikeTerm", 0
 t_name2 !raw "Ultimate", 0
-t_ver   !raw "v0.3", 0
+t_ver   !raw "v0.4", 0
 t_by    !raw "by Chris Kewl", 0
 t_setup !raw "SETUP NEEDED", 0
 t_needs1 !raw "StrikeTerm Ultimate needs an", 0
@@ -2938,7 +2961,7 @@ t_site  !raw "chriskewl.com", 0
 t_fam1  !raw "Novaterm by Nick Rossi", 0
 t_fam2  !raw "Striketerm 2013 & 2014 by Alwyz", 0
 t_fam3  !raw "Thanks to Errol Smith and Gideon Z.", 0
-t_test  !raw "Test build 0.3", 0
+t_test  !raw "Test build 0.4", 0
 t_viewc !raw "C64U view (64 MHz turbo)", 0
 t_views !raw "Standard view", 0
 t_tchk1 !raw "Turbo found:     d031:", 0
@@ -2956,6 +2979,7 @@ t_page  !raw "Page 1/1", 0
 t_backw !raw "Back", 0
 
 !source "boards.asm"
+!source "config.asm"
 !source "ansi.asm"
 !source "cview.asm"
 !source "utf8tab.asm"
@@ -3008,3 +3032,7 @@ rowhi   !for r, 0, 24 { !byte >(SCREEN + r * 40) }
 
 end_of_program
         !if end_of_program > BOARDS { !error "program runs into the boards" }
+; the ANSI font last: ansiinit copies it to AFL before the boards are
+; loaded over it
+ansifl  !binary "ansifont.bin"  ; 256 x 8, left-hand (high nibbles)
+        !if * > AFR { !error "the font runs into AFR" }
