@@ -400,6 +400,15 @@ ksub    sta tmp
         eor #$80
         sta $d031
         jmp kdone
++       cmp #$49                ; I: StrikeTerm's way (drawn in a raster
+        bne +                   ; interrupt, the KERNAL's timer running)
+        jmp irqmode
++       cmp #$56                ; V: the video chip's bank, 0 <-> 3
+        bne +
+        lda $dd00
+        eor #$03
+        sta $dd00
+        jmp kdone
 +       cmp #$03                ; RUN/STOP: quit
         bne +
         lda oldturbo
@@ -445,6 +454,9 @@ shownums
         lda mode
         beq +
         ldx #8
+        cmp #2
+        bne +
+        ldx #16
 +       ldy #0
 -       lda t_modes, x
         sta $0400 + 5 * 40 + 22, y
@@ -497,6 +509,69 @@ num4    sta nv
 nv      !word 0
 nx      !byte 0
 
+; ------------------------------------------------------------------ I: StrikeTerm's way
+; the table-way bar drawn from a raster interrupt at line 251, at lines
+; 271-278 (as StrikeTerm 0.3), with the KERNAL's timer interrupt running
+; (keys, clock) and the main program waiting for keys, as StrikeTerm does
+irqmode sei
+        lda #<tirq
+        sta $0314
+        lda #>tirq
+        sta $0315
+        lda #251
+        sta $d012
+        lda $d011
+        and #$7f
+        sta $d011
+        lda #1
+        sta $d01a
+        sta $d019
+        lda #$81                ; the KERNAL's timer interrupt back on
+        sta $dc0d
+        lda #2                  ; (shown as mode 2)
+        sta mode
+        jsr shownums
+        cli
+-       jsr GETIN               ; (the KERNAL scans the keys)
+        beq -
+        cmp #$03
+        bne +
+        lda oldturbo
+        sta $d031
+        jmp $fce2
++       cmp #$56                ; V
+        bne -
+        lda $dd00
+        eor #$03
+        sta $dd00
+        jmp -
+
+tirq    lda $d019
+        and #$01
+        bne +
+        lda $dc0d               ; the timer: the KERNAL's handler
+        bmi ++
+        jmp $ea81
+++      cli
+        jmp $ea31
++       sta $d019
+        lda #<271
+        sta nextl
+        lda #>271
+        sta nextl + 1
+        lda #0
+        sta trow
+-       jsr FIRSTSYNC
+        ldx trow
+        jsr TDRAW
+        inc trow
+        lda trow
+        cmp #8
+        bne -
+        lda #0
+        sta $d020
+        jmp $ea81
+
 noturbo ldx #0
 -       lda t_noturbo, x
         beq +
@@ -516,11 +591,11 @@ linea   !word 262               ; the border text's first raster line
 offs    !word 728               ; cycles from the line's start to pixel 0
 
 ; screen codes: "every   counted " / "on off"
-t_modes !scr "every   counted "
+t_modes !scr "every   counted irq     "
 t_onoff !scr "on off"
 
 intro   !byte $93, $05
-        !pet "StrikeTerm Ultimate - border test 2", $0d, $0d
+        !pet "StrikeTerm Ultimate - border test 3", $0d, $0d
         !pet "Cycles a line:", $0d
         !pet "Border text line:", $0d
         !pet "Offset (cycles):", $0d
@@ -529,7 +604,7 @@ intro   !byte $93, $05
 intro2  !byte $9b
         !pet "CRSR up/down: the border text up/down.", $0d
         !pet "CRSR left/right: 1/4 pixel, +/- 1 pixel", $0d
-        !pet "RUN/STOP quits.", $0d, $0d
+        !pet "I: StrikeTerm's way. V: video bank.", $0d, $0d
         !pet "This row's backgrounds change every", $0d
         !pet "4 pixels (one ANSI character each):", $0d, $0d
         !byte $05
