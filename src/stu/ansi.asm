@@ -1158,6 +1158,16 @@ umok    rts
 ; the cursor keys and HOME are ANSI's; <- is ESC
 akey    ldx #0
         stx txn
+        tax                     ; CTRL + A-Z: codes 1-26, as a PC's
+        lda $028d
+        and #$04
+        beq +
+        txa
+        beq +
+        cmp #27
+        bcs +
+        jmp atxsend
++       txa
         cmp #$0d
         bne +
         jmp atxsend

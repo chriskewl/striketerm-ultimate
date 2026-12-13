@@ -690,19 +690,7 @@ bgbar   lda bgused
         sta $d01d
         sta $d017
         sta $d01b
-        ldx #7
--       txa
-        asl
-        tay
-        lda sbx, x
-        sta $d000, y
-        lda #SY
-        sta $d001, y
-        dex
-        bpl -
-        lda #$c0
-        sta $d010
-+       rts
++       rts                     ; (sbar then puts the bar's sprites back)
 
 bgwant  !byte 0                 ; 1: the sprites carry the papers
 bgused  !byte 0                 ; 1: this frame's sprites were the bands

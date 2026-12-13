@@ -528,7 +528,7 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         lda uifont              ; in the menus: StrikeTerm's font, whatever
         beq nouif               ; a board or C= SHIFT did
         sta $d018
-nouif   lda #ITOP               ; line 34: the info line
+nouif   lda #ITOP - 6           ; line 29: the info line
         ldx #8
         jmp irqnext
 irq30   jsr itop                ; (back at line 46)
@@ -898,7 +898,10 @@ prev    !byte 0
 plen    !byte 0
 
 ; cls: menu screen: all spaces, StrikeTerm's font, black
-cls     jsr palc64              ; (the C64's colors back)
+cls     lda #0                  ; (the bar: StrikeTerm's, not the call's
+        sta interm              ; keys)
+        inc sdirty
+        jsr palc64              ; (the C64's colors back)
         lda #0
         sta bandcol
         sta vbmm                ; (text mode: the status bar keeps it)
@@ -1178,6 +1181,9 @@ blkeys  jsr GETIN
         cmp nboards
         bne +
         jmp edit                ; (on Add a board: the edit screen)
++       jsr askhang             ; (a call open: hang it up? Yes / No)
+        bcc +
+        jmp boardlist
 +       jsr selboard
         jmp connect
 ++      cmp #$89                ; F2: edit the board, or add one
@@ -1658,7 +1664,10 @@ haveterm !byte 0
 sock    !byte 0
 
 ; ------------------------------------------------------------------ F5: any address
-address jsr cls
+address jsr askhang             ; (a call open: hang it up? Yes / No)
+        bcc +
+        jmp boardlist
++       jsr cls
         jsr header
         lda #<t_addrt
         sta dp
@@ -1950,6 +1959,9 @@ termfresh
         jmp ashow
 
 terminal
+        lda #1                  ; (the bar: the call's keys)
+        sta interm
+        inc sdirty
         lda #GREEN
         ldx online
         bne +
@@ -1970,19 +1982,34 @@ tloop   jsr ablink              ; (a blinking cursor, if CONFIG says)
         jmp lost                ; the board hung up
 tkey    jsr GETIN
         beq tloop
-        cmp #$89                ; C= F1 (with C= held the KERNAL gives
-        bne +                   ; F1 the shifted code, the same as F2)
-        pha
-        lda $028d               ; C= held? (SHIFT F1 goes to the board)
-        and #$02
-        tax
-        pla
-        cpx #0
-        beq +
+        tax                     ; C= F1 / F3 / F5 / F7: StrikeTerm's (with
+        lda $028d               ; C= held the KERNAL gives the shifted
+        and #$02                ; codes, F2 / F4 / F6 / F8; SHIFT's go to
+        beq tnocbm              ; the board)
+        txa
+        cmp #$89                ; C= F1: the session page
+        bne +
         jmp session
-+       ldx online
++       cmp #$8a                ; C= F3: capture on / off
+        bne +
+        jsr captoggle
+        jmp tloop
++       cmp #$8b                ; C= F5: scrollback
+        bne +
+        jmp scrollb
++       cmp #$8c                ; C= F7: hang up (Yes / No)
+        bne tnocbm
+        lda online
+        beq +
+        jmp thang
++       jmp tloop
+tnocbm  txa
+        ldx online
         bne ++
-        cmp #$8c                ; offline: F8 the board list
+        cmp #$87                ; offline: F5 redial
+        bne +
+        jmp connect
++       cmp #$8c                ; F8 the board list
         bne +
         jmp boardlist
 +       jmp tloop               ; other keys go nowhere
@@ -2508,12 +2535,16 @@ session lda #$0b                ; black while switching (SIDAmp's way)
         beq backterm
         cmp #$89                ; C= F1 (gives F2's code): back as well
         beq backterm
-        cmp #$8b                ; F6: hang up
+        cmp #$8b                ; F6: hang up (Yes / No)
         bne +
         lda online
         beq --
+        lda #<t_qhang
+        ldy #>t_qhang
+        jsr ask
+        bcs ++
         jsr hangup
-        jsr sesspage
+++      jsr sesspage
         jmp --
 +       cmp #$86                ; F3: capture on / off
         bne +
@@ -2714,82 +2745,43 @@ two     ldx #$2f
 
 ; ------------------------------------------------------------------ connection lost
 lost    jsr capoff              ; (the line's gone: a capture ends)
+        jsr tdlg                ; (the board's last screen is kept)
         lda #RED
         sta bandcol
-        jsr savet               ; (the board's last screen is kept)
-        lda amode               ; ANSI: the box on a screen of its own
-        beq +
-        jsr cls
-        lda #RED
-        sta bandcol
-        jmp lostbox
-+       lda $d018               ; the board's font stays outside the box
-        sta splitd
-        lda #8                  ; rows 8-16 cleared full width
-        sta lrow
--       lda lrow
-        sta prow
-        lda #0
-        sta pcolm
-        lda #32
-        ldx #40
-        jsr fillrow
-        inc lrow
-        lda lrow
-        cmp #17
-        bne -
-        lda #1
-        sta split
-lostbox lda #9
-        sta prow
+        lda #<t_lostt
+        ldy #>t_lostt
+        jsr dbox
+        +put 10, 6, WHITE, t_hungup
+        lda #<plost
+        sta ptab
+        lda #>plost
+        sta ptab + 1
         lda #3
-        sta pcolm
-        lda #34
-        sta bw
-        lda #7
-        sta bh
-        lda #LGREY
-        sta pcl
-        jsr box
-        lda #10                 ; the inside of the box: blank
-        sta lrow
--       lda lrow
-        sta prow
-        lda #4
-        sta pcolm
-        lda #32
-        ldx #32
-        jsr fillrow
-        inc lrow
-        lda lrow
-        cmp #15
-        bne -
-        lda #9
-        sta prow
-        lda #12
-        sta pcolm
-        +rev $80
-        +put 9, 12, WHITE, t_lostt
-        +rev 0
-        +put 11, 6, WHITE, t_hungup
-        +put 13, 6, LGREY, t_lostkeys
--       jsr GETIN
-        beq -
-        ldx #0                  ; any choice ends the split
-        stx split
-        and #$7f                ; r or R
-        cmp #'R'
+        sta pn
+        lda #0                  ; Redial first; RUN/STOP: the last screen
+        sta psel
+        lda #1
+        sta pcancel
+        jsr pick
+        pha
+        jsr tdone
+        pla
         bne +
         jmp connect             ; redial
-+       cmp #'L'
++       cmp #1
         bne +
-        jmp boardlist
-+       cmp #'S'
-        beq +
-        inc split
-        bne -
-+       jsr restt               ; stay: the board's last screen
+        jsr restt               ; the board's last screen
         jmp terminal
++       jmp boardlist
+plost   !byte 11, 6, 'R'
+        !word t_predial
+        !byte 12, 6, 'V'
+        !word t_plast
+        !byte 13, 6, 'B'
+        !word t_plist
+t_predial !raw " Redial ", 0
+t_plast !raw " View the last screen ", 0
+t_plist !raw " Board list ", 0
 
 ; ------------------------------------------------------------------ overlays
 ; code used only on its own screen, kept under the I/O chips (1, the edit
@@ -2824,7 +2816,14 @@ ovpg    !byte OV1PG, OV2PG
 ovkeep  !byte >OV1KEEP, >OV2KEEP
 
 ; ------------------------------------------------------------------ quit (F8)
-quit    jsr mstop
+quit    lda online          ; a call open: Yes / No first
+        beq +
+        lda #<t_qquit
+        ldy #>t_qquit
+        jsr ask
+        bcc +
+        jmp boardlist
++       jsr mstop
         jsr palc64
         lda online
         beq +
@@ -2945,7 +2944,6 @@ t_hangup !raw "Hang up", 0
 t_list  !raw "List", 0
 t_lostt !raw " Connection Lost ", 0
 t_hungup !raw "The board hung up.", 0
-t_lostkeys !raw "R redial  S stay  L list", 0
 t_aboutt !raw "About", 0
 t_ab1   !raw "A BBS terminal for the C64 Ultimate:", 0
 t_ab2   !raw "calls boards straight over the", 0
@@ -3022,6 +3020,7 @@ t_backw !raw "Back", 0
 !source "ansi.asm"
 !source "cview.asm"
 !source "utf8tab.asm"
+!source "dialog.asm"
 
 
 rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }

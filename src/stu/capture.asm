@@ -9,6 +9,7 @@
 
 ; captoggle: on, or off
 captoggle
+        inc idirty              ; (REC on the info line)
         lda capt
         beq +
         jmp capoff
@@ -39,7 +40,8 @@ captoggle
         rts
 
 ; capoff: the file closed (nothing if there's no capture)
-capoff  lda capt
+capoff  inc idirty
+        lda capt
         beq +
         lda #0
         sta capt

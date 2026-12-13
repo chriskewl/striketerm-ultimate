@@ -23,18 +23,20 @@ sd2     = $1e                   ; bank 2)
 SPR3    = $c400                 ; sprite data, VIC bank 3 (menus, C64)
 SPR2    = $8400                 ; and bank 2 (ANSI): 8 x 64 bytes each
 SPRP    = (SPR3 & $3fff) / 64   ; the sprites' pointer values ($10-$17)
-SBROWS  = 9                     ; the bar's text rows
-IROW    = 12                    ; the info line: rows 12-20 of the same
+SBROWS  = 9                     ; the font's rows
+SBR     = 10                    ; sbuf's rows: 0-8 a highlight's, text 1-9
+IROW    = 11                    ; the info line: rows 11-20 of the same
                                 ; sprites, shown in the top border
-SYI     = 23                    ; its sprite y: its rows on lines 36-44;
-                                ; rows 0-8 (the bar's) on 24-32, in black
-ITOP    = 34                    ; the line its color goes on
-IEND    = 46                    ; under it: the sprites done
+SYI     = 24                    ; its sprite y: its rows on lines 36-45;
+                                ; rows 0-9 (the bar's) on 25-34, in black
+ITOP    = 35                    ; the line its colors go on
+IEND    = 47                    ; under it: the sprites done
 SBLINE  = 262                   ; the bar's first raster line (after
                                 ; ANSI's last background band, 261)
-SBEND   = 274                   ; the line under it
+SBEND   = 273                   ; the line under it
 STEXT   = 264                   ; its text (9 lines)
-SY      = STEXT - 256           ; sprite Y (the video chip compares the
+SY      = STEXT - 256 - 1       ; sprite Y (row 0, a highlight's top,
+                                ; one line above the text) (the video chip compares the
                                 ; line's low 8 bits: 15 is also 271)
 
 ; sbinit: sprite data cleared, the sprites placed and switched on
@@ -52,26 +54,38 @@ sbinit  lda #0
         sta $d01d
         sta $d01c
         sta $d01b
-        ldx #7
--       txa
-        asl
-        tay
-        lda sbx, x
-        sta $d000, y
-        lda #SY
-        sta $d001, y
-        dex
-        bpl -
-        lda #$c0                ; sprites 6 and 7 past x 255
-        sta $d010
+        jsr sbpos
         lda #$ff
         sta $d015
         lda #1
         sta sdirty
         rts
+; sbpos: the sprites where the bar has them (bx, bxh), at its y
+sbpos   ldx #7
+-       txa
+        asl
+        tay
+        lda bx, x
+        sta $d000, y
+        lda #SY
+        sta $d001, y
+        lda sbcol, x
+        sta $d027, x
+        dex
+        bpl -
+        lda bxh
+        sta $d010
+        rts
 ; left: 6 sprites from x 32; right: 2 ending at 336 (the open border shows
 ; sprites between x 24 and 343)
 sbx     !byte 32, 56, 80, 104, 128, 152, <288, <312   ; (the last two: 256+)
+; where each bar's sprites are and their colors (set by sbuild / ibuild)
+bx      !byte 32, 56, 80, 104, 128, 152, <288, <312
+bxh     !byte $c0
+sbcol    !fill 8, LGREY
+tx      !byte 32, 56, 80, 104, 216, 248, <288, <312
+txh     !byte $c0
+tcol    !fill 8, LGREY
 
 ; sbar (the raster interrupt, line 249): the border opened; the sprite
 ; pointers (ANSI's screen clears its own); the text rebuilt if it changed;
@@ -85,18 +99,8 @@ sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
         and #$77
         sta $d011
         jsr bgbar               ; (ANSI's background sprites: done first)
-        ldx #14                 ; the bar's y and color (the info line
-        lda #SY                 ; moved them to the top)
--       sta $d001, x
-        dex
-        dex
-        bpl -
-        lda sfg
-        ldx #7
--       sta $d027, x
-        dex
-        bpl -
-        lda #$ff                ; the sprites on (off again under the bar,
+        jsr sbpos               ; the bar's places, y and colors (the info
+        lda #$ff                ; line moved them to the top)                ; the sprites on (off again under the bar,
         sta $d015               ; or they'd show in the open top border)
         ldx #7
 -       txa
@@ -140,21 +144,29 @@ sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
 -       lda $d012               ; line 286: the sprites done (21 rows from
         cmp #<(STEXT + 22)      ; 264); then up to the top border for the
         bcc -                   ; info line, the next frame's lines 36-44
-        ldx #14
--       lda #SYI
-        sta $d001, x
-        dex
+        ldx #7
+-       txa
+        asl
+        tay
+        lda tx, x
+        sta $d000, y
+        lda #SYI
+        sta $d001, y
         dex
         bpl -
+        lda txh
+        sta $d010
         rts
 
 ; itop: the info line's interrupt (line 34): its color on, then under it
 ; (line 46) the sprites off, for ANSI's backgrounds or nothing
-itop    lda #LGREY               ; (not mid grey: the PC palette makes it cyan)
-        ldx #7
--       sta $d027, x
-        dex
-        bpl -
+itop    lda $d012               ; (called a few lines early: the colors
+        cmp #ITOP               ; go on at the start of line 35, straight
+        bcc itop                ; on, before row 11 on line 36)
+        !for i, 0, 7 {
+        lda tcol + i
+        sta $d027 + i
+        }
 -       lda $d012
         cmp #IEND
         bcc -
@@ -251,6 +263,7 @@ stick   lda sreset              ; a new call: from 0
         beq +
         sta slast
         inc sdirty
+        inc idirty
 +       lda haveterm
         cmp slast2
         beq +
@@ -267,7 +280,7 @@ stick   lda sreset              ; a new call: from 0
         bcc ++
         lda #0
         sta sfr
-        inc sdirty
+        inc idirty              ; (the time: on the info line)
         inc ssec
         lda ssec
         cmp #60
@@ -303,18 +316,20 @@ GETIN   lda idirty
 ;   none:        "StrikeTerm Ultimate v0.4"     "Chris Kewl"  (grey)
 sbuild  lda #0
         sta sdirty
-        tax                     ; the pixels cleared (216: past 127, so
--       sta sbuf, x             ; counted up)
-        inx
-        cpx #SBROWS * 24 + 1
-        bne -
-        lda haveterm
-        ora online
-        bne +
-        lda #DGREY
+        jsr sbclr
+        lda #DGREY              ; the bar's color
         sta sbg2
+        lda interm              ; (the board's screen showing)
+        bne +
+        ldx #7                  ; no call: the name and version, and the
+-       lda sbx, x              ; author, in grey
+        sta bx, x
         lda #LGREY
-        sta sfg
+        sta sbcol, x
+        dex
+        bpl -
+        lda #$c0
+        sta bxh
         lda #<t_sbidle
         ldy #>t_sbidle
         jsr sbleft
@@ -322,26 +337,249 @@ sbuild  lda #0
         ldy #>t_sbby
         jsr sbright
         jmp sdraw
-+       lda #WHITE
-        sta sfg
-        lda online
-        beq +
-        lda #GREEN
-        sta sbg2
-        lda #<t_sbon
-        ldy #>t_sbon
-        jmp ++
-+       lda #RED
-        sta sbg2
-        lda #<t_sboff
-        ldy #>t_sboff
-++      jsr sbleft              ; the state, then the board from 38
-        lda #38
++       ldx #7                  ; a call: its keys, in cyan
+-       lda #CYAN
+        sta sbcol, x
+        dex
+        bpl -
+        lda #1                  ; "C=" before the first
         sta sx
+        lda #192
+        sta sxmax
+        lda #<t_kcbm
+        ldy #>t_kcbm
+        jsr stxt
+        ldx #<konl               ; online: C= F1 Menu, F3 Capture, F5
+        ldy #>konl               ; Scroll, F7 Hang up
+        lda online
+        bne +
+        ldx #<kofft              ; offline: C= F1 Menu, F5 Redial, F8
+        ldy #>kofft              ; Board list
++       stx kget + 1
+        sty kget + 2
+        ldy #0                  ; the sprites' places
+-       jsr kget
+        sta bx, y
+        iny
+        cpy #9
+        bne -
+        lda bx + 8
+        sta bxh
+--      jsr kget             ; then each key: x, its cap, its word
+        cmp #$ff
+        beq ++
+        tax
+        iny
+        jsr kget
+        sta kcap
+        iny
+        jsr kget
+        sta kcap + 1
+        iny
+        jsr kget
+        sta kword
+        iny
+        jsr kget
+        sta kword + 1
+        iny
+        sty ky
+        lda kcap
+        ldy kcap + 1
+        jsr chip
+        lda sx
+        clc
+        adc #2
+        sta sx
+        lda #192
+        sta sxmax
+        lda kword
+        ldy kword + 1
+        jsr stxt
+        ldy ky
+        jmp --
+++      jmp sdraw
+kget    lda $ffff, y            ; (the key table's byte Y)
+        rts
+kcap    !word 0
+kword   !word 0
+ky      !byte 0
+; sprite places (8, then their bits 8), then x, cap, word for each key
+konl     !byte 32, 56, 117, 141, 202, 226, <288, <312, $c0
+        !byte 12
+        !word t_kf1, t_kmenu
+        !byte 48
+        !word t_kf3, t_kcapt
+        !byte 96
+        !word t_kf5, t_kscroll
+        !byte 144
+        !word t_kf7, t_khang
+        !byte $ff
+kofft    !byte 32, 56, 160, 184, <264, <288, <312, 0, $70
+        !byte 12
+        !word t_kf1, t_kmenu
+        !byte 48
+        !word t_kf5, t_kredial
+        !byte 96
+        !word t_kf8, t_klist
+        !byte $ff
+t_kcbm  !raw "C=", 0
+t_kf1   !raw "F1", 0
+t_kf3   !raw "F3", 0
+t_kf5   !raw "F5", 0
+t_kf7   !raw "F7", 0
+t_kf8   !raw "F8", 0
+t_kmenu !raw "Menu", 0
+t_kcapt !raw "Capture", 0
+t_kscroll !raw "Scroll", 0
+t_khang !raw "Hang up", 0
+t_kredial !raw "Redial", 0
+t_klist !raw "Board list", 0
+
+; sbclr: sbuf empty
+sbclr   lda #0
+        tax
+-       sta sbuf, x
+        inx
+        cpx #SBR * 24
+        bne -
+        rts
+
+; stxt: the text at A/Y from pixel sx, up to sxmax
+stxt    sta sz
+        sty sz + 1
+        jmp sbtl
+
+; swidth: sw = the width of the text at A/Y, with a gap after each glyph
+swidth  sta sz
+        sty sz + 1
+        lda #0
+        sta sw
+        ldy #0
+-       lda (sz), y
+        beq +
+        jsr glyph
+        ldx #0
+        lda (sp2, x)
+        sec
+        adc sw
+        sta sw
+        iny
+        bne -
++       rts
+sw      !byte 0
+
+; chip: the text at A/Y highlighted from pixel X: a block (rows 0-8, 2
+; pixels either side) with the text cut out of it; sx after it. cmax
+; (normally 192) clips it
+chip    stx cx
+        jsr swidth
+        lda cx                  ; the block: cx to cx + sw + 2
+        clc
+        adc sw
+        adc #3
+        cmp cmax
+        bcc +
+        lda cmax
++       sta cx1
+        ldx cx
+-       txa                     ; pixel x: its byte and bit, all 9 rows
+        lsr
+        lsr
+        lsr
+        tay
+        txa
+        and #7
+        sta cb
+        stx cxx
+        ldx cb
+        lda cbit, x
+        sta cb
+        ldx #0
+--      lda sbuf, y
+        ora cb
+        sta sbuf, y
+        tya
+        clc
+        adc #24
+        tay
+        inx
+        cpx #SBROWS
+        bne --
+        ldx cxx
+        inx
+        cpx cx1
+        bne -
+        lda cx                  ; the text, cut out
+        clc
+        adc #2
+        sta sx
+        lda cx1
+        sta sxmax
+        lda sz
+        ldy sz + 1
+        jsr stxt
+        lda cx1
+        sta sx
+        lda #192
+        sta cmax
+        rts
+cx      !byte 0
+cx1     !byte 0
+cxx     !byte 0
+cb      !byte 0
+cmax    !byte 192
+cbit    !byte $80, $40, $20, $10, $08, $04, $02, $01
+
+; ibuild: the info line (the top border): the board highlighted (green
+; online, red offline), REC while capturing, the mode, the time online.
+; Nothing when there's no call
+ibuild  lda #0
+        sta idirty
+        jsr sbclr
+        lda haveterm
+        ora online
+        bne +
+        jmp sdrawi
++       ldx #GREEN              ; the board: sprites 0-3
+        lda online
+        bne +
+        ldx #RED
++       stx tcol
+        stx tcol + 1
+        stx tcol + 2
+        stx tcol + 3
+        lda #96
+        sta cmax
+        ldx #0
         lda #<bname
         ldy #>bname
-        jsr sbtext
-        lda shr                 ; hh:mm:ss, flush right
+        jsr chip
+        lda #LRED               ; REC: sprite 4
+        sta tcol + 4
+        lda capt
+        beq +
+        ldx #99
+        lda #<t_rec
+        ldy #>t_rec
+        jsr chip
++       ldx btype               ; the mode: sprite 5
+        beq +
+        lda #1
+        clc
+        adc bcset
+        tax
++       lda imcol, x
+        sta tcol + 5
+        lda imx, x
+        sta cxx
+        lda itypelo, x
+        ldy itypehi, x
+        ldx cxx
+        jsr chip
+        lda #LGREY              ; the time: sprites 6-7, flush right
+        sta tcol + 6
+        sta tcol + 7
+        lda shr
         ldx #0
         jsr stwo
         lda #':'
@@ -357,74 +595,17 @@ sbuild  lda #0
         lda #<stime
         ldy #>stime
         jsr sbright
-        jmp sdraw
-
-; ibuild: the info line (the top border): the host and port on the
-; left; on the right the baud rate when CONFIG slows it, else the type.
-; Nothing when there's no call
-ibuild  lda #0
-        sta idirty
-        tax
--       sta sbuf, x
-        inx
-        cpx #SBROWS * 24 + 1
-        bne -
-        lda haveterm
-        ora online
-        beq ++
-        ldx #0                  ; "host:port" at IBUF
--       lda bhost, x
-        beq +
-        sta IBUF, x
-        inx
-        cpx #63
-        bne -
-+       lda #':'
-        sta IBUF, x
-        inx
-        stx ix
-        lda port
-        sta num
-        lda port + 1
-        sta num + 1
-        lda #0
-        sta num + 2
-        jsr numstr
-        ldx ix
-        ldy #0
--       lda numtxt, y
-        sta IBUF, x
-        beq +
-        inx
-        iny
-        bne -
-+       lda #<IBUF
-        ldy #>IBUF
-        jsr sbleft
-        ldx cfspd               ; right: the baud rate, or the type
-        beq +
-        lda cwspdlo, x
-        ldy cwspdhi, x
-        jsr sbright
-        jmp ++
-+       ldx btype
-        beq +
-        lda #1
-        clc
-        adc bcset
-        tax
-+       lda itypelo, x
-        ldy itypehi, x
-        jsr sbright
-++      jmp sdrawi
-ix      !byte 0
-IBUF    = $0334                 ; (the cassette buffer: free)
-itypelo !byte <t_ic64, <t_iansi, <t_iutf
-itypehi !byte >t_ic64, >t_iansi, >t_iutf
-t_ic64  !raw "C64 40", 0
-t_iansi !raw "ANSI 80", 0
-t_iutf  !raw "UTF-8 80", 0
+        jmp sdrawi
+itypelo !byte <t_ipet, <t_iansi, <t_iutf
+itypehi !byte >t_ipet, >t_iansi, >t_iutf
+imcol   !byte LBLUE, CYAN, LGREEN
+imx     !byte 123, 122, 121     ; (centred in sprite 5, 120-143)
+t_ipet  !raw "PET", 0
+t_iansi !raw "ANSI", 0
+t_iutf  !raw "UTF8", 0
+t_rec   !raw "REC", 0
 idirty  !byte 1
+interm  !byte 0                 ; 1: the board's screen is showing
 
 ; sdraw: sbuf (24 bytes a row, 9 rows) -> both copies of the sprite data
 ; (sprite s: bytes s * 3 .. s * 3 + 2 of each row): the bar's rows 0-8;
@@ -436,7 +617,7 @@ sdraw   lda sbg2                ; (the interrupt paints the bar this color)
 sdrawi  lda #IROW * 3
 +       sta sdy0
         clc
-        adc #SBROWS * 3
+        adc #SBR * 3
         sta sdy1
         lda #0
         sta ss
@@ -500,6 +681,7 @@ sbtext  sta sz
         sty sz + 1
         lda #136
         sta sxmax
+sbtl
 -       ldy #0
         lda (sz), y
         beq +
@@ -623,11 +805,11 @@ sbchar  jsr glyph
         clc
         adc gb
         tax
-        lda sbuf, x
-        ora gt
+        lda sbuf, x             ; (eor: cut out of a highlight, drawn on
+        eor gt                  ; anything else)
         sta sbuf, x
         lda sbuf + 1, x
-        ora gt + 1
+        eor gt + 1
         sta sbuf + 1, x
 ++      inc gr
         lda gr
@@ -639,7 +821,7 @@ sbchar  jsr glyph
         sta sx
         clc
         rts
-sbrow   !for r, 0, SBROWS - 1 { !byte r * 24 }
+sbrow   !for r, 1, SBROWS { !byte r * 24 }   ; (text from row 1)
 
 ; stwo: A (0-99) as two digits into stime at X
 stwo    ldy #$2f
@@ -653,7 +835,7 @@ stwo    ldy #$2f
         sta stime, x
         rts
 
-sbuf    !fill SBROWS * 24 + 1, 0
+sbuf    !fill SBR * 24, 0
 stime   !raw "00:00:00", 0
 sx      !byte 0
 sxmax   !byte 0
