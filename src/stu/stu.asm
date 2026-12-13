@@ -2206,7 +2206,7 @@ t_backw !raw "Back", 0
 ; ------------------------------------------------------------------ built-in boards
 ; name, host (ASCII, 0-terminated), port (word). All Commodore (PETSCII)
 ; boards from the Telnet BBS Guide, December 2026.
-boards  !word b1, b2, b3, b4, b5, b6, b7, b8
+boards  !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10
 boards_end
 b1      !raw "Cottonwood BBS", 0, "cottonwoodbbs.dyndns.org", 0
         !word 6502
@@ -2224,6 +2224,10 @@ b7      !raw "Taco Pronto", 0, "tacopronto.bbs.io", 0
         !word 2064
 b8      !raw "RetroBBS", 0, "lu8fjh-c64.ddns.net", 0
         !word 6402
+b9      !raw "RetroCampus", 0, "bbs.retrocampus.com", 0
+        !word 23                ; telnet, generic: lets you pick your system
+b10     !raw "RetroCampus PETSCII", 0, "bbs.retrocampus.com", 0
+        !word 6510
 
 rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }
 rowhi   !for r, 0, 24 { !byte >(SCREEN + r * 40) }
