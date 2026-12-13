@@ -11,6 +11,7 @@
 ;
 ; Keys: S  sprites on/off (off: the plain bitmap, as StrikeTerm 0.4 shows)
 ;       T  turbo on/off (when there is one)
+; The border: green turbo on, red off, grey no turbo registers.
 ; The data comes from tools/gen_bgtest.py.
 
         * = $0801
@@ -106,7 +107,7 @@ start   sei
         sta $d031
         lda #1
         sta turbo
-+
++       jsr tbord
 
 ; ------------------------------------------------------------------ the frame
 frame   lda #20                 ; top border: band 0
@@ -196,8 +197,22 @@ keys    lda #$fd                ; row 1: S is column 5
         lda $d031
         eor #$8f                ; ($8f <-> 0)
         sta $d031
+        jsr tbord
 +       lda #$ff
         sta $dc00
+        rts
+
+; tbord: the border shows the turbo: green on, red off, grey none (the
+; turbo registers aren't switched on: run with bgtest.cfg beside it)
+tbord   ldx #11
+        lda turbo
+        beq +
+        ldx #5
+        lda $d031
+        and #$0f
+        bne +
+        ldx #2
++       stx $d020
         rts
 
 ; copy: X pages from (zs) to (zd)
