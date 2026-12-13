@@ -1,4 +1,4 @@
-StrikeTerm Ultimate v0.1 (test build)
+StrikeTerm Ultimate v0.2 (test build)
 by Chris Kewl - https://chriskewl.com
 
 A BBS terminal for the C64 Ultimate (and Ultimate 64): it calls boards
@@ -13,21 +13,47 @@ registers) while it runs. Your own settings come back when you switch off.
 
 The network must be set up in the C64U's menu (F2) first.
 
+UPDATING: keep your own striketerm-ultimate.ini (your boards) when you
+copy a new build over the folder.
+
+NEW IN 0.2
+- ANSI boards: 80 x 25, the PC's characters (box lines, blocks, shades,
+  accented letters) in StrikeTerm's own narrow font, ANSI colors, cursor
+  moves, erasing, and the cursor-position question many boards ask to
+  detect ANSI. RetroCampus (port 23) is set up as an ANSI board.
+- Your boards: striketerm-ultimate.ini, read at start-up, written when
+  you save a board. It's plain text: you can edit it on a PC too.
+- F2 on the board list edits a board: Name, Host, Port, Type (C64 or
+  ANSI), Columns, Save to. CRSR up/down moves between fields; RETURN
+  changes Type and Columns. F1 saves, F7 twice deletes, <- goes back.
+  "+ Add a board" at the end of the list makes a new one.
+- The cursor doesn't blink (a choice in CONFIG later).
+- After a board hangs up and you stay, F8 goes to the board list.
+
+KEYS IN AN ANSI BOARD
+Letters typed unshifted are lowercase. RETURN, DEL (backspace), the
+cursor keys and HOME are sent as a PC sends them. <- is ESC.
+
 WHAT TO TRY
-- At start-up StrikeTerm checks the machine and says what is missing.
 - The board list: CRSR up/down picks, RETURN or F1 calls the board.
-  F5 (Dial) calls any address you type, like bbs.example.com:6400
-  (port 23 if you leave it out). F6 About, F8 Quit.
-- Online: a C64 (PETSCII) terminal, 40 x 25. The bottom border is the
-  status band: green while online, red when the line is gone.
+  F2 edits it. F5 (Dial) calls any address you type, like
+  bbs.example.com:6400 (port 23 if you leave it out). F6 About, F8 Quit.
+- The bottom border is the status band: green while online, red when the
+  line is gone.
 - C= F1 (hold C= and press F1): the session page (time online, bytes
   received and sent). F1 goes back to the board, exactly as it was.
   F6 hangs up, F8 goes to the board list.
 - When the board hangs up: a CONNECTION LOST box. R redials, S stays on
   the board's last screen, L goes to the board list.
 
-NOT IN THIS BUILD
-Text in the borders (the band is just a color for now), full-frame
-80 columns, ANSI, file transfers, CONFIG, editing boards, modules.
+IN THIS BUILD
+- ANSI uses the plain 80-column screen (320 x 200). The full-frame
+  screen, borders included, comes after its render test on the C64U.
+  Two characters share one color cell, as on every C64 80-column screen,
+  so a color change can tint its neighbor.
+- Columns: C64 boards run at 40 and ANSI boards at 80 whatever the
+  setting says; ANSI 40 and C64 80 come later.
+- Save to is kept with each board; downloads aren't in yet.
+- Not yet: text in the borders, file transfers, CONFIG, modules.
 
 The built-in boards come from the Telnet BBS Guide (December 2026).

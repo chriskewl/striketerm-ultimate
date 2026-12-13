@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate v0.1 (test build)
+; StrikeTerm Ultimate v0.2 (test build)
 ; by Chris Kewl - https://chriskewl.com
 ;
 ; A BBS terminal for the C64 Ultimate. This test build:
@@ -50,6 +50,7 @@ SAVECOL = $9400
 RXBUF   = $9800                 ; 512
 CMDBUF  = $9a00                 ; 256
 STAT    = $9b00                 ; 64
+TXB     = $9b40                 ; bytes to send (64)
 
 CHROUT  = $ffd2
 GETIN   = $ffe4
@@ -77,6 +78,11 @@ LGREY = 15
 dp      = $fb                   ; data pointer (command replies, text)
 sp      = $fd                   ; screen pointer
 cp      = $02                   ; (one byte) temp
+; BASIC never runs, so its zero page is ours too
+zs      = $10                   ; source pointer
+zd      = $12                   ; destination pointer
+ab      = $14                   ; ANSI: bitmap pointer
+fp      = $16                   ; ANSI: font pointer
 
 ; ------------------------------------------------------------------ start
         * = $0801
@@ -88,7 +94,10 @@ start   sei
         cld
         ldx #$ff
         txs
+        lda #$36                ; BASIC ROM out: RAM at $a000 (ANSI's
+        sta $01                 ; screen is read back there)
         jsr fonts               ; fonts -> $e000-$ffff (RAM under ROM)
+        jsr ansiinit            ; ANSI's font, right-hand copy
         lda $dd02               ; VIC bank 3
         ora #$03
         sta $dd02
@@ -115,7 +124,56 @@ recheck jsr checks
 -       jsr GETIN
         beq -
         jmp recheck
-+       jmp boardlist
++       jsr loadboards
+        jmp boardlist
+
+; loadboards: the boards from striketerm-ultimate.ini (the built-in ones
+; if there is none, or no command interface)
+loadboards
+        !ifdef INITEST {        ; (a test build: a settings file parsed
+        lda #0                  ; from memory, as if read)
+        sta nboards
+        sta lpos
+        lda #$ff
+        sta cur
+        lda #<initest
+        sta zs
+        lda #>initest
+        sta zs + 1
+-       ldy #0
+        lda (zs), y
+        beq +
+        jsr inich
+        inc zs
+        bne -
+        inc zs + 1
+        bne -
++       lda #$0a
+        jsr inich
+        lda #1
+        sta inifile
+        rts
+initest !binary "/tmp/test.ini"
+        !byte 0
+        }
+        lda ok_uci
+        bne +
+        jmp builtin
++       jsr cls
+        jsr header
+        lda #3
+        sta prow
+        lda #2
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        lda #<t_loading
+        sta dp
+        lda #>t_loading
+        sta dp + 1
+        jsr prints
+        jsr findhome
+        jmp iniload
 
 ; ------------------------------------------------------------------ fonts
 ; copy both ROM character sets, then build StrikeTerm's font: the
@@ -142,7 +200,7 @@ fonts   lda #$33                ; character ROM at $d000 (I/O off)
         jsr patchone
         iny
         bne -
-+       lda #$37
++       lda #$36                ; (BASIC stays out)
         sta $01
         rts
 
@@ -360,7 +418,8 @@ udo     lda #<RXBUF
         sta dp
         lda #>RXBUF
         sta dp + 1
-        lda #0
+; udodp: the same, the answer to (dp)
+udodp   lda #0
         sta cnt
         sta cnt + 1
         jsr ucmd
@@ -597,6 +656,12 @@ plen    !byte 0
 ; cls: menu screen: all spaces, StrikeTerm's font, black
 cls     lda #0
         sta bandcol
+        lda $dd00               ; VIC bank 3, text (from ANSI's bitmap)
+        and #$fc
+        sta $dd00
+        lda $d011
+        and #$9f
+        sta $d011
         lda #$80                ; C= SHIFT locked in the menus
         sta $0291
         lda #D018_UI
@@ -750,7 +815,12 @@ bcount  !byte 0
 
 ; printnum: the 24-bit number num (num+2 high) in decimal at prow/pcolm
 printnum
-        ldx #0
+        jsr numstr
+        jmp prints
+
+; numstr: the 24-bit number num in decimal -> numtxt (0-terminated); dp
+; points to it
+numstr  ldx #0
         stx ndig
 --      lda #0                  ; num /= 10, remainder in A
         ldy #24
@@ -787,7 +857,7 @@ printnum
         sta dp
         lda #>numtxt
         sta dp + 1
-        jmp prints
+        rts
 num     !byte 0, 0, 0
 ndig    !byte 0
 numbuf  !fill 10, 0
@@ -871,8 +941,8 @@ okmiss  stx prow
         jmp prints
 
 ; ------------------------------------------------------------------ board list
-NBOARDS = (boards_end - boards) / 2
-TOP     = 3
+LTOP    = 3                     ; the list: screen rows 3-15
+LROWS   = 13
 
 boardlist
         jsr cls
@@ -886,8 +956,15 @@ boardlist
         jsr bar
         +put 2, 1, DGREY, t_hname
         +put 2, 25, DGREY, t_hport
-        +put 2, 31, DGREY, t_htype
+        +put 2, 30, DGREY, t_htype
         +put 2, 36, DGREY, t_hcol
+        lda sel                 ; (a board taken away: the list is shorter)
+        cmp nboards
+        bcc +
+        beq +
+        lda nboards
+        sta sel
++       jsr seetop
         jsr listrows
         jsr details
         jsr listbar
@@ -895,7 +972,7 @@ boardlist
         +fkey 23, 11, t_f3, t_session, 1
         +fkey 23, 22, t_f5, t_address, 1
         +fkey 23, 31, t_f7, t_config, 0
-        +fkey 24, 0, t_f2, t_edit, 0
+        +fkey 24, 0, t_f2, t_edit, 1
         +fkey 24, 11, t_f4, t_favs, 0
         +fkey 24, 22, t_f6, t_about, 1
         +fkey 24, 33, t_f8, t_quit, 1
@@ -904,7 +981,7 @@ blkeys  jsr GETIN
         cmp #$11                ; CRSR down
         bne +
         lda sel
-        cmp #NBOARDS - 1
+        cmp nboards             ; (the last line: Add a board)
         beq blkeys
         sta oldsel
         inc sel
@@ -922,9 +999,16 @@ blkeys  jsr GETIN
         beq +
         cmp #$85
         bne ++
++       lda sel
+        cmp nboards
+        bne +
+        jmp edit                ; (on Add a board: the edit screen)
 +       jsr selboard
         jmp connect
-++      cmp #$86                ; F3: back to the session, if one is open
+++      cmp #$89                ; F2: edit the board, or add one
+        bne +
+        jmp edit
++       cmp #$86                ; F3: back to the session, if one is open
         bne +
         lda online
         ora haveterm
@@ -941,19 +1025,37 @@ blkeys  jsr GETIN
         jmp quit
 +       jmp blkeys
 
-; boardptr: dp = the record of board A
-boardptr
-        asl
-        tax
-        lda boards, x
-        sta dp
-        lda boards + 1, x
-        sta dp + 1
+; seetop: ltop so that sel is on the screen; carry set if ltop changed
+seetop  lda ltop
+        sta oldtop
+        lda sel
+        cmp ltop
+        bcs +
+        sta ltop                ; above: it becomes the top line
+        jmp ++
++       sec
+        sbc #LROWS - 1
+        bcc ++
+        beq ++
+        cmp ltop
+        bcc ++
+        sta ltop                ; below: it becomes the bottom line
+++      lda ltop
+        cmp oldtop
+        beq +
+        sec
         rts
++       clc
+        rts
+oldtop  !byte 0
 
 ; movesel: the cursor moved: redraw only the line it left, the line it
-; is on, and the text in the details box
-movesel lda oldsel
+; is on, and the text in the details box (all lines if the list scrolled)
+movesel jsr seetop
+        bcc +
+        jsr listrows
+        jmp detailtext
++       lda oldsel
         sta lrow
         jsr listrow
         lda sel
@@ -961,23 +1063,31 @@ movesel lda oldsel
         jsr listrow
         jmp detailtext
 oldsel  !byte 0
+ltop    !byte 0
 
-; listrows: one line a board, the chosen one reversed
+; listrows: every line of the list
 listrows
-        lda #0
+        lda ltop
         sta lrow
--       lda lrow
-        cmp #NBOARDS
-        bne +
-        rts
-+       jsr listrow
+-       jsr listrow
         inc lrow
-        jmp -
+        lda lrow
+        sec
+        sbc ltop
+        cmp #LROWS
+        bne -
+        rts
 
-; listrow: the line of board lrow
+; listrow: the line of entry lrow (a board, or Add a board after the last;
+; past that, a blank line), the chosen one reversed
 listrow lda lrow
+        sec
+        sbc ltop
+        bcc lrret               ; (not on the screen)
+        cmp #LROWS
+        bcs lrret
         clc
-        adc #TOP
+        adc #LTOP
         sta prow
         lda #0                  ; clear the line
         sta pcolm
@@ -997,14 +1107,34 @@ listrow lda lrow
         ldx #40
         jsr fillrow
         +rev 0
-++      lda #1                  ; name
+++      lda lrow
+        cmp nboards
+        bcc lrboard
+        bne lrdone
+        lda #1                  ; Add a board
+        sta pcolm
+        ldx lrow
+        cpx sel
+        beq +
+        lda #MGREY
+        sta pcl
++       lda #<t_addb
+        sta dp
+        lda #>t_addb
+        sta dp + 1
+        jsr prints
+lrdone  +rev 0
+lrret   rts
+lrboard lda #1                  ; name
         sta pcolm
         lda lrow
-        jsr boardptr
+        jsr recptr
         jsr prints
-        jsr skipstr             ; host (not shown in the list)
-        jsr skipstr
-        ldy #0                  ; port
+        lda #25                 ; port
+        sta pcolm
+        lda lrow
+        jsr recptr
+        ldy #R_PORT
         lda (dp), y
         sta num
         iny
@@ -1012,34 +1142,79 @@ listrow lda lrow
         sta num + 1
         lda #0
         sta num + 2
-        lda #25
-        sta pcolm
-        lda dp
-        pha
-        lda dp + 1
-        pha
         jsr printnum
-        pla
-        sta dp + 1
-        pla
-        sta dp
-        lda #31
+        lda #30                 ; type
         sta pcolm
-        lda #<t_c64
-        sta tmp
-        lda #>t_c64
-        sta tmp + 1
-        jsr printtmp
-        lda #36
+        lda lrow
+        jsr rectype
+        jsr prints
+        lda #36                 ; columns
         sta pcolm
-        lda #<t_40
-        sta tmp
-        lda #>t_40
-        sta tmp + 1
-        jsr printtmp
+        lda lrow
+        jsr recptr
+        ldy #R_COLS
+        lda (dp), y
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr printnum
         +rev 0
         rts
 lrow    !byte 0
+
+; rectype: dp = "C64" or "ANSI" for record A
+rectype jsr recptr
+        ldy #R_TYPE
+        lda (dp), y
+typetxt cmp #0
+        beq +
+        lda #<t_ansi
+        sta dp
+        lda #>t_ansi
+        sta dp + 1
+        rts
++       lda #<t_c64
+        sta dp
+        lda #>t_c64
+        sta dp + 1
+        rts
+
+; kindline: "C64, 40 columns" / "ANSI, 80 columns" for type A, columns X,
+; at prow/pcolm
+kindline
+        stx kcols
+        jsr typetxt
+        jsr prints
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #<t_comma
+        sta dp
+        lda #>t_comma
+        sta dp + 1
+        jsr prints
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda kcols
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr printnum
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #<t_columns
+        sta dp
+        lda #>t_columns
+        sta dp + 1
+        jmp prints
+kcols   !byte 0
 
 printtmp
         lda dp
@@ -1087,40 +1262,52 @@ details lda #16
         jsr box
 ; detailtext: the chosen board's text inside the box
 detailtext
-        lda #32                 ; clear the inside
         ldx #17
         jsr clrin
-        lda #32
         ldx #18
         jsr clrin
-        lda #32
         ldx #19
         jsr clrin
         lda sel
-        jsr boardptr
-        lda #17
+        cmp nboards
+        bne +
+        +put 17, 2, WHITE, t_addb
+        +put 18, 2, LGREY, t_addb1
+        +put 19, 2, LGREY, t_addb2
+        rts
++       lda #17
         sta prow
         lda #2
         sta pcolm
         lda #WHITE
         sta pcl
-        jsr prints
-        jsr skipstr
+        lda sel
+        jsr recptr
+        jsr prints              ; name
         lda #18
         sta prow
         lda #2
         sta pcolm
         lda #LGREY
         sta pcl
-        jsr prints              ; host
+        lda sel
+        jsr recptr
+        lda dp
+        clc
+        adc #R_HOST
+        sta dp
+        bcc +
+        inc dp + 1
++       jsr prints              ; host
         lda pcolm
         clc
         adc plen
         sta pcolm
         lda #':'
         jsr putc
-        jsr skipstr
-        ldy #0
+        lda sel
+        jsr recptr
+        ldy #R_PORT
         lda (dp), y
         sta num
         iny
@@ -1129,8 +1316,18 @@ detailtext
         lda #0
         sta num + 2
         jsr printnum
-        +put 19, 2, LGREY, t_c64cols
-        rts
+        lda #19
+        sta prow
+        lda #2
+        sta pcolm
+        lda sel
+        jsr recptr
+        ldy #R_COLS
+        lda (dp), y
+        tax
+        ldy #R_TYPE
+        lda (dp), y
+        jmp kindline
 
 clrin   stx prow
         lda #1
@@ -1140,29 +1337,47 @@ clrin   stx prow
         jmp fillrow
 
 listbar lda #<t_nboards
-        sta dp
-        lda #>t_nboards
-        sta dp + 1
+        ldx #>t_nboards
+        ldy inifile
+        beq +
+        lda #<t_inifile
+        ldx #>t_inifile
++       sta dp
+        stx dp + 1
         ldx #22
         lda #LBLUE
         jmp bar
 
-; selboard: copy the chosen board's name, host and port to the session
+; selboard: the chosen board's name, host, port, type and columns to the
+; session
 selboard
         lda sel
-        jsr boardptr
+        jsr recptr
         ldx #0
         jsr cpyname
-        jsr skipstr
-        ldx #0
-        jsr cpyhost
-        jsr skipstr
-        ldy #0
+        lda sel
+        jsr recptr
+        lda dp
+        clc
+        adc #R_HOST
+        sta dp
+        bcc +
+        inc dp + 1
++       jsr cpyhost
+        lda sel
+        jsr recptr
+        ldy #R_PORT
         lda (dp), y
         sta port
         iny
         lda (dp), y
         sta port + 1
+        ldy #R_TYPE
+        lda (dp), y
+        sta btype
+        ldy #R_COLS
+        lda (dp), y
+        sta bcols
         rts
 
 cpyname ldy #0
@@ -1188,6 +1403,9 @@ cpyhost ldy #0
 +       rts
 
 sel     !byte 0
+nboards !byte 0
+btype   !byte 0                 ; the session's board: 0 C64, 1 ANSI
+bcols   !byte 40
 port    !word 0
 bname   !fill 32, 0
 bhost   !fill 64, 0
@@ -1234,6 +1452,10 @@ address jsr cls
         jmp --
 adone   lda ilen
         beq --
+        lda #0                  ; a C64 board, 40 columns
+        sta btype
+        lda #40
+        sta bcols
         ldx ilen                ; host[:port]
         lda #0
         sta ibuf, x
@@ -1427,14 +1649,28 @@ waitlist
         sta tstart + 1
         lda $a0
         sta tstart + 2
-        jsr termfresh
+        jsr freshterm
         jmp terminal
+
+; freshterm: a new screen for the session's board: ANSI's or the C64's
+freshterm
+        lda btype
+        beq +
+        jmp atermfresh
++       jmp termfresh
 
 ; ------------------------------------------------------------------ the terminal
 ; termfresh: a new board screen, cleared, in lower/upper case (what C64
 ; boards expect, as with CCGMS and Novaterm; a board can switch with
 ; CHR$(142) and CHR$(14))
 termfresh
+        lda #0
+        sta amode
+        lda $dd00               ; VIC bank 3, text
+        and #$fc
+        sta $dd00
+        lda #$1b
+        sta $d011
         lda #D018_TERM | 2
         sta $d018
         lda #BLACK
@@ -1446,11 +1682,12 @@ termfresh
         sta $0291
         sta uifont
         sta tsaved
+        sta acur
+        lda #1                  ; not the KERNAL's blinking cursor:
+        sta $cc                 ; StrikeTerm's steady one
         lda #$93
         jsr CHROUT
-        lda #0
-        sta $cc                 ; KERNAL cursor on
-        rts
+        jmp ashow
 
 terminal
         lda #GREEN
@@ -1463,7 +1700,9 @@ tloop   lda online
         jsr netread             ; board -> screen
         lda rxlen
         beq +
+        jsr ahide
         jsr showrx
+        jsr ashow
 +       lda online
         bne tkey
         jmp lost                ; the board hung up
@@ -1485,8 +1724,15 @@ tkey    jsr GETIN
         bne +
         jmp boardlist
 +       jmp tloop               ; other keys go nowhere
-++
-        jsr netsend
+++      pha
+        jsr ahide
+        pla
+        ldx amode
+        beq +
+        jsr akey                ; ANSI: as ASCII
+        jmp tsent
++       jsr netsend
+tsent   jsr ashow
         lda online              ; the line went while sending
         bne +
         jmp lost
@@ -1512,14 +1758,55 @@ fakeconn
         sta tstart + 1
         lda $a0
         sta tstart + 2
-        jsr termfresh
+        jsr freshterm
+        lda btype
+        bne fakeansi
+        jsr ahide
         ldx #0
 -       lda fakehello, x
         beq +
         jsr CHROUT
         inx
         bne -
-+       jmp terminal
++       jsr ashow
+        jmp terminal
+fakeansi
+        lda #<fakeans           ; through the ANSI decoder, as a board's
+        sta zs                  ; bytes would be
+        lda #>fakeans
+        sta zs + 1
+        jsr ahide
+-       ldy #0
+        lda (zs), y
+        beq +
+        jsr ansiout
+        inc zs
+        bne -
+        inc zs + 1
+        bne -
++       jsr ashow
+        jmp terminal
+fakeans !byte $1b
+        !raw "[2J", $1b, "[1;33mPretend ANSI board", $1b, "[0m (VICE test build)", $0d, $0a, $0a
+        !byte $c9
+        !fill 30, $cd
+        !byte $bb, $0d, $0a, $ba
+        !raw $1b, "[44;37m Box lines, blocks: "
+        !byte $b0, $b1, $b2, $db, $dc, $df, $20, $20, $20, $20
+        !raw $1b, "[0m"
+        !byte $ba, $0d, $0a, $c8
+        !fill 30, $cd
+        !byte $bc, $0d, $0a, $0a
+        !raw $1b, "[31mred ", $1b, "[32mgreen ", $1b, "[33mbrown ", $1b, "[34mblue "
+        !raw $1b, "[35mmagenta ", $1b, "[36mcyan ", $1b, "[37mwhite", $0d, $0a
+        !raw $1b, "[1;31mred ", $1b, "[32mgreen ", $1b, "[33myellow ", $1b, "[34mblue "
+        !raw $1b, "[35mmagenta ", $1b, "[36mcyan ", $1b, "[37mwhite", $1b, "[0m", $0d, $0a, $0a
+        !raw "The quick brown fox jumps over the lazy dog. 0123456789 !@#$%^&*()[]{}<>", $0d, $0a
+        !raw "THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG. gjpqy "
+        !byte $84, $81, $94, $8e, $99, $9a, $e1, $0d, $0a, $0a
+        !raw $1b, "[12;50H", $1b, "[7m At row 12, column 50 ", $1b, "[0m"
+        !raw $1b, "[14;1HKeys echo here (cursor keys too). F7 drops the line. C= F1: session.", $0d, $0a
+        !raw $1b, "[6n", 0
 fakehello
         !byte $05, $0e, $93
         !pet "Pretend board (VICE test build)", $0d, $0d
@@ -1663,7 +1950,10 @@ tstat4  ldx #3                  ; IAC SE ends it; anything else: still inside
 
 tout    cmp #0
         beq +
-        jsr CHROUT
+        ldx amode
+        beq tout64
+        jmp ansiout
+tout64  jsr CHROUT
         lda #0                  ; as C64 terminals do after every byte: no
         sta $d4                 ; quote mode (a " in the art would print the
         sta $d8                 ; cursor moves after it), no inserts left,
@@ -1695,19 +1985,30 @@ tverb   !byte 0
 topt    !byte 0
 
 ; netsend: the key in A to the board
-netsend sta cp
+netsend sta TXB                 ; one byte
+        lda #1
+        sta txn
+; netsendb: txn bytes of TXB to the board
+netsendb
         !if NOCHECK = 1 {
         lda ok_uci
         bne +
-        lda cp
+        ldx #0                  ; VICE test build: the pretend board echoes
+-       cpx txn
+        beq ++
+        stx txi
+        lda TXB, x
         cmp #$88                ; F7: pretend the board hung up
-        bne ++
+        bne +++
         lda #0
         sta online
         rts
-++      jsr tout                ; pretend echo (as board data)
++++     jsr tout
         inc txcount
-        rts
+        ldx txi
+        inx
+        bne -
+++      rts
 +
         }
         ldx #3
@@ -1715,19 +2016,28 @@ netsend sta cp
         jsr cmd3
         lda sock
         jsr addch
-        lda cp
+        ldx #0
+-       cpx txn
+        beq +
+        stx txi
+        lda TXB, x
         jsr addch
         inc txcount
-        bne +
+        bne ++
         inc txcount + 1
-        bne +
+        bne ++
         inc txcount + 2
+++      ldx txi
+        inx
+        bne -
 +       jsr udo
         jsr statcode
         beq +
         lda #0                  ; the write failed: the line is gone
         sta online
 +       rts
+txn     !byte 0
+txi     !byte 0
 
 hangup
         !if NOCHECK = 1 {
@@ -1761,6 +2071,11 @@ savet   lda tsaved
         beq +
         rts
 +       inc tsaved
+        jsr ahide               ; the cursor off the board's screen
+        lda amode               ; ANSI: its screen stays in bank 2
+        beq +
+        rts
++
         lda #1                  ; cursor off, and its character put back
         sta $cc
         lda $cf
@@ -1812,7 +2127,13 @@ savet   lda tsaved
 
 ; restt: the board's screen back, exactly as it was (SIDAmp's way: black
 ; first, then everything, then show it, so no one sees the change)
-restt   lda #$0b                ; screen off while it changes
+restt   lda amode
+        beq +
+        lda #0
+        sta tsaved
+        jsr ascreen
+        jmp ashow
++       lda #$0b                ; screen off while it changes
         sta $d011
         ldx #0
 -       lda SAVESCR, x
@@ -1855,11 +2176,11 @@ restt   lda #$0b                ; screen off while it changes
         sta $d8
         lda s_bg
         sta $d021
-        lda #0
-        sta $cc
+        lda #0                  ; (saved without the cursor)
+        sta acur
         lda #$1b                ; screen on
         sta $d011
-        rts
+        jmp ashow
 
 zpsave  !fill ZPSAVE_LEN, 0
 s_d018  !byte 0
@@ -1956,7 +2277,17 @@ sesspage
         sta num + 2
         jsr printnum
         +put 9, 2, MGREY, t_screen
-        +put 9, 13, LGREY, t_c64cols
+        lda #9                  ; the screen this build gives it
+        sta prow
+        lda #13
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        ldx #40
+        lda btype
+        beq +
+        ldx #80
++       jsr kindline
         +put 10, 2, MGREY, t_recv
         lda #10
         sta prow
@@ -2077,7 +2408,13 @@ two     ldx #$2f
 lost    lda #RED
         sta bandcol
         jsr savet               ; (the board's last screen is kept)
-        lda $d018               ; the board's font stays outside the box
+        lda amode               ; ANSI: the box on a screen of its own
+        beq +
+        jsr cls
+        lda #RED
+        sta bandcol
+        jmp lostbox
++       lda $d018               ; the board's font stays outside the box
         sta splitd
         lda #8                  ; rows 8-16 cleared full width
         sta lrow
@@ -2094,7 +2431,7 @@ lost    lda #RED
         bne -
         lda #1
         sta split
-        lda #9
+lostbox lda #9
         sta prow
         lda #3
         sta pcolm
@@ -2208,7 +2545,7 @@ quit    lda online
 ; ------------------------------------------------------------------ text (ASCII)
 t_name1 !raw "StrikeTerm", 0
 t_name2 !raw "Ultimate", 0
-t_ver   !raw "v0.1", 0
+t_ver   !raw "v0.2", 0
 t_by    !raw "by Chris Kewl", 0
 t_setup !raw "SETUP NEEDED", 0
 t_needs1 !raw "StrikeTerm Ultimate needs an", 0
@@ -2225,14 +2562,20 @@ t_turnon2 !raw "or run it from its own folder", 0
 t_orcfg !raw "(striketerm-ultimate.cfg)", 0
 t_again !raw "Press any key to check again", 0
 t_blist !raw "Board List", 0
+t_loading !raw "Reading striketerm-ultimate.ini...", 0
 t_hname !raw "Name", 0
 t_hport !raw "Port", 0
 t_htype !raw "Type", 0
 t_hcol  !raw "Col", 0
 t_c64   !raw "C64", 0
-t_40    !raw "40", 0
-t_c64cols !raw "C64, 40 columns", 0
-t_nboards !raw "Built-in boards (test build)", 0
+t_nboards !raw "Built-in boards (not saved yet)", 0
+t_inifile !raw "striketerm-ultimate.ini", 0
+t_ansi  !raw "ANSI", 0
+t_comma !raw ", ", 0
+t_columns !raw " columns", 0
+t_addb  !raw "+ Add a board", 0
+t_addb1 !raw "RETURN or F2: a new board, saved", 0
+t_addb2 !raw "in striketerm-ultimate.ini.", 0
 t_f1    !raw "F1", 0
 t_f2    !raw "F2", 0
 t_f3    !raw "F3", 0
@@ -2285,38 +2628,52 @@ t_site  !raw "chriskewl.com", 0
 t_fam1  !raw "Novaterm by Nick Rossi", 0
 t_fam2  !raw "Striketerm 2013 & 2014 by Alwyz", 0
 t_fam3  !raw "Thanks to Errol Smith and Gideon Z.", 0
-t_test  !raw "Test build 0.1", 0
+t_test  !raw "Test build 0.2", 0
 t_page  !raw "Page 1/1", 0
 t_backw !raw "Back", 0
 
+!source "boards.asm"
+!source "ansi.asm"
+
 ; ------------------------------------------------------------------ built-in boards
-; name, host (ASCII, 0-terminated), port (word). All Commodore (PETSCII)
-; boards from the Telnet BBS Guide, December 2026.
-boards  !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10
-boards_end
+; used when there is no striketerm-ultimate.ini: name, host (ASCII,
+; 0-terminated), port (word), type (0 C64, 1 ANSI), columns. From the
+; Telnet BBS Guide, December 2026.
+builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10
+NBUILT  = 10
 b1      !raw "Cottonwood BBS", 0, "cottonwoodbbs.dyndns.org", 0
         !word 6502
+        !byte 0, 40
 b2      !raw "Particles! BBS", 0, "particlesbbs.dyndns.org", 0
         !word 6400
+        !byte 0, 40
 b3      !raw "The Oasis BBS", 0, "oasisbbs.hopto.org", 0
         !word 6400
+        !byte 0, 40
 b4      !raw "The Cabin BBS", 0, "thecabinbbs.com", 0
         !word 6400
+        !byte 0, 40
 b5      !raw "Citadel 64", 0, "citadel64.thejlab.com", 0
         !word 6400
+        !byte 0, 40
 b6      !raw "C64U Club", 0, "c64u.club", 0
         !word 6400
+        !byte 0, 40
 b7      !raw "Taco Pronto", 0, "tacopronto.bbs.io", 0
         !word 2064
+        !byte 0, 40
 b8      !raw "RetroBBS", 0, "lu8fjh-c64.ddns.net", 0
         !word 6402
+        !byte 0, 40
 b9      !raw "RetroCampus", 0, "bbs.retrocampus.com", 0
-        !word 23                ; telnet, generic: lets you pick your system
+        !word 23                ; telnet: pick your system (ANSI here)
+        !byte 1, 80
 b10     !raw "RetroCampus PETSCII", 0, "bbs.retrocampus.com", 0
         !word 6510
+        !byte 0, 40
 
 rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }
 rowhi   !for r, 0, 24 { !byte >(SCREEN + r * 40) }
 
 end_of_program
-        !if end_of_program > SAVESCR { !error "program runs into the buffers" }
+        !if end_of_program > BOARDS { !error "program runs into the boards" }

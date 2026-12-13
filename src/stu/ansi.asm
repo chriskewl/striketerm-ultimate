@@ -1,0 +1,897 @@
+; StrikeTerm Ultimate - the ANSI terminal: 80 x 25 in a 320 x 200 bitmap
+; (VIC bank 2), 4 x 8 cells, the CP437 font of tools/ansifont.py
+; by Chris Kewl
+;
+; This is the plain 80-column screen (no borders): the full-frame one waits
+; for its render test on the C64U. Two characters share one 8 x 8 color
+; cell, as on every C64 80-column screen, so a color change can tint the
+; character beside it.
+
+AMAT    = $8000                 ; color matrix: ink high nibble, paper low
+ABMP    = $a000                 ; bitmap
+AFR     = $7000                 ; the font, right-hand copy (low nibbles)
+
+; ansiinit (start-up): the right-hand copy of the font
+ansiinit
+        ldx #0
+-       !for i, 0, 7 {
+        lda ansifl + i * 256, x
+        lsr
+        lsr
+        lsr
+        lsr
+        sta AFR + i * 256, x
+        }
+        inx
+        bne -
+        rts
+
+; ascreen: show the ANSI screen
+ascreen lda #0
+        sta uifont
+        sta split
+        lda $dd00               ; VIC bank 2
+        and #$fc
+        ora #$01
+        sta $dd00
+        lda #$08                ; matrix $8000, bitmap $a000
+        sta $d018
+        lda #$3b                ; bitmap mode, screen on
+        sta $d011
+        lda #BLACK
+        sta $d020
+        rts
+
+; atermfresh: a new ANSI board: white on black, cleared, cursor home
+atermfresh
+        lda #1
+        sta amode
+        sta acurv
+        lda #0
+        sta tsaved
+        sta astate
+        sta awrap
+        sta acur
+        sta abg
+        sta abold
+        sta arev
+        sta acol
+        sta arow
+        sta asavc
+        sta asavr
+        lda #7
+        sta afg
+        jsr asetcol
+        jsr aclear
+        jsr ascreen
+        jmp ashow
+
+; ------------------------------------------------------------------ colors
+; asetcol: acolor from the ANSI colors (bold makes the ink bright; reverse
+; swaps ink and paper)
+asetcol lda afg
+        ldx abold
+        beq +
+        ora #8
++       tax
+        lda abg
+        tay
+        lda arev
+        beq +
+        stx atmp                ; swap
+        tya
+        tax
+        ldy atmp
++       lda ansihi, x
+        ora ansilo, y
+        sta acolor
+        rts
+
+; ANSI's 16 colors as the C64's: black, red, green, brown (orange), blue,
+; magenta (purple), cyan, white (light grey); bright: dark grey, light red,
+; light green, yellow, light blue, purple, cyan, white
+ansilo  !byte 0, 2, 5, 8, 6, 4, 3, 15, 11, 10, 13, 7, 14, 4, 3, 1
+ansihi  !byte $00, $20, $50, $80, $60, $40, $30, $f0
+        !byte $b0, $a0, $d0, $70, $e0, $40, $30, $10
+
+; ------------------------------------------------------------------ drawing
+; acell: character A at acol / arow, in acolor (the cursor doesn't move)
+acell   sta fp
+        lda #0
+        sta fp + 1
+        asl fp
+        rol fp + 1
+        asl fp
+        rol fp + 1
+        asl fp
+        rol fp + 1
+        lda acol
+        lsr
+        bcs +
+        lda fp                  ; even column: left half of the byte
+        clc
+        adc #<ansifl
+        sta fp
+        lda fp + 1
+        adc #>ansifl
+        sta fp + 1
+        lda #$0f
+        bne ++
++       lda fp + 1              ; odd: the right half
+        clc
+        adc #>AFR
+        sta fp + 1
+        lda #$f0
+++      sta amask
+        jsr abptr
+        ldy #7
+-       lda (ab), y
+        and amask
+        ora (fp), y
+        sta (ab), y
+        dey
+        bpl -
+        jsr amptr               ; the color cell
+        lda acolor
+        ldy #0
+        sta (ab), y
+        rts
+
+; abptr: ab = the bitmap of the cell at acol / arow
+abptr   lda acol
+        lsr
+        sta atmp
+        lda #0
+        sta atmp + 1
+        asl atmp
+        rol atmp + 1
+        asl atmp
+        rol atmp + 1
+        asl atmp
+        rol atmp + 1
+        ldx arow
+        lda abrlo, x
+        clc
+        adc atmp
+        sta ab
+        lda abrhi, x
+        adc atmp + 1
+        sta ab + 1
+        rts
+
+; amptr: ab = the color cell at acol / arow
+amptr   lda acol
+        lsr
+        ldx arow
+        clc
+        adc amrlo, x
+        sta ab
+        lda amrhi, x
+        adc #0
+        sta ab + 1
+        rts
+
+; aput: a character at the cursor, which moves on (to the next line after
+; the 80th column, when the next one comes)
+aput    ldx awrap
+        beq +
+        pha
+        lda #0
+        sta acol
+        sta awrap
+        jsr alf
+        pla
++       jsr acell
+        inc acol
+        lda acol
+        cmp #80
+        bcc +
+        lda #79
+        sta acol
+        lda #1
+        sta awrap
++       rts
+
+; alf: down a line, scrolling at the bottom
+alf     inc arow
+        lda arow
+        cmp #25
+        bcc +
+        lda #24
+        sta arow
+        jmp ascroll
++       rts
+
+; ascroll: everything up a line, a new empty one at the bottom
+ascroll lda #<(ABMP + 320)
+        sta zs
+        lda #>(ABMP + 320)
+        sta zs + 1
+        lda #<ABMP
+        sta zd
+        lda #>ABMP
+        sta zd + 1
+        ldx #30                 ; 7680 bytes
+--      ldy #0
+-       lda (zs), y
+        sta (zd), y
+        iny
+        bne -
+        inc zs + 1
+        inc zd + 1
+        dex
+        bne --
+        ldx #0                  ; colors: 4 pages (the last row is filled)
+-       !for i, 0, 3 {
+        lda AMAT + 40 + i * 256, x
+        sta AMAT + i * 256, x
+        }
+        inx
+        bne -
+        ldx #24
+        jmp aclrrow
+
+; aclrrow: row X empty, in acolor's paper
+aclrrow lda abrlo, x
+        sta zd
+        lda abrhi, x
+        sta zd + 1
+        lda #0
+        ldy #0
+-       sta (zd), y
+        iny
+        bne -
+        inc zd + 1
+        ldy #63
+-       sta (zd), y
+        dey
+        bpl -
+        lda amrlo, x
+        sta zd
+        lda amrhi, x
+        sta zd + 1
+        lda acolor
+        ldy #39
+-       sta (zd), y
+        dey
+        bpl -
+        rts
+
+; aclear: the whole screen empty
+aclear  lda #0
+        tax
+-       !for i, 0, 31 {
+        sta ABMP + i * 256, x
+        }
+        inx
+        bne -
+        lda acolor
+-       !for i, 0, 3 {
+        sta AMAT + i * 256, x
+        }
+        inx
+        bne -
+        rts
+
+; aerase: columns X to Y (both in) of the cursor's row, spaces
+aerase  stx aex
+        sty aey
+        lda acol
+        pha
+        lda aex
+        sta acol
+-       lda #' '
+        jsr acell
+        lda acol
+        cmp aey
+        bcs +
+        inc acol
+        jmp -
++       pla
+        sta acol
+        rts
+
+; ------------------------------------------------------------------ the cursor
+; an underline on the cell's last pixel row, drawn while waiting for the
+; board, taken away before anything is drawn
+; (the C64 terminal's cursor is the same idea: a steady reversed block,
+; not the KERNAL's blinking one)
+ashow   lda acur
+        bne +
+        lda amode
+        beq cshow64
+        lda acurv
+        beq +
+        inc acur
+        jmp acxor
++       rts
+cshow64 ldy $d3
+        cpy #40
+        bcs +
+        lda ($d1), y
+        sta cunder
+        eor #$80
+        sta ($d1), y
+        lda ($f3), y
+        sta cundc
+        lda $0286
+        sta ($f3), y
+        inc acur
++       rts
+ahide   lda acur
+        beq +
+        lda #0
+        sta acur
+        lda amode
+        beq chide64
+        jmp acxor
++       rts
+chide64 ldy $d3
+        lda cunder
+        sta ($d1), y
+        lda cundc
+        sta ($f3), y
+        rts
+cunder  !byte 0
+cundc   !byte 0
+acxor   jsr abptr
+        lda acol
+        lsr
+        lda #$f0
+        bcc +
+        lda #$0f
++       ldy #7
+        eor (ab), y
+        sta (ab), y
+        rts
+
+; ------------------------------------------------------------------ ANSI
+; ansiout: a byte from the board. ESC [ params final: the commands of
+; ANSI.SYS and ANSI BBSs: cursor moves (A B C D H f s u), erasing (J K),
+; colors (m), the cursor's position asked for (6n), the cursor hidden
+; and shown (?25l, ?25h). Other bytes below 32 are CP437 characters.
+ansiout ldx astate
+        beq +
+        jmp aesc
++       cmp #$1b
+        bne +
+        lda #1
+        sta astate
+        rts
++       cmp #$20
+        bcs ++
+        cmp #$0d                ; CR
+        bne +
+        lda #0
+        sta acol
+        sta awrap
+        rts
++       cmp #$0a                ; LF
+        bne +
+        lda #0
+        sta awrap
+        jmp alf
++       cmp #$08                ; backspace
+        bne +
+        lda #0
+        sta awrap
+        lda acol
+        beq ++++
+        dec acol
+        rts
++       cmp #$09                ; tab: the next multiple of 8
+        bne +
+        lda acol
+        and #$f8
+        clc
+        adc #8
+        cmp #80
+        bcc +++
+        lda #79
++++     sta acol
+        rts
++       cmp #$07                ; bell
+        beq ++++
+        cmp #$0c                ; form feed: a new page
+        bne ++
+        jsr aclear
+        lda #0
+        sta acol
+        sta arow
+        sta awrap
+        rts
+++      jmp aput
+++++    rts
+
+aesc    cpx #1
+        bne acsi
+        cmp #'['                ; ESC [ : a command follows
+        bne +
+        lda #2
+        sta astate
+        lda #0
+        sta anp
+        sta aseen
+        sta apriv
+        ldx #7
+-       sta apar, x
+        dex
+        bpl -
+        rts
++       ldx #0                  ; ESC and anything else: ignored
+        stx astate
+        cmp #$1b
+        bne +
+        inc astate
++       rts
+
+acsi    cmp #'0'
+        bcc +
+        cmp #'9' + 1
+        bcs +
+        sec                     ; a digit
+        sbc #'0'
+        sta atmp
+        lda #1
+        sta aseen
+        ldx anp
+        lda apar, x
+        cmp #26
+        bcc ++
+        lda #255                ; (too big: kept at 255)
+        sta apar, x
+        rts
+++      asl                     ; * 10
+        sta atmp + 1
+        asl
+        asl
+        clc
+        adc atmp + 1
+        adc atmp
+        bcc ++
+        lda #255
+++      sta apar, x
+        rts
++       cmp #';'
+        bne +
+        lda #1
+        sta aseen
+        lda anp
+        cmp #7
+        bcs ++
+        inc anp
+++      rts
++       cmp #'?'                ; private (?25h and the like)
+        bne +
+        sta apriv
+        rts
++       cmp #$1b                ; a new ESC: start again
+        bne +
+        lda #1
+        sta astate
+        rts
++       cmp #$40
+        bcs +
+        rts                     ; other bytes inside: ignored
++       ldx #0                  ; the final byte: the command
+        stx astate
+        stx awrap
+        ldx aseen               ; how many numbers
+        beq +
+        ldx anp
+        inx
++       stx acount
+        cmp #'m'
+        bne +
+        jmp asgr
++       cmp #'H'
+        beq +
+        cmp #'f'
+        bne ++
++       jmp acup
+++      cmp #'A'
+        bne +
+        jmp acuu
++       cmp #'B'
+        bne +
+        jmp acud
++       cmp #'C'
+        bne +
+        jmp acuf
++       cmp #'D'
+        bne +
+        jmp acub
++       cmp #'J'
+        bne +
+        jmp aed
++       cmp #'K'
+        bne +
+        jmp ael
++       cmp #'s'
+        bne +
+        lda acol
+        sta asavc
+        lda arow
+        sta asavr
+        rts
++       cmp #'u'
+        bne +
+        lda asavc
+        sta acol
+        lda asavr
+        sta arow
+        rts
++       cmp #'n'
+        bne +
+        jmp adsr
++       cmp #'h'
+        beq acurs
+        cmp #'l'
+        beq acurs
+        rts
+
+; ?25h / ?25l: the cursor shown / hidden
+acurs   ldx apriv
+        beq +
+        ldx apar
+        cpx #25
+        bne +
+        ldx #1
+        cmp #'h'
+        beq ++
+        dex
+++      stx acurv
++       rts
+
+; p1: the first number, at least 1
+p1      lda apar
+        bne +
+        lda #1
++       rts
+
+acup    lda apar                ; row ; column (from 1)
+        beq +
+        sec
+        sbc #1
++       cmp #25
+        bcc +
+        lda #24
++       sta arow
+        lda apar + 1
+        beq +
+        sec
+        sbc #1
++       cmp #80
+        bcc +
+        lda #79
++       sta acol
+        rts
+
+acuu    jsr p1                  ; up
+        sta atmp
+        lda arow
+        sec
+        sbc atmp
+        bcs +
+        lda #0
++       sta arow
+        rts
+
+acud    jsr p1                  ; down
+        clc
+        adc arow
+        bcs +
+        cmp #25
+        bcc ++
++       lda #24
+++      sta arow
+        rts
+
+acuf    jsr p1                  ; right
+        clc
+        adc acol
+        bcs +
+        cmp #80
+        bcc ++
++       lda #79
+++      sta acol
+        rts
+
+acub    jsr p1                  ; left
+        sta atmp
+        lda acol
+        sec
+        sbc atmp
+        bcs +
+        lda #0
++       sta acol
+        rts
+
+; J: 0 from the cursor to the end, 1 from the start to the cursor, 2 all
+; (and home, as ANSI.SYS does)
+aed     lda apar
+        cmp #2
+        bne +
+        jsr aclear
+        lda #0
+        sta acol
+        sta arow
+        rts
++       cmp #1
+        beq +
+        ldx acol                ; 0: the rest of this row, and the rows below
+        ldy #79
+        jsr aerase
+        ldx arow
+-       inx
+        cpx #25
+        bcs ++
+        stx atmp
+        jsr aclrrow
+        ldx atmp
+        jmp -
++       ldx #0                  ; 1: the rows above, and this row to here
+-       cpx arow
+        bcs +
+        stx atmp
+        jsr aclrrow
+        ldx atmp
+        inx
+        jmp -
++       ldx #0
+        ldy acol
+        jmp aerase
+++      rts
+
+; K: 0 from the cursor to the end of the row, 1 the start to the cursor,
+; 2 the whole row
+ael     lda apar
+        bne +
+        ldx acol
+        ldy #79
+        jmp aerase
++       cmp #1
+        bne +
+        ldx #0
+        ldy acol
+        jmp aerase
++       ldx arow
+        jmp aclrrow
+
+; m: colors and attributes
+asgr    lda acount
+        bne +
+        lda #1                  ; ESC[m: as ESC[0m
+        sta acount
++       ldx #0
+asgrn   stx asgi
+        lda apar, x
+        bne +
+        lda #7                  ; 0: back to white on black
+        sta afg
+        lda #0
+        sta abg
+        sta abold
+        sta arev
+        jmp asgnext
++       cmp #1
+        bne +
+        sta abold
+        jmp asgnext
++       cmp #22
+        bne +
+        lda #0
+        sta abold
+        jmp asgnext
++       cmp #7
+        bne +
+        lda #1
+        sta arev
+        jmp asgnext
++       cmp #27
+        bne +
+        lda #0
+        sta arev
+        jmp asgnext
++       cmp #39
+        bne +
+        lda #7
+        sta afg
+        jmp asgnext
++       cmp #49
+        bne +
+        lda #0
+        sta abg
+        jmp asgnext
++       cmp #30
+        bcc asgnext
+        cmp #38
+        bcs +
+        sbc #29                 ; (carry clear: 30 -> 0)
+        sta afg
+        jmp asgnext
++       cmp #40
+        bcc asgnext
+        cmp #48
+        bcs +
+        sbc #39
+        sta abg
+        jmp asgnext
++       cmp #90                 ; 90-97: bright ink
+        bcc asgnext
+        cmp #98
+        bcs asgnext
+        sbc #89
+        sta afg
+        lda #1
+        sta abold
+asgnext ldx asgi
+        inx
+        cpx acount
+        bcs +
+        jmp asgrn
++       jmp asetcol
+
+; 6n: the board asks where the cursor is: ESC [ row ; column R
+adsr    lda apar
+        cmp #6
+        bne ++
+        lda #$1b
+        sta TXB
+        lda #'['
+        sta TXB + 1
+        lda #2
+        sta txn
+        ldx arow
+        inx
+        txa
+        jsr adec
+        lda #';'
+        ldx txn
+        sta TXB, x
+        inc txn
+        ldx acol
+        inx
+        txa
+        jsr adec
+        lda #'R'
+        ldx txn
+        sta TXB, x
+        inc txn
+        jmp netsendb
+++      rts
+
+; adec: A (1-99) in decimal to TXB
+adec    ldx #0
+-       cmp #10
+        bcc +
+        sbc #10
+        inx
+        bne -
++       pha
+        txa
+        beq +
+        ora #'0'
+        ldx txn
+        sta TXB, x
+        inc txn
++       pla
+        ora #'0'
+        ldx txn
+        sta TXB, x
+        inc txn
+        rts
+
+; ------------------------------------------------------------------ the keyboard
+; akey: a key in the ANSI terminal, sent as ASCII: letters typed unshifted
+; are lowercase; RETURN is CR NUL (telnet's bare CR); DEL is backspace;
+; the cursor keys and HOME are ANSI's; <- is ESC
+akey    ldx #0
+        stx txn
+        cmp #$0d
+        bne +
+        jsr atx
+        lda #0
+        jmp atxsend
++       cmp #$14
+        bne +
+        lda #$08
+        jmp atxsend
++       cmp #$5f
+        bne +
+        lda #$1b
+        jmp atxsend
++       ldx #'A'
+        cmp #$91
+        beq akcsi
+        inx
+        cmp #$11
+        beq akcsi
+        inx
+        cmp #$1d
+        beq akcsi
+        inx
+        cmp #$9d
+        beq akcsi
+        ldx #'H'
+        cmp #$13
+        beq akcsi
+        cmp #$41                ; letters
+        bcc +
+        cmp #$5b
+        bcs +
+        ora #$20
+        jmp atxsend
++       cmp #$c1
+        bcc +
+        cmp #$db
+        bcs +
+        and #$7f
+        jmp atxsend
++       cmp #$20                ; space, digits, punctuation, @ [ ]
+        bcc +
+        cmp #$41
+        bcc atxsend
+        cmp #$5b
+        beq atxsend
+        cmp #$5d
+        beq atxsend
+        cmp #$5e                ; up arrow: ^
+        beq atxsend
+        cmp #$5c                ; pound: backslash
+        bne +
+        lda #$5c                ; backslash
+        jmp atxsend
++       !if NOCHECK = 1 {
+        cmp #$88                ; (VICE test build: F7 drops the line)
+        bne +
+        jmp netsend
++
+        }
+        rts
+akcsi   stx akx
+        lda #$1b
+        jsr atx
+        lda #'['
+        jsr atx
+        lda akx
+atxsend jsr atx
+        jmp netsendb
+atx     ldx txn
+        sta TXB, x
+        inc txn
+        rts
+
+; ------------------------------------------------------------------ state
+amode   !byte 0                 ; 1: the session's board is ANSI
+astate  !byte 0                 ; 0 text, 1 after ESC, 2 inside ESC [
+acol    !byte 0
+arow    !byte 0
+awrap   !byte 0
+afg     !byte 7
+abg     !byte 0
+abold   !byte 0
+arev    !byte 0
+acolor  !byte $f0
+amask   !byte 0
+acur    !byte 0                 ; the cursor is drawn
+acurv   !byte 1                 ; the cursor is wanted
+asavc   !byte 0
+asavr   !byte 0
+anp     !byte 0
+aseen   !byte 0
+apriv   !byte 0
+acount  !byte 0
+asgi    !byte 0
+aex     !byte 0
+aey     !byte 0
+atmp    !word 0
+akx     !byte 0
+apar    !fill 8, 0
+
+abrlo   !for r, 0, 24 { !byte <(ABMP + r * 320) }
+abrhi   !for r, 0, 24 { !byte >(ABMP + r * 320) }
+amrlo   !for r, 0, 24 { !byte <(AMAT + r * 40) }
+amrhi   !for r, 0, 24 { !byte >(AMAT + r * 40) }
+
+ansifl  !binary "ansifont.bin"  ; 256 x 8, left-hand (high nibbles)
