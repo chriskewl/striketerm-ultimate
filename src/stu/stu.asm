@@ -1422,9 +1422,11 @@ waitlist
         jmp terminal
 
 ; ------------------------------------------------------------------ the terminal
-; termfresh: a new board screen: the C64's uppercase set, cleared
+; termfresh: a new board screen, cleared, in lower/upper case (what C64
+; boards expect, as with CCGMS and Novaterm; a board can switch with
+; CHR$(142) and CHR$(14))
 termfresh
-        lda #D018_TERM
+        lda #D018_TERM | 2
         sta $d018
         lda #BLACK
         sta $d020
