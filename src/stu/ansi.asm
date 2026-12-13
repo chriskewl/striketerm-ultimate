@@ -296,7 +296,9 @@ aerase  stx aex
 ; board, taken away before anything is drawn
 ; (the C64 terminal's cursor is the same idea: a steady reversed block,
 ; not the KERNAL's blinking one)
-ashow   lda acur
+ashow   lda curon            ; off unless CONFIG turns it on (later)
+        beq +
+        lda acur
         bne +
         lda amode
         beq cshow64
@@ -332,6 +334,7 @@ chide64 ldy $d3
         lda cundc
         sta ($f3), y
         rts
+curon   !byte 0                 ; the terminal's cursor: 0 off, 1 on
 cunder  !byte 0
 cundc   !byte 0
 acxor   jsr abptr

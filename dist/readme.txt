@@ -27,7 +27,7 @@ NEW IN 0.2
   ANSI), Columns, Save to. CRSR up/down moves between fields; RETURN
   changes Type and Columns. F1 saves, F7 twice deletes, <- goes back.
   "+ Add a board" at the end of the list makes a new one.
-- The cursor doesn't blink (a choice in CONFIG later).
+- No cursor in the terminal (turning one on is a choice for CONFIG later).
 - After a board hangs up and you stay, F8 goes to the board list.
 
 KEYS IN AN ANSI BOARD
