@@ -35,13 +35,12 @@ sz2     = $1a
 ; out; cview = 1
 cvinit  lda #0
         sta cview
+        sta cvready
         !ifndef CVTEST {
         lda ok_turbo
         bne +
         rts
-+       jsr turbowait           ; the turbo really running?
-        bcc +
-        rts                     ; no: the standard view
++
         }
 +       lda #<CDRAW             ; CDRAW: LDA CPIX + p * 8, X / STA $D020
         sta sz
@@ -84,9 +83,52 @@ cvinit  lda #0
         sta $fffb
         lda #1
         sta sdirty
+        sta cvready             ; drawn once the turbo is seen running
+        lda #1
+        sta cvcount
+        !ifdef CVTEST {
         sta cview
+        }
         rts
 cvnmi   rti
+
+; cvcheck (the raster interrupt, line 251, standard view): every half
+; second, is the turbo running? (it comes on a while after it's set, not
+; always soon: so it's watched, not waited for). Then the C64U view
+cvcheck lda cvready
+        beq +
+        dec cvcount
+        bne +
+        lda #25
+        sta cvcount
+        jsr cvmeasure
+        inc tw
+        cpx #40
+        bcc +
+        lda #1
+        sta cview
+        sta sdirty
++       rts
+
+; cvmeasure: X = turns of a 15-cycle loop in one raster line (255: more)
+cvmeasure
+        lda $d012               ; a new line
+-       cmp $d012
+        beq -
+        lda $d012
+        sta tl0
+        ldx #0
+-       inx
+        beq tw255
+        lda $d012
+        cmp tl0
+        beq -
+        jmp +
+tw255   ldx #255
++       stx twx
+        rts
+cvready !byte 0
+cvcount !byte 1
 
 ; cvpix: one pixel's code at sz: LDA sz2, X / STA $D020; sz += 6, sz2 += 8
 cvpix   ldy #0
@@ -121,36 +163,6 @@ cvpix   ldy #0
         inc sz2 + 1
 +       rts
 
-; turbowait: carry clear once the turbo is running (a raster line long
-; enough for 40 turns of a 15-cycle loop; 1 MHz gives 4); up to 3 seconds
-turbowait
-        lda #150
-        sta tw
---      lda $d012               ; a new line
--       cmp $d012
-        beq -
-        lda $d012
-        sta tl0
-        ldx #0
--       inx                     ; 15 cycles a turn
-        beq tw255               ; (past 255: plenty; 64 MHz gives ~268)
-        lda $d012
-        cmp tl0
-        beq -
-        jmp +
-tw255   ldx #255
-+       stx twx                 ; (kept: About shows them)
-        cpx #40
-        bcs +
-        lda #0                  ; not yet: a frame later
--       cmp $d012
-        bne -
-        dec tw
-        bne --
-        sec
-        rts
-+       clc
-        rts
 tw      !byte 0
 twx     !byte 0                 ; turns of the loop in a line, last try
 tl0     !byte 0

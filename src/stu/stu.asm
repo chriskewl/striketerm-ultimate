@@ -446,6 +446,7 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         jmp irqb2
 irqband lda bandcol
         sta $d020
+        jsr cvcheck             ; (the turbo running yet?)
 irqb2
         lda #10
         ldx #1
@@ -2778,9 +2779,7 @@ about   jsr cls
         sta prow
         lda #28
         sta pcolm
-        lda #150
-        sec
-        sbc tw
+        lda tw
         jsr anum
         lda #<t_page
         sta dp
@@ -2927,7 +2926,7 @@ t_test  !raw "Test build 0.3", 0
 t_viewc !raw "C64U view (turbo, border status bar)", 0
 t_views !raw "Standard view", 0
 t_tchk1 !raw "Turbo found:     d031:", 0
-t_tchk2 !raw "Turns a line:    frames:", 0
+t_tchk2 !raw "Turns a line:    checks:", 0
 
 ; anum: A in decimal at prow/pcolm (DGREY)
 anum    sta num
