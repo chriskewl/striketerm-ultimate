@@ -19,15 +19,29 @@ copy a new build over the folder.
 NEW IN 0.4
 - CONFIG (F7 on the board list), for every board:
   Cursor: Off (the default), Steady or Blinking.
-  View: C64U (the turbo on, 64 MHz) or Standard (1 MHz). On a machine
-  without the turbo it stays Standard.
+  View: Ultimate, max speed (the turbo at its top speed: 64 MHz on a
+  C64U, 48 on a U64 Elite) or Standard (1 MHz). Without a turbo it
+  stays Standard.
   Status bar: On or Off.
+  Baud rate: Full, 38400, 19200, 9600, 2400, 1200 or 300. Slower shows
+  a board's text at that modem speed, so ANSI art drawn to be watched
+  as it arrives plays as it did. Nothing is lost: the rest waits in the
+  Ultimate's network buffer.
   CRSR up/down picks a setting; RETURN, space or CRSR right changes it
   (CRSR left goes back one). F1 saves and uses them; <- goes back
   without changing anything.
 - The settings are a [config] section in striketerm-ultimate.ini:
-  cursor=off/steady/blink, view=C64U/standard, statusbar=on/off.
-  An ini without one (0.3's) gives the defaults.
+  cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
+  speed=full/38400/19200/9600/2400/1200/300. An ini without one (0.3's)
+  gives the defaults. (view=C64U from earlier 0.4 builds still reads.)
+- ANSI: blink shows as a bright background (iCE colors, the way ANSI
+  art uses it), and 100-107 give bright backgrounds too.
+- ANSI music: tunes a board sends (ESC[M, ESC[N or ESC[| with GW-BASIC
+  PLAY notes, ended by Ctrl-N) play on the SID, in the background.
+- About (F6): the Ultimate's name (from its firmware), the view and
+  the network address.
+- The start-up check needs only the command interface and the network;
+  the turbo and an REU show as OPTIONAL.
 
 NEW IN 0.3
 - The status bar, at the very bottom of the picture, in the border:

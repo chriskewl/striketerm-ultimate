@@ -45,7 +45,7 @@ for r in range(15, 19):
     put(r, 2, ''.join('#' if (c + r) % 2 else '.' for c in range(76)),
         cyc=[1, 3] if r % 2 else [3, 1])
 put(20, 2, 'Band edges (lines 93, 135, 177, 219) should not show. The edges run')
-put(21, 2, 'through rows 5, 10, 16, 21: look for a bad line there.')
+put(21, 2, 'through rows 5, 10, 15, 21: look for a bad line there.')
 put(23, 2, 'S: sprites on/off (off: the plain bitmap)   T: turbo on/off', 0)
 put(24, 0, ' ' * 80, 2)
 put(24, 2, 'StrikeTerm Ultimate - by Chris Kewl', 2)

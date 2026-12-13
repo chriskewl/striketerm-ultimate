@@ -292,3 +292,25 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
 - Test hooks: WTEST (the ini writer's output kept at $9c00).
 - Next: ANSI per-character backgrounds, downloads, the info line above
   the status bar.
+
+## 0.4, later on Dec 13
+
+- CONFIG: View "Ultimate, max speed" (the U64 Elite tops out at 48 MHz),
+  Baud rate (Full to 300: netread asks the Ultimate for no more than the
+  rate allows each frame, capped so a pause doesn't save up a burst).
+- About: GET_HWINFO's name (firmware 3.15 on; else a guess from the
+  turbo), the IP address. Turbo and REU optional at start-up.
+- ANSI: iCE colors (blink = bright paper, 100-107), ANSI music
+  (music.asm, tools/musictab.py: GW-BASIC PLAY on SID voice 1, from the
+  raster interrupt).
+- The VICE test build keeps its boards at $c600 (20); the release has
+  about 470 bytes left below $6800, so the next big piece needs memory
+  moved around (candidates: $c600-$cfff, $9c00-$9fff).
+- Background test (src/test/bgtest.asm, tools/gen_bgtest.py): every
+  character its own paper from 7 multicolor sprites, X and Y expanded,
+  behind the bitmap, reused in 5 bands of 42 lines (pointers switched
+  on the band's last line; at 1 MHz too late by a line, the turbo
+  should make it clean). Papers per band: black, MC0, MC1, the
+  sprite's own color.
+- Later: the Kawari's 80-column text mode (a third view) and the II+
+  on a stock C64, once the C64U version is tidied up.
