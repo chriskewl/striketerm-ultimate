@@ -345,7 +345,7 @@ sbuild  lda #0
         lda #BLACK
 +       sta sbg2
         lda interm              ; (the board's screen showing)
-        bne +
+        bne skeys
         ldx #7                  ; StrikeTerm's screens: the network on the
 -       lda sbx2, x             ; left (sprites 0-3), the date and time on
         sta bx, x               ; the right (4-7), in grey
@@ -388,7 +388,7 @@ sbuild  lda #0
 sbx2    !byte 32, 56, 80, 104, 240, <264, <288, <312
 t_sbip  !raw "IP: ", 0
 t_sbnonet !raw "No network", 0
-+       ldx #7                  ; a call: its keys, in cyan
+skeys   ldx #7                  ; a call: its keys, in cyan
 -       lda #CYAN
         sta sbcol, x
         dex
