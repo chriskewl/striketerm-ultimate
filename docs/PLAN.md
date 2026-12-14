@@ -367,6 +367,13 @@ For 0.5, from StrikeTerm 2014 and new:
   bars go black with a small clock / STU logo drifting; any key brings
   the screen back as it was and is not acted on. CONFIG: Screen Saver
   Off / 1 / 5 / 10 minutes. Open: also during a long-quiet call?
+- Turbo56K (RetroBBS, retrocomputacion/retroterm docs/turbo56k.md, v0.7
+  with some v0.8 drawing commands), as a module: $FF + a command ($80 up)
+  + parameters, $FE ends. Memory transfers, 4-bit PCM audio, SID tune
+  streaming, hi-res / multicolor bitmaps, split screen and text window,
+  cursor and color, file downloads; $A2 asks the terminal's ID ("RT" +
+  version), $A3 / $A4 what it supports. $FF is also telnet's IAC: a
+  board type (Turbo56K / raw) so those bytes reach the module.
 - After that: real modems (user port, SwiftLink/Turbo232, Hayes; a C64
   with no Ultimate at all), VT102/VT52, buffer memory besides the REU
   (GeoRAM and others), macros.
