@@ -3107,7 +3107,7 @@ t_utf8s !raw "UTF8", 0
 t_ansiu !raw "ANSI UTF-8", 0
 t_columns !raw " columns", 0
 t_addb  !raw "+ Add a board", 0
-t_mdial !raw "Manual dial", 0
+t_mdial !raw "Quick Connect", 0
 t_mdial1 !raw "Any address and port, without", 0
 t_mdial2 !raw "adding it to the list.", 0
 t_favw  !raw "Favorite", 0

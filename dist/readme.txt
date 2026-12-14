@@ -66,7 +66,7 @@ NEW IN 0.4
 - Favorites: F4 (or *) on the board list puts a heart on a board, or
   takes it away. Favorites stay where they are in the list. Saved in
   st-ultimate.ini as favorite=yes.
-- "Manual dial" (light blue, before "+ Add a board") calls any address
+- "Quick Connect" (light blue, before "+ Add a board") calls any address
   you type, like bbs.example.com:6400 (port 23 if you leave it out).
 - Back is F8 on every page, at the bottom right (<- still works).
 - Scrollback on C64 boards keeps each line's case: lines a board sent
@@ -153,7 +153,7 @@ when you quit.
 
 WHAT TO TRY
 - The board list: CRSR up/down picks, RETURN or F1 calls the board.
-  F2 edits it, F4 (or *) makes it a favorite. "Manual dial" calls any
+  F2 edits it, F4 (or *) makes it a favorite. "Quick Connect" calls any
   address you type. F5 Help, F6 About, F8 Quit.
 - On the board's screen, hold C= and press:
   F1 the session page (time online, bytes received and sent; F1 goes

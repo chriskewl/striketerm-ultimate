@@ -111,10 +111,10 @@ address_ jsr askhang             ; (a call open: hang it up? Yes / No)
         sta dp
         lda #>t_addrb
         sta dp + 1
-        ldx #22
+        ldx #23
         lda #LBLUE
         jsr bar
-        +fkeyw 23, 0, t_return, t_dial, 1, 7
+        +fkeyw 24, 0, t_return, t_dial, 1, 7
         +fkey 24, 33, t_f8, t_backw, 1
         lda #0
         sta ilen
@@ -279,9 +279,9 @@ t_turnon1 !raw "Turn on in the Ultimate menu (F2),", 0
 t_turnon2 !raw "or run it from its own folder", 0
 t_orcfg !raw "(st-ultimate.cfg)", 0
 t_again !raw "Press any key to check again", 0
-t_addrt !raw "Call An Address", 0
+t_addrt !raw "Quick Connect", 0
 t_addr1 !raw "Type the board's address and port,", 0
 t_addr2 !raw "like bbs.example.com:6400", 0
 t_addrp !raw "Address:", 0
 t_addrb !raw "Port 23 if none is given", 0
-t_dial  !raw "Dial", 0
+t_dial  !raw "Connect", 0
