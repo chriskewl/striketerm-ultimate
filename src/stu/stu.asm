@@ -2051,8 +2051,9 @@ tkey    jsr GETIN
 tnocbm  txa
         ldx online
         bne ++
-        cmp #$8c                ; offline: F8 the board list
-        bne +
+        cmp #$8c                ; offline: F8 the board list (the board's
+        bne +                   ; screen kept first: F3 Session brings it
+        jsr savet               ; back, and scrollback keeps it)
         jmp boardlist
 +       jmp tloop               ; other keys go nowhere
 ++      pha
