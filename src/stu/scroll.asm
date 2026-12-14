@@ -186,6 +186,30 @@ rrpet   ldx rr                  ; PETSCII: the characters, 40
         jsr rlen
         lda #40
         ldy #0
+        jsr rpart
+        lda $d018               ; and its case, offset 80: the screen's
+        ldx rlive               ; now, for the screen itself; a kept
+        bne +                   ; line's, the one it was written in
+        ldx rr
+        lda rowcase, x
++       sta rcb
+        lda #<rcb
+        ldy #>rcb
+        ldx #1
+        jsr rlen
+        lda #80
+        ldy #0
+        jsr rpart
+        lda rcb                 ; (fetched: the row's case for sbdraw;
+        and #2                  ; only the case bit is trusted)
+        ora #D018_TERM
+        ldx rr
+        sta rcases, x
+        rts
+rcb     !byte 0
+rlive   !byte 0                 ; 1: sblive's rows (the screen as it is)
+rowcase !fill 25, D018_TERM     ; PETSCII: the case each row was written in
+rcases  !fill 25, D018_TERM     ; the rows' cases, as drawn
 ; rpart: offset A + 256 * Y in line rl, then the command
 rpart   sty rofh
         ldx rl
@@ -236,9 +260,27 @@ sbkeep  lda smax + 1
         inc scount + 1
 +++     rts
 
-; sbrow0: the top row is about to scroll away (ascroll, or the KERNAL's)
+; sbrow0: the top row is about to scroll away (ascroll, or the KERNAL's);
+; the rows' cases move up with them
 sbrow0  ldx #0
-        jmp sbkeep
+        jsr sbkeep
+        ldx #0
+-       lda rowcase + 1, x
+        sta rowcase, x
+        inx
+        cpx #24
+        bne -
+        lda $d018
+        sta rowcase + 24
+        rts
+
+; rowsall: every row's case the screen's (a new or cleared screen)
+rowsall lda $d018
+        ldx #24
+-       sta rowcase, x
+        dex
+        bpl -
+        rts
 
 ; sbsnap: the screen is about to be cleared: its rows to the last one
 ; with something on it
@@ -325,7 +367,19 @@ sbpet   pha
         cmp #$93                ; CLR
         bne +
         jsr sbsnap
+        jsr rowsall
         jmp sbpret
++       cmp #$20                ; a character: its row's case is the
+        bcc +                   ; screen's now
+        cmp #$80
+        bcc ++
+        cmp #$a0
+        bcc +
+++      ldx $d6
+        lda $d018
+        sta rowcase, x
+        pla
+        pha
 +       ldx $d6                 ; on the last row:
         cpx #24
         bne sbpret
@@ -356,6 +410,8 @@ scrollb lda scount
         bne +
         jmp tloop               ; (nothing kept yet)
 +       jsr ahide
+        lda $d018               ; (the board's case, back after)
+        sta sblived
         lda #$90                ; the screen as it is, lines smax on
         jsr sblive
         lda #1
@@ -410,7 +466,11 @@ sbwait  jsr bgsync
         cmp #$8b
         beq +
         jmp sbwait
-+       lda #$91                ; the screen back as it was
++       lda #0                  ; no font switches; the board's case
+        sta sbsn
+        lda sblived
+        sta $d018
+        lda #$91                ; the screen back as it was
         jsr sblive
         lda #0
         sta sbon
@@ -420,6 +480,7 @@ sbwait  jsr bgsync
         jsr ashow
         jmp tloop
 sbn     !byte 0
+sblived !byte D018_TERM
 
 sbup    lda stop
         ora stop + 1
@@ -441,6 +502,8 @@ sbdown  lda stop
 
 ; sblive: the screen's 25 rows to (A = $90) or from ($91) lines smax on
 sblive  sta sbcmd
+        lda #1
+        sta rlive
         ldx #0
 -       stx rr3
         txa
@@ -456,6 +519,8 @@ sblive  sta sbcmd
         inx
         cpx #25
         bne -
+        lda #0
+        sta rlive
         rts
 sbcmd   !byte 0
 
@@ -528,7 +593,8 @@ sbdraw  ldx #0
         cpx #25
         beq +
         jmp --
-+       jsr bgall               ; (ANSI's papers drawn again)
++       jsr sbcase              ; (PETSCII: each row in its own case)
+        jsr bgall               ; (ANSI's papers drawn again)
         lda scount              ; how far back, on the info line
         sec
         sbc stop
@@ -539,6 +605,41 @@ sbdraw  ldx #0
         inc idirty
         rts
 rv      !word 0
+
+; sbcase: PETSCII rows kept in the other case: the top row's case for the
+; screen, and a font switch (the raster interrupt) where it changes
+sbcase  lda amode
+        bne +++
+        sei
+        lda #0
+        sta sbsn
+        lda rcases
+        sta sbtopd
+        sta $d018
+        ldx #1
+-       lda rcases, x
+        cmp rcases - 1, x
+        beq +
+        ldy sbsn
+        sta sbsd, y
+        txa                     ; row X's first line: 51 + 8 * X
+        asl
+        asl
+        asl
+        clc
+        adc #51
+        sta sbsl, y
+        inc sbsn
++       inx
+        cpx #25
+        bne -
+        cli
++++     rts
+sbsn    !byte 0                 ; font switches (0: none, or not looking)
+sbi     !byte 0                 ; the next one
+sbtopd  !byte D018_TERM         ; the top row's
+sbsl    !fill 24, 0             ; at the start of line
+sbsd    !fill 24, 0             ; this $d018
 
 shead   !word 0                 ; the next line to write
 scount  !word 0                 ; lines kept

@@ -4,8 +4,8 @@
 
 ; ------------------------------------------------------------------ records
         !if NOCHECK = 1 {       ; (the VICE test build carries pretend boards
-BOARDS  = $7400                 ; and needs the room: 8 boards, $7400-$77ff,
-MAXB    = 8                     ; loaded over the program's tail)
+BOARDS  = $7600                 ; and needs the room: 4 boards, $7600-$77ff,
+MAXB    = 4                     ; loaded over the program's tail)
         } else {
 BOARDS  = $6e00                 ; without an REU: MAXB records of 128
 MAXB    = 20                    ; bytes ($6e00-$77ff); with one, MAXBR in

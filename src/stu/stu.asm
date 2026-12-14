@@ -513,6 +513,9 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         cpx #8                  ; 8: line 30 (after the top border)
         bne +
         jmp irq30
++       cpx #9                  ; 9: scrollback's font switches
+        bne +
+        jmp irqcase
 +       cpx #4                  ; 4-7: ANSI's background bands 1-4
         bcc +
         jmp irqband
@@ -546,7 +549,7 @@ irq30   jsr itop                ; (back at line 46)
         ldx #4
         jmp irqnext
 irqnobg lda split
-        beq irq251
+        beq irqsb
         lda splitd              ; the board's font at the top
         sta $d018
         lda #SPLIT1
@@ -563,6 +566,53 @@ irqnobg lda split
         sta $d018
 irq251  lda #249
         ldx #0
+        jmp irqnext
+; scrollback (PETSCII): the top row's case, then a switch at each row
+; where the kept lines' case changes (sbcase). At turbo speed the font
+; goes in as the row's first line starts, before its characters are read;
+; at 1 MHz, at the end of the line before it, after that row's last
+irqsb   lda sbsn
+        beq irq251
+        lda sbtopd
+        sta $d018
+        lda #0
+        sta sbi
+        lda sbsl
+        sec
+        sbc #3
+        ldx #9
+        jmp irqnext
+irqcase lda sbsn               ; (scrollback left meanwhile: nothing)
+        bne +
+        jmp irq251
++       ldy sbi
+        lda cview
+        beq +
+-       lda $d012               ; turbo: on the row's first line
+        cmp sbsl, y
+        bcc -
+        lda sbsd, y
+        sta $d018
+        jmp ++
++       ldx sbsl, y             ; 1 MHz: on the line before it, about 50
+        dex                     ; cycles in (the write lands in cycles
+        txa                     ; 58-67: past the last character's read
+-       cmp $d012               ; at 54, before the next row's at 15)
+        beq +
+        bcs -
++       ldx #9
+-       dex
+        bne -
+        lda sbsd, y
+        sta $d018
+++      iny
+        cpy sbsn
+        bcs irq251
+        sty sbi
+        lda sbsl, y
+        sec
+        sbc #3
+        ldx #9
         jmp irqnext
 irqband txa                     ; band 1-4 (phase 4-7)
         sec
@@ -1922,6 +1972,7 @@ termfresh
         sta $d011
         lda #D018_TERM | 2
         sta $d018
+        jsr rowsall
         lda #BLACK
         sta $d020
         sta $d021
@@ -2640,14 +2691,14 @@ sesspage
         lda #LRED
 +       ldx #22
         jsr bar
-        +fkey 23, 0, t_f1, t_board2, 1   ; two columns: F1, F3 on row 23;
+        +fkey 23, 0, t_f1, t_board2, 1   ; left, middle, right: F1, F3, F5 on 23;
         lda online                       ; F6, F8 on 24
         beq +
         +fkey 24, 0, t_f6, t_hangup, 1
         jmp ++
 +       +fkey 24, 0, t_f6, t_hangup, 0   ; (offline: nothing to hang up)
-++      +fkey 24, 26, t_f8, t_list, 1
-        +fkey 23, 26, t_f5, t_bsave, 1
+++      +fkey 24, 33, t_f8, t_list, 1
+        +fkey 23, 33, t_f5, t_bsave, 1
         jsr bufline
         jmp capline             ; (capture: capture.asm)
 
