@@ -397,7 +397,15 @@ sbuild  lda #0
         sta kword + 1
         iny
         sty ky
+        lda sbon                ; looking back: only Scroll shows (the
+        beq +                   ; rest come back with the screen)
         lda kcap
+        cmp #<t_kf5
+        bne kskip
+        lda kcap + 1
+        cmp #>t_kf5
+        bne kskip
++       lda kcap
         ldy kcap + 1
         jsr chip
         lda sx
@@ -409,26 +417,9 @@ sbuild  lda #0
         lda kword
         ldy kword + 1
         jsr stxt
-        ldy ky
+kskip   ldy ky
         jmp --
-++      lda sbon                ; looking back: all but Scroll greyed out
-        beq kgdone
-        lda #MGREY              ; (the PC's colors make mid grey cyan:
-        ldy palnow              ; black then)
-        beq kgrey
-        lda #BLACK
-kgrey   ldx #7
-kgl     sta sbcol, x
-        dex
-        bpl kgl
-        ldx #4                  ; Scroll: sprites 4-5 online, 2-3 offline
-        lda online
-        bne kgs
-        ldx #2
-kgs     lda #CYAN
-        sta sbcol, x
-        sta sbcol + 1, x
-kgdone  jmp sdraw
+++      jmp sdraw
 kget    lda $ffff, y            ; (the key table's byte Y)
         rts
 kcap    !word 0
@@ -594,6 +585,24 @@ ibuild  lda #0
         lda #<bname
         ldy #>bname
         jsr chip
+        ldx #7                  ; the places: normal, or looking back
+        lda sbon
+        beq +
+        ldx #15
++       ldy #4
+-       lda itxs, x
+        sta tx, y
+        iny
+        dex
+        cpy #8
+        bne -
+        lda sbon
+        beq +
+        lda #$e0
+        sta txh
+        jmp iscroll
++       lda #$c0
+        sta txh
         lda #LRED               ; REC: sprite 4
         sta tcol + 4
         lda capt
@@ -619,34 +628,7 @@ ibuild  lda #0
         lda #LGREY              ; the time: sprites 6-7, flush right
         sta tcol + 6
         sta tcol + 7
-        lda sbon                ; (looking back: how far, instead)
-        beq +
-        lda sback
-        sta num
-        lda sback + 1
-        sta num + 1
-        lda #0
-        sta num + 2
-        jsr numstr
-        ldx #4
--       lda t_back2, x
-        sta IBUF, x
-        dex
-        bpl -
-        ldx #0
--       lda numtxt, x
-        sta IBUF + 5, x
-        beq ++
-        inx
-        bne -
-++      lda #YELLOW
-        sta tcol + 6
-        sta tcol + 7
-        lda #<IBUF
-        ldy #>IBUF
-        jsr sbright
-        jmp sdrawi
-+       lda shr
+        lda shr
         ldx #0
         jsr stwo
         lda #':'
@@ -663,6 +645,46 @@ ibuild  lda #0
         ldy #>stime
         jsr sbright
         jmp sdrawi
+; iscroll: looking back: sprites 4-7 one yellow highlight, flush right,
+; "SCROLL: BACK n" (REC, the mode and the time come back with the screen)
+iscroll lda #YELLOW
+        sta tcol + 4
+        sta tcol + 5
+        sta tcol + 6
+        sta tcol + 7
+        lda sback
+        sta num
+        lda sback + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr numstr
+        ldx #12
+-       lda t_back2, x
+        sta IBUF, x
+        dex
+        bpl -
+        ldx #0
+-       lda numtxt, x
+        sta IBUF + 13, x
+        beq +
+        inx
+        bne -
++       lda #<IBUF
+        ldy #>IBUF
+        jsr swidth
+        lda #192 - 3            ; flush right: 191 its last column
+        sec
+        sbc sw
+        tax
+        lda #<IBUF
+        ldy #>IBUF
+        jsr chip
+        jmp sdrawi
+; tx for sprites 4-7, read backwards: normal (216, 248, 288, 312), and
+; looking back (240, 264, 288, 312: together, for the one highlight)
+itxs    !byte 0, 0, 0, 0, <312, <288, 248, 216
+        !byte 0, 0, 0, 0, <312, <288, <264, 240
 itypelo !byte <t_ipet, <t_iansi, <t_iutf
 itypehi !byte >t_ipet, >t_iansi, >t_iutf
 imcol   !byte LBLUE, CYAN, LGREEN
@@ -671,7 +693,7 @@ t_ipet  !raw "PET", 0
 t_iansi !raw "ANSI", 0
 t_iutf  !raw "UTF8", 0
 t_rec   !raw "REC", 0
-t_back2 !raw "Back "
+t_back2 !raw "SCROLL: BACK "
 IBUF    = $0334                 ; (the cassette buffer: free)
 idirty  !byte 1
 interm  !byte 0                 ; 1: the board's screen is showing
