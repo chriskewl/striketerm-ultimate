@@ -380,6 +380,13 @@ For 0.5, from StrikeTerm 2014 and new:
   without leaving StrikeTerm. Scope to settle: the files it plays, and
   whether it keeps playing during a call (the raster interrupt is
   shared with the bars and ANSI music).
+- Board notes and hotkeys (Novaterm's macros): a Notes line per board
+  (handle, user number...) shown in the list's details box and on the
+  session page; and a few strings per board sent by C= + 1-8 during the
+  call (plain and C= F-keys are taken). In the ini as notes= / key1=...
+  under [board]. Passwords: plain text on the card, so warn or leave
+  out. Room: the 128-byte record is full; notes and keys go beside the
+  boards in the REU (without one: fewer, shorter keys).
 - After that: real modems (user port, SwiftLink/Turbo232, Hayes; a C64
   with no Ultimate at all), VT102/VT52, buffer memory besides the REU
   (GeoRAM and others), macros.
