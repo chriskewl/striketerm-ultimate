@@ -9,8 +9,11 @@ EROW0   = 4                     ; fields on rows 4, 6, ... 14
 EVAL    = 11                    ; values from column 11
 EWIDE   = 27                    ; columns a value shows in
 
-edit_   lda sel
-        sta eidx
+edit_   lda sel             ; (Add a board, after Manual dial: a new
+        cmp nboards             ; board, at the end)
+        bcc edold
+        lda nboards
+edold   sta eidx
         cmp nboards
         bne +
         lda nboards             ; a new board: room for one?
@@ -590,4 +593,4 @@ t_dfdef !raw "downloads/ (default)", 0
 t_delask !raw "Press F7 again to take it away.", 0
 t_needname !raw "It needs a name.", 0
 t_needhost !raw "It needs a host.", 0
-
+t_of    !raw " of ", 0

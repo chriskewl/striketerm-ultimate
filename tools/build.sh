@@ -3,22 +3,31 @@
 # by Chris Kewl
 # needs: acme, zip
 #   tools/build.sh          -> build/striketerm-ultimate-vX.zip (folder for the C64U)
-#   tools/build.sh vice     -> build/stu-vice.prg (no machine check, a pretend
-#                              board instead of the network, for VICE)
+#   tools/build.sh vice     -> build/stu-vice.prg and .ovl (no machine check, a
+#                              pretend board instead of the network, for VICE)
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 VER=0.4
 B="$HERE/build"
 mkdir -p "$B"
+# ov3: overlay 3 (About, Help), a file of its own: assembled with the
+# program's labels, which ACME writes as ACME source
+ov3() {
+    ( cd "$HERE/src/stu" && cp "$1" stusyms.asm \
+      && acme -f plain -DO3SET=0 -o "$2.a" ov3.asm && acme -f plain -DO3SET=1 -o "$2.h" ov3.asm \
+      && cat "$2.a" "$2.h" > "$2"; s=$?; rm -f stusyms.asm "$2.a" "$2.h"; exit $s )
+}
 if [ "$1" = "vice" ]; then
-    ( cd "$HERE/src/stu" && acme -f cbm -DNOCHECK=1 -o "$B/stu-vice.prg" stu.asm )
-    echo "wrote $B/stu-vice.prg"
+    ( cd "$HERE/src/stu" && acme -f cbm -DNOCHECK=1 -l "$B/stu-vice.lbl" -o "$B/stu-vice.prg" stu.asm )
+    ov3 "$B/stu-vice.lbl" "$B/stu-vice.ovl"
+    echo "wrote $B/stu-vice.prg and stu-vice.ovl"
     exit 0
 fi
 R="$B/release/st-ultimate"
 rm -rf "$B/release"
 mkdir -p "$R"
-( cd "$HERE/src/stu" && acme -f cbm -o "$R/st-ultimate.prg" stu.asm )
+( cd "$HERE/src/stu" && acme -f cbm -l "$B/stu.lbl" -o "$R/st-ultimate.prg" stu.asm )
+ov3 "$B/stu.lbl" "$R/st-ultimate.ovl"
 cp "$HERE/dist/st-ultimate.cfg" "$R/"
 cp "$HERE/dist/st-ultimate.ini" "$R/"
 cp "$HERE/dist/readme.txt" "$R/readme.txt"

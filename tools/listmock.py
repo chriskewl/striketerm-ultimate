@@ -78,7 +78,7 @@ def help1():
     r = 3
     for title, items in (
             ('Board list', [('CRSR', 'Choose a board'), ('RETURN', 'Call it (or F1)'),
-                            ('F2', 'Edit it'), ('F4', 'Favorite on or off'),
+                            ('F2', 'Edit it'), (('F4', '*'), 'Favorite on or off'),
                             ('DEL', 'Delete it')]),
             ('On a board', [('C= F1', 'Menu: the session page'), ('C= F3', 'Record to a file'),
                             ('C= F5', 'Scroll back'), ('C= F7', 'End the call'),
@@ -86,7 +86,10 @@ def help1():
         s.put(r, 1, title, WHITE)
         r += 1
         for k, t in items:
-            s.put(r, 2, k, BLACK, CYAN)
+            c = 2
+            for cap in (k if isinstance(k, tuple) else (k,)):   # separate keys: either one
+                s.put(r, c, cap, BLACK, CYAN)
+                c += len(cap) + 1
             s.put(r, 12, t, LGREY)
             r += 1
         r += 1

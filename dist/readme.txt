@@ -14,7 +14,8 @@ registers) while it runs. Your own settings come back when you switch off.
 The network must be set up in the C64U's menu (F2) first.
 
 UPDATING: keep your own st-ultimate.ini (your boards) when you
-copy a new build over the folder.
+copy a new build over the folder. Copy st-ultimate.ovl with the .prg:
+it holds the Help and About pages, and only works with its own build.
 
 NEW IN 0.4
 - CONFIG (F7 on the board list), for every board:
@@ -34,7 +35,7 @@ NEW IN 0.4
   boards, and when you quit. Never saved to the Ultimate's settings.
   Without a palette it stays C64 colors.
   CRSR up/down picks a setting; RETURN, space or CRSR right changes it
-  (CRSR left goes back one). F1 saves and uses them; <- goes back
+  (CRSR left goes back one). F1 saves and uses them; F8 goes back
   without changing anything.
 - The settings are a [config] section in st-ultimate.ini:
   cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
@@ -56,8 +57,21 @@ NEW IN 0.4
   art uses it), and 100-107 give bright backgrounds too.
 - ANSI music: tunes a board sends (ESC[M, ESC[N or ESC[| with GW-BASIC
   PLAY notes, ended by Ctrl-N) play on the SID, in the background.
-- About (F6): the Ultimate's name (from its firmware), the view and
-  the network address.
+- Help (F5 on the board list): two pages of keys. Keys joined in one
+  cap are pressed together (C= F1); keys with a gap are either one (F4 *).
+- About (F6): three pages: a QR code for chriskewl.com, the Ultimate's
+  name (from its firmware), the view and the network address; the
+  StrikeTerm family; thanks. On Help and About, + and - (or the cursor
+  keys) change pages.
+- Favorites: F4 (or *) on the board list puts a heart on a board, or
+  takes it away. Favorites stay where they are in the list. Saved in
+  st-ultimate.ini as favorite=yes.
+- "Manual dial" (light blue, before "+ Add a board") calls any address
+  you type, like bbs.example.com:6400 (port 23 if you leave it out).
+- Back is F8 on every page, at the bottom right (<- still works).
+- Scrollback on C64 boards keeps each line's case: lines a board sent
+  in upper case/graphics come back that way, even after it switches.
+- Save to (a board's download folder) holds 33 characters.
 - The start-up check needs only the command interface and the network;
   the turbo and an REU show as OPTIONAL.
 - The info line, in the top border during a call: the board (green
@@ -92,8 +106,9 @@ NEW IN 0.4
   screen. DEL on a board deletes it (Yes/No first).
 - ANSI boards: CTRL + A-Z sends codes 1-26 (Ctrl-C, Ctrl-X and so on),
   as a PC does.
-- The program is st-ultimate.prg, with st-ultimate.cfg and
-  st-ultimate.ini, in the st-ultimate folder (C64-friendly names).
+- The program is st-ultimate.prg, with st-ultimate.ovl (Help and
+  About), st-ultimate.cfg and st-ultimate.ini, in the st-ultimate folder
+  (C64-friendly names).
 
 NEW IN 0.3
 - The status bar, at the very bottom of the picture, in the border:
@@ -124,7 +139,7 @@ NEW IN 0.2
 - F2 on the board list edits a board: Name, Host, Port, Type (C64 or
   ANSI or ANSI UTF-8), Columns, Save to. CRSR up/down moves between fields; RETURN
   changes Type; Columns follow it (C64 40, ANSI 80 for now). Save to
-  left empty means the downloads folder next to the program. F1 saves, F7 twice deletes, <- goes back.
+  left empty means the downloads folder next to the program. F1 saves, F7 twice deletes, F8 goes back.
   "+ Add a board" at the end of the list makes a new one.
 - No cursor in the terminal (turning one on is a choice for CONFIG later).
 - After a board hangs up and you stay, F8 goes to the board list.
@@ -138,8 +153,8 @@ when you quit.
 
 WHAT TO TRY
 - The board list: CRSR up/down picks, RETURN or F1 calls the board.
-  F2 edits it. F5 (Dial) calls any address you type, like
-  bbs.example.com:6400 (port 23 if you leave it out). F6 About, F8 Quit.
+  F2 edits it, F4 (or *) makes it a favorite. "Manual dial" calls any
+  address you type. F5 Help, F6 About, F8 Quit.
 - On the board's screen, hold C= and press:
   F1 the session page (time online, bytes received and sent; F1 goes
      back to the board, exactly as it was, F3 capture, F6 hangs up,

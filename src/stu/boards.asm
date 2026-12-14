@@ -19,11 +19,12 @@ R_HOST  = 24                    ; 64: 63 + 0
 R_PORT  = 88                    ; 2
 R_TYPE  = 90                    ; 0 C64, 1 ANSI
 R_COLS  = 91                    ; 40 / 80
-R_SAVE  = 92                    ; 35: 34 + 0 (a folder; empty: the default)
+R_SAVE  = 92                    ; 34: 33 + 0 (a folder; empty: the default)
+R_FAV   = 126                   ; 1: a favorite (a heart in the list)
 R_CSET  = 127                   ; ANSI boards: 0 CP437, 1 UTF-8
 NAMEMAX = 23
 HOSTMAX = 63
-SAVEMAX = 34
+SAVEMAX = 33
 
 LISTS   = $a000                 ; folder search at start-up: 4 x $400 (in
 FILEBUF = $a000                 ; ANSI's screen, not in use yet); settings
@@ -800,6 +801,22 @@ kmatch
 ++      lda #1
         sta (dp), y
         rts
++       cmp #5
+        bne +
+        ldx vpos                ; favorite: yes (or 1) or no
+        lda lbuf, x
+        jsr lower
+        ldy #R_FAV
+        cmp #'y'
+        beq ++
+        cmp #'1'
+        beq ++
+        lda #0
+        sta (dp), y
+        rts
+++      lda #1
+        sta (dp), y
+        rts
 +       cmp #2
         bne +
         ldx vpos                ; type: ANSI or C64
@@ -869,6 +886,8 @@ keys    !raw "name", 0
         !byte SAVEMAX, 0, R_SAVE
         !raw "chars"
         !byte 0, 4, R_CSET
+        !raw "favor"
+        !byte 0, 5, R_FAV
         !byte 0
 
 ; vnum: the decimal number at lbuf + vpos -> port
@@ -1097,7 +1116,16 @@ wnocs   lda #<s_wsave
         lda #R_SAVE
         jsr wfield
         jsr wnl
-        jsr wsend
+        lda wsi                 ; (favorite=yes: favorites only)
+        jsr recptr
+        ldy #R_FAV
+        lda (dp), y
+        beq +
+        lda #<s_wfav
+        ldy #>s_wfav
+        jsr wadd
+        jsr wnl
++       jsr wsend
 +       rts
 
 ; wstart: start a WRITE_DATA; wadd: the 0-terminated text at A/Y; wfield:
@@ -1198,6 +1226,7 @@ s_wtype !raw "type=", 0
 s_wcols !raw "columns=", 0
 s_wsave !raw "saveto=", 0
 s_wcset !raw "charset=", 0
+s_wfav  !raw "favorite=yes", 0
 s_utf8  !raw "UTF-8", 0
 s_cp437 !raw "CP437", 0
 s_ansi  !raw "ANSI", 0

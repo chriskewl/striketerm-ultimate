@@ -1,2 +1,3 @@
 # Build output from the Makefile
 build/
+src/stu/stusyms.asm

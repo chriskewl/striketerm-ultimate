@@ -1236,10 +1236,10 @@ boardlist
         +put 2, 25, DGREY, t_hport
         +put 2, 30, DGREY, t_htype
         +put 2, 36, DGREY, t_hcol
-        ldx nboards             ; the last line: Add a board, or (full)
-        cpx maxb                ; the last board
-        bcc +
-        dex
+        ldx nboards             ; after the boards: Manual dial, then Add a
+        cpx maxb                ; board (unless the list is full)
+        bcs +
+        inx
 +       stx lslast
         lda sel                 ; (a board taken away: the list is shorter)
         cmp lslast
@@ -1266,10 +1266,10 @@ boardlist
         +fkey 23, 11, t_f3, t_session, 0
         jmp ++
 +       +fkey 23, 11, t_f3, t_session, 1
-++      +fkey 23, 22, t_f5, t_address, 1
+++      +fkey 23, 22, t_f5, t_help, 1
         +fkey 23, 31, t_f7, t_config, 1
         +fkey 24, 0, t_f2, t_edit, 1
-        +fkey 24, 11, t_f4, t_favs, 0
+        +fkey 24, 11, t_f4, t_favs, 1
         +fkey 24, 22, t_f6, t_about, 1
         +fkey 24, 33, t_f8, t_quit, 1
 blkeys  jsr GETIN
@@ -1297,15 +1297,20 @@ blkeys  jsr GETIN
         bne ++
 +       lda sel
         cmp nboards
+        bcc blcall
         bne +
-        jmp edit                ; (on Add a board: the edit screen)
-+       jsr askhang             ; (a call open: hang it up? Yes / No)
+        jmp address             ; (on Manual dial: the Dial page)
++       jmp edit                ; (on Add a board: the edit screen)
+blcall  jsr askhang             ; (a call open: hang it up? Yes / No)
         bcc +
         jmp boardlist
 +       jsr selboard
         jmp connect
 ++      cmp #$89                ; F2: edit the board, or add one
         bne +
+        lda sel
+        cmp nboards
+        beq blk2                ; (not Manual dial)
         jmp edit
 +       cmp #$86                ; F3: back to the session, if one is open
         bne +
@@ -1313,9 +1318,24 @@ blkeys  jsr GETIN
         ora haveterm
         beq blkeys
         jmp session
-+       cmp #$87                ; F5: any address
++       cmp #$87                ; F5: help
         bne +
-        jmp address
+        jmp help
++       cmp #$8a                ; F4 or *: favorite on or off
+        beq +
+        cmp #'*'
+        bne ++
++       lda sel
+        cmp nboards
+        bcs blk2
+        jsr recptr
+        ldy #R_FAV
+        lda (dp), y
+        eor #1
+        sta (dp), y
+        jsr recput
+        jmp esaved              ; (saved to the file, the list again)
+++
 +       cmp #$88                ; F7: config
         bne +
         jmp config
@@ -1340,7 +1360,8 @@ blkeys  jsr GETIN
         sta eidx
         jmp edelete
 ++      jmp boardlist
-+       jmp blkeys
++
+blk2    jmp blkeys
 
 ; seetop: ltop so that sel is on the screen; carry set if ltop changed
 seetop  lda ltop
@@ -1469,10 +1490,11 @@ listrows
 listrow lda lrow
         sec
         sbc ltop
-        bcc lrret               ; (not on the screen)
+        bcc lrout               ; (not on the screen)
         cmp #LROWS
-        bcs lrret
-        clc
+        bcc +
+lrout   rts
++       clc
         adc #LTOP
         sta prow
         lda #0                  ; clear the line
@@ -1496,8 +1518,21 @@ listrow lda lrow
 ++      lda lrow
         cmp nboards
         bcc lrboard
-        bne lrdone
-        cmp lslast              ; (full: no Add a board line)
+        bne lradd
+        lda #1                  ; Manual dial (light blue)
+        sta pcolm
+        ldx lrow
+        cpx sel
+        beq +
+        lda #LBLUE
+        sta pcl
++       lda #<t_mdial
+        sta dp
+        lda #>t_mdial
+        sta dp + 1
+        jsr prints
+        jmp lrdone
+lradd   cmp lslast              ; (full: no Add a board line)
         bne lrdone
         lda #1                  ; Add a board
         sta pcolm
@@ -1518,6 +1553,26 @@ lrboard lda #1                  ; name
         lda lrow
         jsr recptr
         jsr prints
+        lda lrow                ; a favorite: a heart in front, red (on
+        jsr recptr              ; the chosen line, reversed in its white)
+        ldy #R_FAV
+        lda (dp), y
+        beq +
+        lda #0
+        sta pcolm
+        lda pcl
+        pha
+        lda #G_HEART | $80
+        ldx lrow
+        cpx sel
+        beq ++
+        lda #LRED
+        sta pcl
+        lda #G_HEART
+++      jsr putc
+        pla
+        sta pcl
++
         lda #25                 ; port
         sta pcolm
         lda lrow
@@ -1674,12 +1729,13 @@ detailtext
         jsr clrin
         lda sel
         cmp nboards
-        beq dtadd
+        bcs +
         jmp dtboard
-dtadd   +put 17, 2, WHITE, t_addb
-        +put 18, 2, LGREY, t_addb1
-        +put 19, 2, LGREY, t_addb2
-        rts
++       bne +
+        ldx #P3_MDIAL
+        jmp put3
++       ldx #P3_ADD
+        jmp put3
 dtboard lda #17
         sta prow
         lda #2
@@ -1689,7 +1745,19 @@ dtboard lda #17
         lda sel
         jsr recptr
         jsr prints              ; name
-        lda #18
+        lda sel                 ; a favorite: a heart and the word
+        jsr recptr
+        ldy #R_FAV
+        lda (dp), y
+        beq +
+        +put 17, 29, LGREY, t_favw
+        lda #27
+        sta pcolm
+        lda #LRED
+        sta pcl
+        lda #G_HEART
+        jsr putc
++       lda #18
         sta prow
         lda #2
         sta pcolm
@@ -2812,9 +2880,15 @@ setupscr
         lda #2
         jsr ovload
         jmp setupscr_
-about   lda #2
-        jsr ovload
-        jmp about_
+about   lda #0                  ; F6: About, F5: Help (overlay 3: the
+        !byte $2c               ; file st-ultimate.ovl)
+help    lda #1
+        pha
+        jsr ov3load
+        pla
+        bcs +
+        jmp OVL                 ; (its first bytes: jmp to its pages)
++       jmp ov3miss
 address lda #2                  ; (F5: any address, overlay 2 too)
         jsr ovload
         jmp address_
@@ -2833,6 +2907,139 @@ ovload  cmp ovcur
 +       rts
 ovcur   !byte 0
 ovpg    !byte OV1PG, OV2PG
+
+; ov3load: overlay 3 (A = 0: About) or 4 (1: Help) from st-ultimate.ovl
+; in StrikeTerm's folder to OVL; carry set if it isn't there, or isn't
+; this build's (its bytes 3-4 are this program's end_of_program). The file
+; is About, padded to OVL's size, then Help; it is assembled with this
+; program's labels: tools/build.sh
+OV3ID   = OVL + 3
+OVLPG   = >(OVLEND - OVL)
+ov3load sta ov3w
+        clc
+        adc #3
+        cmp ovcur
+        beq ov3ok
+        !if NOCHECK = 1 {       ; (VICE: the test puts stu-vice.ovl at OVL)
+        jmp ov3chk
+        } else {
+        lda ok_uci
+        beq ov3bad
+        jsr cdhome
+        bcs ov3bad
+        lda #$ff                ; (whatever is at OVL now isn't an overlay)
+        sta ovcur
+        lda #$02                ; OPEN_FILE, to read
+        jsr dos
+        lda #$01
+        jsr addch
+        lda #<s_ovl
+        sta zs
+        lda #>s_ovl
+        sta zs + 1
+        jsr addstr
+        jsr dosok
+        bcs ov3bad
+        lda ov3w                ; Help: About read first (over it after)
+        beq +
+        jsr ov3rd
++       jsr ov3rd
+        jsr fclose
+        jsr bgall
+        }
+ov3chk  lda OV3ID               ; this build's?
+        cmp #<end_of_program
+        bne ov3bad
+        lda OV3ID + 1
+        cmp #>end_of_program
+        bne ov3bad
+        lda ov3w
+        clc
+        adc #3
+        sta ovcur
+ov3ok   clc
+        rts
+ov3bad  sec
+        rts
+        !if NOCHECK = 0 {
+; ov3rd: OVL's size of the file (or to its end) to OVL, a page at a time
+ov3rd   lda #<OVL
+        sta dp
+        lda #>OVL
+        sta dp + 1
+        lda #OVLPG
+        sta ov3n
+-       lda #$04                ; READ_DATA, 256
+        jsr dos
+        lda #0
+        jsr addch
+        lda #1
+        jsr addch
+        jsr udodp
+        lda cnt
+        ora cnt + 1
+        beq +
+        dec ov3n
+        bne -
++       rts
+        }
+ov3n    !byte 0
+ov3w    !byte 0
+s_ovl   !raw "st-ultimate.ovl", 0
+
+; ov3miss: Help or About without its file: a box saying so, a key, the list
+ov3miss lda #<t_ovt
+        ldy #>t_ovt
+        jsr dbox
+        ldx #P3_OVL
+        jsr put3
+-       jsr GETIN
+        beq -
+        jmp boardlist
+t_ovt   !raw " Missing file ", 0
+
+; put3: three lines from table entry X (row, column, three texts): the
+; first white, the others light grey
+put3    lda p3tab, x
+        sta prow
+        lda p3tab + 1, x
+        sta p3c
+        lda #WHITE
+        sta pcl
+        lda #3
+        sta p3n
+-       lda p3c
+        sta pcolm
+        lda p3tab + 2, x
+        sta dp
+        lda p3tab + 3, x
+        sta dp + 1
+        stx p3x
+        jsr prints
+        ldx p3x
+        inx
+        inx
+        inc prow
+        lda #LGREY
+        sta pcl
+        dec p3n
+        bne -
+        rts
+p3n     !byte 0
+p3x     !byte 0
+p3c     !byte 0
+P3_MDIAL = 0
+P3_ADD  = 8
+P3_OVL  = 16
+p3tab   !byte 17, 2                     ; (row, column, the texts)
+        !word t_mdial, t_mdial1, t_mdial2
+        !byte 17, 2
+        !word t_addb, t_addb1, t_addb2
+        !byte 11, 6
+        !word t_ov1, t_ov2, t_ov3
+t_ov1   !raw "st-ultimate.ovl isn't there", 0
+t_ov2   !raw "(or is another version's). It", 0
+t_ov3   !raw "goes next to st-ultimate.prg.", 0
 ovkeep  !byte >OV1KEEP, >OV2KEEP
 
 ; ------------------------------------------------------------------ quit (F8)
@@ -2877,22 +3084,6 @@ quit    lda online          ; a call open: Yes / No first
 t_name1 !raw "StrikeTerm", 0
 t_name2 !raw "Ultimate", 0
 t_ver   !raw "v0.4", 0
-t_by    !raw "by Chris Kewl", 0
-t_setup !raw "SETUP NEEDED", 0
-t_needs1 !raw "StrikeTerm Ultimate needs a C64U,", 0
-t_needs2 !raw "an Ultimate 64 or an Ultimate II+", 0
-t_c_ult  !raw "An Ultimate", 0
-t_optional !raw "OPTIONAL", 0
-t_c_turbo !raw "Turbo registers", 0
-t_c_reu  !raw "REU enabled", 0
-t_c_uci  !raw "Command interface", 0
-t_c_net  !raw "Network", 0
-t_ok    !raw "OK", 0
-t_missing !raw "MISSING", 0
-t_turnon1 !raw "Turn on in the Ultimate menu (F2),", 0
-t_turnon2 !raw "or run it from its own folder", 0
-t_orcfg !raw "(st-ultimate.cfg)", 0
-t_again !raw "Press any key to check again", 0
 t_blist !raw "Board List", 0
 t_loading !raw "Reading st-ultimate.ini...", 0
 t_noini !raw "st-ultimate.ini wasn't read.", 0
@@ -2910,13 +3101,17 @@ t_c64   !raw "C64", 0
 t_boards !raw " boards", 0
 t_board1 !raw " board", 0
 t_builtin !raw " (built in)", 0
-t_of    !raw " of ", 0
 t_ansi  !raw "ANSI", 0
 t_comma !raw ", ", 0
 t_utf8s !raw "UTF8", 0
 t_ansiu !raw "ANSI UTF-8", 0
 t_columns !raw " columns", 0
 t_addb  !raw "+ Add a board", 0
+t_mdial !raw "Manual dial", 0
+t_mdial1 !raw "Any address and port, without", 0
+t_mdial2 !raw "adding it to the list.", 0
+t_favw  !raw "Favorite", 0
+t_help  !raw "Help", 0
 t_addb1 !raw "RETURN or F2: a new board, saved", 0
 t_addb2 !raw "in st-ultimate.ini.", 0
 t_qdel  !raw "Delete this board?", 0
@@ -2931,19 +3126,12 @@ t_f8    !raw "F8", 0
 t_larr  !byte $5f, 0
 t_connect !raw "Connect", 0
 t_session !raw "Session", 0
-t_address !raw "Dial", 0
 t_config !raw "Config", 0
 t_edit  !raw "Edit", 0
-t_favs  !raw "Favs", 0
+t_favs  !raw "Fav", 0
 t_about !raw "About", 0
 t_quit  !raw "Quit", 0
-t_addrt !raw "Call An Address", 0
-t_addr1 !raw "Type the board's address and port,", 0
-t_addr2 !raw "like bbs.example.com:6400", 0
-t_addrp !raw "Address:", 0
-t_addrb !raw "Port 23 if none is given", 0
 t_return !raw "RETURN", 0
-t_dial  !raw "Dial", 0
 t_crsr  !raw "CRSR", 0
 t_fieldw !raw "Field", 0
 t_connt !raw "Connecting", 0
@@ -2966,18 +3154,6 @@ t_hangup !raw "Hang up", 0
 t_list  !raw "List", 0
 t_lostt !raw " Connection Lost ", 0
 t_hungup !raw "The board hung up.", 0
-t_aboutt !raw "About", 0
-t_ab1   !raw "A BBS terminal for the C64 Ultimate:", 0
-t_ab2   !raw "calls boards straight over the", 0
-t_ab3   !raw "network. No modem needed.", 0
-t_ab4   !raw "Info and updates:", 0
-t_site  !raw "chriskewl.com", 0
-t_fam1  !raw "Novaterm by Nick Rossi", 0
-t_fam2  !raw "Striketerm 2013 & 2014 by Alwyz", 0
-t_fam3  !raw "Thanks to Errol Smith and Gideon Z.", 0
-t_test  !raw "Test build 0.4", 0
-t_viewc !raw "Ultimate view (turbo)", 0
-t_views !raw "Standard view", 0
 t_tchk1 !raw "Turbo found:     d031:", 0
 t_tchk2 !raw "Turns a line:    checks:", 0
 
@@ -2989,7 +3165,6 @@ anum    sta num
         lda #DGREY
         sta pcl
         jmp printnum
-t_page  !raw "Page 1/1", 0
 
 ; ipstr: "Network: a.b.c.d" in ipbuf
 ipstr   ldx #0
@@ -3127,6 +3302,7 @@ s_inihead
         !raw "; One [board] section a board. type: C64 or ANSI. columns: 40 or 80.", $0a
         !raw "; charset (ANSI boards): CP437 (the PC's) or UTF-8 (Linux boards).", $0a
         !raw "; saveto: the folder for that board's downloads (empty: the default).", $0a
+        !raw "; favorite=yes: a heart on that board in the list (F4 or *).", $0a
         !raw "; [config]: cursor=off, steady or blink. view=ultimate (the turbo)", $0a
         !raw "; or standard (1 MHz). statusbar=on or off. speed=full, 38400,", $0a
         !raw "; 19200, 9600, 2400, 1200 or 300. colors=pc (ANSI in the PC's", $0a
