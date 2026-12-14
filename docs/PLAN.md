@@ -353,7 +353,7 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   rule across every screen. During a call <- is ESC on ANSI boards, so a
   back key on the board's screen can only work offline.
 
-## 0.5 (planned)
+## 0.5 and after: ideas (the order can change)
 
 0.4 is out (Dec 14, 2026; pre-release, tested on the C64 Ultimate only).
 For 0.5, from StrikeTerm 2014 and new:
