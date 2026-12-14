@@ -957,13 +957,12 @@ bar     sta barcol
         beq +
         iny
         bne -
-+       iny                     ; a space each side
-        iny
-        sty plen
-        lda #40
-        sec
++       sty plen
+        lda #38                 ; its first column: a space, the label,
+        sec                     ; a space, centered
         sbc plen
         lsr
+        sta bl0
         sta pcolm
         lda barcol
         sta pcl
@@ -971,30 +970,24 @@ bar     sta barcol
         jsr putc
         +rev $80
         jsr prints
-        lda pcolm
-        clc
+        lda bl0
+        sec
         adc plen
         sta pcolm
         lda #$a0
         jsr putc
         +rev 0
-        ldx prow                ; SIDAmp's bar: the line lit near the
-        lda rowlo, x            ; label (light grey within 2 columns, mid
-        sta zs                  ; grey within 4, dark grey on), its ends
-        sta zd                  ; (columns 0 and 39) blank
+        lda pcolm
+        sta bl1                 ; the first column after it
+        ldx prow                ; the line's colors
+        lda rowlo, x
+        sta zs
+        sta zd
         lda rowhi, x
         sta zs + 1
         clc
         adc #>(COLRAM - SCREEN)
         sta zd + 1
-        lda #40                 ; the label's first column, and the first
-        sec                     ; after it
-        sbc plen
-        lsr
-        sta bl0
-        clc
-        adc plen
-        sta bl1
         ldy #1
 -       cpy bl0                 ; d: the distance from the label
         bcs +
@@ -1010,7 +1003,7 @@ bar     sta barcol
         sbc bl1
         clc
         adc #1                  ; y - bl1 + 1
-++      ldx #DGREY
+++      ldx #DGREY              ; SIDAmp's: lit near the label
         cmp #5
         bcs +
         ldx #MGREY
