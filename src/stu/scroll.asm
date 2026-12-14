@@ -228,7 +228,17 @@ sbrow0  ldx #0
 ; with something on it
 sbsnap  lda smax + 1
         beq +++
-        ldx #24
+        lda zs                  ; (zs kept: a caller may be reading
+        pha                     ; through it)
+        lda zs + 1
+        pha
+        jsr sbsnap2
+        pla
+        sta zs + 1
+        pla
+        sta zs
++++     rts
+sbsnap2 ldx #24
 -       stx rr2
         jsr rempty
         bne +

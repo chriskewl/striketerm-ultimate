@@ -24,20 +24,26 @@ SPR3    = $c400                 ; sprite data, VIC bank 3 (menus, C64)
 SPR2    = $8400                 ; and bank 2 (ANSI): 8 x 64 bytes each
 SPRP    = (SPR3 & $3fff) / 64   ; the sprites' pointer values ($10-$17)
 SBROWS  = 9                     ; the font's rows
-SBR     = 10                    ; sbuf's rows: 0-8 a highlight's, text 1-9
-IROW    = 11                    ; the info line: rows 11-20 of the same
-                                ; sprites, shown in the top border
-SYI     = 24                    ; its sprite y: its rows on lines 36-45;
-                                ; rows 0-9 (the bar's) on 25-34, in black
-ITOP    = 35                    ; the line its colors go on
-IEND    = 47                    ; under it: the sprites done
+SBR     = 11                    ; sbuf's rows (the info line's 11; the
+                                ; bar's 10: highlights 0-8, text 1-9)
+IROW    = 10                    ; the info line: rows 10-20 of the same
+                                ; sprites (highlights 10-20, text 12-20),
+                                ; shown in the top border
+SYI     = 16                    ; its sprite y: on the C64U its rows on
+                                ; lines 28-38, 12 above the picture (as
+                                ; the bar's band is 12 under it); the
+                                ; bar's rows 0-8 above, in black
+ITOP    = 27                    ; the line its colors go on (row 9, empty)
+IEND    = 40                    ; under it: the sprites done
 SBLINE  = 262                   ; the bar's first raster line (after
                                 ; ANSI's last background band, 261)
-SBEND   = 275                   ; the line under it: 2 lines of the bar's
-                                ; color either side of its highlights on
-                                ; the C64U (whose sprites show 2 lines
-                                ; lower than VICE's: there, the info line's
-                                ; first row peeks out under the bar)
+SBHIDE  = 274                   ; row 9 (empty): the sprites go the band's
+                                ; color, hiding the info line's rows under
+                                ; the bar (they start on row 10)
+SBEND   = 276                   ; the line under the band: 2 lines of it
+                                ; either side of the key caps on the C64U
+                                ; (its sprites show a line lower than
+                                ; VICE's)
 STEXT   = 264                   ; its text (9 lines)
 SY      = STEXT - 256 - 1       ; sprite Y (row 0, a highlight's top,
                                 ; one line above the text) (the video chip compares the
@@ -130,19 +136,26 @@ sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
         lda #BLACK
 +       sta $d020
         sta $d021
+        sta sband
         lda $d011               ; text mode for the open border (a bitmap's
         and #$5f                ; idle color is black); bit 7 clear: read
         sta $d011               ; past line 255 it's the raster's, written
                                 ; it would move the next interrupt
--       lda $d012               ; line 274: under the bar, the colors back;
-        cmp #<SBEND             ; the sprites black (turning them off
-        bcc -                   ; doesn't stop rows already started: the
-        lda #BLACK              ; info line's rows 12-20 would show)
+-       lda $d012               ; line 274: the sprites the band's color
+        cmp #<SBHIDE            ; (turning them off doesn't stop rows
+        bcc -                   ; already started: the info line's would
+        lda sband               ; show under the bar)
+        !for i, 0, 7 {
+        sta $d027 + i
+        }
+-       lda $d012               ; line 276: under the band, the colors
+        cmp #<SBEND             ; back, the sprites black
+        bcc -
+        lda #BLACK
         sta $d020
-        ldx #7
--       sta $d027, x
-        dex
-        bpl -
+        !for i, 0, 7 {
+        sta $d027 + i
+        }
         lda sv21
         sta $d021
 -       lda $d012               ; line 286: the sprites done (21 rows from
@@ -320,6 +333,10 @@ GETIN   lda idirty
 ;   none:        "StrikeTerm Ultimate v0.4"     "Chris Kewl"  (grey)
 sbuild  lda #0
         sta sdirty
+        lda #1                  ; (text on rows 1-9, highlights 0-8)
+        sta srow0
+        lda #9
+        sta chiph
         jsr sbclr
         lda #DGREY              ; the bar's color
         sta sbg2
@@ -346,13 +363,6 @@ sbuild  lda #0
         sta sbcol, x
         dex
         bpl -
-        lda #1                  ; "C=" before the first
-        sta sx
-        lda #192
-        sta sxmax
-        lda #<t_kcbm
-        ldy #>t_kcbm
-        jsr stxt
         ldx #<konl               ; online: C= F1 Menu, F3 Capture, F5
         ldy #>konl               ; Scroll, F7 Hang up
         lda online
@@ -408,34 +418,34 @@ kcap    !word 0
 kword   !word 0
 ky      !byte 0
 ; sprite places (8, then their bits 8), then x, cap, word for each key
-konl     !byte 32, 56, 117, 141, 202, 226, <288, <312, $c0
-        !byte 12
-        !word t_kf1, t_kmenu
-        !byte 48
-        !word t_kf3, t_kcapt
+konl    !byte 32, 56, 121, 145, 204, 228, <297, <321, $c0
+        !byte 0                 ; (each key in its 2 sprites: the gaps
+        !word t_kf1, t_kmenu    ; between them even, 40 pixels from the
+        !byte 48                ; band's ends either side, like the info
+        !word t_kf3, t_kcapt    ; line)
         !byte 96
         !word t_kf5, t_kscroll
         !byte 144
         !word t_kf7, t_khang
         !byte $ff
-kofft    !byte 32, 56, 160, 184, <264, <288, <312, 0, $70
-        !byte 12
+kofft   !byte 32, 56, 159, 183, <281, <305, <329, 0, $70
+        !byte 0
         !word t_kf1, t_kmenu
         !byte 48
-        !word t_kf5, t_kredial
+        !word t_kf5o, t_kredial
         !byte 96
-        !word t_kf8, t_klist
+        !word t_kf8o, t_klist
         !byte $ff
-t_kcbm  !raw "C=", 0
-t_kf1   !raw "F1", 0
-t_kf3   !raw "F3", 0
-t_kf5   !raw "F5", 0
-t_kf7   !raw "F7", 0
-t_kf8   !raw "F8", 0
+t_kf1   !raw "C=F1", 0
+t_kf3   !raw "C=F3", 0
+t_kf5   !raw "C=F5", 0
+t_kf7   !raw "C=F7", 0
+t_kf5o  !raw "F5", 0
+t_kf8o  !raw "F8", 0
 t_kmenu !raw "Menu", 0
-t_kcapt !raw "Capture", 0
+t_kcapt !raw "Rec", 0
 t_kscroll !raw "Scroll", 0
-t_khang !raw "Hang up", 0
+t_khang !raw "End", 0
 t_kredial !raw "Redial", 0
 t_klist !raw "Board list", 0
 
@@ -443,8 +453,8 @@ t_klist !raw "Board list", 0
 sbclr   lda #0
         tax
 -       sta sbuf, x
+        sta sbuf + SBR * 24 - 256, x
         inx
-        cpx #SBR * 24
         bne -
         rts
 
@@ -498,16 +508,21 @@ chip    stx cx
         ldx cb
         lda cbit, x
         sta cb
+        sty cbyte
         ldx #0
---      lda sbuf, y
-        ora cb
-        sta sbuf, y
-        tya
+--      lda srlo, x             ; each row of the highlight
         clc
-        adc #24
-        tay
+        adc cbyte
+        sta sd3
+        lda srhi, x
+        adc #0
+        sta sd3 + 1
+        ldy #0
+        lda (sd3), y
+        ora cb
+        sta (sd3), y
         inx
-        cpx #SBROWS
+        cpx chiph
         bne --
         ldx cxx
         inx
@@ -532,6 +547,8 @@ cx1     !byte 0
 cxx     !byte 0
 cb      !byte 0
 cmax    !byte 192
+cbyte   !byte 0
+chiph   !byte 9                 ; the highlights' rows (bar 9, info 11)
 cbit    !byte $80, $40, $20, $10, $08, $04, $02, $01
 
 ; ibuild: the info line (the top border): the board highlighted (green
@@ -539,6 +556,10 @@ cbit    !byte $80, $40, $20, $10, $08, $04, $02, $01
 ; Nothing when there's no call
 ibuild  lda #0
         sta idirty
+        lda #2                  ; (text on rows 2-10, highlights 0-10: 2
+        sta srow0               ; rows either side of the capitals)
+        lda #11
+        sta chiph
         jsr sbclr
         lda haveterm
         ora online
@@ -645,13 +666,13 @@ interm  !byte 0                 ; 1: the board's screen is showing
 ; sdrawi: the info line's, 12-20
 sdraw   lda sbg2                ; (the interrupt paints the bar this color)
         sta sbg
-        lda #0
-        beq +
-sdrawi  lda #IROW * 3
+        lda #0                  ; the bar: sprite rows 0-9 from sbuf 0-9
+        ldx #10
+        bne +
+sdrawi  lda #IROW * 3           ; the info line: rows 10-20 from sbuf 0-10
+        ldx #11
 +       sta sdy0
-        clc
-        adc #SBR * 3
-        sta sdy1
+        stx sdn
         lda #0
         sta ss
 --      lda ss                  ; sprite ss: sd3 / sd2 = its data
@@ -675,36 +696,60 @@ sdrawi  lda #IROW * 3
         sec
         sbc #(SPR3 - SPR2) >> 8 ; (bank 2's copy: $4000 lower)
         sta sd2 + 1
-        lda ss                  ; its bytes in sbuf: from ss * 3
+        lda ss                  ; its bytes in each sbuf row: from ss * 3
         asl
         adc ss
-        tax
-        ldy sdy0
--       lda sbuf, x
-        sta (sd3), y
-        sta (sd2), y
-        iny
-        lda sbuf + 1, x
-        sta (sd3), y
-        sta (sd2), y
-        iny
-        lda sbuf + 2, x
-        sta (sd3), y
-        sta (sd2), y
-        iny
-        txa
+        sta sdb
+        lda sdy0
+        sta sdy
+        ldx #0
+-       lda srlo, x             ; sbuf row x
         clc
-        adc #24
-        tax
-        cpy sdy1
+        adc sdb
+        sta sz
+        lda srhi, x
+        adc #0
+        sta sz + 1
+        stx sdr
+        ldy #2
+sdcp    lda (sz), y
+        sta sd3b, y
+        dey
+        bpl sdcp
+        ldy sdy
+        lda sd3b
+        sta (sd3), y
+        sta (sd2), y
+        iny
+        lda sd3b + 1
+        sta (sd3), y
+        sta (sd2), y
+        iny
+        lda sd3b + 2
+        sta (sd3), y
+        sta (sd2), y
+        iny
+        sty sdy
+        ldx sdr
+        inx
+        cpx sdn
         bne -
         inc ss
         lda ss
         cmp #8
-        bne --
-        rts
+        beq +
+        jmp --
++       rts
+sdn     !byte 0
+sdb     !byte 0
+sdy     !byte 0
+sdr     !byte 0
+sd3b    !byte 0, 0, 0
+srlo    !for r, 0, SBR - 1 { !byte <(sbuf + r * 24) }
+srhi    !for r, 0, SBR - 1 { !byte >(sbuf + r * 24) }
 sdy0    !byte 0
 sdy1    !byte 0
+sband   !byte 0
 
 ; sbleft: the text at A/Y from the left edge (2), up to the 136th pixel
 sbleft  ldx #2
@@ -833,17 +878,25 @@ sbchar  jsr glyph
         ror gt + 1
         dex
         bne ---
-+       ldx gr                  ; into sbuf: row * 24 + byte
-        lda sbrow, x
++       lda gr                  ; into sbuf row gr + srow0, its byte
+        clc
+        adc srow0
+        tax
+        lda srlo, x
         clc
         adc gb
-        tax
-        lda sbuf, x             ; (eor: cut out of a highlight, drawn on
-        eor gt                  ; anything else)
-        sta sbuf, x
-        lda sbuf + 1, x
+        sta sd3
+        lda srhi, x
+        adc #0
+        sta sd3 + 1
+        ldy #0                  ; (eor: cut out of a highlight, drawn on
+        lda (sd3), y            ; anything else)
+        eor gt
+        sta (sd3), y
+        iny
+        lda (sd3), y
         eor gt + 1
-        sta sbuf + 1, x
+        sta (sd3), y
 ++      inc gr
         lda gr
         cmp #SBROWS
@@ -854,7 +907,7 @@ sbchar  jsr glyph
         sta sx
         clc
         rts
-sbrow   !for r, 1, SBROWS { !byte r * 24 }   ; (text from row 1)
+srow0   !byte 1                 ; text's first sbuf row (bar 1, info 2)
 
 ; stwo: A (0-99) as two digits into stime at X
 stwo    ldy #$2f
