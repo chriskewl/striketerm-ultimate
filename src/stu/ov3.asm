@@ -453,7 +453,7 @@ o3ihi   !byte >o3help1, >o3help2
 t_o3h   !raw "Help", 0
 
 ; Help 1: keys joined in one cap are pressed together (C= F1); keys with
-; a gap between them are either one (F4 or *)
+; a gap between them are either one (F1 F7)
 o3help1
         !byte O_TEXT, 3, 1, WHITE
         !raw "Board list", 0
@@ -470,38 +470,40 @@ o3help1
         !byte O_TEXT, 6, 12, LGREY
         !raw "Edit it", 0
         !byte O_KEY, 7, 2
-        !raw "F4", 0
-        !byte O_KEY, 7, 5
         !raw "*", 0
         !byte O_TEXT, 7, 12, LGREY
         !raw "Favorite on or off", 0
         !byte O_KEY, 8, 2
-        !raw "DEL", 0
+        !raw "F4", 0
         !byte O_TEXT, 8, 12, LGREY
+        !raw "Favorites only, or all", 0
+        !byte O_KEY, 9, 2
+        !raw "DEL", 0
+        !byte O_TEXT, 9, 12, LGREY
         !raw "Delete it", 0
-        !byte O_TEXT, 10, 1, WHITE
+        !byte O_TEXT, 11, 1, WHITE
         !raw "On a board", 0
-        !byte O_KEY, 11, 2
-        !raw "C= F1", 0
-        !byte O_TEXT, 11, 12, LGREY
-        !raw "Menu: the session page", 0
         !byte O_KEY, 12, 2
-        !raw "C= F3", 0
+        !raw "C= F1", 0
         !byte O_TEXT, 12, 12, LGREY
-        !raw "Record to a file", 0
+        !raw "Menu: the session page", 0
         !byte O_KEY, 13, 2
-        !raw "C= F5", 0
+        !raw "C= F3", 0
         !byte O_TEXT, 13, 12, LGREY
-        !raw "Scroll back", 0
+        !raw "Record to a file", 0
         !byte O_KEY, 14, 2
-        !raw "C= F7", 0
+        !raw "C= F5", 0
         !byte O_TEXT, 14, 12, LGREY
-        !raw "End the call", 0
+        !raw "Scroll back", 0
         !byte O_KEY, 15, 2
-        !raw "CTRL A-Z", 0
+        !raw "C= F7", 0
         !byte O_TEXT, 15, 12, LGREY
+        !raw "End the call", 0
+        !byte O_KEY, 16, 2
+        !raw "CTRL A-Z", 0
+        !byte O_TEXT, 16, 12, LGREY
         !raw "Control codes (ANSI boards)", 0
-        !byte O_TEXT, 17, 1, MGREY
+        !byte O_TEXT, 18, 1, MGREY
         !raw "F1-F8 alone go to the board.", 0
         !byte O_END
 

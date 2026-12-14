@@ -9,8 +9,9 @@ EROW0   = 4                     ; fields on rows 4, 6, ... 14
 EVAL    = 11                    ; values from column 11
 EWIDE   = 27                    ; columns a value shows in
 
-edit_   lda sel             ; (Add a board, after Manual dial: a new
-        cmp nboards             ; board, at the end)
+edit_   lda sel             ; (Add a board, after Quick Connect: a new
+        jsr bmap                ; board, at the end; favorites: its board)
+        cmp nboards
         bcc edold
         lda nboards
 edold   sta eidx
@@ -476,8 +477,11 @@ esave   lda ebuf + R_NAME       ; a name and a host are needed
         lda nboards
         sta eidx
         inc nboards
-+       lda eidx
++       lda favon               ; (the cursor on it, unless favorites:
+        bne edfav               ; there it stays where it was)
+        lda eidx
         sta sel
+edfav   lda eidx
         jsr recptr
         ldy #127
 -       lda ebuf, y

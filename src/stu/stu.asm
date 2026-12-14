@@ -199,6 +199,8 @@ wlog = $06
         sta cfcur
         lda #1
         sta cfbar
+        lda #2                  ; (the writer: overlay 2)
+        jsr ovload
         lda #<s_inihead
         ldy #>s_inihead
         jsr wtext
@@ -1115,10 +1117,15 @@ LROWS   = 13
 boardlist
         jsr cls
         jsr header
+        jsr favmap              ; (F4: favorites only)
         lda #<t_blist
-        sta dp
-        lda #>t_blist
-        sta dp + 1
+        ldy #>t_blist
+        ldx favon
+        beq +
+        lda #<t_favt
+        ldy #>t_favt
++       sta dp
+        sty dp + 1
         ldx #1
         lda #WHITE
         jsr bar
@@ -1126,10 +1133,15 @@ boardlist
         +put 2, 25, DGREY, t_hport
         +put 2, 30, DGREY, t_htype
         +put 2, 36, DGREY, t_hcol
-        ldx nboards             ; after the boards: Manual dial, then Add a
+        ldx nboards             ; after the boards: Quick Connect, then Add a
         cpx maxb                ; board (unless the list is full)
         bcs +
         inx
++       lda favon               ; (favorites: only them)
+        beq +
+        ldx nfav
+        beq +
+        dex
 +       stx lslast
         lda sel                 ; (a board taken away: the list is shorter)
         cmp lslast
@@ -1159,7 +1171,12 @@ boardlist
 ++      +fkey 23, 22, t_f5, t_help, 1
         +fkey 23, 31, t_f7, t_config, 1
         +fkey 24, 0, t_f2, t_edit, 1
+        lda favon
+        bne +
         +fkey 24, 11, t_f4, t_favs, 1
+        jmp ++
++       +fkey 24, 11, t_f4, t_allw, 1
+++
         +fkey 24, 22, t_f6, t_about, 1
         +fkey 24, 33, t_f8, t_quit, 1
 blkeys  jsr GETIN
@@ -1172,7 +1189,7 @@ blkeys  jsr GETIN
         sta oldsel
         inc sel
         jsr movesel
-        jmp blkeys
+blk3    jmp blkeys              ; (the keys again: a jump within reach)
 +       cmp #$91                ; CRSR up
         bne +
         lda sel
@@ -1185,11 +1202,15 @@ blkeys  jsr GETIN
         beq +
         cmp #$85
         bne ++
-+       lda sel
++       jsr selnone
+        bcs blk3
+        lda favon               ; (favorites: every line is a board)
+        bne blcall
+        lda sel
         cmp nboards
         bcc blcall
         bne +
-        jmp address             ; (on Manual dial: the Dial page)
+        jmp address             ; (on Quick Connect: its page)
 +       jmp edit                ; (on Add a board: the edit screen)
 blcall  jsr askhang             ; (a call open: hang it up? Yes / No)
         bcc +
@@ -1198,27 +1219,43 @@ blcall  jsr askhang             ; (a call open: hang it up? Yes / No)
         jmp connect
 ++      cmp #$89                ; F2: edit the board, or add one
         bne +
+        jsr selnone
+        bcs blk3
+        lda favon
+        bne blf2
         lda sel
         cmp nboards
-        beq blk2                ; (not Manual dial)
-        jmp edit
+        beq blk3                ; (not Quick Connect)
+blf2    jmp edit
 +       cmp #$86                ; F3: back to the session, if one is open
         bne +
         lda online
         ora haveterm
-        beq blkeys
+        beq blk3
         jmp session
 +       cmp #$87                ; F5: help
         bne +
         jmp help
-+       cmp #$8a                ; F4 or *: favorite on or off
-        beq +
-        cmp #'*'
++       cmp #$8a                ; F4: favorites only, or all again
+        bne +
+        lda favon
+        eor #1
+        sta favon
+        lda #0
+        sta sel
+        sta ltop
+        jmp boardlist
++       cmp #'*'                ; *: favorite on or off
         bne ++
-+       lda sel
+        jsr selnone
+        bcs blk2
+        lda favon
+        bne +
+        lda sel
         cmp nboards
         bcs blk2
-        jsr recptr
++       lda sel
+        jsr bmapr
         ldy #R_FAV
         lda (dp), y
         eor #1
@@ -1237,9 +1274,14 @@ blcall  jsr askhang             ; (a call open: hang it up? Yes / No)
         jmp quit
 +       cmp #$14                ; DEL: take the board away (Yes / No)
         bne +
+        jsr selnone
+        bcs +
+        lda favon
+        bne ++
         lda sel
         cmp nboards
         bcs +
+++
         lda #<t_qdel
         ldy #>t_qdel
         jsr ask
@@ -1247,6 +1289,7 @@ blcall  jsr askhang             ; (a call open: hang it up? Yes / No)
         lda #1                  ; (the edit screen's delete: overlay 1)
         jsr ovload
         lda sel
+        jsr bmap
         sta eidx
         jmp edelete
 ++      jmp boardlist
@@ -1391,6 +1434,8 @@ lrout   rts
         sta pcolm
         lda #LGREY
         sta pcl
+        jsr selnone             ; (favorites, none: no bar on an empty line)
+        bcs +
         ldx lrow
         cpx sel
         bne +
@@ -1405,11 +1450,17 @@ lrout   rts
         ldx #40
         jsr fillrow
         +rev 0
-++      lda lrow
+++      lda favon               ; favorites: a board, or nothing
+        beq +
+        lda lrow
+        cmp nfav
+        bcc lrboard
+        jmp lrdone
++       lda lrow
         cmp nboards
         bcc lrboard
         bne lradd
-        lda #1                  ; Manual dial (light blue)
+        lda #1                  ; Quick Connect (light blue)
         sta pcolm
         ldx lrow
         cpx sel
@@ -1441,10 +1492,12 @@ lrret   rts
 lrboard lda #1                  ; name
         sta pcolm
         lda lrow
-        jsr recptr
+        jsr bmapr
         jsr prints
+        lda favon               ; (favorites: no hearts, all of them are)
+        bne +
         lda lrow                ; a favorite: a heart in front, red (on
-        jsr recptr              ; the chosen line, reversed in its white)
+        jsr bmapr               ; the chosen line, reversed in its white)
         ldy #R_FAV
         lda (dp), y
         beq +
@@ -1466,7 +1519,7 @@ lrboard lda #1                  ; name
         lda #25                 ; port
         sta pcolm
         lda lrow
-        jsr recptr
+        jsr bmapr
         ldy #R_PORT
         lda (dp), y
         sta num
@@ -1479,12 +1532,13 @@ lrboard lda #1                  ; name
         lda #30                 ; type
         sta pcolm
         lda lrow
+        jsr bmap
         jsr rectype
         jsr prints
         lda #36                 ; columns
         sta pcolm
         lda lrow
-        jsr recptr
+        jsr bmapr
         ldy #R_COLS
         lda (dp), y
         sta num
@@ -1598,7 +1652,7 @@ skipstr ldy #0
 +       rts
 
 ; details: the chosen board in the box under the list
-details lda #16
+details lda #17
         sta prow
         lda #0
         sta pcolm
@@ -1611,50 +1665,58 @@ details lda #16
         jsr box
 ; detailtext: the chosen board's text inside the box
 detailtext
-        ldx #17
-        jsr clrin
         ldx #18
         jsr clrin
         ldx #19
         jsr clrin
-        lda sel
+        ldx #20
+        jsr clrin
+        lda favon               ; favorites: the board, or (none) a note
+        beq +
+        lda nfav
+        bne dtgo
+        ldx #P3_NOFAV
+        jmp put3
++       lda sel
         cmp nboards
         bcs +
-        jmp dtboard
+dtgo    jmp dtboard
 +       bne +
         ldx #P3_MDIAL
         jmp put3
 +       ldx #P3_ADD
         jmp put3
-dtboard lda #17
+dtboard lda #18
         sta prow
         lda #2
         sta pcolm
         lda #WHITE
         sta pcl
         lda sel
-        jsr recptr
+        jsr bmapr
         jsr prints              ; name
+        lda favon               ; (favorites: no heart)
+        bne +
         lda sel                 ; a favorite: a heart and the word
-        jsr recptr
+        jsr bmapr
         ldy #R_FAV
         lda (dp), y
         beq +
-        +put 17, 29, LGREY, t_favw
+        +put 18, 29, LGREY, t_favw
         lda #27
         sta pcolm
         lda #LRED
         sta pcl
         lda #G_HEART
         jsr putc
-+       lda #18
++       lda #19
         sta prow
         lda #2
         sta pcolm
         lda #LGREY
         sta pcl
         lda sel
-        jsr recptr
+        jsr bmapr
         lda dp
         clc
         adc #R_HOST
@@ -1669,7 +1731,7 @@ dtboard lda #17
         lda #':'
         jsr putc
         lda sel
-        jsr recptr
+        jsr bmapr
         ldy #R_PORT
         lda (dp), y
         sta num
@@ -1679,16 +1741,17 @@ dtboard lda #17
         lda #0
         sta num + 2
         jsr printnum
-        lda #19
+        lda #20
         sta prow
         lda #2
         sta pcolm
         lda sel
-        jsr recptr
+        jsr bmapr
         ldy #R_COLS
         lda (dp), y
         pha
         lda sel
+        jsr bmap
         jsr reckind
         tay
         pla
@@ -1703,7 +1766,25 @@ clrin   stx prow
         ldx #38
         jmp fillrow
 
-listbar lda nboards              ; "10 boards" ("(built in)": no file yet)
+listbar lda favon               ; favorites: "2 favorites"
+        beq +
+        lda nfav
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr numstr
+        jsr tbstart
+        lda #<t_favn
+        ldy #>t_favn
+        ldx nfav
+        dex
+        bne ++
+        lda #<t_fav1
+        ldy #>t_fav1
+++      jsr tbadd
+        jmp tbbar
++       lda nboards             ; "10 boards" ("(built in)": no file yet)
         sta num
         lda #0
         sta num + 1
@@ -1761,11 +1842,11 @@ tbuf    !fill 40, 0
 ; session
 selboard
         lda sel
-        jsr recptr
+        jsr bmapr
         ldx #0
         jsr cpyname
         lda sel
-        jsr recptr
+        jsr bmapr
         lda dp
         clc
         adc #R_HOST
@@ -1774,7 +1855,7 @@ selboard
         inc dp + 1
 +       jsr cpyhost
         lda sel
-        jsr recptr
+        jsr bmapr
         ldy #R_PORT
         lda (dp), y
         sta port
@@ -3000,12 +3081,15 @@ p3c     !byte 0
 P3_MDIAL = 0
 P3_ADD  = 8
 P3_OVL  = 16
-p3tab   !byte 17, 2                     ; (row, column, the texts)
+P3_NOFAV = 24
+p3tab   !byte 18, 2                     ; (row, column, the texts)
         !word t_mdial, t_mdial1, t_mdial2
-        !byte 17, 2
+        !byte 18, 2
         !word t_addb, t_addb1, t_addb2
         !byte 11, 6
         !word t_ov1, t_ov2, t_ov3
+        !byte 18, 2
+        !word t_nofav, t_nofav1, t_nofav2
 t_ov1   !raw "st-ultimate.ovl isn't there", 0
 t_ov2   !raw "(or is another version's). It", 0
 t_ov3   !raw "goes next to st-ultimate.prg.", 0
@@ -3072,6 +3156,65 @@ t_mdial !raw "Quick Connect", 0
 t_mdial1 !raw "Any address and port, without", 0
 t_mdial2 !raw "adding it to the list.", 0
 t_favw  !raw "Favorite", 0
+t_favt  !raw "Favorites", 0
+t_allw  !raw "All", 0
+t_favn  !raw " favorites", 0
+t_fav1  !raw " favorite", 0
+t_nofav !raw "No favorites yet", 0
+t_nofav1 !raw "* on a board in the list adds one;", 0
+t_nofav2 !raw "F4 shows all the boards again.", 0
+
+; favmap: the favorites view's map (fmap: line -> board, nfav of them)
+favmap  lda #0
+        sta nfav
+        lda favon
+        beq +++
+        ldx #0
+-       cpx nboards
+        beq +++
+        stx fmx
+        txa
+        jsr recptr
+        ldy #R_FAV
+        lda (dp), y
+        beq +
+        lda fmx
+        ldy nfav
+        sta fmap, y
+        inc nfav
++       ldx fmx
+        inx
+        bne -
++++     rts
+; bmap: list line A -> its board (the same, unless favorites); X, Y kept
+bmap    pha
+        lda favon
+        bne +
+        pla
+        rts
++       pla
+        stx fmx2
+        tax
+        lda fmap, x
+        ldx fmx2
+        rts
+; bmapr: bmap, then recptr
+bmapr   jsr bmap
+        jmp recptr
+; selnone: carry set if there's no board to act on (favorites, none)
+selnone lda favon
+        beq +
+        lda nfav
+        bne +
+        sec
+        rts
++       clc
+        rts
+favon   !byte 0                 ; 1: the favorites only (F4)
+nfav    !byte 0
+fmx     !byte 0
+fmx2    !byte 0
+fmap    !fill 250, 0            ; (MAXBR boards at most: boards.asm)
 t_help  !raw "Help", 0
 t_addb1 !raw "RETURN or F2: a new board, saved", 0
 t_addb2 !raw "in st-ultimate.ini.", 0
@@ -3089,7 +3232,7 @@ t_connect !raw "Connect", 0
 t_session !raw "Session", 0
 t_config !raw "Config", 0
 t_edit  !raw "Edit", 0
-t_favs  !raw "Fav", 0
+t_favs  !raw "Favs", 0
 t_about !raw "About", 0
 t_quit  !raw "Quit", 0
 t_return !raw "RETURN", 0
@@ -3263,7 +3406,7 @@ s_inihead
         !raw "; One [board] section a board. type: C64 or ANSI. columns: 40 or 80.", $0a
         !raw "; charset (ANSI boards): CP437 (the PC's) or UTF-8 (Linux boards).", $0a
         !raw "; saveto: the folder for that board's downloads (empty: the default).", $0a
-        !raw "; favorite=yes: a heart on that board in the list (F4 or *).", $0a
+        !raw "; favorite=yes: a heart on that board in the list (*; F4 shows them).", $0a
         !raw "; [config]: cursor=off, steady or blink. view=ultimate (the turbo)", $0a
         !raw "; or standard (1 MHz). statusbar=on or off. speed=full, 38400,", $0a
         !raw "; 19200, 9600, 2400, 1200 or 300. colors=pc (ANSI in the PC's", $0a
@@ -3297,7 +3440,7 @@ bttail
 btend
 BOOTPG  = >(btend - bttail + 255)
         !if btend - bttail > $f00 { !error "the start-up screen is over $f00 (ANSI's bitmap ends at $bf40)" }
-        !if NOCHECK = 1 { TAILEND = PALSAVE } else { TAILEND = RXBUF }
+        !if NOCHECK = 1 { TAILEND = $a000 } else { TAILEND = RXBUF }   ; (test build: up to the bitmap, nothing below it is used before the copies)
         !if btend > TAILEND { !error "the program's tail is past TAILEND" }
         !if hdend - hdtail > $300 { !error "the header is over 3 pages" }
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }

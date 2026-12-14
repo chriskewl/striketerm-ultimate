@@ -83,6 +83,13 @@ class UCI:
             elif op == 0x03:           # CLOSE_FILE
                 if self.f: self.f.close()
                 self.f = None; self.answer()
+            elif op == 0x09:           # DELETE_FILE
+                fp = self.full(args.decode('latin1'))
+                if os.path.isfile(fp): os.remove(fp); self.answer()
+                else: self.answer(st='62,FILE NOT FOUND')
+            elif op == 0x0A:           # RENAME_FILE: old, 0, new
+                a, b = args.split(b'\0', 1)
+                os.rename(self.full(a.decode('latin1')), self.full(b.decode('latin1'))); self.answer()
             elif op == 0x26:           # GET_TIME
                 self.answer(b'SUN 2026/12/13 22:50:00' if args[:1] == b'\x01' else b'2026/12/13 22:50:00')
             else:

@@ -1,4 +1,4 @@
-; ov2.asm: overlay 2 (the Dial page: any address): run
+; ov2.asm: overlay 2 (Quick Connect, and the settings file's writer): run
 ; at OVL, kept under the KERNAL (ovload brings it out)
 ; ------------------------------------------------------------------ F5: any address
 address_ jsr askhang             ; (a call open: hang it up? Yes / No)
@@ -179,3 +179,298 @@ t_addr2 !raw "like bbs.example.com:6400", 0
 t_addrp !raw "Address:", 0
 t_addrb !raw "Port 23 if none is given", 0
 t_dial  !raw "Connect", 0
+
+; ------------------------------------------------------------------ the settings file's writer
+; (esaved brings overlay 2 out first)
+; inisave: the boards to st-ultimate.ini in inidir; carry set on
+; an error (STAT has it)
+inisave jsr cdhome
+        bcc +
+        rts
++       jsr iniopenw
+        bcc +
+        rts
++       lda #<s_inihead
+        ldy #>s_inihead
+        jsr wtext
+        bcs wsdone
+        jsr cwrite              ; [config]
+        bcs wsdone
+        lda #0
+        sta wsi
+-       lda wsi
+        cmp nboards
+        beq +
+        jsr wboard
+        bcs wsdone
+        inc wsi
+        jmp -
++       clc
+wsdone  php                     ; (an error: its text kept, not the
+        bcc +                   ; close's "00,OK")
+        ldx #63
+-       lda STAT, x
+        sta stat2, x
+        dex
+        bpl -
++       jsr fclose
+        plp
+        bcc +
+        lda #$09                ; it failed: the .tmp away, the .ini as it
+        jsr dos                 ; was
+        lda #<s_initmp
+        sta zs
+        lda #>s_initmp
+        sta zs + 1
+        jsr addstr
+        jsr udo
+        ldx #63
+-       lda stat2, x
+        sta STAT, x
+        dex
+        bpl -
+        sec
+        rts
++       lda #$09                ; written: the old .ini away (none is fine)
+        jsr dos
+        lda #<s_ini
+        sta zs
+        lda #>s_ini
+        sta zs + 1
+        jsr addstr
+        jsr udo
+        lda #$0a                ; and the .tmp becomes the .ini
+        jsr dos
+        lda #<s_initmp
+        sta zs
+        lda #>s_initmp
+        sta zs + 1
+        jsr addstr
+        lda #0
+        jsr addch
+        lda #<s_ini
+        sta zs
+        lda #>s_ini
+        sta zs + 1
+        jsr addstr
+        jsr dosok
+        bcs +
+        lda #1
+        sta inifile
+        clc
++       rts
+wsi     !byte 0
+stat2   !fill 64, 0
+
+; wboard: board wsi as a [board] section
+wboard  jsr wstart
+        lda #<s_wboard
+        ldy #>s_wboard
+        jsr wadd
+        lda #<s_wname
+        ldy #>s_wname
+        jsr wadd
+        lda #R_NAME
+        jsr wfield
+        jsr wnl
+        lda #<s_whost
+        ldy #>s_whost
+        jsr wadd
+        lda #R_HOST
+        jsr wfield
+        jsr wnl
+        lda #<s_wport
+        ldy #>s_wport
+        jsr wadd
+        lda wsi
+        jsr recptr
+        ldy #R_PORT
+        lda (dp), y
+        sta num
+        iny
+        lda (dp), y
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr numstr
+        lda #<numtxt
+        ldy #>numtxt
+        jsr wadd
+        jsr wnl
+        jsr wsend
+        bcc +
+        rts
++       jsr wstart
+        lda #<s_wtype
+        ldy #>s_wtype
+        jsr wadd
+        lda wsi
+        jsr recptr
+        ldy #R_TYPE
+        lda (dp), y
+        beq ++
+        lda #<s_ansi
+        ldy #>s_ansi
+        jmp +++
+++      lda #<s_c64
+        ldy #>s_c64
++++     jsr wadd
+        jsr wnl
+        lda #<s_wcols
+        ldy #>s_wcols
+        jsr wadd
+        lda wsi
+        jsr recptr
+        ldy #R_COLS
+        lda (dp), y
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr numstr
+        lda #<numtxt
+        ldy #>numtxt
+        jsr wadd
+        jsr wnl
+        lda wsi                 ; (charset: ANSI boards only)
+        jsr recptr
+        ldy #R_TYPE
+        lda (dp), y
+        beq wnocs
+        lda #<s_wcset
+        ldy #>s_wcset
+        jsr wadd
+        lda wsi
+        jsr recptr
+        ldy #R_CSET
+        lda (dp), y
+        beq ++
+        lda #<s_utf8
+        ldy #>s_utf8
+        jmp +++
+++      lda #<s_cp437
+        ldy #>s_cp437
++++     jsr wadd
+        jsr wnl
+wnocs   lda #<s_wsave
+        ldy #>s_wsave
+        jsr wadd
+        lda #R_SAVE
+        jsr wfield
+        jsr wnl
+        lda wsi                 ; (favorite=yes: favorites only)
+        jsr recptr
+        ldy #R_FAV
+        lda (dp), y
+        beq +
+        lda #<s_wfav
+        ldy #>s_wfav
+        jsr wadd
+        jsr wnl
++       jsr wsend
++       rts
+
+; wstart: start a WRITE_DATA; wadd: the 0-terminated text at A/Y; wfield:
+; record wsi's text at offset A; wnl: a new line; wsend: send it (carry set
+; on an error); wtext: all four for the text at A/Y
+; (wtext sends a line at a time: a command holds 255 bytes at most)
+wtext   sta zd
+        sty zd + 1
+wtline  jsr wstart
+        ldy #0
+-       jsr rdio                ; to the end of the line, or of the text
+        beq +
+        sty dosy
+        jsr addch
+        ldy dosy
+        iny
+        cmp #$0a
+        bne -
++       sty wtn
+        jsr wsend
+        bcs +
+        lda wtn                 ; the next line
+        clc
+        adc zd
+        sta zd
+        bcc ++
+        inc zd + 1
+++      ldy #0
+        jsr rdio
+        bne wtline
+        clc
++       rts
+wtn     !byte 0
+; rdio: (zd), y with all RAM showing (the header lives under the I/O chips)
+rdio    php
+        sei
+        lda $01
+        pha
+        lda #$34
+        sta $01
+        lda (zd), y
+        sta rdv
+        pla
+        sta $01
+        plp
+        lda rdv
+        rts
+rdv     !byte 0
+wstart  lda #$05
+        jsr dos
+        lda #0
+        jsr addch
+        jmp addch
+wadd    sta zs
+        sty zs + 1
+        jmp addstr
+wfield  pha
+        lda wsi
+        jsr recptr
+        pla
+        clc
+        adc dp
+        sta zs
+        lda dp + 1
+        adc #0
+        sta zs + 1
+        jmp addstr
+wnl     lda #$0a
+        jmp addch
+wsend
+        !ifdef WTEST {          ; (test: what would be written, kept at
+        ldx #4                  ; wlog from $9c00)
+-       cpx cmdlen
+        beq +
+        lda CMDBUF, x
+        ldy #0
+        sta (wlog), y
+        inc wlog
+        bne ++
+        inc wlog + 1
+++      inx
+        bne -
++       clc
+        rts
+        }
+        jmp dosok
+
+s_root  !raw "/", 0
+s_folder !raw "st-ultimate", 0
+s_ini   !raw "st-ultimate.ini", 0
+s_initmp !raw "st-ultimate.tmp", 0
+s_board !raw "board]"
+s_wboard !raw $0a, "[board]", $0a, 0
+s_wname !raw "name=", 0
+s_whost !raw "host=", 0
+s_wport !raw "port=", 0
+s_wtype !raw "type=", 0
+s_wcols !raw "columns=", 0
+s_wsave !raw "saveto=", 0
+s_wcset !raw "charset=", 0
+s_wfav  !raw "favorite=yes", 0
+s_utf8  !raw "UTF-8", 0
+s_cp437 !raw "CP437", 0
+s_ansi  !raw "ANSI", 0
+s_c64   !raw "C64", 0
+

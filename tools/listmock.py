@@ -28,45 +28,50 @@ def fkey(s, r, c, cap, word, on=True):
     s.put(r, c + 3, word, LGREY if on else DGREY)
 
 
-def board_list(sel=7):
+def board_list(sel=7, favs=False):
     s = scr()
-    header(s, 'Board List')
+    header(s, 'Favorites' if favs else 'Board List')
     s.put(2, 1, 'Name', DGREY)
     s.put(2, 25, 'Port', DGREY)
     s.put(2, 30, 'Type', DGREY)
     s.put(2, 36, 'Col', DGREY)
-    rows = [(b[0], b[1], b[2], b[3], b[4], LGREY) for b in BOARDS]
-    rows.append(('Manual dial', '', '', '', 0, LBLUE))
-    rows.append(('+ Add a board', '', '', '', 0, DGREY))
+    rows = [(b[0], b[1], b[2], b[3], b[4], LGREY) for b in BOARDS if b[4] or not favs]
+    if not favs:
+        rows.append(('Quick Connect', '', '', '', 0, LBLUE))
+        rows.append(('+ Add a board', '', '', '', 0, DGREY))
     for i, (name, port, typ, col, fav, c) in enumerate(rows[:13]):
         r = 3 + i
         on = i == sel
         fg, bg = (BLACK, WHITE) if on else (c, None)
         if on:
             s.put(r, 0, ' ' * W, fg, bg)
-        if fav:
+        if fav and not favs:                    # (the favorites list: no hearts)
             s.put(r, 0, '♥', BLACK if on else LRED, bg)
         s.put(r, 1, name, fg, bg)
         s.put(r, 25, port, fg, bg)
         s.put(r, 30, typ, fg, bg)
         s.put(r, 36, col, fg, bg)
-    for r in range(3, 16):                       # scroll bar: 14 entries
-        put_code(s, r, 39, 0x66, DGREY)
-    for r in range(3, 15):
-        put_code(s, r, 39, 0x20, MGREY, MGREY)
-    box(s, 16, 0, 5, W, LGREY)
-    s.put(17, 2, 'RetroBBS', WHITE)
-    s.put(17, 27, '♥', LRED)
-    s.put(17, 29, 'Favorite', LGREY)
-    s.put(18, 2, 'lu8fjh-c64.ddns.net:6402', LGREY)
-    s.put(19, 2, 'C64, 40 columns', LGREY)
-    sbar(s, 22, [('12 boards', 'INFO')])
+    if not favs:
+        for r in range(3, 16):                   # scroll bar: 14 entries
+            put_code(s, r, 39, 0x66, DGREY)
+        for r in range(3, 15):
+            put_code(s, r, 39, 0x20, MGREY, MGREY)
+    box(s, 17, 0, 5, W, LGREY)                   # a blank line under the list,
+    b = [x for x in BOARDS if x[4] or not favs][sel]   # the box down to the bar
+    s.put(18, 2, b[0], WHITE)
+    if b[4] and not favs:
+        s.put(18, 27, '♥', LRED)
+        s.put(18, 29, 'Favorite', LGREY)
+    s.put(19, 2, {'RetroBBS': 'lu8fjh-c64.ddns.net:6402',
+                  'Cottonwood BBS': 'cottonwoodbbs.dyndns.org:6502'}[b[0]], LGREY)
+    s.put(20, 2, 'C64, 40 columns', LGREY)
+    sbar(s, 22, [('2 favorites' if favs else '12 boards', 'INFO')])
     fkey(s, 23, 0, 'F1', 'Connect')
     fkey(s, 23, 11, 'F3', 'Session', False)
     fkey(s, 23, 22, 'F5', 'Help')
     fkey(s, 23, 31, 'F7', 'Config')
     fkey(s, 24, 0, 'F2', 'Edit')
-    fkey(s, 24, 11, 'F4', 'Fav')
+    fkey(s, 24, 11, 'F4', 'All' if favs else 'Favs')
     fkey(s, 24, 22, 'F6', 'About')
     fkey(s, 24, 33, 'F8', 'Quit')
     return s
@@ -78,7 +83,8 @@ def help1():
     r = 3
     for title, items in (
             ('Board list', [('CRSR', 'Choose a board'), ('RETURN', 'Call it (or F1)'),
-                            ('F2', 'Edit it'), (('F4', '*'), 'Favorite on or off'),
+                            ('F2', 'Edit it'), ('*', 'Favorite on or off'),
+                            ('F4', 'Favorites only, or all'),
                             ('DEL', 'Delete it')]),
             ('On a board', [('C= F1', 'Menu: the session page'), ('C= F3', 'Record to a file'),
                             ('C= F5', 'Scroll back'), ('C= F7', 'End the call'),
@@ -128,7 +134,7 @@ if __name__ == '__main__':
     fp, out = sys.argv[1], sys.argv[2]
     font = ImageFont.truetype(fp, 8)
     names = []
-    for n, s in (('list-40', board_list()), ('help-40-1', help1()), ('help-40-2', help2())):
+    for n, s in (('list-40', board_list()), ('favs-40', board_list(1, True)), ('help-40-1', help1())):
         p = os.path.join(out, n + '.png')
         s.render(font, p)
         names.append(p)

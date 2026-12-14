@@ -69,8 +69,10 @@ NEW IN 0.4
   name (from its firmware), the view and the network address; the
   StrikeTerm family; thanks. On Help and About, + and - (or the cursor
   keys) change pages.
-- Favorites: F4 (or *) on the board list puts a heart on a board, or
-  takes it away. Favorites stay where they are in the list. Saved in
+- Favorites: * on the board list puts a heart on a board, or takes it
+  away; favorites stay where they are in the list. F4 shows only your
+  favorites (no hearts there: they all are), F4 again all the boards; *
+  there takes a board off and the list closes up. Saved in
   st-ultimate.ini as favorite=yes.
 - "Quick Connect" (light blue, before "+ Add a board") calls any address
   you type, like bbs.example.com:6400 (port 23 if you leave it out).
@@ -159,7 +161,8 @@ when you quit.
 
 WHAT TO TRY
 - The board list: CRSR up/down picks, RETURN or F1 calls the board.
-  F2 edits it, F4 (or *) makes it a favorite. "Quick Connect" calls any
+  F2 edits it, * makes it a favorite, F4 shows only favorites. "Quick
+  Connect" calls any
   address you type. F5 Help, F6 About, F8 Quit.
 - On the board's screen, hold C= and press:
   F1 the session page (time online, bytes received and sent; F1 goes
