@@ -226,7 +226,7 @@ boot2_  lda ok_uci
         ldy bwhyhi, x
         jmp bmore
 +       rts
-bdir    !fill 24, 0
+bdir    !fill 40, 0              ; (the longest: "250 boards (st-ultimate.ini)")
 
 ; boot3_: st-ultimate.ovl (ov3st: 0 there, 1 not there, 2 another
 ; version's), then "Starting...", a second or a key
