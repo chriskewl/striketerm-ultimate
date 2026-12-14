@@ -344,6 +344,7 @@ scrollb lda scount
         jsr sblive
         lda #1
         sta sbon
+        inc sdirty              ; (the bar: only Scroll lit)
         lda scount              ; at the bottom: the screen itself
         sta stop
         lda scount + 1
@@ -398,6 +399,7 @@ sbwait  jsr bgsync
         lda #0
         sta sbon
         inc idirty
+        inc sdirty
         jsr bgall
         jsr ashow
         jmp tloop

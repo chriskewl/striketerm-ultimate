@@ -411,7 +411,24 @@ sbuild  lda #0
         jsr stxt
         ldy ky
         jmp --
-++      jmp sdraw
+++      lda sbon                ; looking back: all but Scroll greyed out
+        beq kgdone
+        lda #MGREY              ; (the PC's colors make mid grey cyan:
+        ldy palnow              ; black then)
+        beq kgrey
+        lda #BLACK
+kgrey   ldx #7
+kgl     sta sbcol, x
+        dex
+        bpl kgl
+        ldx #4                  ; Scroll: sprites 4-5 online, 2-3 offline
+        lda online
+        bne kgs
+        ldx #2
+kgs     lda #CYAN
+        sta sbcol, x
+        sta sbcol + 1, x
+kgdone  jmp sdraw
 kget    lda $ffff, y            ; (the key table's byte Y)
         rts
 kcap    !word 0

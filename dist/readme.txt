@@ -69,7 +69,8 @@ NEW IN 0.4
   StrikeTerm's name. Plain F-keys still go to the board.
 - Scrollback (C= F5, needs the REU): the lines that scroll off the top,
   and each screen before the board clears it. CRSR up/down a line, F1/F7
-  a page, HOME the oldest; RUN/STOP, RETURN or C= F5 back. The info line
+  a page, HOME the oldest; RUN/STOP, RETURN or C= F5 back (the other keys
+  on the bar are greyed out until then). The info line
   shows how far back you are. While you look, the board waits: nothing
   it sends is lost. It starts empty with each call.
 - Yes/No before anything that ends a call: hanging up, quitting, or
