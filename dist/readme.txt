@@ -87,7 +87,8 @@ NEW IN 0.4
   you dial another board. The session page's Buffer line says how much is
   kept.
 - The board list: up to 250 boards with an REU (they're kept in it),
-  20 without one. A scroll bar shows when the list is longer than the
+  20 without one ("+ Add a board" goes away when it's full). A scroll
+  bar shows when the list is longer than the
   screen. DEL on a board deletes it (Yes/No first).
 - ANSI boards: CTRL + A-Z sends codes 1-26 (Ctrl-C, Ctrl-X and so on),
   as a PC does.

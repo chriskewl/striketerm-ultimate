@@ -1182,11 +1182,16 @@ boardlist
         +put 2, 25, DGREY, t_hport
         +put 2, 30, DGREY, t_htype
         +put 2, 36, DGREY, t_hcol
+        ldx nboards             ; the last line: Add a board, or (full)
+        cpx maxb                ; the last board
+        bcc +
+        dex
++       stx lslast
         lda sel                 ; (a board taken away: the list is shorter)
-        cmp nboards
+        cmp lslast
         bcc +
         beq +
-        lda nboards
+        lda lslast
         sta sel
 +       jsr seetop
         jsr listrows
@@ -1210,7 +1215,7 @@ blkeys  jsr GETIN
         cmp #$11                ; CRSR down
         bne +
         lda sel
-        cmp nboards             ; (the last line: Add a board)
+        cmp lslast              ; (the last line)
         beq blkeys
         sta oldsel
         inc sel
@@ -1316,10 +1321,10 @@ movesel jsr seetop
 
 ; lsbar: a longer list than the screen: c64u-2600's scroll bar in column
 ; 39, a checkered track, the marker at row 3 + ltop * 12 / (entries - 13)
-lsbar   lda nboards
-        clc
-        adc #1                  ; (+ Add a board)
-        sta lsn
+lsbar   ldx lslast              ; the entries
+        inx
+        stx lsn
+        txa
         cmp #LROWS + 1
         bcc lsret
         +rev 0
@@ -1378,6 +1383,7 @@ lsbar   lda nboards
         jsr putc
 lsret   rts
 lsn     !byte 0
+lslast  !byte 0                 ; the last entry (Add a board, unless full)
 lsd     !byte 0
 lsq     !word 0
 oldsel  !byte 0
@@ -1428,6 +1434,8 @@ listrow lda lrow
 ++      lda lrow
         cmp nboards
         bcc lrboard
+        bne lrdone
+        cmp lslast              ; (full: no Add a board line)
         bne lrdone
         lda #1                  ; Add a board
         sta pcolm
@@ -1607,14 +1615,8 @@ detailtext
         beq dtadd
         jmp dtboard
 dtadd   +put 17, 2, WHITE, t_addb
-        lda nboards             ; full: say so
-        cmp maxb
-        bcs dtfull
         +put 18, 2, LGREY, t_addb1
         +put 19, 2, LGREY, t_addb2
-        rts
-dtfull  +put 18, 2, YELLOW, t_full1
-        +put 19, 2, LGREY, t_full2
         rts
 dtboard lda #17
         sta prow
@@ -2855,8 +2857,6 @@ t_addb  !raw "+ Add a board", 0
 t_addb1 !raw "RETURN or F2: a new board, saved", 0
 t_addb2 !raw "in st-ultimate.ini.", 0
 t_qdel  !raw "Delete this board?", 0
-t_full1 !raw "Sorry, no more room: 20 boards", 0
-t_full2 !raw "without an REU.", 0
 t_f1    !raw "F1", 0
 t_f2    !raw "F2", 0
 t_f3    !raw "F3", 0
