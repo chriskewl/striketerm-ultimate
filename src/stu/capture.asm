@@ -73,8 +73,8 @@ capwrite
 ++      rts
 
 ; capline (the session page): row 12, the capture's state; F3 on row 23
-capline +put 12, 2, MGREY, t_capt
-        lda #12
+capline +put 11, 2, MGREY, t_capt
+        lda #11
         sta prow
         lda #13
         sta pcolm

@@ -978,8 +978,59 @@ bar     sta barcol
         lda #$a0
         jsr putc
         +rev 0
+        ldx prow                ; SIDAmp's bar: the line lit near the
+        lda rowlo, x            ; label (light grey within 2 columns, mid
+        sta zs                  ; grey within 4, dark grey on), its ends
+        sta zd                  ; (columns 0 and 39) blank
+        lda rowhi, x
+        sta zs + 1
+        clc
+        adc #>(COLRAM - SCREEN)
+        sta zd + 1
+        lda #40                 ; the label's first column, and the first
+        sec                     ; after it
+        sbc plen
+        lsr
+        sta bl0
+        clc
+        adc plen
+        sta bl1
+        ldy #1
+-       cpy bl0                 ; d: the distance from the label
+        bcs +
+        tya
+        eor #$ff
+        sec
+        adc bl0                 ; bl0 - y
+        jmp ++
++       cpy bl1
+        bcc +++                 ; (the label itself)
+        tya
+        sec
+        sbc bl1
+        clc
+        adc #1                  ; y - bl1 + 1
+++      ldx #DGREY
+        cmp #5
+        bcs +
+        ldx #MGREY
+        cmp #3
+        bcs +
+        ldx #LGREY
++       txa
+        sta (zd), y
++++     iny
+        cpy #39
+        bne -
+        lda #32                 ; the ends blank
+        ldy #0
+        sta (zs), y
+        ldy #39
+        sta (zs), y
         rts
 barcol  !byte 0
+bl0     !byte 0
+bl1     !byte 0
 
 ; fkey: key cap at dp (reversed cyan), then the word at dp2, prow/pcolm
 ; (used through the macro)
@@ -2533,8 +2584,6 @@ session lda #$0b                ; black while switching (SIDAmp's way)
         jmp --
 +       cmp #$85                ; F1: back to the board
         beq backterm
-        cmp #$89                ; C= F1 (gives F2's code): back as well
-        beq backterm
         cmp #$8b                ; F6: hang up (Yes / No)
         bne +
         lda online
@@ -2573,32 +2622,23 @@ sesspage
         ldx #1
         lda #WHITE
         jsr bar
-        lda online
-        beq +
-        +rev $80
-        +put 3, 2, GREEN, t_online
-        +rev 0
-        jmp ++
-+       +rev $80
-        +put 3, 2, LRED, t_offline
-        +rev 0
-++      lda #5
+        lda #3                  ; the box: rows 3-12
         sta prow
         lda #0
         sta pcolm
         lda #40
         sta bw
-        lda #9
+        lda #10
         sta bh
         lda #MGREY
         sta pcl
         jsr box
-        +put 6, 2, MGREY, t_board
-        +put 6, 13, LGREY, bname
-        +put 7, 2, MGREY, t_host
-        +put 7, 13, LGREY, bhost
-        +put 8, 2, MGREY, t_port
-        lda #8
+        +put 4, 2, MGREY, t_board
+        +put 4, 13, LGREY, bname
+        +put 5, 2, MGREY, t_host
+        +put 5, 13, LGREY, bhost
+        +put 6, 2, MGREY, t_port
+        lda #6
         sta prow
         lda #13
         sta pcolm
@@ -2609,8 +2649,8 @@ sesspage
         lda #0
         sta num + 2
         jsr printnum
-        +put 9, 2, MGREY, t_screen
-        lda #9                  ; the screen this build gives it
+        +put 7, 2, MGREY, t_screen
+        lda #7                  ; the screen this build gives it
         sta prow
         lda #13
         sta pcolm
@@ -2623,8 +2663,8 @@ sesspage
         clc
         adc bcset               ; (kind: 1 ANSI, 2 ANSI UTF-8)
 +       jsr kindline
-        +put 10, 2, MGREY, t_recv
-        lda #10
+        +put 9, 2, MGREY, t_recv
+        lda #9
         sta prow
         lda #13
         sta pcolm
@@ -2635,8 +2675,8 @@ sesspage
         lda rxcount + 2
         sta num + 2
         jsr printnum
-        +put 11, 2, MGREY, t_sent
-        lda #11
+        +put 10, 2, MGREY, t_sent
+        lda #10
         sta prow
         lda #13
         sta pcolm
@@ -2647,67 +2687,49 @@ sesspage
         lda txcount + 2
         sta num + 2
         jsr printnum
-        +put 15, 7, LGREY, t_kept
-        lda #<t_back
-        sta dp
-        lda #>t_back
+        +put 8, 2, MGREY, t_time
+        lda #<t_online          ; the call's state, on the keys' bar:
+        sta dp                  ; green online, red offline
+        lda #>t_online
         sta dp + 1
-        ldx #22
-        lda #LBLUE
+        lda #GREEN
+        ldx online
+        bne +
+        lda #<t_offline
+        sta dp
+        lda #>t_offline
+        sta dp + 1
+        lda #LRED
++       ldx #22
         jsr bar
-        +fkey 23, 0, t_f1, t_board2, 1
+        +fkey 23, 0, t_f1, t_board2, 1   ; two columns: F1, F3 on row 23;
+        lda online                       ; F6, F8 on 24
+        beq +
         +fkey 24, 0, t_f6, t_hangup, 1
-        +fkey 24, 33, t_f8, t_list, 1
+        jmp ++
++       +fkey 24, 0, t_f6, t_hangup, 0   ; (offline: nothing to hang up)
+++      +fkey 24, 20, t_f8, t_list, 1
         jmp capline             ; (capture: capture.asm)
 
 ; sesstime: time online, hh:mm:ss, row 3 (only while online)
 sesstime
-        lda online
-        bne +
-        rts
-+       sei
-        lda $a2
-        sec
-        sbc tstart
-        sta num
-        lda $a1
-        sbc tstart + 1
-        sta num + 1
-        lda $a0
-        sbc tstart + 2
-        sta num + 2
-        cli
-        ldx #60                 ; jiffies (a frame each: PAL 50, NTSC 60)
-        lda $02a6               ; -> seconds
-        beq +
-        ldx #50
-+
-        jsr div24
-        ldx #60
-        jsr div24
-        sta secs
-        ldx #60
-        jsr div24
-        sta mins
-        lda num
-        sta hrs
-        lda #3
-        sta prow
-        lda #11
+        lda #8                  ; the time online (the status clock:
+        sta prow                ; stopped when the call ended)
+        lda #13
         sta pcolm
-        lda #WHITE
+        lda #LGREY
         sta pcl
-        lda hrs
+        lda shr
         jsr two
         lda #':'
         jsr asc2scr
         jsr putc
-        lda mins
+        lda smin
         jsr two
         lda #':'
         jsr asc2scr
         jsr putc
-        lda secs
+        lda ssec
         jmp two
 secs    !byte 0
 mins    !byte 0
@@ -2937,8 +2959,7 @@ t_port  !raw "Port", 0
 t_screen !raw "Screen", 0
 t_recv  !raw "Received", 0
 t_sent  !raw "Sent", 0
-t_kept  !raw "The board's screen is kept", 0
-t_back  !raw "C= F1 switches back", 0
+t_time  !raw "Time", 0
 t_board2 !raw "Board", 0
 t_hangup !raw "Hang up", 0
 t_list  !raw "List", 0
