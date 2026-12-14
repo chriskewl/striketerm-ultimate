@@ -338,8 +338,11 @@ sbuild  lda #0
         lda #9
         sta chiph
         jsr sbclr
-        lda #DGREY              ; the bar's color
-        sta sbg2
+        lda #DGREY              ; the bar's color: dark grey, but none
+        ldx interm              ; on the board's screen (its keys on
+        beq +                   ; black, like the info line)
+        lda #BLACK
++       sta sbg2
         lda interm              ; (the board's screen showing)
         bne +
         ldx #7                  ; no call: the name and version, and the
