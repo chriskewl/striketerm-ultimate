@@ -121,10 +121,16 @@ start   sei
         sta $d018
         jsr $e544               ; clear the screen, line links for $c000
 
-recheck jsr checks
-        lda allok
-        bne +
-        jsr setupscr
+        lda cfbar               ; (no status bar on the start-up screen:
+        sta bootbar             ; its setting kept, for the file to change)
+        lda #1
+        sta cfbar
+recheck jsr checks              ; the start-up screen (overlay 2): the
+        lda ok_reu              ; machine first (the REU's size for it)
+        beq +
+        jsr reusize
++       jsr boot1_
+        bcc +                   ; (something needed missing: a key, again)
 -       jsr GETIN
         beq -
         jmp recheck
@@ -165,14 +171,24 @@ brkgo
         jmp *
 sbtname !raw "Cottonwood BBS", 0
         }
-        lda ok_reu              ; with an REU: its size (scrollback, the
-        beq +                   ; call's bytes) and the boards in it
-        jsr reusize
+        lda ok_reu              ; with an REU: the boards in it
+        beq +
         lda #1
         sta brreu
         lda #MAXBR
         sta maxb
-+       jsr loadboards
++       lda bootbar             ; (the file may set the status bar)
+        sta cfbar
+        jsr loadboards
+        lda cfbar
+        sta bootbar
+        lda #1
+        sta cfbar
+        jsr boot2_              ; the folder and the boards
+        jsr ov3pre              ; st-ultimate.ovl (into the REU, if any)
+        jsr boot3_              ; its line, a second, the board list
+        lda bootbar
+        sta cfbar
         !ifdef WTEST {
 wlog = $06
         lda #0
@@ -244,140 +260,14 @@ loadboards
 initest !binary "/tmp/test.ini"
         !byte 0
         }
-        lda ok_uci
+        lda ok_uci              ; (the start-up screen says how it went)
         bne +
         jmp builtin
-+       jsr cls
-        jsr header
-        lda #3
-        sta prow
-        lda #2
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        lda #<t_loading
-        sta dp
-        lda #>t_loading
-        sta dp + 1
-        jsr prints
-        jsr findhome
-        jsr iniload
-        lda inifile             ; not read: why, and where it looked
-        beq +
-        rts
-+       lda #5
-        sta prow
-        lda #2
-        sta pcolm
-        lda #YELLOW
-        sta pcl
-        lda #<t_noini
-        sta dp
-        lda #>t_noini
-        sta dp + 1
-        jsr prints
-        lda #7
-        sta prow
-        lda #2
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        lda #<inidir
-        sta dp
-        lda #>inidir
-        sta dp + 1
-        jsr prints
-        lda #9
-        sta prow
-        lda #2
-        sta pcolm
-        ldx iniwhy
-        lda whylo, x
-        sta dp
-        lda whyhi, x
-        sta dp + 1
-        jsr prints
-        lda #10
-        sta prow
-        lda #2
-        sta pcolm
-        lda #<STAT
-        sta dp
-        lda #>STAT
-        sta dp + 1
-        jsr prints
-        lda iniwhy              ; opened: how much was read, and its start
-        cmp #2
-        bne +
-        lda #10
-        sta prow
-        lda #10
-        sta pcolm
-        lda rtotal
-        sta num
-        lda rtotal + 1
-        sta num + 1
-        lda #0
-        sta num + 2
-        jsr printnum
-        lda pcolm
-        clc
-        adc plen
-        sta pcolm
-        lda #<t_bytes
-        sta dp
-        lda #>t_bytes
-        sta dp + 1
-        jsr prints
-        ldx #0                  ; the first 36 bytes, shown as they are
--       lda FILEBUF, x
-        cmp #$20
-        bcs ++
-        lda #'.'
-++      cmp #$7f
-        bcc ++
-        lda #'.'
-++      sta rshow, x
-        inx
-        cpx #36
-        bne -
-        lda #0
-        sta rshow, x
-        lda #11
-        sta prow
-        lda #2
-        sta pcolm
-        lda #<rshow
-        sta dp
-        lda #>rshow
-        sta dp + 1
-        jsr prints
-+
-        lda #12
-        sta prow
-        lda #2
-        sta pcolm
-        lda #<t_usebuilt
-        sta dp
-        lda #>t_usebuilt
-        sta dp + 1
-        jsr prints
-        lda #14
-        sta prow
-        lda #2
-        sta pcolm
-        lda #DGREY
-        sta pcl
-        lda #<t_anykey
-        sta dp
-        lda #>t_anykey
-        sta dp + 1
-        jsr prints
--       jsr GETIN
-        beq -
-        rts
-whylo   !byte <t_why0, <t_why1, <t_why2
-whyhi   !byte >t_why0, >t_why1, >t_why2
++       jsr findhome
+        jmp iniload
+bootbar !byte 0
+bootrow !byte 0                 ; (the start-up screen's next line)
+hwname  !fill 24, 0             ; the Ultimate's name (start-up: hwident)
 
 ; ------------------------------------------------------------------ fonts
 ; copy both ROM character sets, then build StrikeTerm's font: the
@@ -2876,10 +2766,6 @@ t_plist !raw " Board list ", 0
 edit    lda #1
         jsr ovload
         jmp edit_
-setupscr
-        lda #2
-        jsr ovload
-        jmp setupscr_
 about   lda #0                  ; F6: About, F5: Help (overlay 3: the
         !byte $2c               ; file st-ultimate.ovl)
 help    lda #1
@@ -2920,25 +2806,17 @@ ov3load sta ov3w
         adc #3
         cmp ovcur
         beq ov3ok
+        lda ov3reu              ; kept in the REU since start-up: from there
+        beq +
+        lda #$91
+        jsr ov3dma
+        jsr bgall
+        jmp ov3chk
++
         !if NOCHECK = 1 {       ; (VICE: the test puts stu-vice.ovl at OVL)
         jmp ov3chk
         } else {
-        lda ok_uci
-        beq ov3bad
-        jsr cdhome
-        bcs ov3bad
-        lda #$ff                ; (whatever is at OVL now isn't an overlay)
-        sta ovcur
-        lda #$02                ; OPEN_FILE, to read
-        jsr dos
-        lda #$01
-        jsr addch
-        lda #<s_ovl
-        sta zs
-        lda #>s_ovl
-        sta zs + 1
-        jsr addstr
-        jsr dosok
+        jsr ov3open
         bcs ov3bad
         lda ov3w                ; Help: About read first (over it after)
         beq +
@@ -2985,6 +2863,97 @@ ov3rd   lda #<OVL
         }
 ov3n    !byte 0
 ov3w    !byte 0
+ov3reu  !byte 0                 ; 1: both parts in the REU (bank 0, $8000)
+ov3st   !byte 0                 ; start-up: 0 there, 1 not there, 2 another
+                                ; version's
+
+; ov3open: OPEN_FILE st-ultimate.ovl to read, in StrikeTerm's folder;
+; carry set if it can't be. (OVL no longer holds an overlay)
+ov3open lda #$ff
+        sta ovcur
+        lda ok_uci
+        beq ++
+        jsr cdhome
+        bcs ++
+        lda #$02                ; OPEN_FILE, to read
+        jsr dos
+        lda #$01
+        jsr addch
+        lda #<s_ovl
+        sta zs
+        lda #>s_ovl
+        sta zs + 1
+        jsr addstr
+        jmp dosok
+++      sec
+        rts
+
+; ov3dma: part ov3w of the file between OVL and the REU (bank 0: About at
+; $8000, Help at $8900, above the boards), command A ($90 keep, $91 fetch)
+ov3dma  pha
+        lda #<OVL
+        sta REUC64
+        lda #>OVL
+        sta REUC64 + 1
+        lda #0
+        sta REUADR
+        sta REUADR + 2
+        sta REUCTL
+        lda ov3w
+        beq +
+        lda #>(OVLEND - OVL)
++       clc
+        adc #$80
+        sta REUADR + 1
+        lda #<(OVLEND - OVL)
+        sta REULEN
+        lda #>(OVLEND - OVL)
+        sta REULEN + 1
+        pla
+        sta REUCMD
+        rts
+
+; ov3pre (start-up): st-ultimate.ovl looked at (ov3st), and with an REU
+; both parts kept there, so Help and About open with no file reading
+ov3pre  lda #1
+        sta ov3st
+        lda #0
+        sta ov3reu
+        !if NOCHECK = 0 {
+        jsr ov3open
+        bcs ++
+        lda #0                  ; About first: its stamp
+        sta ov3w
+        jsr ov3rd
+        lda OV3ID
+        cmp #<end_of_program
+        bne +
+        lda OV3ID + 1
+        cmp #>end_of_program
+        bne +
+        lda #0
+        sta ov3st
+        lda #3
+        sta ovcur
+        lda ok_reu
+        beq +++
+        lda #$90                ; both into the REU
+        jsr ov3dma
+        inc ov3w
+        jsr ov3rd
+        lda #$90
+        jsr ov3dma
+        lda #4
+        sta ovcur
+        inc ov3reu
+        jmp +++
++       lda #2                  ; another version's
+        sta ov3st
++++     jsr fclose
+        jsr bgall
+++
+        }
+        rts
 s_ovl   !raw "st-ultimate.ovl", 0
 
 ; ov3miss: Help or About without its file: a box saying so, a key, the list
@@ -3085,14 +3054,6 @@ t_name1 !raw "StrikeTerm", 0
 t_name2 !raw "Ultimate", 0
 t_ver   !raw "v0.4", 0
 t_blist !raw "Board List", 0
-t_loading !raw "Reading st-ultimate.ini...", 0
-t_noini !raw "st-ultimate.ini wasn't read.", 0
-t_why0  !raw "Couldn't go to that folder:", 0
-t_why1  !raw "Couldn't open the file there:", 0
-t_why2  !raw "It opened, but had no [board] in it.", 0
-t_usebuilt !raw "The built-in boards are used for now.", 0
-t_bytes !raw " bytes read; it starts:", 0
-rshow   !fill 40, 0
 t_hname !raw "Name", 0
 t_hport !raw "Port", 0
 t_htype !raw "Type", 0
@@ -3327,8 +3288,17 @@ ov2end
         !if ov2end - ov2tail > OVLEND - OVL { !error "overlay 2 is too big for OVL" }
         !if ov2end - ov2tail > $7f0 { !error "overlay 2 is too big for its keep" }
 OV2PG   = >(ov2end - ov2tail + 255)
+; and the start-up screen, copied to BOOTRUN by ansiinit
+BOOTRUN = $b000
+bttail
+        !pseudopc BOOTRUN {
+!source "boot.asm"
+        }
+btend
+BOOTPG  = >(btend - bttail + 255)
+        !if btend - bttail > $f00 { !error "the start-up screen is over $f00 (ANSI's bitmap ends at $bf40)" }
         !if NOCHECK = 1 { TAILEND = PALSAVE } else { TAILEND = RXBUF }
-        !if ov2end > TAILEND { !error "the program's tail is past TAILEND" }
+        !if btend > TAILEND { !error "the program's tail is past TAILEND" }
         !if hdend - hdtail > $300 { !error "the header is over 3 pages" }
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }

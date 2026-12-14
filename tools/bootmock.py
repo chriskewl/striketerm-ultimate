@@ -46,8 +46,10 @@ def logo(s):
     big(s, 1, 'v', LGREY, v, 1)
     big(s, 1, '0', LGREY, v + 4)
     big(s, 1, '4', LGREY, v + 10)
-    s.put(6, 10, 'StrikeTerm', WHITE)
-    s.put(6, 21, 'Ultimate', YELLOW)
+    s.put(5, 10, 'StrikeTerm', WHITE)
+    s.put(5, 21, 'Ultimate', YELLOW)
+    s.center(6, 'by Chris Kewl', LGREY)
+    s.center(7, 'December 13, 2026', MGREY)
 
 
 def boot(lines, bottom, color=LGREY):

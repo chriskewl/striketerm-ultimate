@@ -54,6 +54,12 @@ ansiinit
         ldx #>ov2tail
         ldy #>OV2KEEP
         jsr bicopyn
+        lda #BOOTPG             ; the start-up screen (ANSI's bitmap's
+        sta bicnt               ; room, until a board's ANSI screen)
+        lda #<bttail
+        ldx #>bttail
+        ldy #>BOOTRUN
+        jsr bicopyn
         lda #<(ansifl + $700)   ; the font to AFL, last page first (the
         sta zs                  ; copy may overlap where it came from)
         lda #>(ansifl + $700)

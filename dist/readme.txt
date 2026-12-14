@@ -57,6 +57,12 @@ NEW IN 0.4
   art uses it), and 100-107 give bright backgrounds too.
 - ANSI music: tunes a board sends (ESC[M, ESC[N or ESC[| with GW-BASIC
   PLAY notes, ended by Ctrl-N) play on the SID, in the background.
+- A start-up screen (like SIDAmp's): STU and the version in big letters,
+  then a line for each check and file: [  OK  ], [ WARN ], [  --  ]
+  (optional, not there) or [FAILED]. If something StrikeTerm needs is
+  missing (the command interface, the network), it says how to fix it
+  and checks again when you press a key. With an REU, st-ultimate.ovl is
+  read once here and kept in the REU, so Help and About open at once.
 - Help (F5 on the board list): two pages of keys. Keys joined in one
   cap are pressed together (C= F1); keys with a gap are either one (F4 *).
 - About (F6): three pages: a QR code for chriskewl.com, the Ultimate's

@@ -282,21 +282,17 @@ o3qr    rts
 
         !if O3SET = 0 {
 ; ------------------------------------------------------------------ the machine
-; o3hw (About, rows 18-20): the Ultimate's name, the view, the network
-o3hw    lda o3hwn               ; (asked once each time the file loads)
-        bne +
-        lda ok_uci
-        beq +
-        jsr o3ident
-+       lda #18
+; o3hw (About, rows 18-20): the Ultimate's name (start-up asked it), the
+; view, the network
+o3hw    lda #18
         sta prow
         lda #1
         sta pcolm
         lda #DGREY
         sta pcl
-        lda #<o3hwn
+        lda #<hwname
         sta dp
-        lda #>o3hwn
+        lda #>hwname
         sta dp + 1
         jsr prints
         inc prow
@@ -320,48 +316,6 @@ o3hw    lda o3hwn               ; (asked once each time the file loads)
         sta dp + 1
         jmp prints
 
-; o3ident: the Ultimate's name (CONTROL GET_HWINFO 0, firmware 3.15 on),
-; or a name from what was found: o3hwn, ASCII, 0-terminated
-o3ident ldx #4
-        lda #$28                ; GET_HWINFO
-        jsr cmd3
-        lda #0
-        jsr addch
-        jsr udo
-        jsr statcode
-        bne o3guess
-        ldx cnt                 ; the answer: cnt bytes in RXBUF
-        beq o3guess
-        cpx #23
-        bcc +
-        ldx #23
-+       lda #0
-        sta o3hwn, x
--       dex
-        bmi +
-        lda RXBUF, x
-        cmp #$20                ; (control characters: spaces)
-        bcs ++
-        lda #$20
-++      sta o3hwn, x
-        jmp -
-+       rts
-o3guess ldy #0                  ; older firmware: turbo means a U64 or C64U
-        lda ok_turbo
-        beq +
-        ldy #t_o3u64 - t_o3cart
-+       ldx #0
--       lda t_o3cart, y
-        sta o3hwn, x
-        beq +
-        iny
-        inx
-        bne -
-+       rts
-
-o3hwn   !fill 24, 0
-t_o3cart !raw "Ultimate cartridge", 0
-t_o3u64 !raw "Ultimate 64 or C64U", 0
 t_o3vc  !raw "Ultimate view (turbo)", 0
 t_o3vs  !raw "Standard view", 0
         }

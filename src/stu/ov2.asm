@@ -1,96 +1,5 @@
-; ov2.asm: overlay 2 (setup needed, the Dial page: any address): run
+; ov2.asm: overlay 2 (the Dial page: any address): run
 ; at OVL, kept under the KERNAL (ovload brings it out)
-; ------------------------------------------------------------------ setup needed
-setupscr_
-        jsr cls
-        jsr header
-        lda #<t_setup
-        sta dp
-        lda #>t_setup
-        sta dp + 1
-        ldx #1
-        lda #YELLOW
-        jsr bar
-        +put 4, 4, LGREY, t_needs1
-        +put 5, 4, WHITE, t_needs2
-        lda #8
-        sta prow
-        lda #4
-        sta pcolm
-        lda #32
-        sta bw
-        lda #9
-        sta bh
-        lda #MGREY
-        sta pcl
-        jsr box
-        +put 10, 7, LGREY, t_c_ult
-        +put 11, 7, LGREY, t_c_turbo
-        +put 12, 7, LGREY, t_c_reu
-        +put 13, 7, LGREY, t_c_uci
-        +put 14, 7, LGREY, t_c_net
-        lda ok_uci
-        ldx #10
-        jsr okmiss
-        lda ok_turbo
-        ldx #11
-        jsr okopt
-        lda ok_reu
-        ldx #12
-        jsr okopt
-        lda ok_uci
-        ldx #13
-        jsr okmiss
-        lda ok_net
-        ldx #14
-        jsr okmiss
-        +put 19, 3, LGREY, t_turnon1
-        +put 20, 3, WHITE, t_turnon2
-        +put 22, 5, DGREY, t_orcfg
-        lda #<t_again
-        sta dp
-        lda #>t_again
-        sta dp + 1
-        ldx #24
-        lda #LBLUE
-        jmp bar
-
-; okopt: OK, or (not needed) "OPTIONAL" in grey
-okopt   cmp #0
-        bne okmiss
-        stx prow
-        lda #26
-        sta pcolm
-        lda #DGREY
-        sta pcl
-        lda #<t_optional
-        sta dp
-        lda #>t_optional
-        sta dp + 1
-        jmp prints
-
-okmiss  stx prow
-        cmp #0
-        beq +
-        lda #31
-        sta pcolm
-        lda #GREEN
-        sta pcl
-        lda #<t_ok
-        sta dp
-        lda #>t_ok
-        sta dp + 1
-        jmp prints
-+       lda #26
-        sta pcolm
-        lda #YELLOW
-        sta pcl
-        lda #<t_missing
-        sta dp
-        lda #>t_missing
-        sta dp + 1
-        jmp prints
-
 ; ------------------------------------------------------------------ F5: any address
 address_ jsr askhang             ; (a call open: hang it up? Yes / No)
         bcc +
@@ -264,21 +173,6 @@ ilen    !byte 0
 ibuf    !fill 40, 0
 
 ; its texts
-t_setup !raw "SETUP NEEDED", 0
-t_needs1 !raw "StrikeTerm Ultimate needs a C64U,", 0
-t_needs2 !raw "an Ultimate 64 or an Ultimate II+", 0
-t_c_ult  !raw "An Ultimate", 0
-t_optional !raw "OPTIONAL", 0
-t_c_turbo !raw "Turbo registers", 0
-t_c_reu  !raw "REU enabled", 0
-t_c_uci  !raw "Command interface", 0
-t_c_net  !raw "Network", 0
-t_ok    !raw "OK", 0
-t_missing !raw "MISSING", 0
-t_turnon1 !raw "Turn on in the Ultimate menu (F2),", 0
-t_turnon2 !raw "or run it from its own folder", 0
-t_orcfg !raw "(st-ultimate.cfg)", 0
-t_again !raw "Press any key to check again", 0
 t_addrt !raw "Quick Connect", 0
 t_addr1 !raw "Type the board's address and port,", 0
 t_addr2 !raw "like bbs.example.com:6400", 0
