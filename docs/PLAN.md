@@ -352,3 +352,21 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   board screen: Board list) and the <- key (Edit, About: Back). Settle one
   rule across every screen. During a call <- is ESC on ANSI boards, so a
   back key on the board's screen can only work offline.
+
+## 0.5 (planned)
+
+0.4 is out (Dec 14, 2026; pre-release, tested on the C64 Ultimate only).
+For 0.5, from StrikeTerm 2014 and new:
+
+- File transfers: Punter and Multi-Punter (C64 boards), Xmodem-CRC/1K,
+  then Ymodem batch and Zmodem; Kermit later. Telnet boards need $FF
+  doubled (IAC) in binary transfers. Downloads to the board's Save to
+  folder.
+- Screen saver: after a few idle minutes on StrikeTerm's own screens
+  (never over a board's screen while connected), the screen and both
+  bars go black with a small clock / STU logo drifting; any key brings
+  the screen back as it was and is not acted on. CONFIG: Screen Saver
+  Off / 1 / 5 / 10 minutes. Open: also during a long-quiet call?
+- After that: real modems (user port, SwiftLink/Turbo232, Hayes; a C64
+  with no Ultimate at all), VT102/VT52, buffer memory besides the REU
+  (GeoRAM and others), macros.
