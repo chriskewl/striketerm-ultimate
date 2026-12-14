@@ -318,7 +318,8 @@ sfps    !byte 60, 50
 ; (every screen waits for keys here, so the bar follows within a moment;
 ; drawing at 1 MHz takes a few hundredths of a second: not in the
 ; interrupt)
-GETIN   lda idirty
+GETIN   jsr clkpoll             ; (the clock and the network: clock.asm)
+        lda idirty
         beq +
         jsr ibuild
 +       lda sdirty
@@ -345,22 +346,48 @@ sbuild  lda #0
 +       sta sbg2
         lda interm              ; (the board's screen showing)
         bne +
-        ldx #7                  ; no call: the name and version, and the
--       lda sbx, x              ; author, in grey
-        sta bx, x
+        ldx #7                  ; StrikeTerm's screens: the network on the
+-       lda sbx2, x             ; left (sprites 0-3), the date and time on
+        sta bx, x               ; the right (4-7), in grey
         lda #LGREY
         sta sbcol, x
         dex
         bpl -
-        lda #$c0
+        lda #$e0
         sta bxh
-        lda #<t_sbidle
-        ldy #>t_sbidle
-        jsr sbleft
-        lda #<t_sbby
-        ldy #>t_sbby
+        lda #2
+        sta sx
+        lda #96
+        sta sxmax
+        lda nnet
+        beq +
+        lda #<t_sbip            ; "IP a.b.c.d"
+        ldy #>t_sbip
+        jsr stxt
+        jsr ipstr
+        lda #96
+        sta sxmax
+        lda #<(ipbuf + 9)       ; (past "Network: ")
+        ldy #>(ipbuf + 9)
+        jsr stxt
+        jmp ++
++       lda #LRED               ; "No network", in red
+        sta sbcol
+        sta sbcol + 1
+        sta sbcol + 2
+        sta sbcol + 3
+        lda #<t_sbnonet
+        ldy #>t_sbnonet
+        jsr stxt
+++      lda clkok
+        beq +
+        lda #<ctxt
+        ldy #>ctxt
         jsr sbright
-        jmp sdraw
++       jmp sdraw
+sbx2    !byte 32, 56, 80, 104, 240, <264, <288, <312
+t_sbip  !raw "IP ", 0
+t_sbnonet !raw "No network", 0
 +       ldx #7                  ; a call: its keys, in cyan
 -       lda #CYAN
         sta sbcol, x
@@ -987,7 +1014,5 @@ sbg     !byte 0
 
 t_sbon  !raw "Online", 0
 t_sboff !raw "Offline", 0
-t_sbidle !raw "StrikeTerm Ultimate v0.4", 0
 
 !source "barfont.asm"
-t_sbby  !raw "Chris Kewl", 0

@@ -3043,6 +3043,7 @@ t_backw !raw "Back", 0
 !source "utf8tab.asm"
 !source "dialog.asm"
 !source "scroll.asm"
+!source "clock.asm"
 
 
 rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }
@@ -3150,9 +3151,9 @@ ov2end
         !if ov2end - ov2tail > OVLEND - OVL { !error "overlay 2 is too big for OVL" }
         !if ov2end - ov2tail > $7f0 { !error "overlay 2 is too big for its keep" }
 OV2PG   = >(ov2end - ov2tail + 255)
-        !if ov2end > $9000 { !error "the program's tail is past $9000" }
+        !if ov2end > RXBUF { !error "the program's tail is past RXBUF" }
         !if hdend - hdtail > $300 { !error "the header is over 3 pages" }
-        !if * > $9000 { !error "the program's tail runs past $9000" }
-        !if * > $9000 { !error "the program's tail runs past $9000" }
+        !if * > RXBUF { !error "the program's tail runs past RXBUF ($9000-$97ff: nothing there before the copies)" }
+        !if * > RXBUF { !error "the program's tail runs past RXBUF ($9000-$97ff: nothing there before the copies)" }
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)
