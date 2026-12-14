@@ -455,11 +455,6 @@ wsend
         }
         jmp dosok
 
-s_root  !raw "/", 0
-s_folder !raw "st-ultimate", 0
-s_ini   !raw "st-ultimate.ini", 0
-s_initmp !raw "st-ultimate.tmp", 0
-s_board !raw "board]"
 s_wboard !raw $0a, "[board]", $0a, 0
 s_wname !raw "name=", 0
 s_whost !raw "host=", 0

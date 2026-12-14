@@ -940,6 +940,13 @@ lower   cmp #'A'
         ora #$20
 +       rts
 
+; the settings file's names (resident: iniopen reads it at start-up)
+s_ini   !raw "st-ultimate.ini", 0
+s_initmp !raw "st-ultimate.tmp", 0
+s_board !raw "board]"
+s_folder !raw "st-ultimate", 0
+s_root  !raw "/", 0
+
 eclr    lda #19                 ; (the lines for help and messages, 19-21)
         sta prow
         lda #0

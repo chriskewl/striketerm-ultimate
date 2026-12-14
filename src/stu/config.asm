@@ -12,9 +12,10 @@
 ;   colors=pc | c64                 ANSI boards in the PC's 16 colors (the
 ;                                   palette: Ultimate 64 family, C64U) or
 ;                                   the C64's
+;   list=all | favorites            the board list StrikeTerm starts on
 ; All default to 0, which is how 0.3 ran.
 
-CFN     = 5                     ; fields
+CFN     = 6                     ; fields
 CFROW0  = 4                     ; on rows 4, 6, 8
 CFVAL   = 14                    ; values from column 14
 
@@ -23,6 +24,7 @@ cfview  !byte 0                 ; 0 C64U, 1 standard
 cfbar   !byte 0                 ; 0 on, 1 off
 cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
 cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
+cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
 
 ; capply: the settings put to work
 capply  jsr palmap               ; (ANSI's colors: palette.asm)
@@ -122,6 +124,8 @@ config  lda cfcur               ; a copy to change: <- leaves it as it was
         sta cspd
         lda cfpal
         sta cpal
+        lda cflist
+        sta clist
         lda #0
         sta cfld
         jsr cls
@@ -318,6 +322,8 @@ csave   lda ccur
         sta cfspd
         lda cpal
         sta cfpal
+        lda clist
+        sta cflist
         jsr capply
         jmp esaved              ; (the edit screen's: saving, or its error)
 
@@ -369,6 +375,17 @@ cwrite  jsr wstart
         ldy #>s_cc64
 +       jsr wadd
         jsr wnl
+        lda #<s_cflist
+        ldy #>s_cflist
+        jsr wadd
+        lda #<s_all
+        ldy #>s_all
+        ldx cflist
+        beq +
+        lda #<s_favs
+        ldy #>s_favs
++       jsr wadd
+        jsr wnl
         jmp wsend
 
 ; cfkey (iniline, in [config]): key=value, X at the key in lbuf
@@ -418,6 +435,15 @@ cfcurs
         ldy #2
 ++      sty cfcur
 cfret   rts
++       cmp #'l'                ; list: all / favorites
+        bne +
+        ldy #0
+        lda cval1
+        cmp #'f'
+        bne ++
+        iny
+++      sty cflist
+        rts
 +       cmp #'v'                ; view: c64u / standard
         bne +
         ldy #0
@@ -463,22 +489,23 @@ cview2  !byte 0                 ; bar: in the fields' order)
 cbar    !byte 0
 cspd    !byte 0
 cpal    !byte 0
+clist   !byte 0
 cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfcount !byte 3, 2, 2, 7, 2     ; values a field has
-cfbase  !byte 0, 3, 5, 7, 14    ; its first in cvallo / cvalhi
+cfcount !byte 3, 2, 2, 7, 2, 2  ; values a field has
+cfbase  !byte 0, 3, 5, 7, 14, 16 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
-        !byte <t_cpc, <t_cc64
+        !byte <t_cpc, <t_cc64, <t_call, <t_cfavs
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
-        !byte >t_cpc, >t_cc64
-cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal
-cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal
-chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal
-chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal
+        !byte >t_cpc, >t_cc64, >t_call, >t_cfavs
+cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist
+cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist
+chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chlist
+chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist
 cspd1   !raw "f319213"          ; speed= in the ini: its first two letters
 cspd2   !raw "u896420"          ; (full 38400 19200 9600 2400 1200 300)
 cwcurlo !byte <s_off, <s_steady, <s_blink
@@ -523,6 +550,13 @@ t_s24   !raw "2400", 0
 t_s12   !raw "1200", 0
 t_s3    !raw "300", 0
 t_chbar !raw "The board and time, under the screen.", 0
+t_cflist !raw "Start list", 0
+t_call  !raw "All", 0
+t_cfavs !raw "Favorites", 0
+t_chlist !raw "The list shown at start.", 0
+s_cflist !raw "list=", 0
+s_all   !raw "all", 0
+s_favs  !raw "favorites", 0
 
 s_cfsec !raw $0a, "[config]", $0a, 0
 s_cfcur !raw "cursor=", 0

@@ -73,7 +73,8 @@ NEW IN 0.4
   away; favorites stay where they are in the list. F4 shows only your
   favorites (no hearts there: they all are), F4 again all the boards; *
   there takes a board off and the list closes up. Saved in
-  st-ultimate.ini as favorite=yes.
+  st-ultimate.ini as favorite=yes. CONFIG's Start list picks the list
+  StrikeTerm opens on: All or Favorites (list= in [config]).
 - "Quick Connect" (light blue, before "+ Add a board") calls any address
   you type, like bbs.example.com:6400 (port 23 if you leave it out).
 - Back is F8 on every page, at the bottom right (<- still works).

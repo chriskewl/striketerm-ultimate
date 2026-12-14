@@ -213,6 +213,8 @@ wlog = $06
         sta (wlog), y
         }
         jsr capply              ; the settings from the file at work
+        lda cflist              ; (CONFIG: all the boards, or favorites)
+        sta favon
         jmp boardlist
 
 ; turboon: the C64U at full speed while StrikeTerm runs (the ANSI screen
@@ -1261,7 +1263,7 @@ blf2    jmp edit
         eor #1
         sta (dp), y
         jsr recput
-        jmp esaved              ; (saved to the file, the list again)
+        jmp blsave              ; (saved to the file, the list again)
 ++
 +       cmp #$88                ; F7: config
         bne +
@@ -3164,6 +3166,34 @@ t_nofav !raw "No favorites yet", 0
 t_nofav1 !raw "* on a board in the list adds one;", 0
 t_nofav2 !raw "F4 shows all the boards again.", 0
 
+; blsave (the board list's *): "Saving..." in the list's bar, the file
+; written, the list again; an error in the details box, then a key
+blsave  lda ok_uci
+        beq +++
+        lda #<t_saving
+        sta dp
+        lda #>t_saving
+        sta dp + 1
+        ldx #22
+        lda #LBLUE
+        jsr bar
+        lda #2                  ; (the writer: overlay 2)
+        jsr ovload
+        jsr inisave
+        bcc +++
+        ldx #18
+        jsr clrin
+        ldx #19
+        jsr clrin
+        ldx #20
+        jsr clrin
+        +put 18, 2, YELLOW, t_savefail
+        +put 19, 2, LGREY, STAT
+        +put 20, 2, DGREY, t_anykey
+-       jsr GETIN
+        beq -
++++     jmp boardlist
+
 ; favmap: the favorites view's map (fmap: line -> board, nfav of them)
 favmap  lda #0
         sta nfav
@@ -3410,7 +3440,8 @@ s_inihead
         !raw "; [config]: cursor=off, steady or blink. view=ultimate (the turbo)", $0a
         !raw "; or standard (1 MHz). statusbar=on or off. speed=full, 38400,", $0a
         !raw "; 19200, 9600, 2400, 1200 or 300. colors=pc (ANSI in the PC's", $0a
-        !raw "; colors, where the palette can change) or c64.", $0a
+        !raw "; colors, where the palette can change) or c64. list=all or", $0a
+        !raw "; favorites: the board list it starts on.", $0a
         !raw "; StrikeTerm writes this file when you save a board or CONFIG.", $0a, 0
         }
 hdend
