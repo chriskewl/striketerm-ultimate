@@ -361,7 +361,7 @@ sbuild  lda #0
         sta sxmax
         lda nnet
         beq +
-        lda #<t_sbip            ; "IP a.b.c.d"
+        lda #<t_sbip            ; "IP: a.b.c.d"
         ldy #>t_sbip
         jsr stxt
         jsr ipstr
@@ -386,7 +386,7 @@ sbuild  lda #0
         jsr sbright
 +       jmp sdraw
 sbx2    !byte 32, 56, 80, 104, 240, <264, <288, <312
-t_sbip  !raw "IP ", 0
+t_sbip  !raw "IP: ", 0
 t_sbnonet !raw "No network", 0
 +       ldx #7                  ; a call: its keys, in cyan
 -       lda #CYAN
