@@ -148,14 +148,14 @@ dbox    sta dt
         rts
 dt      !word 0
 
-; ask: "Are you sure?" over this screen: the question at A/Y (row 11),
+; ask: "Are you sure?" over this screen: the question at A/Y (row 10),
 ; Yes / No, No first. Carry clear: Yes
 ask     sta dq
         sty dq + 1
         lda #<t_askt
         ldy #>t_askt
         jsr dbox
-        lda #11
+        lda #10
         sta prow
         lda #6
         sta pcolm
@@ -179,9 +179,9 @@ ask     sta dq
         cmp #1                  ; (0, Yes: carry clear)
         rts
 dq      !word 0
-pyesno  !byte 13, 10, 'Y'
-        !word t_yes
-        !byte 13, 20, 'N'
+pyesno  !byte 12, 6, 'Y'            ; (one under the other, a row under
+        !word t_yes             ; the question)
+        !byte 13, 6, 'N'
         !word t_no
 t_askt  !raw " Are you sure? ", 0
 t_yes   !raw " Yes ", 0

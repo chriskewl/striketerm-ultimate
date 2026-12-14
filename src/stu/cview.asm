@@ -31,8 +31,10 @@ SYI     = 24                    ; its sprite y: its rows on lines 36-45;
                                 ; rows 0-9 (the bar's) on 25-34, in black
 ITOP    = 35                    ; the line its colors go on
 IEND    = 47                    ; under it: the sprites done
-SBLINE  = 262                   ; the bar's first raster line (after
-                                ; ANSI's last background band, 261)
+SBLINE  = 263                   ; the bar's first raster line (after
+                                ; ANSI's last background band, 261; one
+                                ; line lower: the text centered in it on
+                                ; the C64U)
 SBEND   = 273                   ; the line under it
 STEXT   = 264                   ; its text (9 lines)
 SY      = STEXT - 256 - 1       ; sprite Y (row 0, a highlight's top,

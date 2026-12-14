@@ -2776,11 +2776,11 @@ lost    jsr capoff              ; (the line's gone: a capture ends)
         jsr restt               ; the board's last screen
         jmp terminal
 +       jmp boardlist
-plost   !byte 11, 6, 'R'
+plost   !byte 12, 6, 'R'           ; (a row under the message)
         !word t_predial
-        !byte 12, 6, 'V'
+        !byte 13, 6, 'V'
         !word t_plast
-        !byte 13, 6, 'B'
+        !byte 14, 6, 'B'
         !word t_plist
 t_predial !raw " Redial ", 0
 t_plast !raw " View the last screen ", 0
