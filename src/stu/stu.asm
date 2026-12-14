@@ -1707,178 +1707,6 @@ online  !byte 0
 haveterm !byte 0
 sock    !byte 0
 
-; ------------------------------------------------------------------ F5: any address
-address jsr askhang             ; (a call open: hang it up? Yes / No)
-        bcc +
-        jmp boardlist
-+       jsr cls
-        jsr header
-        lda #<t_addrt
-        sta dp
-        lda #>t_addrt
-        sta dp + 1
-        ldx #1
-        lda #WHITE
-        jsr bar
-        +put 5, 2, LGREY, t_addr1
-        +put 6, 2, DGREY, t_addr2
-        +put 9, 2, MGREY, t_addrp
-        lda #<t_addrb
-        sta dp
-        lda #>t_addrb
-        sta dp + 1
-        ldx #22
-        lda #LBLUE
-        jsr bar
-        +fkey 23, 0, t_larr, t_backw, 1
-        +rev $80
-        +put 23, 11, CYAN, t_return
-        +rev 0
-        +put 23, 18, LGREY, t_dial
-        lda #0
-        sta ilen
---      jsr showinput
--       jsr GETIN
-        beq -
-        cmp #$0d
-        beq adone
-        cmp #$5f                ; <- : back
-        bne +
-        jmp boardlist
-+       cmp #$14                ; DEL
-        bne +
-        lda ilen
-        beq --
-        dec ilen
-        jmp --
-+       jsr pet2asc
-        beq --
-        ldx ilen
-        cpx #36
-        bcs --
-        sta ibuf, x
-        inc ilen
-        jmp --
-adone   lda ilen
-        beq --
-        lda #0                  ; a C64 board, 40 columns
-        sta bcset
-        sta btype
-        lda #40
-        sta bcols
-        ldx ilen                ; host[:port]
-        lda #0
-        sta ibuf, x
-        lda #23                 ; telnet's port unless one is given
-        sta port
-        lda #0
-        sta port + 1
-        ldx #0
--       lda ibuf, x
-        beq ++
-        cmp #':'
-        beq +
-        inx
-        bne -
-+       lda #0
-        sta ibuf, x             ; host ends here
-        sta port
-        sta port + 1
-        inx
--       lda ibuf, x             ; decimal port
-        beq ++
-        sec
-        sbc #$30
-        cmp #10
-        bcs ++
-        pha
-        lda port                ; port = port * 10 + digit
-        sta tmp
-        lda port + 1
-        sta tmp + 1
-        asl port
-        rol port + 1
-        asl port
-        rol port + 1
-        lda port
-        clc
-        adc tmp
-        sta port
-        lda port + 1
-        adc tmp + 1
-        sta port + 1
-        asl port
-        rol port + 1
-        pla
-        clc
-        adc port
-        sta port
-        bcc +
-        inc port + 1
-+       inx
-        bne -
-++      ldx #0
--       lda ibuf, x
-        sta bhost, x
-        sta bname, x
-        beq +
-        inx
-        cpx #31
-        bcc -
-        lda #0
-        sta bname + 31
--       lda ibuf, x
-        sta bhost, x
-        beq +
-        inx
-        bne -
-+       jmp connect
-
-showinput
-        lda #10
-        sta prow
-        lda #2
-        sta pcolm
-        lda #WHITE
-        sta pcl
-        lda #32
-        ldx #37
-        jsr fillrow
-        ldx ilen
-        lda #0
-        sta ibuf, x
-        +put 10, 2, WHITE, ibuf
-        lda #2
-        clc
-        adc ilen
-        sta pcolm
-        lda #$a0                ; cursor
-        jmp putc
-
-; pet2asc: the key in A as ASCII for a host name (0: not allowed)
-pet2asc cmp #$41
-        bcc +
-        cmp #$5b
-        bcs +
-        ora #$20                ; letters, typed unshifted: lowercase
-        rts
-+       cmp #$c1
-        bcc +
-        cmp #$db
-        bcs +
-        and #$7f                ; shifted letters: capitals
-        rts
-+       cmp #$20
-        bcc +
-        cmp #$40
-        bcs +
-        rts                     ; digits and . : - /
-+       lda #0
-        rts
-
-ilen    !byte 0
-ibuf    !fill 40, 0
-
 ; ------------------------------------------------------------------ connect
 connect jsr cls
         jsr header
@@ -2216,6 +2044,10 @@ netread
         lda RXBUF
         sta rxlen
         jsr capwrite            ; (a capture: the bytes as they came)
+        lda #<(RXBUF + 2)       ; (and the call's bytes, always: the
+        ldy #>(RXBUF + 2)       ; session page saves them)
+        ldx rxlen
+        jsr rawadd
         jmp netsub
 +       cmp #2                  ; 02,NO DATA
         bne +
@@ -2594,6 +2426,11 @@ session lda #$0b                ; black while switching (SIDAmp's way)
         jsr captoggle
         jsr capline
         jmp --
++       cmp #$87                ; F5: the call's bytes to a file
+        bne +
+        jsr bufsave
+        jsr bufline
+        jmp --
 +       cmp #$8c                ; F8: the board list
         bne +
         jmp boardlist
@@ -2616,13 +2453,13 @@ sesspage
         ldx #1
         lda #WHITE
         jsr bar
-        lda #3                  ; the box: rows 3-12
+        lda #3                  ; the box: rows 3-13
         sta prow
         lda #0
         sta pcolm
         lda #40
         sta bw
-        lda #10
+        lda #11
         sta bh
         lda #MGREY
         sta pcl
@@ -2702,7 +2539,9 @@ sesspage
         +fkey 24, 0, t_f6, t_hangup, 1
         jmp ++
 +       +fkey 24, 0, t_f6, t_hangup, 0   ; (offline: nothing to hang up)
-++      +fkey 24, 20, t_f8, t_list, 1
+++      +fkey 24, 26, t_f8, t_list, 1
+        +fkey 23, 26, t_f5, t_bsave, 1
+        jsr bufline
         jmp capline             ; (capture: capture.asm)
 
 ; sesstime: time online, hh:mm:ss, row 3 (only while online)
@@ -2814,6 +2653,9 @@ setupscr
 about   lda #2
         jsr ovload
         jmp about_
+address lda #2                  ; (F5: any address, overlay 2 too)
+        jsr ovload
+        jmp address_
 ; ovload: overlay A at OVL (if it isn't there now)
 ovload  cmp ovcur
         beq +
@@ -3047,7 +2889,7 @@ end_of_program
         !if end_of_program > BOARDS { !error "program runs into the boards" }
 ; the ANSI font last: ansiinit copies it to AFL before the boards are
 ; loaded over it
-        !if * > AFL - $800 { !error "the font's copy would overlap itself" }
+        !if * > AFL { !error "the font must start below AFL (copied last page first)" }
 ansifl  !binary "ansifont.bin"  ; 256 x 8, left-hand (high nibbles)
 ; then the high code: run at $c600-$cfff, copied there by ansiinit
 HICODE  = $c600

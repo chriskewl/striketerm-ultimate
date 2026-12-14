@@ -54,13 +54,25 @@ ansiinit
         ldx #>ov2tail
         ldy #>OV2KEEP
         jsr bicopyn
-        ldx #0
--       !for i, 0, 7 {
-        lda ansifl + i * 256, x
-        sta AFL + i * 256, x
-        }
-        inx
+        lda #<(ansifl + $700)   ; the font to AFL, last page first (the
+        sta zs                  ; copy may overlap where it came from)
+        lda #>(ansifl + $700)
+        sta zs + 1
+        lda #<(AFL + $700)
+        sta zd
+        lda #>(AFL + $700)
+        sta zd + 1
+        ldx #8
+--      ldy #$ff
+-       lda (zs), y
+        sta (zd), y
+        dey
+        cpy #$ff
         bne -
+        dec zs + 1
+        dec zd + 1
+        dex
+        bne --
         rts
 
 ; bicopy: 3 pages from A/X to page Y, all RAM showing (under I/O and ROM);
@@ -1323,6 +1335,14 @@ ftest
         jsr ansiout
         lda #$0a
         jsr ansiout
+        dec tln
+        bne -
+        lda #3                  ; (and 600 bytes to the call's bytes)
+        sta tln
+-       lda #<fakeans
+        ldy #>fakeans
+        ldx #200
+        jsr rawadd
         dec tln
         bne -
         rts

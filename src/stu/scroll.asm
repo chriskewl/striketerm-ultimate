@@ -14,6 +14,13 @@ SBLIVE  = 32                    ; the top 32 lines: the screen, while looking
 
 ; sbreset: a new call, no lines kept yet (and the REU's size, once)
 sbreset lda #0
+        sta rawp
+        sta rawp + 1
+        sta rawp + 2
+        sta rawn
+        sta rawn + 1
+        sta rawn + 2
+        sta rfull
         sta shead
         sta shead + 1
         sta scount
@@ -59,18 +66,19 @@ reusize ldx #0
         bne +
         dex
         bpl -
-        lda #$80                ; all there: 256 banks, 32768 lines
-        sta smax + 1
-        lda #0
-        sta smax
-        beq ++
-+       lda rbanks, x           ; the first not there: that many banks,
-        ldx #0                  ; * 128 lines
-        stx smax
+        lda #128                ; all there: 256 banks, half 128
+        bne ++
++       lda rbanks, x           ; the first not there: that many banks;
+        lsr                     ; half of them
+++      sta rb0                 ; the REU's second half: the call's bytes
+        sta rbn                 ; (0: too small, all lines)
+        bne +
+        lda #1
++       ldx #0                  ; the first half: lines, 128 a bank, less
+        stx smax                ; SBLIVE
         lsr
         ror smax
         sta smax + 1
-++
         lda smax
         sec
         sbc #SBLIVE
@@ -530,3 +538,343 @@ smax    !word 0                 ; lines the REU holds (0: no REU)
 stop    !word 0                 ; looking back: the top row's line
 sback   !word 0                 ; how far back that is
 sbon    !byte 0                 ; 1: looking back
+
+; ------------------------------------------------------------------ the call's bytes
+; Everything the board sends, as it came (telnet's included), kept in the
+; REU's second half from the call's start, the oldest giving way when it's
+; full: the session page's F5 saves it to a file (bufsave)
+
+; rqop: rqlen bytes between the C64 at rqsrc and the REU at rq (in the
+; bytes' half, round at its end), command rqcmd ($90 keep, $91 fetch); rq
+; and rqsrc move on. A 64K bank's end splits it
+rqop    lda rqlen
+        bne +
+        rts
++       sta rqm
+        lda rq                  ; past the bank's end? then to it only
+        clc
+        adc rqlen
+        lda rq + 1
+        adc #0
+        bcc +
+        lda #0
+        sec
+        sbc rq
+        sta rqm
++       lda rq
+        sta REUADR
+        lda rq + 1
+        sta REUADR + 1
+        lda rq + 2
+        clc
+        adc rb0
+        sta REUADR + 2
+        lda rqsrc
+        sta REUC64
+        lda rqsrc + 1
+        sta REUC64 + 1
+        lda rqm
+        sta REULEN
+        lda #0
+        sta REULEN + 1
+        sta REUCTL
+        lda rqcmd
+        sta REUCMD
+        lda rqsrc               ; on by rqm
+        clc
+        adc rqm
+        sta rqsrc
+        bcc +
+        inc rqsrc + 1
++       lda rqlen
+        sec
+        sbc rqm
+        sta rqlen
+        lda rq
+        clc
+        adc rqm
+        sta rq
+        bcc rqnext
+        inc rq + 1
+        bne rqnext
+        inc rq + 2              ; the next bank, round at the end
+        lda rq + 2
+        cmp rbn
+        bcc rqnext
+        lda #0
+        sta rq + 2
+rqnext  jmp rqop
+rq      !byte 0, 0, 0
+rqsrc   !word 0
+rqlen   !byte 0
+rqm     !byte 0
+rqcmd   !byte 0
+
+; rawadd: X bytes at A/Y kept (netread: what just came)
+rawadd  sta rqsrc
+        sty rqsrc + 1
+        stx rqlen
+        lda rbn
+        bne +
+        rts
++       lda rqlen
+        clc                     ; kept: + n, up to the half's size
+        adc rawn
+        sta rawn
+        bcc +
+        inc rawn + 1
+        bne +
+        inc rawn + 2
+        lda rawn + 2
+        cmp rbn
+        bcc +
+        lda #1
+        sta rfull
++       ldx #2
+-       lda rawp, x
+        sta rq, x
+        dex
+        bpl -
+        lda #$90
+        sta rqcmd
+        jsr rqop
+        ldx #2
+-       lda rq, x
+        sta rawp, x
+        dex
+        bpl -
+        rts
+
+rawp    !byte 0, 0, 0           ; where the next byte goes
+rawn    !byte 0, 0, 0           ; how many kept (until rfull)
+rfull   !byte 0                 ; 1: full, the oldest at rawp
+rb0     !byte 0                 ; the half's first bank, and its banks
+rbn     !byte 0
+
+; bufline (the session page): row 12, what's kept
+bufline +put 12, 2, MGREY, t_buf
+        lda #12
+        sta prow
+        lda #13
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        lda rbn
+        bne +
+        lda #<t_bufnone         ; (no REU)
+        sta dp
+        lda #>t_bufnone
+        sta dp + 1
+        jmp prints
++       lda rawn
+        sta num
+        lda rawn + 1
+        sta num + 1
+        lda rawn + 2
+        sta num + 2
+        lda rfull
+        beq +
+        lda #0                  ; full: the half's size
+        sta num
+        sta num + 1
+        lda rbn
+        sta num + 2
++       jsr printnum
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #<t_bytes2
+        sta dp
+        lda #>t_bytes2
+        sta dp + 1
+        jmp prints
+
+; bufsave: F5 on the session page: everything kept, oldest first, to
+; downloads/<board>-MMDD-HHMM.ans (.seq for PETSCII boards)
+bufsave lda ok_uci              ; (no command interface: no file)
+        beq +
+        lda rbn
+        beq +
+        lda rfull
+        ora rawn
+        ora rawn + 1
+        ora rawn + 2
+        bne ++
++       +put 15, 2, YELLOW, t_bufempty
+        rts
+++      ldx #0                  ; the name: the board's letters and digits
+        ldy #0
+-       lda bname, y
+        beq ++
+        iny
+        cmp #'0'
+        bcc -
+        cmp #'9' + 1
+        bcc +
+        and #$df
+        cmp #'A'
+        bcc -
+        cmp #'Z' + 1
+        bcs -
+        lda bname - 1, y        ; (its own case)
++       sta fname, x
+        inx
+        cpx #16
+        bne -
+++      cpx #0
+        bne +
+        lda #'c'                ; (none: "call")
+        sta fname
+        lda #'a'
+        sta fname + 1
+        lda #'l'
+        sta fname + 2
+        sta fname + 3
+        ldx #4
++       stx fnx
+        lda ok_uci              ; the date and time: -MMDD-HHMM
+        beq +++
+        lda #$26
+        jsr dos
+        jsr udo
+        jsr statcode
+        bne +++
+        ldx fnx
+        ldy #0
+-       lda fnpos, y
+        bmi ++
+        beq +
+        stx fnx
+        tax
+        lda RXBUF, x
+        ldx fnx
++       bne +
+        lda #'-'
++       sta fname, x
+        inx
+        iny
+        bne -
+++      stx fnx
++++     ldx fnx                 ; .ans or .seq
+        ldy #0
+        lda amode
+        beq bsext
+        ldy #5
+bsext   lda t_extseq, y
+        sta fname, x
+        beq +
+        inx
+        iny
+        bne bsext
++       +put 15, 2, LGREY, t_saving2
+        jsr cdhome              ; downloads/
+        lda #<s_dl
+        sta zs
+        lda #>s_dl
+        sta zs + 1
+        jsr cdstr
+        lda #$02                ; OPEN_FILE: write, create always
+        jsr dos
+        lda #$0a
+        jsr addch
+        lda #<fname
+        sta zs
+        lda #>fname
+        sta zs + 1
+        jsr addstr
+        jsr dosok
+        bcc +
+        jmp bsfail
++       ldx #2                  ; from the oldest: rawp when full, else 0
+-       lda #0
+        sta rq, x
+        sta brem, x
+        lda rfull
+        beq +
+        lda rawp, x
+        sta rq, x
+        jmp ++
++       lda rawn, x
+        sta brem, x
+++      dex
+        bpl -
+        lda rfull
+        beq bsloop
+        lda rbn                 ; (full: the half's size)
+        sta brem + 2
+bsloop  lda brem
+        ora brem + 1
+        ora brem + 2
+        bne +
+        jsr fclose
+        +put 15, 2, GREEN, t_saved2
+        lda #<fname
+        sta dp
+        lda #>fname
+        sta dp + 1
+        lda #16                 ; (the name on the line under it)
+        sta prow
+        lda #2
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        jmp prints
++       lda #240                ; 240 at a time, or what's left
+        ldx brem + 1
+        bne +
+        ldx brem + 2
+        bne +
+        lda brem
+        cmp #240
+        bcc +
+        lda #240
++       sta bn
+        lda #$05                ; WRITE_DATA, its bytes fetched straight
+        jsr dos                 ; into the command
+        lda #0
+        jsr addch
+        jsr addch
+        lda #<(CMDBUF + 4)
+        sta rqsrc
+        lda #>(CMDBUF + 4)
+        sta rqsrc + 1
+        lda bn
+        sta rqlen
+        clc
+        adc #4
+        sta cmdlen
+        lda #$91
+        sta rqcmd
+        jsr rqop
+        jsr dosok
+        bcs bsfail2
+        lda brem                ; left: - bn
+        sec
+        sbc bn
+        sta brem
+        bcs +
+        lda brem + 1
+        bne ++
+        dec brem + 2
+++      dec brem + 1
++       jmp bsloop
+bsfail2 jsr fclose
+bsfail  +put 15, 2, LRED, t_bsfail
+        rts
+brem    !byte 0, 0, 0
+bn      !byte 0
+fnx     !byte 0
+fname   !fill 32, 0
+; the date's characters at RXBUF ("2026/12/13 20:05:22"): 0 a dash, $ff
+; the end
+fnpos   !byte 0, 5, 6, 8, 9, 0, 11, 12, 14, 15, $ff
+t_extseq !raw ".seq", 0, ".ans", 0
+t_buf   !raw "Buffer", 0
+t_bufnone !raw "No REU", 0
+t_bytes2 !raw " bytes", 0
+t_bufempty !raw "Nothing kept yet.", 0
+t_saving2 !raw "Saving...           ", 0
+t_saved2 !raw "Saved in downloads/:", 0
+t_bsfail !raw "Couldn't save it to downloads/", 0
+t_bsave !raw "Save", 0

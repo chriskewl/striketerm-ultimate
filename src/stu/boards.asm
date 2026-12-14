@@ -4,12 +4,13 @@
 
 ; ------------------------------------------------------------------ records
         !if NOCHECK = 1 {       ; (the VICE test build carries pretend boards
-BOARDS  = $7000                 ; and needs the room: 16 boards, $7000-$77ff,
-MAXB    = 16                    ; loaded over the program's tail)
+BOARDS  = $7300                 ; and needs the room: 10 boards, $7300-$77ff,
+MAXB    = 10                    ; loaded over the program's tail)
         } else {
-BOARDS  = $6800                 ; MAXB records of 128 bytes ($6800-$77ff)
-MAXB    = 32
+BOARDS  = $6a00                 ; MAXB records of 128 bytes ($6a00-$77ff)
+MAXB    = 28
         }
+        !if <BOARDS != 0 { !error "BOARDS must start a page (recptr adds only to its high byte)" }
 R_NAME  = 0                     ; 24: 23 + 0
 R_HOST  = 24                    ; 64: 63 + 0
 R_PORT  = 88                    ; 2

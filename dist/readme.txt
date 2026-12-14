@@ -80,6 +80,13 @@ NEW IN 0.4
   RETURN; No is picked first; RUN/STOP is No.
 - CONNECTION LOST: Redial, View the last screen or Board list, picked
   with the cursor keys and RETURN, or R, V, B.
+- The call's bytes are always kept (in the REU, from the start of the
+  call): F5 Save on the session page writes them to downloads/, named
+  after the board, the date and the time, e.g. RetroCampusANSI-1213-2005.ans
+  (.seq for PETSCII boards). It works after the call has ended too, until
+  you dial another board. The session page's Buffer line says how much is
+  kept.
+- The board list holds 28 boards (it was 32; the room went to the above).
 - ANSI boards: CTRL + A-Z sends codes 1-26 (Ctrl-C, Ctrl-X and so on),
   as a PC does.
 - The program is st-ultimate.prg, with st-ultimate.cfg and
