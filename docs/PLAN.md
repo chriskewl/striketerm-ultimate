@@ -346,3 +346,9 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   80 columns keep the bitmap with sprite backgrounds and PC colors.
 - What racing can still do: short pieces in the borders (a line or two),
   if they're worth the memory.
+
+## Later: key consistency pass (after the features work)
+- "Back out" keys differ: F8 (board list: Quit; session page: List; offline
+  board screen: Board list) and the <- key (Edit, About: Back). Settle one
+  rule across every screen. During a call <- is ESC on ANSI boards, so a
+  back key on the board's screen can only work offline.
