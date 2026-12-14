@@ -374,6 +374,12 @@ For 0.5, from StrikeTerm 2014 and new:
   cursor and color, file downloads; $A2 asks the terminal's ID ("RT" +
   version), $A3 / $A4 what it supports. $FF is also telnet's IAC: a
   board type (Turbo56K / raw) so those bytes reach the module.
+- SIDAmp micro, as a module: a small build of SIDAmp's player
+  (chriskewl/sidamp-cbm, published) inside StrikeTerm, to play the
+  Sidplayer music (.MUS / .STR) a board sends or that's in downloads/,
+  without leaving StrikeTerm. Scope to settle: the files it plays, and
+  whether it keeps playing during a call (the raster interrupt is
+  shared with the bars and ANSI music).
 - After that: real modems (user port, SwiftLink/Turbo232, Hayes; a C64
   with no Ultimate at all), VT102/VT52, buffer memory besides the REU
   (GeoRAM and others), macros.
