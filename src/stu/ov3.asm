@@ -282,9 +282,9 @@ o3qr    rts
 
         !if O3SET = 0 {
 ; ------------------------------------------------------------------ the machine
-; o3hw (About, rows 18-20): the Ultimate's name (start-up asked it), the
-; view, the network
-o3hw    lda #18
+; o3hw (About, rows 19-20): the Ultimate's name (start-up asked it) and
+; the view, a line between them; the network under them
+o3hw    lda #19
         sta prow
         lda #1
         sta pcolm
@@ -295,7 +295,16 @@ o3hw    lda #18
         lda #>hwname
         sta dp + 1
         jsr prints
-        inc prow
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #$20                ; " | " (PETSCII's line)
+        jsr putc
+        lda #G_V
+        jsr putc
+        lda #$20
+        jsr putc
         lda #<t_o3vc
         ldy #>t_o3vc
         ldx cview
@@ -316,7 +325,7 @@ o3hw    lda #18
         sta dp + 1
         jmp prints
 
-t_o3vc  !raw "Ultimate view (turbo)", 0
+t_o3vc  !raw "Ultimate view", 0
 t_o3vs  !raw "Standard view", 0
         }
 
@@ -356,19 +365,19 @@ o3about1
         !word t_ver
         !byte O_TEXT, 6, 15, LGREY
         !raw "by Chris Kewl", 0
-        !byte O_TEXT, 8, 15, LGREY
-        !raw "A BBS terminal for all", 0
         !byte O_TEXT, 9, 15, LGREY
-        !raw "C64 variants, including", 0
+        !raw "A BBS terminal for all", 0
         !byte O_TEXT, 10, 15, LGREY
+        !raw "C64 variants, including", 0
+        !byte O_TEXT, 11, 15, LGREY
         !raw "the Ultimates!", 0
-        !byte O_TEXT, 13, 15, MGREY
+        !byte O_TEXT, 14, 15, MGREY
         !raw "Info and updates:", 0
-        !byte O_TEXT, 14, 15, CYAN
+        !byte O_TEXT, 15, 15, CYAN
         !raw "chriskewl.com", 0
-        !byte O_TEXT, 17, 1, DGREY
+        !byte O_TEXT, 18, 1, DGREY
         !raw "Test build", 0
-        !byte O_PTR, 17, 12, DGREY
+        !byte O_PTR, 18, 12, DGREY
         !word t_ver
         !byte O_CALL
         !word o3hw
