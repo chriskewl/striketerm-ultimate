@@ -65,7 +65,7 @@ NEW IN 0.4
   and the time online (it stops when the call ends).
 - The status bar at the bottom shows the keys on the board's screen:
   C=F1 Menu, C=F3 Rec (capture), C=F5 Scroll, C=F7 End (hang up); after the
-  call ends, F5 Redial and F8 Board list. On other screens it shows
+  call ends, C=F5 Scroll still works and F8 goes to the board list. On other screens it shows
   StrikeTerm's name. Plain F-keys still go to the board.
 - Scrollback (C= F5, needs the REU): the lines that scroll off the top,
   and each screen before the board clears it. CRSR up/down a line, F1/F7

@@ -2007,10 +2007,7 @@ tkey    jsr GETIN
 tnocbm  txa
         ldx online
         bne ++
-        cmp #$87                ; offline: F5 redial
-        bne +
-        jmp connect
-+       cmp #$8c                ; F8 the board list
+        cmp #$8c                ; offline: F8 the board list
         bne +
         jmp boardlist
 +       jmp tloop               ; other keys go nowhere

@@ -367,7 +367,7 @@ sbuild  lda #0
         ldy #>konl               ; Scroll, F7 Hang up
         lda online
         bne +
-        ldx #<kofft              ; offline: C= F1 Menu, F5 Redial, F8
+        ldx #<kofft              ; offline: C= F1 Menu, C= F5 Scroll, F8
         ldy #>kofft              ; Board list
 +       stx kget + 1
         sty kget + 2
@@ -428,11 +428,11 @@ konl    !byte 32, 56, 121, 145, 204, 228, <297, <321, $c0
         !byte 144
         !word t_kf7, t_khang
         !byte $ff
-kofft   !byte 32, 56, 159, 183, <281, <305, <329, 0, $70
+kofft   !byte 32, 56, 155, 179, <281, <305, <329, 0, $70
         !byte 0
         !word t_kf1, t_kmenu
         !byte 48
-        !word t_kf5o, t_kredial
+        !word t_kf5, t_kscroll
         !byte 96
         !word t_kf8o, t_klist
         !byte $ff
@@ -440,13 +440,11 @@ t_kf1   !raw "C=F1", 0
 t_kf3   !raw "C=F3", 0
 t_kf5   !raw "C=F5", 0
 t_kf7   !raw "C=F7", 0
-t_kf5o  !raw "F5", 0
 t_kf8o  !raw "F8", 0
 t_kmenu !raw "Menu", 0
 t_kcapt !raw "Rec", 0
 t_kscroll !raw "Scroll", 0
 t_khang !raw "End", 0
-t_kredial !raw "Redial", 0
 t_klist !raw "Board list", 0
 
 ; sbclr: sbuf empty
