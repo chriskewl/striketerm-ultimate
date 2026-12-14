@@ -10,19 +10,20 @@ More about Chris Kewl's projects: https://chriskewl.com
 
 ## Status
 
-**v0.1 test build**: machine check, board list, calling a board over the
-C64U's network, a 40x25 PETSCII terminal with a status band in the bottom
-border, the C= F1 session page, hanging up, and CONNECTION LOST. See
-`dist/readme.txt` for what to try. StrikeTerm Ultimate is new code in
-machine language (`src/stu/stu.asm`), using Striketerm 2014 as the spec for
-how it looks and works; see `docs/PLAN.md`. The 2014 code and modules here
-are for reference.
+**v0.4** (pre-release, tested on the C64 Ultimate only): PETSCII and ANSI
+(CP437 and UTF-8) boards over the C64U's network, a start-up screen,
+the board list with favorites and Quick Connect, CONFIG, scrollback,
+capture and the call's buffer saved to a file, Help and About. See
+`dist/readme.txt` for everything in it. StrikeTerm Ultimate is new code
+in machine language (`src/stu/`), using StrikeTerm 2014 as the spec for
+how it looks and works; see `docs/PLAN.md`. The 2014 code and modules
+here are for reference.
 
 Build it (needs ACME and zip):
 
 ```
-tools/build.sh          # build/striketerm-ultimate-v0.1.zip, the folder for the C64U
-tools/build.sh vice     # build/stu-vice.prg: no machine check, a pretend board, for VICE
+tools/build.sh          # build/striketerm-ultimate-v0.4.zip, the folder for the C64U
+tools/build.sh vice     # build/stu-vice.prg and .ovl: no machine check, a pretend board, for VICE
 ```
 
 ## Layout

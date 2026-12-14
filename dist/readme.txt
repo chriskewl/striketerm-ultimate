@@ -5,6 +5,11 @@ A BBS terminal for the C64 Ultimate (and Ultimate 64): it calls boards
 straight over the network through the Ultimate's command interface.
 No modem needed.
 
+TESTED ON: the C64 Ultimate only, so far. It is written to run on the
+Ultimate 64 (and Elite) and on a stock C64 with an Ultimate II+ too,
+but those haven't been tried yet: if you do, please tell me how it went
+(chriskewl.com).
+
 INSTALL
 Copy the st-ultimate folder to your C64U's SD card or USB stick.
 Run st-ultimate.prg from that folder: the C64U applies
@@ -64,7 +69,7 @@ NEW IN 0.4
   and checks again when you press a key. With an REU, st-ultimate.ovl is
   read once here and kept in the REU, so Help and About open at once.
 - Help (F5 on the board list): two pages of keys. Keys joined in one
-  cap are pressed together (C= F1); keys with a gap are either one (F4 *).
+  cap are pressed together (C= F1); keys with a gap are either one (F1 F7).
 - About (F6): three pages: a QR code for chriskewl.com, the Ultimate's
   name (from its firmware), the view and the network address; the
   StrikeTerm family; thanks. On Help and About, + and - (or the cursor
@@ -81,8 +86,8 @@ NEW IN 0.4
 - Scrollback on C64 boards keeps each line's case: lines a board sent
   in upper case/graphics come back that way, even after it switches.
 - Save to (a board's download folder) holds 33 characters.
-- The start-up check needs only the command interface and the network;
-  the turbo and an REU show as OPTIONAL.
+- Start-up needs only the command interface and the network; no turbo
+  shows as [  --  ] and no REU as [ WARN ] (20 boards, no scrollback).
 - The info line, in the top border during a call: the board (green
   online, red offline), REC while capturing, the mode (PET, ANSI, UTF8)
   and the time online (it stops when the call ends).
