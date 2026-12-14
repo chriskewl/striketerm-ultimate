@@ -1085,6 +1085,10 @@ bl1     !byte 0
 ; fkey: key cap at dp (reversed cyan), then the word at dp2, prow/pcolm
 ; (used through the macro)
 !macro fkey .r, .c, .cap, .word, .on {
+        +fkeyw .r, .c, .cap, .word, .on, 3
+}
+; fkeyw: a key with a longer cap (CRSR, RETURN): the word .w columns in
+!macro fkeyw .r, .c, .cap, .word, .on, .w {
         lda #.r
         sta prow
         lda #.c
@@ -1099,7 +1103,7 @@ bl1     !byte 0
         sta dp + 1
         jsr prints
         +rev 0
-        lda #.c + 3
+        lda #.c + .w
         sta pcolm
         lda #LGREY
         !if .on = 0 { lda #DGREY }
@@ -2940,6 +2944,8 @@ t_addrp !raw "Address:", 0
 t_addrb !raw "Port 23 if none is given", 0
 t_return !raw "RETURN", 0
 t_dial  !raw "Dial", 0
+t_crsr  !raw "CRSR", 0
+t_fieldw !raw "Field", 0
 t_connt !raw "Connecting", 0
 t_calling !raw "Calling", 0
 t_nouci !raw "No command interface on this machine.", 0

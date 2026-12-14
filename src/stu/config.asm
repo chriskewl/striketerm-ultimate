@@ -149,9 +149,9 @@ config  lda cfcur               ; a copy to change: <- leaves it as it was
         lda #LBLUE
         jsr bar
         +fkey 23, 0, t_f1, t_save, 1
-        +put 23, 11, MGREY, t_crsrf
-        +put 23, 24, MGREY, t_cret
-        +fkey 24, 0, t_larr, t_backw, 1
+        +fkeyw 23, 15, t_crsr, t_fieldw, 1, 5
+        +fkeyw 23, 27, t_return, t_changw, 1, 7
+        +fkey 24, 33, t_f8, t_backw, 1
 ckeys   jsr GETIN
         beq ckeys
         cmp #$11                ; CRSR down / up: the next field
@@ -169,8 +169,11 @@ ckeys   jsr GETIN
         sta clast
         dec cfld
         jmp cmoved
-+       cmp #$5f                ; <- : back, nothing changed
++       cmp #$8c                ; F8 (or <-): back, nothing changed
+        beq ++
+        cmp #$5f
         bne +
+++
         jmp boardlist
 +       cmp #$85                ; F1: save, and use
         bne +
@@ -488,8 +491,8 @@ cwspdlo !byte <s_full, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
 cwspdhi !byte >s_full, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
 
 t_cfgt  !raw "Config", 0
-t_cret  !raw "RETURN: change", 0
-t_cfall !raw "For every board", 0
+t_changw !raw "Change", 0
+t_cfall !raw "Terminal Defaults", 0
 t_cfcur !raw "Cursor", 0
 t_cfview !raw "View", 0
 t_cfbar !raw "Status bar", 0

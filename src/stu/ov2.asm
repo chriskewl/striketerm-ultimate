@@ -178,12 +178,14 @@ about_  jsr cls
         ldx #22
         lda #LGREY
         jsr bar
-        +fkey 24, 33, t_larr, t_backw, 1
+        +fkey 24, 33, t_f8, t_backw, 1
 -       jsr GETIN
         beq -
+        cmp #$8c                ; F8 (or <-): back
+        beq +
         cmp #$5f
         bne -
-        jmp boardlist
++       jmp boardlist
 
 ; ------------------------------------------------------------------ F5: any address
 address_ jsr askhang             ; (a call open: hang it up? Yes / No)
@@ -208,11 +210,8 @@ address_ jsr askhang             ; (a call open: hang it up? Yes / No)
         ldx #22
         lda #LBLUE
         jsr bar
-        +fkey 23, 0, t_larr, t_backw, 1
-        +rev $80
-        +put 23, 11, CYAN, t_return
-        +rev 0
-        +put 23, 18, LGREY, t_dial
+        +fkeyw 23, 0, t_return, t_dial, 1, 7
+        +fkey 24, 33, t_f8, t_backw, 1
         lda #0
         sta ilen
 --      jsr showinput
@@ -220,8 +219,11 @@ address_ jsr askhang             ; (a call open: hang it up? Yes / No)
         beq -
         cmp #$0d
         beq adone
-        cmp #$5f                ; <- : back
+        cmp #$8c                ; F8 (or <-): back
+        beq ++
+        cmp #$5f
         bne +
+++
         jmp boardlist
 +       cmp #$14                ; DEL
         bne +

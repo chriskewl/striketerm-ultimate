@@ -1226,6 +1226,5 @@ esaved  lda ok_uci              ; to the file
         beq -
 +       jmp boardlist
 t_save  !raw "Save", 0
-t_crsrf !raw "CRSR: field", 0
 t_saving !raw "Saving...", 0
 t_savefail !raw "Couldn't save the settings file:", 0

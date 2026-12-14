@@ -114,11 +114,11 @@ edit_   lda sel
         jsr tbbar
 ++
         +fkey 23, 0, t_f1, t_save, 1
-        +put 23, 11, MGREY, t_crsrf
+        +fkeyw 23, 15, t_crsr, t_fieldw, 1, 5
         lda enew
         bne +
-        +fkey 23, 25, t_f7, t_delete, 1
-+       +fkey 24, 0, t_larr, t_backw, 1
+        +fkey 23, 31, t_f7, t_delete, 1
++       +fkey 24, 33, t_f8, t_backw, 1
 ekeys   jsr GETIN
         beq ekeys
         sta ekey
@@ -137,8 +137,11 @@ ekeys   jsr GETIN
         sta elast
         dec efld
         jmp emoved
-+       cmp #$5f                ; <- : back, nothing saved
++       cmp #$8c                ; F8 (or <-): back, nothing saved
+        beq ++
+        cmp #$5f
         bne +
+++
         jmp boardlist
 +       cmp #$85                ; F1: save
         bne +
