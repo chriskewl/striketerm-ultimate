@@ -478,8 +478,7 @@ esave   lda ebuf + R_NAME       ; a name and a host are needed
         sta (dp), y
         dey
         bpl -
-
-; eclr: the help and message lines empty
+        jmp esaved              ; (to the file: boards.asm, shared with CONFIG)
 
 ; edelete: board eidx taken out of the list (the ones after it move up)
 edelete lda eidx
