@@ -14,7 +14,7 @@ edit_   lda sel
         cmp nboards
         bne +
         lda nboards             ; a new board: room for one?
-        cmp #MAXB
+        cmp maxb
         bcc ++
         jmp boardlist
 ++      lda #1
@@ -478,6 +478,7 @@ esave   lda ebuf + R_NAME       ; a name and a host are needed
         sta (dp), y
         dey
         bpl -
+        jsr recput
         jmp esaved              ; (to the file: boards.asm, shared with CONFIG)
 
 ; edelete: board eidx taken out of the list (the ones after it move up)
@@ -489,17 +490,8 @@ edelete lda eidx
         cmp nboards
         bcs +
         jsr recptr              ; record ei + 1 -> record ei
-        lda dp
-        sta zs
-        lda dp + 1
-        sta zs + 1
         lda ei
-        jsr recptr
-        ldy #127
---      lda (zs), y
-        sta (dp), y
-        dey
-        bpl --
+        jsr recto
         inc ei
         jmp -
 +       dec nboards

@@ -27,7 +27,7 @@ sbreset lda #0
         sta scount + 1
         lda ok_reu
         beq +
-        lda smax + 1
+        lda rsized              ; (once: start-up does it)
         bne +
         jmp reusize
 +       rts
@@ -35,7 +35,9 @@ sbreset lda #0
 ; reusize: smax = the lines the REU holds (128 a 64K bank), less SBLIVE.
 ; Each bank's first byte is written its number from the top down, then
 ; read from the bottom up: the first that isn't its own is past the end
-reusize ldx #0
+reusize lda #1
+        sta rsized
+        ldx #0
         stx rbx
 -       lda rbanks, x           ; (128, 64 ... 1, 0)
         sta rtag
@@ -75,17 +77,22 @@ reusize ldx #0
         bne +
         lda #1
 +       ldx #0                  ; the first half: lines, 128 a bank, less
-        stx smax                ; SBLIVE
+        stx smax                ; SBLIVE and bank 0 (the boards' bank)
         lsr
         ror smax
         sta smax + 1
         lda smax
         sec
-        sbc #SBLIVE
+        sbc #SBLIVE + 128
         sta smax
         bcs +
         dec smax + 1
+        bpl +
+        lda #0                  ; (too small: no scrollback)
+        sta smax
+        sta smax + 1
 +       rts
+rsized  !byte 0
 rbanks  !byte 128, 64, 32, 16, 8, 4, 2, 1, 0
 rbx     !byte 0
 rtag    !byte 0
@@ -113,6 +120,7 @@ rrec    sta roff
         tya
         rol
         sta REUADR + 2
+        inc REUADR + 2          ; (lines from bank 1: bank 0 is the boards')
         lda roff
         sta REUADR
         lda REUADR + 1

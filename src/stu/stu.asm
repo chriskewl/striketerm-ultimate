@@ -165,7 +165,14 @@ brkgo
         jmp *
 sbtname !raw "Cottonwood BBS", 0
         }
-        jsr loadboards
+        lda ok_reu              ; with an REU: its size (scrollback, the
+        beq +                   ; call's bytes) and the boards in it
+        jsr reusize
+        lda #1
+        sta brreu
+        lda #MAXBR
+        sta maxb
++       jsr loadboards
         !ifdef WTEST {
 wlog = $06
         lda #0
@@ -1251,6 +1258,21 @@ blkeys  jsr GETIN
 +       cmp #$8c                ; F8: quit
         bne +
         jmp quit
++       cmp #$14                ; DEL: take the board away (Yes / No)
+        bne +
+        lda sel
+        cmp nboards
+        bcs +
+        lda #<t_qdel
+        ldy #>t_qdel
+        jsr ask
+        bcs ++
+        lda #1                  ; (the edit screen's delete: overlay 1)
+        jsr ovload
+        lda sel
+        sta eidx
+        jmp edelete
+++      jmp boardlist
 +       jmp blkeys
 
 ; seetop: ltop so that sel is on the screen; carry set if ltop changed
@@ -1289,7 +1311,75 @@ movesel jsr seetop
         lda sel
         sta lrow
         jsr listrow
+        jsr lsbar               ; (the two lines covered its column)
         jmp detailtext
+
+; lsbar: a longer list than the screen: c64u-2600's scroll bar in column
+; 39, a checkered track, the marker at row 3 + ltop * 12 / (entries - 13)
+lsbar   lda nboards
+        clc
+        adc #1                  ; (+ Add a board)
+        sta lsn
+        cmp #LROWS + 1
+        bcc lsret
+        +rev 0
+        lda #LTOP
+        sta prow
+-       lda #39
+        sta pcolm
+        lda #DGREY
+        sta pcl
+        lda #$66                ; the track
+        jsr putc
+        inc prow
+        lda prow
+        cmp #LTOP + LROWS
+        bne -
+        lda #0                  ; ltop * 12 (16 bits)
+        sta lsq
+        sta lsq + 1
+        ldx #12
+-       lda lsq
+        clc
+        adc ltop
+        sta lsq
+        bcc +
+        inc lsq + 1
++       dex
+        bne -
+        lda lsn                 ; / (entries - 13)
+        sec
+        sbc #LROWS
+        sta lsd
+        ldx #0
+-       lda lsq
+        sec
+        sbc lsd
+        tay
+        lda lsq + 1
+        sbc #0
+        bcc +
+        sta lsq + 1
+        sty lsq
+        inx
+        bne -
++       cpx #LROWS              ; (12 at most)
+        bcc +
+        ldx #LROWS - 1
++       txa
+        clc
+        adc #LTOP
+        sta prow
+        lda #39
+        sta pcolm
+        lda #MGREY
+        sta pcl
+        lda #$a0                ; the marker
+        jsr putc
+lsret   rts
+lsn     !byte 0
+lsd     !byte 0
+lsq     !word 0
 oldsel  !byte 0
 ltop    !byte 0
 
@@ -1304,7 +1394,7 @@ listrows
         sbc ltop
         cmp #LROWS
         bne -
-        rts
+        jmp lsbar
 
 ; listrow: the line of entry lrow (a board, or Add a board after the last;
 ; past that, a blank line), the chosen one reversed
@@ -1514,12 +1604,19 @@ detailtext
         jsr clrin
         lda sel
         cmp nboards
-        bne +
-        +put 17, 2, WHITE, t_addb
+        beq dtadd
+        jmp dtboard
+dtadd   +put 17, 2, WHITE, t_addb
+        lda nboards             ; full: say so
+        cmp maxb
+        bcs dtfull
         +put 18, 2, LGREY, t_addb1
         +put 19, 2, LGREY, t_addb2
         rts
-+       lda #17
+dtfull  +put 18, 2, YELLOW, t_full1
+        +put 19, 2, LGREY, t_full2
+        rts
+dtboard lda #17
         sta prow
         lda #2
         sta pcolm
@@ -2757,6 +2854,9 @@ t_columns !raw " columns", 0
 t_addb  !raw "+ Add a board", 0
 t_addb1 !raw "RETURN or F2: a new board, saved", 0
 t_addb2 !raw "in st-ultimate.ini.", 0
+t_qdel  !raw "Delete this board?", 0
+t_full1 !raw "Sorry, no more room: 20 boards", 0
+t_full2 !raw "without an REU.", 0
 t_f1    !raw "F1", 0
 t_f2    !raw "F2", 0
 t_f3    !raw "F3", 0
@@ -2913,7 +3013,6 @@ bitail
 ; Telnet BBS Guide, December 2026.
 builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12
 NBUILT  = 12
-        !if NBUILT > MAXB { NBLOAD = MAXB } else { NBLOAD = NBUILT }
 b1      !raw "Cottonwood BBS", 0, "cottonwoodbbs.dyndns.org", 0
         !word 6502
         !byte 0, 40, 0
@@ -2987,9 +3086,10 @@ ov2end
         !if ov2end - ov2tail > OVLEND - OVL { !error "overlay 2 is too big for OVL" }
         !if ov2end - ov2tail > $7f0 { !error "overlay 2 is too big for its keep" }
 OV2PG   = >(ov2end - ov2tail + 255)
-        !if ov2end > RXBUF { !error "the program's tail is past RXBUF" }
+        !if NOCHECK = 1 { TAILEND = PALSAVE } else { TAILEND = RXBUF }
+        !if ov2end > TAILEND { !error "the program's tail is past TAILEND" }
         !if hdend - hdtail > $300 { !error "the header is over 3 pages" }
-        !if * > RXBUF { !error "the program's tail runs past RXBUF ($9000-$97ff: nothing there before the copies)" }
-        !if * > RXBUF { !error "the program's tail runs past RXBUF ($9000-$97ff: nothing there before the copies)" }
+        !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
+        !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)

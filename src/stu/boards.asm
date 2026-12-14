@@ -4,13 +4,16 @@
 
 ; ------------------------------------------------------------------ records
         !if NOCHECK = 1 {       ; (the VICE test build carries pretend boards
-BOARDS  = $7300                 ; and needs the room: 10 boards, $7300-$77ff,
-MAXB    = 10                    ; loaded over the program's tail)
+BOARDS  = $7400                 ; and needs the room: 8 boards, $7400-$77ff,
+MAXB    = 8                     ; loaded over the program's tail)
         } else {
-BOARDS  = $6a00                 ; MAXB records of 128 bytes ($6a00-$77ff)
-MAXB    = 28
+BOARDS  = $6e00                 ; without an REU: MAXB records of 128
+MAXB    = 20                    ; bytes ($6e00-$77ff); with one, MAXBR in
+                                ; its first bank, read through RECBUF
         }
         !if <BOARDS != 0 { !error "BOARDS must start a page (recptr adds only to its high byte)" }
+MAXBR   = 250                   ; with an REU (sel and nboards are bytes)
+RECBUF  = BOARDS                ; (the REU's record comes out here)
 R_NAME  = 0                     ; 24: 23 + 0
 R_HOST  = 24                    ; 64: 63 + 0
 R_PORT  = 88                    ; 2
@@ -27,7 +30,13 @@ FILEBUF = $a000                 ; ANSI's screen, not in use yet); settings
                                 ; file reads, afterwards (512)
 
 ; recptr: dp = record A
-recptr  pha
+recptr  pha                     ; (in the REU: fetched to RECBUF; X, Y
+        lda brreu               ; kept)
+        beq +
+        pla
+        jmp recfetch
++       pla
+recram  pha
         lsr
         clc
         adc #>BOARDS
@@ -38,6 +47,63 @@ recptr  pha
         lda #$80
 +       sta dp
         rts
+recfetch
+        sta recidx
+        lda #$91
+        jsr recdma
+        lda #<RECBUF
+        sta dp
+        lda #>RECBUF
+        sta dp + 1
+        rts
+; recput: RECBUF back to its record in the REU (nothing without one)
+recput  lda brreu
+        beq +
+        lda #$90
+        jmp recdma
++       rts
+; recto: the record at (dp) to record A (edelete's moves)
+recto   ldx brreu
+        beq +
+        sta recidx              ; (RECBUF = dp: stashed to A)
+        jmp recput
++       pha                     ; in memory: copied
+        lda dp
+        sta zs
+        lda dp + 1
+        sta zs + 1
+        pla
+        jsr recram
+        ldy #127
+-       lda (zs), y
+        sta (dp), y
+        dey
+        bpl -
+        rts
+; recdma: command A for record recidx: the REU's bank 0, 128 a record
+recdma  pha
+        lda recidx
+        lsr
+        sta REUADR + 1
+        lda #0
+        ror
+        sta REUADR
+        lda #0
+        sta REUADR + 2
+        sta REULEN + 1
+        sta REUCTL
+        lda #128
+        sta REULEN
+        lda #<RECBUF
+        sta REUC64
+        lda #>RECBUF
+        sta REUC64 + 1
+        pla
+        sta REUCMD
+        rts
+recidx  !byte 0
+brreu   !byte 0                 ; 1: the boards are in the REU
+maxb    !byte MAXB              ; how many fit (MAXBR with an REU)
 
 ; recclear: record A empty: no name, telnet's port, C64, 40 columns
 recclear
@@ -53,7 +119,7 @@ recclear
         ldy #R_COLS
         lda #40
         sta (dp), y
-        rts
+        jmp recput
 
 ; builtin: the boards built into the program, when there is no settings file
 builtin lda #<BIKEEP            ; the list out from under the I/O chips
@@ -63,10 +129,13 @@ builtin lda #<BIKEEP            ; the list out from under the I/O chips
         lda #0
         sta nboards
 bnext   lda nboards
-        cmp #NBLOAD
-        bne +
-        rts
-+       jsr recclear
+        cmp #NBUILT             ; all of them, or as many as fit
+        beq +
+        cmp maxb
+        bne ++
++       rts
+++
+        jsr recclear
         lda nboards
         asl
         tax
@@ -114,6 +183,7 @@ bnext   lda nboards
         lda (zs), y
         ldy #R_CSET
         sta (dp), y
+        jsr recput
         inc nboards
         jmp bnext
 
@@ -543,7 +613,8 @@ bnorm   ldx #0
         ldy #R_COLS
         lda #40
         sta (dp), y
-+++     ldx bni
++++     jsr recput
+        ldx bni
         inx
         bne -
 ++      rts
@@ -596,7 +667,7 @@ iniline ldx #0
         cmp #'#'
         beq ilret
         cmp #'['
-        bne ilkey
+        bne ilkeyw
         inx                     ; [board]?
         stx ilsec
         ldy #0
@@ -609,7 +680,7 @@ iniline ldx #0
         cpy #6
         bne -
         lda nboards
-        cmp #MAXB
+        cmp maxb
         bcs ilother
         sta cur
         jsr recclear
@@ -634,6 +705,8 @@ ilother ldx ilsec               ; [config]: the settings (config.asm)
 ilsec   !byte 0
 s_cfgsec !raw "config]"
 ilret2  rts
+ilkeyw  jsr ilkey                ; (the record back to the REU after)
+        jmp recput
 ilkey   ldy cur
         cpy #$ff
         beq ilret2

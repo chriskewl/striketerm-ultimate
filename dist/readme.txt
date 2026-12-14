@@ -86,7 +86,9 @@ NEW IN 0.4
   (.seq for PETSCII boards). It works after the call has ended too, until
   you dial another board. The session page's Buffer line says how much is
   kept.
-- The board list holds 28 boards (it was 32; the room went to the above).
+- The board list: up to 250 boards with an REU (they're kept in it),
+  20 without one. A scroll bar shows when the list is longer than the
+  screen. DEL on a board deletes it (Yes/No first).
 - ANSI boards: CTRL + A-Z sends codes 1-26 (Ctrl-C, Ctrl-X and so on),
   as a PC does.
 - The program is st-ultimate.prg, with st-ultimate.cfg and
