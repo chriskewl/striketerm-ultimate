@@ -1193,6 +1193,14 @@ boardlist
         beq +
         lda lslast
         sta sel
++       lda lslast              ; a shorter list: no blank lines under it
+        sec                     ; (ltop at most entries - LROWS)
+        sbc #LROWS - 1
+        bcs +
+        lda #0
++       cmp ltop
+        bcs +
+        sta ltop
 +       jsr seetop
         jsr listrows
         jsr details
