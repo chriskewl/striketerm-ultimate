@@ -410,9 +410,10 @@ For 0.5, from StrikeTerm 2014 and new:
     PCM through $D418's volume bits and SID streams (register writes,
     all voices). Any stream pauses the song for as long as it runs,
     however short; the song resumes when the stream ends. A plain beep
-    or tune follows the ANSI rule. To settle with the Turbo56K module:
-    its commands that start and end each stream, and whether a long
-    stream (internet radio) stops the song for good instead of pausing.
+    or tune follows the ANSI rule. Decided (Chris): the song pauses
+    whenever anything comes through a stream, long ones (internet radio)
+    included, and resumes after. To settle with the Turbo56K module:
+    its commands that start and end each stream.
   - The ANSI Music setting may grow into one setting per kind of board
     sound, once Turbo56K is in.
 - Board notes and hotkeys (Novaterm's macros): a Notes line per board
