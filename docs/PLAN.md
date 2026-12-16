@@ -403,6 +403,18 @@ For 0.5, from StrikeTerm 2014 and new:
   To do with the module: ANSI music writes its SID through one base
   address and touches only the volume bits of $D418, and the module gets
   pause and resume calls for the tune's start and end.
+  Who gets the SID depends on the board's type (Chris): each type has its
+  own rule for a playing song.
+  - PETSCII and ANSI boards: only ANSI music (the rule above).
+  - Turbo56K boards (RetroBBS): the board can stream audio itself, 4-bit
+    PCM through $D418's volume bits and SID streams (register writes,
+    all voices). Any stream pauses the song for as long as it runs,
+    however short; the song resumes when the stream ends. A plain beep
+    or tune follows the ANSI rule. To settle with the Turbo56K module:
+    its commands that start and end each stream, and whether a long
+    stream (internet radio) stops the song for good instead of pausing.
+  - The ANSI Music setting may grow into one setting per kind of board
+    sound, once Turbo56K is in.
 - Board notes and hotkeys (Novaterm's macros): a Notes line per board
   (handle, user number...) shown in the list's details box and on the
   session page; and a few strings per board sent by C= + 1-8 during the
