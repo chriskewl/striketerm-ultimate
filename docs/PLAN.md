@@ -362,11 +362,17 @@ For 0.5, from StrikeTerm 2014 and new:
   then Ymodem batch and Zmodem; Kermit later. Telnet boards need $FF
   doubled (IAC) in binary transfers. Downloads to the board's Save to
   folder.
-- Screen saver: after a few idle minutes on StrikeTerm's own screens
-  (never over a board's screen while connected), the screen and both
-  bars go black with a small clock / STU logo drifting; any key brings
-  the screen back as it was and is not acted on. CONFIG: Screen Saver
-  Off / 1 / 5 / 10 minutes. Open: also during a long-quiet call?
+- Screen saver: Chris Kewl's Rainbow 64 (designed for SIDAmp, never
+  built; tools/rainbow64_logo.py makes its 3 x 12 cells: five stripes,
+  screen code 97, and a quarter-block "64") on a black screen, the bars
+  off, hopping to a new spot every few seconds (no per-frame changes:
+  LCD image retention, see Bosbessen's Dell). No clock (not every
+  machine has one). Counts idle time on StrikeTerm's screens and on a
+  dropped call's screen (Connection Lost included); never during a live
+  call, where a byte in or a key out resets it. Any key brings the screen
+  back as it was and isn't acted on. CONFIG: Screen Saver (Off / Rainbow
+  64, more later) and Saver Delay (1 / 5 / 10 minutes). CONFIG's code
+  (HICODE) is full: move its texts or the ini read/write to overlay 2.
 - Turbo56K (RetroBBS, retrocomputacion/retroterm docs/turbo56k.md, v0.7
   with some v0.8 drawing commands), as a module: $FF + a command ($80 up)
   + parameters, $FE ends. Memory transfers, 4-bit PCM audio, SID tune
