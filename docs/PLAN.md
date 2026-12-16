@@ -392,11 +392,17 @@ For 0.5, from StrikeTerm 2014 and new:
   but not $DF00-$DFE0 here: the REU is there). A mono song can play on
   both. So the player needs whole SIDs, not spare voices. StrikeTerm's
   own sound is only ANSI music: voice 1 of SID 1, and it writes $D418
-  (full volume, filter off). While a song plays, ANSI music must stay off
-  SID 1 (and SID 2): muted, or sent to another SID if one is set (the
-  C64U's UltiSIDs can sit at many addresses). To do with the module: ANSI music
-  writes its SID through one base address and touches only the volume
-  bits of $D418, so the module can move or mute it.
+  (full volume, filter off).
+  Decided (Chris): ANSI music wins. A tune of 1 or 2 notes (a beep) just
+  plays over the song; that's no big deal. A tune of 3 notes or more
+  pauses the song (its SIDs silenced, its place kept), plays the tune,
+  then the song picks up where it was. The tune is collected whole before
+  it plays (up to Ctrl-N), so its note count is known in time.
+  A CONFIG setting, added with the module: ANSI Music: Pause Song (the
+  default, as above) or Off (tunes are dropped, the song never stops).
+  To do with the module: ANSI music writes its SID through one base
+  address and touches only the volume bits of $D418, and the module gets
+  pause and resume calls for the tune's start and end.
 - Board notes and hotkeys (Novaterm's macros): a Notes line per board
   (handle, user number...) shown in the list's details box and on the
   session page; and a few strings per board sent by C= + 1-8 during the
