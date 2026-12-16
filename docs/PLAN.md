@@ -299,7 +299,7 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   Baud rate (Full to 300: netread asks the Ultimate for no more than the
   rate allows each frame, capped so a pause doesn't save up a burst).
 - About: GET_HWINFO's name (firmware 3.15 on; else a guess from the
-  turbo), the IP address. Turbo and REU optional at start-up.
+  turbo), the IP address. Turbo optional; the REU is needed (0.5).
 - ANSI: iCE colors (blink = bright paper, 100-107), ANSI music
   (music.asm, tools/musictab.py: GW-BASIC PLAY on SID voice 1, from the
   raster interrupt).
@@ -386,6 +386,17 @@ For 0.5, from StrikeTerm 2014 and new:
   without leaving StrikeTerm. Scope to settle: the files it plays, and
   whether it keeps playing during a call (the raster interrupt is
   shared with the bars and ANSI music).
+  The SIDs: SIDAmp's engine plays a .MUS with all three voices of SID 1,
+  its filter and its volume register ($D418), and a .STR the same way on
+  the second SID (the address set in SIDAmp: $D420-$D7E0 or $DE00-$DFE0,
+  but not $DF00-$DFE0 here: the REU is there). A mono song can play on
+  both. So the player needs whole SIDs, not spare voices. StrikeTerm's
+  own sound is only ANSI music: voice 1 of SID 1, and it writes $D418
+  (full volume, filter off). While a song plays, ANSI music must stay off
+  SID 1 (and SID 2): muted, or sent to another SID if one is set (the
+  C64U's UltiSIDs can sit at many addresses). To do with the module: ANSI music
+  writes its SID through one base address and touches only the volume
+  bits of $D418, so the module can move or mute it.
 - Board notes and hotkeys (Novaterm's macros): a Notes line per board
   (handle, user number...) shown in the list's details box and on the
   session page; and a few strings per board sent by C= + 1-8 during the

@@ -65,9 +65,9 @@ NEW IN 0.4
 - A start-up screen (like SIDAmp's): STU and the version in big letters,
   then a line for each check and file: [  OK  ], [ WARN ], [  --  ]
   (optional, not there) or [FAILED]. If something StrikeTerm needs is
-  missing (the command interface, the network), it says how to fix it
-  and checks again when you press a key. With an REU, st-ultimate.ovl is
-  read once here and kept in the REU, so Help and About open at once.
+  missing (the command interface, the network, the REU), it says how to
+  fix it and checks again when you press a key. st-ultimate.ovl is read
+  once here and kept in the REU, so Help, About and CONFIG open at once.
 - Help (F5 on the board list): two pages of keys. Keys joined in one
   cap are pressed together (C= F1); keys with a gap are either one (F1 F7).
 - About (F6): three pages: a QR code for chriskewl.com, the Ultimate's
@@ -86,8 +86,9 @@ NEW IN 0.4
 - Scrollback on C64 boards keeps each line's case: lines a board sent
   in upper case/graphics come back that way, even after it switches.
 - Save to (a board's download folder) holds 33 characters.
-- Start-up needs only the command interface and the network; no turbo
-  shows as [  --  ] and no REU as [ WARN ] (20 boards, no scrollback).
+- Start-up needs the command interface, the network and the REU (every
+  Ultimate has one; turn it on in the Ultimate menu). No turbo shows as
+  [  --  ]: StrikeTerm runs at 1 MHz too.
 - The info line, in the top border during a call: the board (green
   online, red offline), REC while capturing, the mode (PET, ANSI, UTF8)
   and the time online (it stops when the call ends).
@@ -97,7 +98,7 @@ NEW IN 0.4
   Plain F-keys still go to the board. On StrikeTerm's other screens the
   bar shows the network ("IP:" and the address, or "No network" in red) and the date
   and time from the Ultimate's clock.
-- Scrollback (C= F5, needs the REU): the lines that scroll off the top,
+- Scrollback (C= F5): the lines that scroll off the top,
   and each screen before the board clears it. CRSR up/down a line, F1/F7
   a page, HOME the oldest; RUN/STOP, RETURN or C= F5 back. Meanwhile the
   info line shows SCROLL: BACK and how far, in yellow, and the bar shows
@@ -114,8 +115,8 @@ NEW IN 0.4
   (.seq for PETSCII boards). It works after the call has ended too, until
   you dial another board. The session page's Buffer line says how much is
   kept.
-- The board list: up to 250 boards with an REU (they're kept in it),
-  20 without one ("+ Add a board" goes away when it's full). A scroll
+- The board list: up to 250 boards, kept in the REU ("+ Add a board"
+  goes away when it's full). A scroll
   bar shows when the list is longer than the
   screen. DEL on a board deletes it (Yes/No first).
 - ANSI boards: CTRL + A-Z sends codes 1-26 (Ctrl-C, Ctrl-X and so on),

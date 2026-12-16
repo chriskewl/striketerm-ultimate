@@ -1,16 +1,25 @@
-; StrikeTerm Ultimate - overlays 3 and 4: About (3 pages) and Help (2
-; pages). Assembled on their own, with the main program's labels
-; (stusyms.asm, written by tools/build.sh): O3SET 0 About, 1 Help, each
-; run at OVL. st-ultimate.ovl holds both: About padded to OVL's size, then
-; Help (ov3load reads the part it wants). Each page is a table of objects
+; StrikeTerm Ultimate - st-ultimate.ovl, the module file: About (3 pages),
+; Help (2 pages) and the CONFIG page. Assembled on their own, with the
+; main program's labels (stusyms.asm, written by tools/build.sh): O3SET 0
+; About, 1 Help, 2 CONFIG, each run at OVL, each OVL's size in the file
+; (the last one shorter); start-up keeps them all in the REU. Each page is a table of objects
 ; that one small walker draws: add or move things by editing the tables
 ; by Chris Kewl
 
 !source "stusyms.asm"           ; (the main program's labels)
+!source "macros.asm"
 
         * = OVL
+        !if O3SET = 2 {
+        jmp cfgpage             ; (CONFIG)
+        } else {
         jmp o3pages
+        }
         !word end_of_program    ; (OV3ID: the build this file belongs to)
+
+        !if O3SET = 2 {
+!source "cfgpage.asm"
+        } else {
 
 ; the objects: a kind byte, then
 O_END   = 0                     ;
@@ -564,8 +573,10 @@ o3help2
 
         }
 
+        }                       ; (the pages: About and Help)
+
 o3end
-        !if o3end - OVL > OVLEND - OVL { !error "overlay 3 or 4 is too big for OVL" }
-        !if O3SET = 0 {         ; (About padded: Help starts OVL's size in)
+        !if o3end - OVL > OVLEND - OVL { !error "a part of st-ultimate.ovl is too big for OVL" }
+        !if O3SET < 2 {         ; (About and Help padded: each part OVL's size)
         !fill OVLEND - o3end, 0
         }

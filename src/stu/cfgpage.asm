@@ -1,0 +1,272 @@
+; StrikeTerm Ultimate - the CONFIG page: part 3 of st-ultimate.ovl (run at
+; OVL from the REU). The settings themselves, capply, the ini's [config]
+; reading (cfkey) and writing (cwrite) stay in config.asm (resident)
+; by Chris Kewl
+
+; ------------------------------------------------------------------ the screen
+cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
+        sta ccur
+        lda cfview
+        sta cview2
+        lda cfbar
+        sta cbar
+        lda cfspd
+        sta cspd
+        lda cfpal
+        sta cpal
+        lda cflist
+        sta clist
+        lda #0
+        sta cfld
+        jsr cls
+        jsr header
+        lda #<t_cfgt
+        sta dp
+        lda #>t_cfgt
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        lda #0
+        sta cfx
+-       jsr cfield
+        inc cfx
+        lda cfx
+        cmp #CFN
+        bne -
+        jsr chelp
+        lda #<t_cfall
+        sta dp
+        lda #>t_cfall
+        sta dp + 1
+        ldx #22
+        lda #LBLUE
+        jsr bar
+        +fkey 23, 0, t_f1, t_save, 1
+        +fkeyw 23, 15, t_crsr, t_fieldw, 1, 5
+        +fkeyw 23, 27, t_return, t_changw, 1, 7
+        +fkey 24, 33, t_f8, t_backw, 1
+ckeys   jsr GETIN
+        beq ckeys
+        cmp #$11                ; CRSR down / up: the next field
+        bne +
+        lda cfld
+        cmp #CFN - 1
+        beq ckeys
+        sta clast
+        inc cfld
+        jmp cmoved
++       cmp #$91
+        bne +
+        lda cfld
+        beq ckeys
+        sta clast
+        dec cfld
+        jmp cmoved
++       cmp #$8c                ; F8 (or <-): back, nothing changed
+        beq ++
+        cmp #$5f
+        bne +
+++
+        jmp boardlist
++       cmp #$85                ; F1: save, and use
+        bne +
+        jmp csave
++       cmp #$0d                ; RETURN, space, CRSR right: the next
+        beq cnext               ; value; CRSR left: the one before
+        cmp #' '
+        beq cnext
+        cmp #$1d
+        beq cnext
+        cmp #$9d
+        beq cprev
+        jmp ckeys
+cnext   ldx cfld
+        lda ccur, x
+        clc
+        adc #1
+        cmp cfcount, x
+        bcc +
+        lda #0
++       jmp cset
+cprev   ldx cfld
+        lda ccur, x
+        sec
+        sbc #1
+        bcs cset
+        lda cfcount, x
+        sec
+        sbc #1
+cset    ldy cfld                ; (no turbo: the view stays standard;
+        cpy #1                  ; no palette: the C64's colors)
+        bne +
+        ldy ok_turbo
+        bne +
+        jmp ckeys
++       cpy #4
+        bne +
+        ldy palok
+        bne +
+        jmp ckeys
++       sta ccur, x
+        lda cfld
+        sta cfx
+        jsr cfield
+        jmp ckeys
+cmoved  lda clast
+        sta cfx
+        jsr cfield
+        lda cfld
+        sta cfx
+        jsr cfield
+        jsr chelp
+        jmp ckeys
+
+; cfield: field cfx's line, its name and its value (white: the one on)
+cfield  lda cfx
+        asl
+        clc
+        adc #CFROW0
+        sta prow
+        lda #0
+        sta pcolm
+        lda #32
+        ldx #40
+        jsr fillrow
+        ldx cfx
+        lda #2
+        sta pcolm
+        lda #MGREY
+        cpx cfld
+        bne +
+        lda #WHITE
++       sta pcl
+        lda cnamelo, x
+        sta dp
+        lda cnamehi, x
+        sta dp + 1
+        jsr prints
+        lda #CFVAL
+        sta pcolm
+        ldx cfx
+        lda #LGREY
+        cpx cfld
+        bne +
+        lda #WHITE
++       sta pcl
+        cpx #1                  ; the view, on a machine without the turbo
+        bne +
+        lda ok_turbo
+        bne +
+        lda #DGREY
+        sta pcl
+        lda #<t_cvnone
+        sta dp
+        lda #>t_cvnone
+        sta dp + 1
+        jmp prints
++       cpx #4                  ; the colors, without the palette
+        bne +
+        lda palok
+        bne +
+        lda #DGREY
+        sta pcl
+        lda #<t_cpnone
+        sta dp
+        lda #>t_cpnone
+        sta dp + 1
+        jmp prints
++       lda cfbase, x           ; the value's text: table cfbase + value
+        clc
+        adc ccur, x
+        tay
+        lda cvallo, y
+        sta dp
+        lda cvalhi, y
+        sta dp + 1
+        jmp prints
+
+; chelp: a line about the field
+chelp   jsr eclr
+        ldx cfld
+        lda chelplo, x
+        sta dp
+        lda chelphi, x
+        sta dp + 1
+        lda #20
+        sta prow
+        lda #2
+        sta pcolm
+        lda #MGREY
+        sta pcl
+        jmp prints
+
+; csave: the copy becomes the settings, put to work, and written to the file
+csave   lda ccur
+        sta cfcur
+        lda cview2
+        sta cfview
+        lda cbar
+        sta cfbar
+        lda cspd
+        sta cfspd
+        lda cpal
+        sta cfpal
+        lda clist
+        sta cflist
+        jsr capply
+        jmp esaved              ; (the edit screen's: saving, or its error)
+
+; cwrite (inisave): the [config] section
+
+ccur    !byte 0                 ; the copy being changed (cursor, view,
+cview2  !byte 0                 ; bar: in the fields' order)
+cbar    !byte 0
+cspd    !byte 0
+cpal    !byte 0
+clist   !byte 0
+cfld    !byte 0
+cfx     !byte 0
+clast   !byte 0
+
+cfcount !byte 3, 2, 2, 7, 2, 2  ; values a field has
+cfbase  !byte 0, 3, 5, 7, 14, 16 ; its first in cvallo / cvalhi
+cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
+        !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
+        !byte <t_cpc, <t_cc64, <t_call, <t_cfavs
+cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
+        !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
+        !byte >t_cpc, >t_cc64, >t_call, >t_cfavs
+cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist
+cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist
+chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chlist
+chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist
+
+t_cfgt  !raw "Config", 0
+t_changw !raw "Change", 0
+t_cfall !raw "Terminal Defaults", 0
+t_cfcur !raw "Cursor", 0
+t_cfview !raw "View", 0
+t_cfbar !raw "Status bar", 0
+t_coff  !raw "Off", 0
+t_con   !raw "On", 0
+t_csteady !raw "Steady", 0
+t_cblink !raw "Blinking", 0
+t_cv64  !raw "Ultimate, max speed", 0
+t_cvstd !raw "Standard, 1 MHz", 0
+t_cvnone !raw "Standard (no turbo here)", 0
+t_chcur !raw "The terminal's cursor. Off by default.", 0
+t_chview !raw "Ultimate: the turbo at full speed.", 0
+t_cfspd !raw "Baud rate", 0
+t_cfpal !raw "ANSI colors", 0
+t_cpc   !raw "PC colors", 0
+t_cc64  !raw "C64 colors", 0
+t_cpnone !raw "C64 (no palette here)", 0
+t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0
+t_chspd !raw "Slower: art plays as on a modem.", 0
+t_sfull !raw "Full", 0
+t_chbar !raw "The board and time, under the screen.", 0
+t_cflist !raw "Start list", 0
+t_call  !raw "All", 0
+t_cfavs !raw "Favorites", 0
+t_chlist !raw "The list shown at start.", 0

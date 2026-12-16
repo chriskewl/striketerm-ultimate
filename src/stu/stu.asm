@@ -88,6 +88,7 @@ ab      = $14                   ; ANSI: bitmap pointer
 fp      = $16                   ; ANSI: font pointer
 
 ; ------------------------------------------------------------------ start
+!source "macros.asm"
         * = $0801
         !byte $0b, $08, $0a, $00, $9e, $32, $30, $36, $31, $00, $00, $00
         * = $080d
@@ -685,10 +686,11 @@ checks  lda #0
         jsr netup
         bcs +
         inc ok_net
-+       lda ok_uci              ; needed: an Ultimate's command interface
-        and ok_net              ; and the network. The turbo (C64U, U64)
-        !if NOCHECK = 1 { lda #1 } ; and an REU are welcome, not needed:
-        sta allok               ; an Ultimate II+ on any C64 will do
++       lda ok_uci              ; needed: an Ultimate's command interface,
+        and ok_net              ; the network and its REU (every Ultimate
+        and ok_reu              ; has one: the boards and the modules live
+        !if NOCHECK = 1 { lda #1 } ; there). The turbo (C64U, U64) is
+        sta allok               ; welcome, not needed
         rts
 
 ; netup: carry clear when an interface has an IP address
@@ -824,24 +826,6 @@ fillrow sta cp + 0
         rts
 fcount  !byte 0
 
-!macro put .r, .c, .col, .txt {
-        lda #.r
-        sta prow
-        lda #.c
-        sta pcolm
-        lda #.col
-        sta pcl
-        lda #<.txt
-        sta dp
-        lda #>.txt
-        sta dp + 1
-        jsr prints
-}
-!macro rev .on {
-        lda #.on
-        sta prev
-}
-
 prow    !byte 0
 pcolm   !byte 0
 pcl     !byte 0
@@ -975,39 +959,6 @@ bar     sta barcol
 barcol  !byte 0
 bl0     !byte 0
 bl1     !byte 0
-
-; fkey: key cap at dp (reversed cyan), then the word at dp2, prow/pcolm
-; (used through the macro)
-!macro fkey .r, .c, .cap, .word, .on {
-        +fkeyw .r, .c, .cap, .word, .on, 3
-}
-; fkeyw: a key with a longer cap (CRSR, RETURN): the word .w columns in
-!macro fkeyw .r, .c, .cap, .word, .on, .w {
-        lda #.r
-        sta prow
-        lda #.c
-        sta pcolm
-        lda #CYAN
-        !if .on = 0 { lda #DGREY }
-        sta pcl
-        +rev $80
-        lda #<.cap
-        sta dp
-        lda #>.cap
-        sta dp + 1
-        jsr prints
-        +rev 0
-        lda #.c + .w
-        sta pcolm
-        lda #LGREY
-        !if .on = 0 { lda #DGREY }
-        sta pcl
-        lda #<.word
-        sta dp
-        lda #>.word
-        sta dp + 1
-        jsr prints
-}
 
 ; box: rounded frame, top prow, left pcolm, bw wide, bh high, color pcl
 box     lda prow
@@ -2849,9 +2800,11 @@ t_plist !raw " Board list ", 0
 edit    lda #1
         jsr ovload
         jmp edit_
-about   lda #0                  ; F6: About, F5: Help (overlay 3: the
-        !byte $2c               ; file st-ultimate.ovl)
+about   lda #0                  ; F6: About, F5: Help, F7: CONFIG (the
+        !byte $2c               ; parts of st-ultimate.ovl, in the REU)
 help    lda #1
+        !byte $2c
+config  lda #2
         pha
         jsr ov3load
         pla
@@ -2883,6 +2836,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 OV3ID   = OVL + 3
+OV3PARTS = 3                    ; About, Help, CONFIG
 OVLPG   = >(OVLEND - OVL)
 ov3load sta ov3w
         clc
@@ -2890,24 +2844,14 @@ ov3load sta ov3w
         cmp ovcur
         beq ov3ok
         lda ov3reu              ; kept in the REU since start-up: from there
-        beq +
+        !if NOCHECK = 1 {       ; (VICE: the test puts stu-vice.ovl's part
+        beq ov3chk              ; at OVL)
+        } else {
+        beq ov3bad
+        }
         lda #$91
         jsr ov3dma
         jsr bgall
-        jmp ov3chk
-+
-        !if NOCHECK = 1 {       ; (VICE: the test puts stu-vice.ovl at OVL)
-        jmp ov3chk
-        } else {
-        jsr ov3open
-        bcs ov3bad
-        lda ov3w                ; Help: About read first (over it after)
-        beq +
-        jsr ov3rd
-+       jsr ov3rd
-        jsr fclose
-        jsr bgall
-        }
 ov3chk  lda OV3ID               ; this build's?
         cmp #<end_of_program
         bne ov3bad
@@ -2982,12 +2926,15 @@ ov3dma  pha
         sta REUADR
         sta REUADR + 2
         sta REUCTL
-        lda ov3w
-        beq +
-        lda #>(OVLEND - OVL)
-+       clc
-        adc #$80
-        sta REUADR + 1
+        lda ov3w                ; (part w: $8000 + w * OVL's pages)
+        tax
+        lda #$80
+-       dex
+        bmi +
+        clc
+        adc #>(OVLEND - OVL)
+        jmp -
++       sta REUADR + 1
         lda #<(OVLEND - OVL)
         sta REULEN
         lda #>(OVLEND - OVL)
@@ -3014,19 +2961,18 @@ ov3pre  lda #1
         lda OV3ID + 1
         cmp #>end_of_program
         bne +
-        lda #0
-        sta ov3st
-        lda #3
-        sta ovcur
-        lda ok_reu
-        beq +++
-        lda #$90                ; both into the REU
-        jsr ov3dma
-        inc ov3w
+        lda #$90                ; into the REU, and the other parts after
+        jsr ov3dma              ; it (Help, CONFIG)
+-       inc ov3w
         jsr ov3rd
         lda #$90
         jsr ov3dma
-        lda #4
+        lda ov3w
+        cmp #OV3PARTS - 1
+        bne -
+        lda #0
+        sta ov3st
+        lda #OV3PARTS - 1 + 3   ; (the last part is at OVL now)
         sta ovcur
         inc ov3reu
         jmp +++

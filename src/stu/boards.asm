@@ -3,14 +3,10 @@
 ; by Chris Kewl
 
 ; ------------------------------------------------------------------ records
-        !if NOCHECK = 1 {       ; (the VICE test build carries pretend boards
-BOARDS  = $7600                 ; and needs the room: 4 boards, $7600-$77ff,
-MAXB    = 4                     ; loaded over the program's tail)
-        } else {
-BOARDS  = $6e00                 ; without an REU: MAXB records of 128
-MAXB    = 20                    ; bytes ($6e00-$77ff); with one, MAXBR in
-                                ; its first bank, read through RECBUF
-        }
+BOARDS  = $7700                 ; the boards live in the REU (it's needed:
+MAXB    = MAXBR                 ; every Ultimate has one), MAXBR in its
+                                ; first bank; one record comes out at a time
+                                ; to RECBUF ($7700-$777f)
         !if <BOARDS != 0 { !error "BOARDS must start a page (recptr adds only to its high byte)" }
 MAXBR   = 250                   ; with an REU (sel and nboards are bytes)
 RECBUF  = BOARDS                ; (the REU's record comes out here)
@@ -104,7 +100,7 @@ recdma  pha
         rts
 recidx  !byte 0
 brreu   !byte 0                 ; 1: the boards are in the REU
-maxb    !byte MAXB              ; how many fit (MAXBR with an REU)
+maxb    !byte MAXBR             ; how many fit
 
 ; recclear: record A empty: no name, telnet's port, C64, 40 columns
 recclear

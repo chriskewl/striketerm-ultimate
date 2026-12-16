@@ -17,7 +17,8 @@ TZ=America/Chicago LC_ALL=C date +'t_date  !raw "%B %-d, %Y", 0' > "$HERE/src/st
 ov3() {
     ( cd "$HERE/src/stu" && cp "$1" stusyms.asm \
       && acme -f plain -DO3SET=0 -o "$2.a" ov3.asm && acme -f plain -DO3SET=1 -o "$2.h" ov3.asm \
-      && cat "$2.a" "$2.h" > "$2"; s=$?; rm -f stusyms.asm "$2.a" "$2.h"; exit $s )
+      && acme -f plain -DO3SET=2 -o "$2.c" ov3.asm \
+      && cat "$2.a" "$2.h" "$2.c" > "$2"; s=$?; rm -f stusyms.asm "$2.a" "$2.h" "$2.c"; exit $s )
 }
 if [ "$1" = "vice" ]; then
     ( cd "$HERE/src/stu" && acme -f cbm -DNOCHECK=1 -l "$B/stu-vice.lbl" -o "$B/stu-vice.prg" stu.asm )

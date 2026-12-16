@@ -90,12 +90,18 @@ bturbo  lda ok_turbo            ; the turbo (C64U, U64)
         lda #<t_bnoturbo
         ldy #>t_bnoturbo
         jsr bline
-++      lda ok_reu              ; the REU, and its size
+++      lda ok_reu              ; the REU (needed), and its size
         bne +
-        ldx #1
+        ldx #3
         lda #<t_bnoreu
         ldy #>t_bnoreu
         jsr bline
+        lda #<t_breu1
+        ldy #>t_breu1
+        jsr bmore
+        lda #<t_bcfg2
+        ldy #>t_bcfg2
+        jsr bmore
         jmp ++
 +       ldx #0
         lda #<t_breu
@@ -566,7 +572,8 @@ t_bnoturbo !raw "No turbo: Standard view", 0
 t_breu  !raw "REU: ", 0
 t_bmb   !raw " MB", 0
 t_bkb   !raw " KB", 0
-t_bnoreu !raw "No REU: 20 boards, no scroll", 0
+t_bnoreu !raw "No REU", 0
+t_breu1 !raw "Turn it on in the Ultimate", 0
 t_bagain !raw "Press Any Key to Check Again", 0
 t_bfolder !raw "Folder: ", 0
 t_bboards !raw " boards (st-ultimate.ini)", 0
