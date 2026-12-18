@@ -16,6 +16,10 @@ cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
         sta cpal
         lda cflist
         sta clist
+        lda cfsav
+        sta csav
+        lda cfdel
+        sta cdel
         lda #0
         sta cfld
         jsr cls
@@ -53,7 +57,11 @@ ckeys   jsr GETIN
         lda cfld
         cmp #CFN - 1
         beq ckeys
-        sta clast
+        cmp #CFN - 2            ; (the delay: not with no saver)
+        bne cdown
+        ldx csav
+        bne ckeys
+cdown   sta clast
         inc cfld
         jmp cmoved
 +       cmp #$91
@@ -112,7 +120,14 @@ cset    ldy cfld                ; (no turbo: the view stays standard;
         lda cfld
         sta cfx
         jsr cfield
-        jmp ckeys
+        lda cfld                ; the saver: its delay grey or not
+        cmp #CFN - 2
+        bne +
+        lda #CFN - 1
+        sta cfx
+        jsr cfield
+        jsr chelp
++       jmp ckeys
 cmoved  lda clast
         sta cfx
         jsr cfield
@@ -140,7 +155,8 @@ cfield  lda cfx
         cpx cfld
         bne +
         lda #WHITE
-+       sta pcl
++       jsr cgrey
+        sta pcl
         lda cnamelo, x
         sta dp
         lda cnamehi, x
@@ -153,7 +169,8 @@ cfield  lda cfx
         cpx cfld
         bne +
         lda #WHITE
-+       sta pcl
++       jsr cgrey
+        sta pcl
         cpx #1                  ; the view, on a machine without the turbo
         bne +
         lda ok_turbo
@@ -186,6 +203,14 @@ cfield  lda cfx
         sta dp + 1
         jmp prints
 
+; cgrey (cfield): the delay, with no saver: dark grey (A: the color)
+cgrey   cpx #CFN - 1
+        bne +
+        ldy csav
+        beq +
+        lda #DGREY
++       rts
+
 ; chelp: a line about the field
 chelp   jsr eclr
         ldx cfld
@@ -193,6 +218,15 @@ chelp   jsr eclr
         sta dp
         lda chelphi, x
         sta dp + 1
+        cpx #CFN - 2            ; the saver set to None
+        bne +
+        lda csav
+        beq +
+        lda #<t_chnone
+        sta dp
+        lda #>t_chnone
+        sta dp + 1
++
         lda #20
         sta prow
         lda #2
@@ -214,6 +248,10 @@ csave   lda ccur
         sta cfpal
         lda clist
         sta cflist
+        lda csav
+        sta cfsav
+        lda cdel
+        sta cfdel
         jsr capply
         jmp esaved              ; (the edit screen's: saving, or its error)
 
@@ -225,48 +263,64 @@ cbar    !byte 0
 cspd    !byte 0
 cpal    !byte 0
 clist   !byte 0
+csav    !byte 0
+cdel    !byte 0
 cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfcount !byte 3, 2, 2, 7, 2, 2  ; values a field has
-cfbase  !byte 0, 3, 5, 7, 14, 16 ; its first in cvallo / cvalhi
+cfcount !byte 3, 2, 2, 7, 2, 2, 2, 5 ; values a field has
+cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 20 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
-        !byte <t_cpc, <t_cc64, <t_call, <t_cfavs
+        !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_crb64, <t_cnone
+        !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
-        !byte >t_cpc, >t_cc64, >t_call, >t_cfavs
-cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist
-cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist
-chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chlist
-chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist
+        !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_crb64, >t_cnone
+        !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30
+cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist, <t_cfsav, <t_cfdel
+cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist, >t_cfsav, >t_cfdel
+chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chlist, <t_chsav, <t_chdel
+chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist, >t_chsav, >t_chdel
 
 t_cfgt  !raw "Config", 0
 t_changw !raw "Change", 0
 t_cfall !raw "Terminal Defaults", 0
 t_cfcur !raw "Cursor", 0
 t_cfview !raw "View", 0
-t_cfbar !raw "Status bar", 0
+t_cfbar !raw "Status Bar", 0
 t_coff  !raw "Off", 0
 t_con   !raw "On", 0
 t_csteady !raw "Steady", 0
 t_cblink !raw "Blinking", 0
-t_cv64  !raw "Ultimate, max speed", 0
+t_cv64  !raw "Ultimate, Max Speed", 0
 t_cvstd !raw "Standard, 1 MHz", 0
-t_cvnone !raw "Standard (no turbo here)", 0
+t_cvnone !raw "Standard (No Turbo Here)", 0
 t_chcur !raw "The terminal's cursor. Off by default.", 0
 t_chview !raw "Ultimate: the turbo at full speed.", 0
-t_cfspd !raw "Baud rate", 0
-t_cfpal !raw "ANSI colors", 0
-t_cpc   !raw "PC colors", 0
-t_cc64  !raw "C64 colors", 0
+t_cfspd !raw "Baud Rate", 0
+t_cfpal !raw "ANSI Colors", 0
+t_cpc   !raw "PC Colors", 0
+t_cc64  !raw "C64 Colors", 0
 t_cpnone !raw "C64 (Default Palette)", 0
 t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0
 t_chspd !raw "Slower: art plays as on a modem.", 0
 t_sfull !raw "Full", 0
 t_chbar !raw "The board and time, under the screen.", 0
-t_cflist !raw "Start list", 0
+t_cflist !raw "Start List", 0
 t_call  !raw "All", 0
 t_cfavs !raw "Favorites", 0
 t_chlist !raw "The list shown at start.", 0
+t_cfsav !raw "Screen Saver", 0
+t_cfdel !raw "Saver Delay", 0
+t_crb64 !raw "Rainbow 64", 0
+t_cnone !raw "None", 0
+t_cd1   !raw "1 Minute", 0
+t_cd2   !raw "2 Minutes", 0
+t_cd5   !raw "5 Minutes", 0
+t_cd10  !raw "10 Minutes", 0
+t_cd30  !raw "30 Minutes", 0
+t_chsav !raw "Rainbow 64 when no call is on.", 0
+t_chnone !raw "No screen saver.", 0
+t_chdel !raw "How long idle before it starts.", 0

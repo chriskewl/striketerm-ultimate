@@ -78,8 +78,13 @@ NEW IN 0.4
   away; favorites stay where they are in the list. F4 shows only your
   favorites (no hearts there: they all are), F4 again all the boards; *
   there takes a board off and the list closes up. Saved in
-  st-ultimate.ini as favorite=yes. CONFIG's Start list picks the list
+  st-ultimate.ini as favorite=yes. CONFIG's Start List picks the list
   StrikeTerm opens on: All or Favorites (list= in [config]).
+- Screen saver (CONFIG: Screen Saver, Saver Delay): Rainbow 64, the
+  logo hopping on black, after 1, 2, 5, 10 or 30 minutes with no key
+  pressed (5 to start with). Only when no call is on: never during a
+  live call, and the count starts when the line goes. Any key brings
+  the screen back and does nothing else. None turns it off.
 - "Quick Connect" (light blue, before "+ Add a board") calls any address
   you type, like bbs.example.com:6400 (port 23 if you leave it out).
 - Back is F8 on every page, at the bottom right (<- still works).

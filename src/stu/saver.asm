@@ -1,0 +1,284 @@
+; StrikeTerm Ultimate - the screen saver: Rainbow 64
+; by Chris Kewl
+;
+; Chris Kewl's Rainbow 64 logo (designed for SIDAmp) on black, hopping to
+; a new place every few seconds; no bars, no clock. It starts when no key
+; has been pressed for CONFIG's Saver Delay, and only with no call open:
+; never during a live call (a call open keeps the count at 0, so it starts
+; from when the line went). Any key brings the screen back and does
+; nothing else.
+;
+; Every screen waits for keys through GETIN (cview.asm), so the saver is
+; started from there. The raster interrupt counts the idle seconds
+; (svframe) and, while the saver shows, leaves the bars, the info line,
+; ANSI's bands and the font switches alone. The screen and its colors are
+; kept in the REU (bank 0, $c000) meanwhile; the bitmap of ANSI's screen
+; is never touched (the saver shows on bank 3's text screen).
+
+SVREU   = $c000                 ; the REU, bank 0: the screen, then its colors
+SVHOP   = 250                   ; frames between hops (5 s PAL, 4 NTSC)
+
+svon    !byte 0                 ; 1: the saver is showing
+svfr    !byte 0                 ; frames into this second
+svsec   !word 0                 ; idle seconds (stops at $ffff)
+svhop   !byte 0                 ; frames to the next hop (the interrupt)
+svseed  !byte $5a
+svrow   !byte 0
+svcol   !byte 0
+svdd    !byte 0                 ; the VIC as it was
+svd18   !byte 0
+svd21   !byte 0
+svbmm   !byte 0
+svpal   !byte 0
+
+; svdlo / svdhi: Saver Delay in seconds (1, 2, 5, 10, 30 minutes)
+svdlo   !byte <60, <120, <300, <600, <1800
+svdhi   !byte >60, >120, >300, >600, >1800
+
+; svframe (the raster interrupt, once a frame)
+svframe lda svon
+        beq +
+        lda svhop
+        beq ++
+        dec svhop
+++      rts
++       inc svfr
+        lda svfr
+        ldx $02a6               ; (50 frames a second on PAL, 60 NTSC)
+        cmp sfps, x
+        bcc ++
+        lda #0
+        sta svfr
+        inc svsec
+        bne ++
+        inc svsec + 1
+        bne ++
+        lda #$ff
+        sta svsec
+        sta svsec + 1
+++      rts
+
+; svreset: a key, or a call open: the count from 0
+svreset lda #0
+        sta svfr
+        sta svsec
+        sta svsec + 1
+        rts
+
+; svcheck (GETIN): time for the saver? It runs till a key, and that key
+; is eaten (A = 0 back)
+svcheck lda online              ; a live call: never, and from 0 after it
+        bne svreset
+        lda cfsav               ; CONFIG: None
+        bne svnot
+        ldx cfdel
+        lda svsec + 1
+        cmp svdhi, x
+        bcc svnot
+        bne saver
+        lda svsec
+        cmp svdlo, x
+        bcs saver
+svnot   rts
+
+saver   lda zd                  ; (the screen's caller may hold these)
+        pha
+        lda zd + 1
+        pha
+        lda zs
+        pha
+        lda zs + 1
+        pha
+        lda #1                  ; the interrupt: bars and the rest off
+        sta svon
+        lda $dd00
+        sta svdd
+        lda $d018
+        sta svd18
+        lda $d021
+        sta svd21
+        lda vbmm
+        sta svbmm
+        lda palnow
+        sta svpal
+        lda #$90                ; the screen and its colors into the REU
+        jsr svdma
+        lda #0                  ; text, bank 3, StrikeTerm's font, black
+        sta vbmm
+        sta $d015
+        sta $d021
+        sta $d020
+        jsr palc64              ; (the logo in the C64's own colors)
+        lda $dd00
+        and #$fc
+        sta $dd00
+        lda $d011
+        and #$9f
+        sta $d011
+        lda #D018_UI
+        sta $d018
+        ldx #0                  ; a black screen
+        lda #32
+-       sta $c000, x
+        sta $c100, x
+        sta $c200, x
+        sta $c2e8, x
+        inx
+        bne -
+        lda $a2                 ; (somewhere new each time)
+        eor $d012
+        sta svseed
+svnext  jsr svplace
+        lda #SVHOP
+        sta svhop
+svwait  jsr $ffe4               ; (the keys: the interrupt scans them)
+        bne svback
+        lda svhop
+        bne svwait
+        lda #32                 ; the hop: away, then somewhere else
+        jsr svdraw
+        jmp svnext
+svback  lda #$91                ; the screen back as it was
+        jsr svdma
+        lda svdd
+        sta $dd00
+        lda svbmm
+        sta vbmm
+        lda $d011               ; (bit 7: the raster's, left alone)
+        and #$9f
+        ora svbmm
+        sta $d011
+        lda svd18
+        sta $d018
+        lda svd21
+        sta $d021
+        lda svpal               ; (the PC's colors, if they were on)
+        beq +
+        jsr palansi
++       lda #0
+        sta svon
+        inc sdirty              ; (the bars drawn again)
+        inc idirty
+        jsr svreset
+        pla
+        sta zs + 1
+        pla
+        sta zs
+        pla
+        sta zd + 1
+        pla
+        sta zd
+        lda #0                  ; the key: eaten
+        rts
+
+; svplace: a random row and column, the logo drawn there
+svplace jsr svrand
+-       cmp #25 - SVH + 1
+        bcc +
+        sbc #25 - SVH + 1
+        jmp -
++       sta svrow
+        jsr svrand
+-       cmp #40 - SVW + 1
+        bcc +
+        sbc #40 - SVW + 1
+        jmp -
++       sta svcol
+        lda #0                  ; (0: the logo; 32: spaces over it)
+
+; svdraw (A = 0: the logo, 32: blank): at svrow, svcol
+svdraw  sta svch
+        lda svrow               ; zd: the screen, zs: its colors
+        asl                     ; (row * 40: row * 8 + row * 32)
+        asl
+        asl
+        sta svt8
+        sta zd
+        lda #0
+        sta zd + 1
+        asl zd
+        rol zd + 1
+        asl zd
+        rol zd + 1
+        lda zd
+        clc
+        adc svt8
+        bcc +
+        inc zd + 1
++       clc
+        adc svcol
+        sta zd
+        sta zs
+        lda zd + 1
+        adc #$c0
+        sta zd + 1
+        clc
+        adc #$18                ; ($d800 - $c000)
+        sta zs + 1
+        ldx #0                  ; X: the logo's cell
+        lda #SVH
+        sta svleft
+--      ldy #0
+-       lda svch
+        bne +
+        lda svcode, x
++       sta (zd), y
+        lda svcolor, y
+        sta (zs), y
+        inx
+        iny
+        cpy #SVW
+        bne -
+        lda zd
+        clc
+        adc #40
+        sta zd
+        sta zs
+        bcc +
+        inc zd + 1
+        inc zs + 1
++       dec svleft
+        bne --
+        rts
+svch    !byte 0
+svt8    !byte 0
+svleft  !byte 0
+
+; svrand: the next pseudo-random byte
+svrand  lda svseed
+        asl
+        bcc +
+        eor #$1d
++       sta svseed
+        rts
+
+; svdma (A: $90 stash, $91 fetch): $c000-$c3e7 and the color RAM, to or
+; from the REU's bank 0
+svdma   sta svcmd
+        lda #<$c000
+        sta REUC64
+        lda #>$c000
+        sta REUC64 + 1
+        lda #>SVREU
+        jsr svdma1
+        lda #<$d800
+        sta REUC64
+        lda #>$d800
+        sta REUC64 + 1
+        lda #>(SVREU + $400)
+svdma1  sta REUADR + 1
+        lda #<SVREU
+        sta REUADR
+        lda #0
+        sta REUADR + 2
+        sta REUCTL
+        lda #<1000
+        sta REULEN
+        lda #>1000
+        sta REULEN + 1
+        lda svcmd
+        sta REUCMD
+        rts
+svcmd   !byte 0
+
+!source "svlogo.asm"

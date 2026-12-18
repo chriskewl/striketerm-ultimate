@@ -416,8 +416,11 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         jmp irqband
 +       cpx #0
         bne +
+        jsr svframe             ; (the saver's count)
+        lda svon
+        bne irqsv
         jsr sbar                ; line 249: the status bar
-        jsr throt               ; (and the baud rate's allowance,
+irqsv   jsr throt               ; (and the baud rate's allowance,
         jsr mtick               ; and ANSI music)
         jsr cvcheck             ; (the turbo running yet?)
         lda #10
@@ -436,7 +439,14 @@ irqcia  cli                     ; acknowledged and opened up, so the border
 nouif   lda #ITOP - 6           ; line 29: the info line
         ldx #8
         jmp irqnext
-irq30   jsr itop                ; (back at line 46)
+irq30   lda svon                ; the saver showing: no info line, no
+        beq irqtop              ; sprites, StrikeTerm's font all the way
+        lda #0
+        sta $d015
+        lda #D018_UI
+        sta $d018
+        jmp irq251
+irqtop  jsr itop                ; (back at line 46)
         jsr bgon                ; ANSI's background sprites: band 0, and
         beq irqnobg             ; an interrupt for each band after it
         jsr bgtop
@@ -3291,6 +3301,7 @@ t_backw !raw "Back", 0
 
 !source "boards.asm"
 !source "music.asm"
+!source "saver.asm"
 !source "bgansi.asm"
 !source "capture.asm"
 !source "palette.asm"

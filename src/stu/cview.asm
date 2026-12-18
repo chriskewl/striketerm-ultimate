@@ -325,7 +325,13 @@ GETIN   jsr clkpoll             ; (the clock and the network: clock.asm)
 +       lda sdirty
         beq +
         jsr sbuild
-+       jmp $ffe4
++       jsr svcheck             ; (the screen saver: saver.asm)
+        jsr $ffe4
+        beq +
+        pha                     ; a key: idle from 0 again
+        jsr svreset
+        pla
++       rts
 
 ; sbuild: the bar's text and colors; left (136 pixels), right (48, the
 ; time, flush right)

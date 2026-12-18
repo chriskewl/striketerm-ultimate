@@ -128,7 +128,9 @@ class REU:
             for k in range(n):
                 ca = (c64 + k) & 0xFFFF; ra = (reu + k) & 0xFFFFFF
                 if v & 3 == 0: self.ram[ra] = mem.ram[ca] if not (0xD000 <= ca < 0xE000) else mem[ca]
-                elif v & 3 == 1: mem.ram[ca] = self.ram[ra]
+                elif v & 3 == 1:
+                    if 0xD000 <= ca < 0xE000: mem[ca] = self.ram[ra]   # (I/O: the color RAM)
+                    else: mem.ram[ca] = self.ram[ra]
             if not v & 0x20:           # no autoload: the registers move on
                 c64 += n; reu += n
                 self.r[2], self.r[3] = c64 & 255, c64 >> 8 & 255

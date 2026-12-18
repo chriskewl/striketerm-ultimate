@@ -13,11 +13,13 @@
 ;                                   palette: Ultimate 64 family, C64U) or
 ;                                   the C64's
 ;   list=all | favorites            the board list StrikeTerm starts on
-; All default to 0, which is how 0.3 ran.
+;   saver=rainbow64 | none          the screen saver (saver.asm)
+;   delay=1 | 2 | 5 | 10 | 30       minutes idle before it starts
+; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
-CFN     = 6                     ; fields
-CFROW0  = 4                     ; on rows 4, 6, 8
-CFVAL   = 14                    ; values from column 14
+CFN     = 8                     ; fields
+CFROW0  = 3                     ; on rows 3, 5, 7
+CFVAL   = 15                    ; values from column 15
 
 cfcur   !byte 0                 ; 0 off, 1 steady, 2 blinking
 cfview  !byte 0                 ; 0 C64U, 1 standard
@@ -25,6 +27,8 @@ cfbar   !byte 0                 ; 0 on, 1 off
 cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
 cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
 cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
+cfsav   !byte 0                 ; 0 Rainbow 64, 1 none
+cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
 
 ; capply: the settings put to work
 capply  jsr palmap               ; (ANSI's colors: palette.asm)
@@ -171,6 +175,25 @@ cwrite  jsr wstart
         ldy #>s_favs
 +       jsr wadd
         jsr wnl
+        lda #<s_cfsav
+        ldy #>s_cfsav
+        jsr wadd
+        lda #<s_rb64
+        ldy #>s_rb64
+        ldx cfsav
+        beq +
+        lda #<s_none
+        ldy #>s_none
++       jsr wadd
+        jsr wnl
+        lda #<s_cfdel
+        ldy #>s_cfdel
+        jsr wadd
+        ldx cfdel
+        lda cwdello, x
+        ldy cwdelhi, x
+        jsr wadd
+        jsr wnl
         jmp wsend
 
 ; cfkey (iniline, in [config]): key=value, X at the key in lbuf
@@ -238,10 +261,33 @@ cfret   rts
         iny
 ++      sty cfview
         rts
-+       cmp #'s'                ; speed / statusbar
++       cmp #'d'                ; delay: 1 2 5 10 30 (minutes)
+        bne +
+        ldy #4
+-       lda cval1
+        cmp cdel1, y
+        bne ++
+        lda cval2
+        cmp cdel2, y
+        beq +++
+++      dey
+        bpl -
+        ldy #2                  ; (anything else: 5)
++++     sty cfdel
+        rts
++       cmp #'s'                ; speed / statusbar / saver
         bne cfret
         lda ckey2
-        cmp #'p'
+        cmp #'a'
+        bne +
+        ldy #0                  ; saver: rainbow64 / none
+        lda cval1
+        cmp #'n'
+        bne ++
+        iny
+++      sty cfsav
+        rts
++       cmp #'p'
         bne cfsbar
         ldy #6                  ; speed: by its first two letters
 -       lda cval1
@@ -290,6 +336,19 @@ t_s24   !raw "2400", 0
 t_s12   !raw "1200", 0
 t_s3    !raw "300", 0
 s_cflist !raw "list=", 0
+s_cfsav !raw "saver=", 0
+s_rb64  !raw "rainbow64", 0
+s_none  !raw "none", 0
+s_cfdel !raw "delay=", 0
+s_d1    !raw "1", 0
+s_d2    !raw "2", 0
+s_d5    !raw "5", 0
+s_d10   !raw "10", 0
+s_d30   !raw "30", 0
+cwdello !byte <s_d1, <s_d2, <s_d5, <s_d10, <s_d30
+cwdelhi !byte >s_d1, >s_d2, >s_d5, >s_d10, >s_d30
+cdel1   !raw "12513"            ; delay= in the ini: its first two characters
+cdel2   !byte 0, 0, 0, '0', '0'
 s_all   !raw "all", 0
 s_favs  !raw "favorites", 0
 
