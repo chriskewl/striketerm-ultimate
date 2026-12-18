@@ -1,1 +1,1 @@
-t_date  !raw "December 15, 2026", 0
+t_date  !raw "December 18, 2026", 0

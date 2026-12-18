@@ -426,3 +426,18 @@ For 0.5, from StrikeTerm 2014 and new:
 - After that: real modems (user port, SwiftLink/Turbo232, Hayes; a C64
   with no Ultimate at all), VT102/VT52, buffer memory besides the REU
   (GeoRAM and others), macros.
+- One build for every machine (Chris): no separate stock version.
+  st-ultimate.prg becomes a small loader: it shows the start-up screen,
+  checks the hardware (Ultimate command interface, network, REU, turbo,
+  a modem), then loads the modules that hold the program and runs it.
+  Its own memory is free after that. The pieces:
+  - the core (screens, terminal, board list)
+  - one connection driver: the Ultimate's network, or a modem (user
+    port, SwiftLink/Turbo232, the II+'s modem)
+  - boards in the REU (up to 250), or a no-REU part: about 20 boards in
+    RAM, no scrollback, no call saving
+  - Help, About, CONFIG and the other pages: from the REU when there is
+    one, from disk when they're opened otherwise
+  Files come through the command interface on an Ultimate and through
+  the KERNAL otherwise. Adding an REU or moving to a C64U only unlocks
+  more; nobody switches versions.
