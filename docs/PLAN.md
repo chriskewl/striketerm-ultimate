@@ -358,7 +358,9 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
 
 ## 0.5: what's in it (decided Dec 18, 2026)
 
-- REU required; CONFIG in st-ultimate.ovl (done, tested on the C64U)
+- CONFIG in st-ultimate.ovl, and the REU required for now (done, tested
+  on the C64U). A stop on the way: the loader below lifts the REU rule
+  again before 0.5 ships, with fewer features on machines without one.
 - Rainbow 64 screen saver, with Screen Saver and Saver Delay in CONFIG
 - File transfers: Punter, Multi-Punter, Xmodem (CRC, 1K), Ymodem batch,
   Zmodem, Kermit
