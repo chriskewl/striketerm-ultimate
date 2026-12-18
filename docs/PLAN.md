@@ -161,6 +161,9 @@ C64U.
   send and receive bytes on the connection.
 - **CONFIG lists the modules** with an on/off switch for each and their
   own settings.
+- **Optional, always.** A module is one file; leave it out and that
+  feature is simply not there. Nothing in StrikeTerm needs one, so
+  people only spend disk space on what they use (Chris).
 
 First modules planned, none of them needed for 1.0:
 
@@ -352,6 +355,24 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   board screen: Board list) and the <- key (Edit, About: Back). Settle one
   rule across every screen. During a call <- is ESC on ANSI boards, so a
   back key on the board's screen can only work offline.
+
+## 0.5: what's in it (decided Dec 18, 2026)
+
+- REU required; CONFIG in st-ultimate.ovl (done, tested on the C64U)
+- Rainbow 64 screen saver, with Screen Saver and Saver Delay in CONFIG
+- File transfers: Punter, Multi-Punter, Xmodem (CRC, 1K), Ymodem batch,
+  Zmodem, Kermit
+- Board notes and hotkeys
+- Real modems, with the loader and one build for every machine
+- VT102 (with VT52)
+- The module connector (below, "Add-on modules"): optional modules are
+  files dropped into `modules/`. StrikeTerm runs the same with none of
+  them; people add only what they want (it's their disk space). The
+  start-up screen lists the ones it found. Turbo56K and SIDAmp plug in
+  here later, so 0.5 ships the connector, not those modules.
+
+Not in 0.5: Turbo56K (RetroBBS) and the SIDAmp micro module. SIDAmp is
+built on the side, to try out against the connector.
 
 ## 0.5 and after: ideas (the order can change)
 
