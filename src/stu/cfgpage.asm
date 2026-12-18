@@ -261,7 +261,7 @@ t_cfspd !raw "Baud rate", 0
 t_cfpal !raw "ANSI colors", 0
 t_cpc   !raw "PC colors", 0
 t_cc64  !raw "C64 colors", 0
-t_cpnone !raw "C64 (no palette here)", 0
+t_cpnone !raw "C64 (Default Palette)", 0
 t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0
 t_chspd !raw "Slower: art plays as on a modem.", 0
 t_sfull !raw "Full", 0
