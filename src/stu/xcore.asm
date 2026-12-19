@@ -528,7 +528,11 @@ ppart   !byte 0, 0, 1, 1, 1, 1, 2, 3
 
 ; ------------------------------------------------------------------ the progress page
 ; ppage: the labels; pfile starts each file's numbers
-ppage   jsr cls
+ppage   lda $a2                 ; Time counts from here till a file
+        sta fstart              ; begins (then from the file's start)
+        lda $a1
+        sta fstart + 1
+        jsr cls
         jsr header
         jsr ptitle
         ldx #1
