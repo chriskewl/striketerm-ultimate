@@ -35,7 +35,7 @@ import threading
 import time
 import zlib
 
-VERSION = "1.0"
+VERSION = "1.1"
 IDLE = 600                      # seconds with no key: hang up
 UPMAX = 4 * 1024 * 1024         # bytes one upload session may write
 LOG_LOCK = threading.Lock()
@@ -261,6 +261,8 @@ class Line:
                 raise Hangup()
             if b in (10, 0):
                 continue
+            if self.telnet and (b == 13 or b >= 32):
+                self.send(bytes([b]))       # (telnet: we said WILL ECHO)
             if b == 13:
                 return "\r"
             if self.petscii and 0xc1 <= b <= 0xda:

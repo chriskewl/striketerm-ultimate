@@ -96,6 +96,39 @@ class UCI:
                 self.answer(st='21,UNKNOWN COMMAND')
         elif t == 3:                   # network
             if op == 0x02: self.answer(b'\x01')
+            elif op == 0x07:           # OPEN_TCP: port, host -> a real socket
+                import socket as _s
+                port = args[0] | args[1] << 8
+                host = args[2:].split(b'\0')[0].decode('latin1')
+                try:
+                    so = _s.create_connection((host, port), 5)
+                    so.setblocking(False)
+                    self.socks = getattr(self, 'socks', {})
+                    sid = len(self.socks) + 1
+                    self.socks[sid] = so
+                    self.answer(bytes([sid]))
+                except OSError:
+                    self.answer(st='03,CONNECTION REFUSED')
+            elif op == 0x10:           # READ_SOCKET: sock, max
+                so = getattr(self, 'socks', {}).get(args[0])
+                n = args[1] | args[2] << 8
+                try:
+                    d = so.recv(n) if so else b''
+                    if not d: self.answer(b'\0\0', '01,CONNECTION CLOSED BY HOST')
+                    else: self.answer(bytes([len(d) & 255, len(d) >> 8]) + d)
+                except BlockingIOError:
+                    self.answer(b'\0\0', '02,NO DATA')
+                except OSError:
+                    self.answer(b'\0\0', '01,CONNECTION CLOSED BY HOST')
+            elif op == 0x11:           # WRITE_SOCKET: sock, bytes
+                so = getattr(self, 'socks', {}).get(args[0])
+                if so:
+                    so.setblocking(True); so.sendall(args[1:]); so.setblocking(False)
+                self.answer()
+            elif op == 0x09:           # CLOSE_SOCKET
+                so = getattr(self, 'socks', {}).pop(args[0], None)
+                if so: so.close()
+                self.answer()
             elif op == 0x05: self.answer(bytes([192, 168, 0, 177, 255, 255, 255, 0, 192, 168, 0, 1]))
             else: self.answer(st='21,UNKNOWN COMMAND')
         elif t == 4:                   # control
