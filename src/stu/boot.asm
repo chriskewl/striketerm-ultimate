@@ -253,6 +253,29 @@ boot3_  ldx ov3st
 +       lda #<t_bovl
         ldy #>t_bovl
         jsr bline
+++      ldx xst                 ; st-ultimate.xfr: 0 there, 1 not there,
+        bne +                   ; 2 another version's, 3 the REU too small
+        lda #<t_bxfr
+        ldy #>t_bxfr
+        jsr bline
+        jmp bxdone
++       lda bxfrlo - 1, x
+        pha
+        lda bxfrhi - 1, x
+        pha
+        lda bxfrtag - 1, x
+        tax
+        pla
+        tay
+        pla
+        jsr bline
+        ldx xst
+        cpx #2
+        bne bxdone
+        lda #<t_bxfr2
+        ldy #>t_bxfr2
+        jsr bmore
+bxdone
 ++      lda #23
         ldx #LGREY
         jsr bcenter0
@@ -269,6 +292,99 @@ boot3_  ldx ov3st
 +       rts
 bwait   !byte 0
 bovl    !word t_bnoovl, t_bovlv
+bxfrlo  !byte <t_bnoxfr, <t_bxfrv, <t_bxfrs
+bxfrhi  !byte >t_bnoxfr, >t_bxfrv, >t_bxfrs
+bxfrtag !byte 2, 1, 2
+
+; xpre: st-ultimate.xfr's parts into the REU's bank 1 (xok), a part at a
+; time through $8000; xst says how it went
+xpre    lda #1
+        sta xst
+        lda #0
+        sta xok
+        lda rb0                 ; 4 banks at least (bank 1: the transfers')
+        cmp #2
+        bcs +
+        lda #3
+        sta xst
+        rts
++       jsr cdhome
+        bcc +
+        rts
++       lda #$02                ; OPEN_FILE, to read
+        jsr dos
+        lda #$01
+        jsr addch
+        lda #<s_xfr
+        sta zs
+        lda #>s_xfr
+        sta zs + 1
+        jsr addstr
+        jsr dosok
+        bcc +
+        rts
++       lda #0
+        sta xpn
+xpnext  lda #<XPROT             ; 4K at a time through $8000: the core's
+        sta dp                  ; two, then a protocol part each
+        lda #>XPROT
+        sta dp + 1
+        lda #$10
+        sta xpg
+-       lda #$04                ; READ_DATA, 256
+        jsr dos
+        lda #0
+        jsr addch
+        lda #1
+        jsr addch
+        jsr udodp
+        lda cnt
+        ora cnt + 1
+        beq xpshort
+        dec xpg
+        bne -
+        lda xpn                 ; the core: this build's?
+        bne +
+        lda XPROT + 3
+        cmp #<end_of_program
+        bne xpother
+        lda XPROT + 4
+        cmp #>end_of_program
+        bne xpother
++       lda xpn                 ; to bank 1: XPARTS + n * 4K
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc #>XPARTS
+        tay
+        lda #$10
+        sta xdlen + 1
+        lda #$90
+        ldx #>XPROT
+        jsr xdmal
+        inc xpn
+        lda xpn
+        cmp #XCHUNKS
+        bne xpnext
+        lda #1
+        sta xok
+        lda #0
+        sta xst
+        beq xpclose
+xpother lda #2
+        sta xst
+xpshort
+xpclose jsr fclose
+        lda #$ff                ; (OVL no longer holds an overlay)
+        sta ovcur
+        jsr bgall
+xpend   rts
+xpn     !byte 0
+xpg     !byte 0
+xst     !byte 0                 ; st-ultimate.xfr: 0 in, 1 not there, 2
+                                ; another version's, 3 the REU too small
 
 ; bline: on row bootrow, [tag X] (0 OK, 1 WARN, 2 --, 3 FAILED), then the
 ; text at A/Y; bootrow + 1
@@ -583,6 +699,12 @@ t_bovl  !raw "Help, About (st-ultimate.ovl)", 0
 t_bnoovl !raw "No st-ultimate.ovl:", 0
 t_bovlv !raw "st-ultimate.ovl: other version,", 0
 t_bovl2 !raw "no Help or About", 0
+t_bxfr  !raw "Transfers (st-ultimate.xfr)", 0
+t_bnoxfr !raw "No transfers (st-ultimate.xfr)", 0
+t_bxfrv !raw "st-ultimate.xfr: other version,", 0
+t_bxfr2 !raw "no transfers", 0
+t_bxfrs !raw "No transfers (the REU's too small)", 0
+s_xfr   !raw "st-ultimate.xfr", 0
 t_bstart !raw "Starting...", 0
 bwhylo  !byte <t_why0, <t_why1, <t_why2
 bwhyhi  !byte >t_why0, >t_why1, >t_why2

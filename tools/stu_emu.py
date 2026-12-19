@@ -38,7 +38,13 @@ class UCI:
             self.cmd.append(v)
         elif a == 0xDF1C:
             if v & 1: self.run()
-            if v & 2: self.state = 0; self.data = []; self.stat = []   # acknowledged
+            if v & 2:                                                    # acknowledged
+                q = getattr(self, 'queue', [])
+                if q:
+                    d = q.pop(0); self.data = list(d); self.stat = []
+                    self.state = 0x30 if q else 0x20
+                else:
+                    self.state = 0; self.data = []; self.stat = []
             if v & 4: self.state = 0; self.data = []; self.stat = []
             if v & 8: self.err = 0
 
@@ -60,6 +66,8 @@ class UCI:
                 p = args.decode('latin1')
                 q = p if p.startswith('/') else self.path + p
                 if not q.endswith('/'): q += '/'
+                q = os.path.normpath(q).replace('\\', '/') + '/'
+                if q == '//': q = '/'
                 if os.path.isdir(ROOT + q): self.path = q; self.answer()
                 else: self.answer(st='84,DIRECTORY NOT FOUND')
             elif op == 0x12:           # GET_PATH
@@ -90,6 +98,36 @@ class UCI:
             elif op == 0x0A:           # RENAME_FILE: old, 0, new
                 a, b = args.split(b'\0', 1)
                 os.rename(self.full(a.decode('latin1')), self.full(b.decode('latin1'))); self.answer()
+            elif op == 0x08:           # FILE_STAT: size(4) date time ext attrib name
+                fp = self.full(args.decode('latin1'))
+                if os.path.exists(fp):
+                    n = os.path.getsize(fp)
+                    self.answer(n.to_bytes(4, 'little') + bytes(4) + b'   ' + bytes([0x10 if os.path.isdir(fp) else 0]) + os.path.basename(fp).encode())
+                else: self.answer(st='62,FILE NOT FOUND')
+            elif op == 0x07:           # FILE_INFO (the open file)
+                if self.f:
+                    n = os.fstat(self.f.fileno()).st_size
+                    self.answer(n.to_bytes(4, 'little') + bytes(4) + b'   ' + b'\0' + b'x')
+                else: self.answer(st='44,NO FILE OPEN')
+            elif op == 0x06:           # FILE_SEEK
+                if self.f: self.f.seek(int.from_bytes(args[:4], 'little'))
+                self.answer()
+            elif op == 0x16:           # CREATE_DIR
+                fp = self.full(args.decode('latin1'))
+                try: os.mkdir(fp); self.answer()
+                except OSError: self.answer(st='83,CANNOT CREATE DIR')
+            elif op == 0x13:           # OPEN_DIR
+                self.dirl = sorted(os.listdir(ROOT + self.path))
+                self.answer()
+            elif op == 0x14:           # READ_DIR: a packet a name
+                pk = []
+                for nme in getattr(self, 'dirl', []):
+                    full = ROOT + self.path + nme
+                    pk.append(bytes([0x10 if os.path.isdir(full) else 0]) + nme.encode('latin1'))
+                if not pk: self.answer(st='00,OK'); return
+                self.data = list(pk[0]); self.stat = list(b'00,OK')
+                self.queue = pk[1:]
+                self.state = 0x30 if self.queue else 0x20
             elif op == 0x26:           # GET_TIME
                 self.answer(b'SUN 2026/12/13 22:50:00' if args[:1] == b'\x01' else b'2026/12/13 22:50:00')
             else:
@@ -122,9 +160,12 @@ class UCI:
                     self.answer(b'\0\0', '01,CONNECTION CLOSED BY HOST')
             elif op == 0x11:           # WRITE_SOCKET: sock, bytes
                 so = getattr(self, 'socks', {}).get(args[0])
-                if so:
-                    so.setblocking(True); so.sendall(args[1:]); so.setblocking(False)
-                self.answer()
+                try:
+                    if so:
+                        so.setblocking(True); so.sendall(args[1:]); so.setblocking(False)
+                    self.answer()
+                except OSError:
+                    self.answer(st='01,CONNECTION CLOSED BY HOST')
             elif op == 0x09:           # CLOSE_SOCKET
                 so = getattr(self, 'socks', {}).pop(args[0], None)
                 if so: so.close()
@@ -193,11 +234,11 @@ def scr(m):
     return '\n'.join(out)
 
 
-def boot(prg, maxcyc=200_000_000, until=None):
+def boot(prg, maxcyc=200_000_000, until=None, turbo=True):
     d = '/tmp/blank.d64'
     if not os.path.exists(d): open(d, 'wb').write(bytes(174848))
     m = fullc64.C64(d)
-    m.turbo_reg = True
+    m.turbo_reg = turbo
     h = Hooks(m)
     m.mem.reu_read = h.read; m.mem.reu_write = h.write
     m.booted()

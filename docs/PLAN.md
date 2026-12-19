@@ -363,7 +363,11 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   again before 0.5 ships, with fewer features on machines without one.
 - Rainbow 64 screen saver, with Screen Saver and Saver Delay in CONFIG
 - File transfers: Punter, Multi-Punter, Xmodem (CRC, 1K), Ymodem batch,
-  Zmodem, Kermit
+  Zmodem, Kermit (all in, Dec 19: every one passes both ways in the
+  emulator against tools/testboard; next, the C64U against the STU Test
+  Board). st-ultimate.xfr: an 8K core (the pages, the line, the files)
+  and four 4K protocol parts, kept in the REU's bank 1; the core runs at
+  $a000 and brings its part to $8000.
 - Board notes and hotkeys
 - Real modems, with the loader and one build for every machine
 - VT102 (with VT52)

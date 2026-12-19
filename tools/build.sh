@@ -20,9 +20,24 @@ ov3() {
       && acme -f plain -DO3SET=2 -o "$2.c" ov3.asm \
       && cat "$2.a" "$2.h" "$2.c" > "$2"; s=$?; rm -f stusyms.asm "$2.a" "$2.h" "$2.c"; exit $s )
 }
+# xfr: st-ultimate.xfr, the file transfers: the core, then the protocol
+# parts, $1800 each; assembled with the main build's labels (and the
+# protocols with the core's too)
+xfr() {
+    ( cd "$HERE/src/stu" && cp "$1" stusyms.asm \
+      && printf '!source "stusyms.asm"\n!source "macros.asm"\n!source "xcore.asm"\n' > xcw.asm \
+      && acme -f plain -l xcsyms.asm -o "$2.0" xcw.asm \
+      && for p in xpunter xxmodem xzmodem xkermit; do \
+           printf '!source "xcsyms.asm"\n!source "macros.asm"\n!source "%s.asm"\n' "$p" > xpw.asm \
+           && acme -f plain -l "$(dirname "$1")/$p.lbl" -o "$2.$p" xpw.asm || exit 1; done \
+      && cp xcsyms.asm "$(dirname "$1")/xcore.lbl" && cat "$2.0" "$2.xpunter" "$2.xxmodem" "$2.xzmodem" "$2.xkermit" > "$2"; s=$?
+      rm -f stusyms.asm xcsyms.asm xcw.asm xpw.asm "$2.0" "$2.xpunter" "$2.xxmodem" "$2.xzmodem" "$2.xkermit"; exit $s )
+}
+
 if [ "$1" = "vice" ]; then
     ( cd "$HERE/src/stu" && acme -f cbm -DNOCHECK=1 -l "$B/stu-vice.lbl" -o "$B/stu-vice.prg" stu.asm )
     ov3 "$B/stu-vice.lbl" "$B/stu-vice.ovl"
+    xfr "$B/stu-vice.lbl" "$B/stu-vice.xfr"
     echo "wrote $B/stu-vice.prg and stu-vice.ovl"
     exit 0
 fi
@@ -31,6 +46,7 @@ rm -rf "$B/release"
 mkdir -p "$R"
 ( cd "$HERE/src/stu" && acme -f cbm -l "$B/stu.lbl" -o "$R/st-ultimate.prg" stu.asm )
 ov3 "$B/stu.lbl" "$R/st-ultimate.ovl"
+xfr "$B/stu.lbl" "$R/st-ultimate.xfr" || exit 1
 cp "$HERE/dist/st-ultimate.cfg" "$R/"
 cp "$HERE/dist/st-ultimate.ini" "$R/"
 cp "$HERE/dist/readme.txt" "$R/readme.txt"

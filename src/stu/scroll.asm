@@ -77,16 +77,20 @@ reusize lda #1
         bne +
         lda #1
 +       ldx #0                  ; the first half: lines, 128 a bank, less
-        stx smax                ; SBLIVE and bank 0 (the boards' bank)
+        stx smax                ; SBLIVE and banks 0 and 1 (the boards',
+                                ; the transfers'; 4 banks or more: half
+                                ; is 2 or more, so the call's bytes miss
+                                ; bank 1)
         lsr
         ror smax
         sta smax + 1
-        lda smax
+        lda smax                ; (less SBLIVE and banks 0 and 1)
         sec
-        sbc #SBLIVE + 128
+        sbc #SBLIVE
         sta smax
-        bcs +
-        dec smax + 1
+        lda smax + 1
+        sbc #1
+        sta smax + 1
         bpl +
         lda #0                  ; (too small: no scrollback)
         sta smax
@@ -120,7 +124,8 @@ rrec    sta roff
         tya
         rol
         sta REUADR + 2
-        inc REUADR + 2          ; (lines from bank 1: bank 0 is the boards')
+        inc REUADR + 2          ; (lines from bank 2: bank 0 is the boards',
+        inc REUADR + 2          ; bank 1 the transfers')
         lda roff
         sta REUADR
         lda REUADR + 1

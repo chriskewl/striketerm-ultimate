@@ -1,0 +1,2397 @@
+; StrikeTerm Ultimate - file transfers: the core (part 0 of st-ultimate.xfr)
+; by Chris Kewl
+;
+; Runs at $a000 (XCORE), called from the session page's F7 (xfer). The
+; transfer page, the file picker, the progress and done pages; the line
+; (lget / lput, telnet's 255s and CR NULs when the board speaks telnet);
+; the files (fopenw / fput / fclosew, fopenr / fget); CRC-16. The protocol
+; parts (at $8000) use these.
+
+        * = XCORE
+        jmp xmain
+        !word end_of_program    ; (this build's: the parts must match)
+
+LINEBUF = $9c00                 ; the line's bytes as read (1K: ANSI's papers,
+                                ; kept in the REU meanwhile)
+
+; ------------------------------------------------------------------ start
+xmain   tsx
+        stx xsp
+        jsr crcinit
+        lda #0
+        sta npick
+        sta tnst
+        sta lastcr
+        sta xlpos
+        sta llen
+        lda xlast               ; (the last direction and protocol)
+        and #$7f
+        sta xproto
+        lda xlast
+        rol
+        rol
+        and #1
+        sta xdir
+        jsr fdefault
+        lda #<t_dname
+        ldy #>t_dname
+        jsr setname
+        jmp tpage
+
+; xexit: back to the session page (whatever the stack holds)
+xexit   lda xproto
+        ldx xdir
+        beq +
+        ora #$80
++       sta xlast
+        ldx xsp
+        txs
+        rts
+
+; fdefault: FOLDER = the board's Save To, or downloads
+fdefault
+        lda sel
+        jsr bmapr
+        ldy #R_SAVE
+        lda (dp), y
+        bne +
+        lda #<s_xdl
+        sta dp
+        lda #>s_xdl
+        sta dp + 1
+        ldy #0
++       ldx #0
+-       lda (dp), y
+        sta FOLDER, x
+        beq +
+        iny
+        inx
+        cpx #63
+        bne -
+        lda #0
+        sta FOLDER, x
++       rts
+
+; setname: XNAME = the text at A/Y
+setname sta xp
+        sty xp + 1
+        ldy #0
+-       lda (xp), y
+        sta XNAME, y
+        beq +
+        iny
+        bne -
++       rts
+
+; ------------------------------------------------------------------ the transfer page
+tpage   jsr cls
+        jsr header
+        lda #<t_xtitle
+        sta dp
+        lda #>t_xtitle
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        lda #<bname
+        sta dp
+        lda #>bname
+        sta dp + 1
+        ldx #22
+        lda #LBLUE
+        jsr bar
+        +fkeyw 23, 15, t_crsr, t_fieldw, 1, 5
+        +fkeyw 23, 27, t_return, t_xchg, 1, 7
+        +fkey 24, 0, t_f1, t_xstart, 1
+        +fkey 24, 33, t_f8, t_xback, 1
+        lda #0
+        sta tfx
+-       jsr tfield
+        inc tfx
+        lda tfx
+        cmp #4
+        bne -
+        jsr thelp
+tkeys   jsr GETIN
+        beq tkeys
+        cmp #$11                ; CRSR down
+        bne +
+        lda tfld
+        cmp #3
+        beq tkeys
+        inc tfld
+        bne tmoved
++       cmp #$91                ; CRSR up
+        bne +
+        lda tfld
+        beq tkeys
+        dec tfld
+        jmp tmoved
++       cmp #$0d                ; RETURN: change
+        bne +
+        jmp tchange
++       cmp #$1d                ; CRSR right / left on Protocol: the next,
+        bne +                   ; the one before
+        lda tfld
+        cmp #1
+        bne tkeys
+        jmp tpnext
++       cmp #$9d
+        bne +
+        lda tfld
+        cmp #1
+        bne tkeys
+        jmp tpprev
++       cmp #$85                ; F1: start
+        bne +
+        jmp xgo
++       cmp #$8c                ; F8, <-: back to the session page
+        beq ++
+        cmp #$5f
+        bne +
+++      jmp xexit
++       jmp tkeys
+
+tmoved  lda #0                  ; every field again (the old one grey)
+        sta tfx
+-       jsr tfield
+        inc tfx
+        lda tfx
+        cmp #4
+        bne -
+        jsr thelp
+        jmp tkeys
+
+tchange lda tfld
+        bne +
+        lda xdir                ; Direction
+        eor #1
+        sta xdir
+        lda #0
+        sta npick
+        jmp tmoved
++       cmp #1
+        bne +
+tpnext  inc xproto              ; Protocol
+        lda xproto
+        cmp #8
+        bcc tmoved
+        lda #0
+        sta xproto
+        jmp tmoved
++       cmp #2
+        bne +
+        lda #3                  ; Folder: typed
+        ldx #<FOLDER
+        ldy #>FOLDER
+        jsr tedit
+        jmp tmoved
++       lda xdir                ; File
+        beq +
+        jsr picker              ; upload: picked
+        jmp tpage
++       jsr batch
+        bcs +
+        lda #9                  ; download, one file: its name
+        ldx #<XNAME
+        ldy #>XNAME
+        jsr tedit
++       jmp tmoved
+
+tpprev  dec xproto
+        bpl +
+        lda #7
+        sta xproto
++       jmp tmoved
+
+; batch: carry set when xproto sends names (Multi-Punter, Ymodem, Zmodem,
+; Kermit)
+batch   ldx xproto
+        lda pbatch, x
+        lsr
+        rts
+pbatch  !byte 0, 1, 0, 0, 0, 1, 1, 1
+
+; tfield: field tfx, row 3 + 2 * tfx
+tfield  lda tfx
+        asl
+        clc
+        adc #3
+        sta prow
+        lda #0                  ; (the row clear)
+        sta pcolm
+        lda #32
+        ldx #40
+        jsr fillrow
+        lda #2
+        sta pcolm
+        ldx tfx
+        lda #MGREY
+        cpx tfld
+        bne +
+        lda #WHITE
++       sta pcl
+        lda tnamelo, x
+        sta dp
+        lda tnamehi, x
+        sta dp + 1
+        jsr prints
+        lda #15
+        sta pcolm
+        ldx tfx
+        lda #LGREY
+        cpx tfld
+        bne +
+        lda #WHITE
++       sta pcl
+        txa
+        bne +
+        lda #<t_xdown           ; Direction
+        ldy #>t_xdown
+        ldx xdir
+        beq tfput
+        lda #<t_xup
+        ldy #>t_xup
+        jmp tfput
++       cpx #1
+        bne +
+        ldx xproto              ; Protocol
+        lda pnamelo, x
+        ldy pnamehi, x
+        jmp tfput
++       cpx #2
+        bne +
+        jmp tfolder
++       lda xdir                ; File
+        bne tfup
+        jsr batch
+        bcc +
+        lda #DGREY
+        sta pcl
+        lda #<t_xnamed
+        ldy #>t_xnamed
+        jmp tfput
++       lda #<XNAME
+        ldy #>XNAME
+        jmp tfput
+tfup    lda npick
+        bne +
+        lda #<t_xnone
+        ldy #>t_xnone
+        jmp tfput
++       cmp #1
+        bne +
+        lda #<PICKS
+        ldy #>PICKS
+        jmp tfput
++       sta num                 ; "3 files marked"
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr printnum
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #<t_xmarked
+        ldy #>t_xmarked
+tfput   sta dp
+        sty dp + 1
+        jmp prints
+
+; tfolder: FOLDER, its last 24 characters if longer
+tfolder ldx #0
+-       lda FOLDER, x
+        beq +
+        inx
+        bne -
++       txa
+        sec
+        sbc #24
+        bcs +
+        lda #0
++       clc
+        adc #<FOLDER
+        sta dp
+        lda #>FOLDER
+        adc #0
+        sta dp + 1
+        jmp prints
+
+; thelp: row 20, what the field does
+thelp   jsr eclr
+        lda #20
+        sta prow
+        lda #2
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        lda tfld
+        cmp #1
+        bne +
+        ldx xproto              ; each protocol's line
+        lda phelplo, x
+        ldy phelphi, x
+        jmp tfput
++       cmp #3
+        bne ++
+        lda xdir
+        beq +
+        lda #<t_hpick
+        ldy #>t_hpick
+        jmp tfput
++       jsr batch
+        lda #<t_xhname
+        ldy #>t_xhname
+        bcc tfput
+        lda #<t_hnamed
+        ldy #>t_hnamed
+        jmp tfput
+++      tax
+        lda thelplo, x
+        ldy thelphi, x
+        jmp tfput
+
+; tedit: type into the text at X/Y (63 at most), on field A's row, from
+; column 15; RETURN keeps it, <- or F8 puts it back as it was
+tedit   stx xp
+        sty xp + 1
+        lda tfld                ; (the field's own row)
+        asl
+        clc
+        adc #3
+        sta prow
+        ldy #63                 ; a copy, for <-
+-       lda (xp), y
+        sta XTEMP, y
+        dey
+        bpl -
+        ldy #0
+-       lda (xp), y
+        beq +
+        iny
+        bne -
++       sty tlen
+tedraw  lda #15
+        sta pcolm
+        lda #32
+        ldx #24
+        jsr fillrow
+        lda #15
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        lda tlen                ; the end of it, 23 characters at most
+        sec
+        sbc #23
+        bcs +
+        lda #0
++       clc
+        adc xp
+        sta dp
+        lda xp + 1
+        adc #0
+        sta dp + 1
+        jsr prints
+        lda pcolm               ; the cursor
+        clc
+        adc plen
+        sta pcolm
+        lda #CYAN
+        sta pcl
+        lda #$a0
+        jsr putc
+-       jsr GETIN
+        beq -
+        cmp #$0d
+        beq tedone
+        cmp #$5f                ; <- / F8: as it was
+        beq +
+        cmp #$8c
+        bne ++
++       ldy #63
+-       lda XTEMP, y
+        sta (xp), y
+        dey
+        bpl -
+tedone  rts
+++      cmp #$14                ; DEL
+        bne +
+        ldy tlen
+        beq tedraw
+        dey
+        sty tlen
+        lda #0
+        sta (xp), y
+        jmp tedraw
++       jsr xp2a
+        bcs tedraw
+        ldy tlen
+        cpy #63
+        bcs tedraw
+        sta (xp), y
+        iny
+        sty tlen
+        lda #0
+        sta (xp), y
+        jmp tedraw
+
+; xp2a: a typed key to ASCII; carry set if it isn't a character
+xp2a cmp #$41                ; a-z (unshifted, the menus' lower case)
+        bcc ++
+        cmp #$5b
+        bcs +
+        ora #$20
+        clc
+        rts
++       cmp #$c1                ; A-Z
+        bcc +
+        cmp #$db
+        bcs +
+        and #$7f
+        clc
+        rts
++       cmp #$5f
+        beq +
+        cmp #$60
+        bcs +
+        clc
+        rts
++       sec
+        rts
+++      cmp #$20
+        rts                     ; (space to @: as they are; below: none)
+
+; ------------------------------------------------------------------ start
+xgo  lda xdir
+        beq +
+        lda npick               ; upload: something picked
+        bne ++
+        jsr eclr
+        +put 20, 2, YELLOW, t_xpickf
+        jmp tkeys
++       jsr batch               ; download: a name, unless the board names
+        bcs ++                  ; them
+        lda XNAME
+        bne ++
+        jsr eclr
+        +put 20, 2, YELLOW, t_xnamef
+        jmp tkeys
+++      jsr xrun
+        jmp tpage
+
+; xrun: the transfer: the folder, the protocol part, the progress page,
+; then the done page
+xrun    jsr fcd
+        bcc +
+        jsr eclr
+        +put 20, 2, YELLOW, t_xfold
+        jsr waitk
+        rts
++       ldx xproto
+        lda ppart, x
+        jsr xpart               ; (resident: the part to $8000)
+        lda #0
+        sta nres
+        sta nfiles
+        sta xabort
+        sta tot
+        sta tot + 1
+        sta tot + 2
+        lda $a2
+        sta tstart0
+        lda $a1
+        sta tstart0 + 1
+        jsr ppage
+        lda xdir
+        bne +
+        jsr PRECV
+        jmp ++
++       jsr PSEND
+++      php
+        jsr lflush
+        plp
+        jsr dpage
+waitk   jsr GETIN
+        cmp #$8c
+        beq +
+        cmp #$5f
+        beq +
+        cmp #$0d
+        bne waitk
++       rts
+ppart   !byte 0, 0, 1, 1, 1, 1, 2, 3
+
+; ------------------------------------------------------------------ the progress page
+; ppage: the labels; pfile starts each file's numbers
+ppage   jsr cls
+        jsr header
+        jsr ptitle
+        ldx #1
+        lda #WHITE
+        jsr bar
+        jsr pbarstate
+        +fkeyw 24, 0, t_xstopk, t_xcancel, 1, 9
+        ldx #0
+-       lda plrow, x
+        sta prow
+        lda #2
+        sta pcolm
+        lda #MGREY
+        sta pcl
+        lda pllo, x
+        sta dp
+        lda plhi, x
+        sta dp + 1
+        txa
+        pha
+        jsr prints
+        pla
+        tax
+        inx
+        cpx #8
+        bne -
+        rts
+plrow   !byte 4, 5, 7, 11, 12, 13, 14, 16
+pllo    !byte <t_lfile, <t_lsize, <t_ldone, <t_lblk, <t_lerr, <t_lspd, <t_ltime, <t_lfiles
+plhi    !byte >t_lfile, >t_lsize, >t_ldone, >t_lblk, >t_lerr, >t_lspd, >t_ltime, >t_lfiles
+
+; ptitle: dp = "Download: Zmodem" (in XTEMP)
+ptitle  ldx #0
+        lda xdir
+        bne +
+        ldy #0
+-       lda t_pdown, y
+        beq ++
+        sta XTEMP, x
+        inx
+        iny
+        bne -
++       ldy #0
+-       lda t_pup, y
+        beq ++
+        sta XTEMP, x
+        inx
+        iny
+        bne -
+++      lda xproto
+        tay
+        lda pnamelo, y
+        sta xp
+        lda pnamehi, y
+        sta xp + 1
+        ldy #0
+-       lda (xp), y
+        sta XTEMP, x
+        beq +
+        inx
+        iny
+        bne -
++       lda #<XTEMP
+        sta dp
+        lda #>XTEMP
+        sta dp + 1
+        rts
+
+pbarstate
+        lda #<t_xrecv
+        ldy #>t_xrecv
+        ldx xdir
+        beq +
+        lda #<t_xsend
+        ldy #>t_xsend
++       sta dp
+        sty dp + 1
+        ldx #22
+        lda #YELLOW
+        jmp bar
+
+; pfile: a new file: XNAME, fsize (0: not known)
+pfile   inc nfiles
+        lda #0
+        sta done
+        sta done + 1
+        sta done + 2
+        sta blocks
+        sta blocks + 1
+        sta errs
+        sta errs + 1
+        lda $a2
+        sta fstart
+        lda $a1
+        sta fstart + 1
+        lda #4
+        sta prow
+        lda #13
+        sta pcolm
+        lda #32
+        ldx #27
+        jsr fillrow
+        +put 4, 13, WHITE, XNAME
+        lda #5
+        sta prow
+        lda #13
+        sta pcolm
+        lda #32
+        ldx #27
+        jsr fillrow
+        lda fsize
+        ora fsize + 1
+        ora fsize + 2
+        beq +
+        jsr fsznum
+        lda #5
+        sta prow
+        lda #13
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        jsr printc
+        jsr pbytes
++       lda #$ff                ; draw now
+        sta plast
+        jmp pnums
+
+; padd: done += A (and the progress page now and then)
+padd    clc
+        adc done
+        sta done
+        bcc +
+        inc done + 1
+        bne +
+        inc done + 2
++       jmp ptick
+
+; pblk / perr: one more block / error
+pblk    inc blocks
+        bne ptick
+        inc blocks + 1
+        jmp ptick
+perr    inc errs
+        bne +
+        inc errs + 1
++       lda #$ff
+        sta plast
+
+; ptick: the numbers again, a quarter second apart at most
+ptick   lda $a2
+        sec
+        sbc plast
+        cmp #15
+        bcs pnums
+        rts
+pnums   lda $a2
+        sta plast
+        lda done                ; Done
+        sta num
+        lda done + 1
+        sta num + 1
+        lda done + 2
+        sta num + 2
+        lda #7
+        jsr pclr
+        jsr printc
+        jsr pbytes
+        lda fsize               ; with the size: the percent and the bar
+        ora fsize + 1
+        ora fsize + 2
+        bne +
+        jmp pnblk
++       jsr percent
+        sta pct
+        lda #','
+        jsr pch
+        lda #' '
+        jsr pch
+        lda pct
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr printnum
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #'%'
+        jsr pch
+        lda #9                  ; the bar: 36 cells
+        sta prow
+        lda #2
+        sta pcolm
+        lda pct                 ; cells = pct * 9 / 25
+        sta xt
+        lda #0
+        sta xt + 1
+        ldx #3                  ; * 8
+-       asl xt
+        rol xt + 1
+        dex
+        bne -
+        lda xt
+        clc
+        adc pct
+        sta xt
+        bcc +
+        inc xt + 1
++       lda #0
+        sta pcells
+-       lda xt                  ; / 25
+        sec
+        sbc #25
+        tax
+        lda xt + 1
+        sbc #0
+        bcc +
+        sta xt + 1
+        stx xt
+        inc pcells
+        jmp -
++       ldx #0
+-       lda #$a0
+        ldy #LGREEN
+        cpx pcells
+        bcc +
+        lda #G_CHECK
+        ldy #DGREY
++       sty pcl
+        stx pcx
+        jsr putc
+        ldx pcx
+        inx
+        cpx #36
+        bne -
+pnblk   lda blocks              ; Blocks
+        sta num
+        lda blocks + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        lda #11
+        jsr pclr
+        jsr printc
+        lda errs                ; Errors
+        sta num
+        lda errs + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        lda #12
+        jsr pclr
+        lda #LGREY
+        ldx errs
+        beq +
+        lda #YELLOW
++       sta pcl
+        jsr printc
+        jsr psecs               ; Speed: done / seconds
+        lda #13
+        jsr pclr
+        lda xsecs
+        ora xsecs + 1
+        beq +
+        lda done
+        sta dv
+        lda done + 1
+        sta dv + 1
+        lda done + 2
+        sta dv + 2
+        lda xsecs
+        ldy xsecs + 1
+        jsr xdiv
+        lda dv
+        sta num
+        sta speed
+        lda dv + 1
+        sta num + 1
+        sta speed + 1
+        lda dv + 2
+        sta num + 2
+        jsr printc
+        lda #<t_bps
+        ldy #>t_bps
+        jsr pstr
++       lda #14                 ; Time, and what's left
+        jsr pclr
+        lda xsecs
+        ldy xsecs + 1
+        jsr pmmss
+        lda fsize
+        ora fsize + 1
+        ora fsize + 2
+        beq +
+        lda speed
+        ora speed + 1
+        beq +
+        lda fsize               ; left = (size - done) / speed
+        sec
+        sbc done
+        sta dv
+        lda fsize + 1
+        sbc done + 1
+        sta dv + 1
+        lda fsize + 2
+        sbc done + 2
+        sta dv + 2
+        bcc +
+        lda speed
+        ldy speed + 1
+        jsr xdiv
+        lda #<t_xabout
+        ldy #>t_xabout
+        jsr pstr
+        lda dv
+        ldy dv + 1
+        jsr pmmss
+        lda #<t_left
+        ldy #>t_left
+        jsr pstr
++       lda #16                 ; Files: n (of m)
+        jsr pclr
+        lda nfiles
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr printc
+        lda xdir
+        beq +
+        lda #<t_xof
+        ldy #>t_xof
+        jsr pstr
+        lda npick
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr printc
++       rts
+
+; pclr: row A from column 13 cleared, there, light grey
+pclr    sta prow
+        lda #13
+        sta pcolm
+        lda #32
+        ldx #27
+        jsr fillrow
+        lda #13
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        rts
+pch     jsr asc2scr
+        jmp putc
+pstr    sta dp
+        sty dp + 1
+        jsr prints
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        rts
+pbytes  lda #<t_bytes
+        ldy #>t_bytes
+        jmp pstr
+
+; psecs: xsecs = the seconds since this file began
+psecs   lda $a2
+        sec
+        sbc fstart
+        sta dv
+        lda $a1
+        sbc fstart + 1
+        sta dv + 1
+        lda #0
+        sta dv + 2
+        ldx $02a6
+        lda sfps, x
+        ldy #0
+        jsr xdiv
+        lda dv
+        sta xsecs
+        lda dv + 1
+        sta xsecs + 1
+        rts
+
+; pmmss: A/Y seconds as m:ss
+pmmss   sta dv
+        sty dv + 1
+        lda #0
+        sta dv + 2
+        lda #60
+        ldy #0
+        jsr xdiv               ; dv = minutes, rem = seconds
+        lda dv
+        sta num
+        lda dv + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr printnum
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #':'
+        jsr pch
+        lda rem
+        cmp #10
+        bcs +
+        pha
+        lda #'0'
+        jsr pch
+        pla
++       sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr printnum
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        rts
+
+; percent: A = done * 100 / fsize (100 at most)
+percent lda fsize               ; q = fsize / 100 (at least 1)
+        sta dv
+        lda fsize + 1
+        sta dv + 1
+        lda fsize + 2
+        sta dv + 2
+        lda #100
+        ldy #0
+        jsr xdiv
+        lda dv
+        ora dv + 1
+        bne +
+        lda #1
+        sta dv
++       lda dv
+        sta xt
+        lda dv + 1
+        sta xt + 1
+        lda done
+        sta dv
+        lda done + 1
+        sta dv + 1
+        lda done + 2
+        sta dv + 2
+        lda xt
+        ldy xt + 1
+        jsr xdiv
+        lda dv + 1
+        ora dv + 2
+        bne +
+        lda dv
+        cmp #101
+        bcc ++
++       lda #100
+++      rts
+
+; xdiv: dv (24 bits) /= A/Y (16 bits); rem = the remainder
+xdiv   sta dsr
+        sty dsr + 1
+        lda #0
+        sta rem
+        sta rem + 1
+        ldx #24
+-       asl dv
+        rol dv + 1
+        rol dv + 2
+        rol rem
+        rol rem + 1
+        lda rem
+        sec
+        sbc dsr
+        tay
+        lda rem + 1
+        sbc dsr + 1
+        bcc +
+        sta rem + 1
+        sty rem
+        inc dv
++       dex
+        bne -
+        rts
+
+; printc: num with commas, at prow/pcolm (pcolm moves past it)
+printc  jsr numstr              ; numtxt: the digits
+        ldx #0
+-       lda numtxt, x
+        beq +
+        inx
+        bne -
++       stx nlen
+        ldx #0
+        ldy #0
+pcloop  lda numtxt, x
+        beq pcend
+        sta XTEMP + 64, y
+        iny
+        inx
+        stx fx
+        lda nlen                ; a comma when 3, 6.. digits are left
+        sec
+        sbc fx
+        beq pcloop
+-       cmp #3
+        bcc pcloop
+        beq +
+        sbc #3
+        jmp -
++       lda #','
+        sta XTEMP + 64, y
+        iny
+        jmp pcloop
+pcend   sta XTEMP + 64, y
+        lda #<(XTEMP + 64)
+        ldy #>(XTEMP + 64)
+        jmp pstr
+nlen    !byte 0
+
+; printcw: nlen = num's width with commas (num kept)
+printcw lda num
+        pha
+        lda num + 1
+        pha
+        lda num + 2
+        pha
+        jsr numstr
+        pla
+        sta num + 2
+        pla
+        sta num + 1
+        pla
+        sta num
+        ldx #0
+-       lda numtxt, x
+        beq +
+        inx
+        bne -
++       stx nlen
+        dex                     ; + (digits - 1) / 3 commas
+        txa
+        ldx #0
+-       cmp #3
+        bcc +
+        sbc #3
+        inx
+        bne -
++       txa
+        clc
+        adc nlen
+        sta nlen
+        rts
+
+; fsznum: num = fsize
+fsznum  lda fsize
+        sta num
+        lda fsize + 1
+        sta num + 1
+        lda fsize + 2
+        sta num + 2
+        rts
+
+; presult: carry clear: this file OK, set: failed; to the done page's list
+presult php
+        lda #0
+        rol
+        sta xt                  ; 1: failed
+        lda done                ; the total
+        clc
+        adc tot
+        sta tot
+        lda done + 1
+        adc tot + 1
+        sta tot + 1
+        lda done + 2
+        adc tot + 2
+        sta tot + 2
+        lda nres
+        cmp #NRES
+        bcs ++
+        asl                     ; RESULTS + nres * 32
+        asl
+        asl
+        asl
+        asl
+        tax
+        ldy #0
+-       lda XNAME, y
+        beq +
+        sta RESULTS, x
+        inx
+        iny
+        cpy #25
+        bne -
++       lda #0
+        sta RESULTS, x
+        lda nres
+        asl
+        asl
+        asl
+        asl
+        asl
+        tax
+        lda done
+        sta RESULTS + 26, x
+        lda done + 1
+        sta RESULTS + 27, x
+        lda done + 2
+        sta RESULTS + 28, x
+        lda xt
+        sta RESULTS + 29, x
+        inc nres
+++      plp
+        rts
+
+; ------------------------------------------------------------------ the done page
+; dpage: carry from the protocol (set: failed)
+dpage   php
+        ldx #3                  ; the progress page's rows 3-21, cleared
+        jsr clr5
+        ldx #8
+        jsr clr5
+        ldx #13
+        jsr clr5
+        ldx #18
+        jsr clr5
+        lda #24
+        sta prow
+        lda #0
+        sta pcolm
+        lda #32
+        ldx #40
+        jsr fillrow
+        lda #3
+        sta prow
+        lda #2
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        plp
+        bcc +
+        lda xabort              ; cancelled, the line gone, or failed
+        tax
+        lda dfaillo, x
+        ldy dfailhi, x
+        jsr pstr
+        lda #<t_xfail
+        ldy #>t_xfail
+        ldx #LRED
+        jmp ++
++       lda #<t_dok             ; "Done: 3 files, 78,982 bytes in 0:19."
+        ldy #>t_dok
+        jsr pstr
+        lda nres
+        sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr printc
+        lda #<t_dfiles
+        ldy #>t_dfiles
+        jsr pstr
+        lda tot
+        sta num
+        lda tot + 1
+        sta num + 1
+        lda tot + 2
+        sta num + 2
+        jsr printc
+        lda #<t_din
+        ldy #>t_din
+        jsr pstr
+        lda $a2
+        sec
+        sbc tstart0
+        sta dv
+        lda $a1
+        sbc tstart0 + 1
+        sta dv + 1
+        lda #0
+        sta dv + 2
+        ldx $02a6
+        lda sfps, x
+        ldy #0
+        jsr xdiv
+        lda dv
+        ldy dv + 1
+        jsr pmmss
+        lda #'.'
+        jsr pch
+        lda #<t_xdone
+        ldy #>t_xdone
+        ldx #LGREEN
+++      sta dp
+        sty dp + 1
+        txa
+        ldx #22
+        jsr bar
+        +fkey 24, 33, t_f8, t_xback, 1
+        lda #0                  ; the files
+        sta dx
+-       lda dx
+        cmp nres
+        bcs +++
+        clc
+        adc #5
+        sta prow
+        lda #2
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        lda dx
+        asl
+        asl
+        asl
+        asl
+        asl
+        tax
+        clc
+        adc #<RESULTS
+        sta dp
+        lda #>RESULTS
+        sta dp + 1
+        lda RESULTS + 26, x
+        sta num
+        lda RESULTS + 27, x
+        sta num + 1
+        lda RESULTS + 28, x
+        sta num + 2
+        lda RESULTS + 29, x
+        sta xt
+        jsr prints
+        jsr printcw             ; the size, right-aligned to column 27
+        lda #27
+        sec
+        sbc nlen
+        sta pcolm
+        jsr printc
+        lda #29
+        sta pcolm
+        lda #<t_ok
+        ldy #>t_ok
+        ldx #LGREEN
+        lda xt
+        beq +
+        lda #<t_xfailed
+        ldy #>t_xfailed
+        ldx #LRED
+        jmp ++
++       lda #<t_ok
+        ldy #>t_ok
+++      stx pcl
+        jsr pstr
+        inc dx
+        jmp -
++++     lda xdir                ; downloads: where they went
+        bne +
+        lda nres
+        beq +
+        clc
+        adc #6
+        sta prow
+        lda #2
+        sta pcolm
+        lda #MGREY
+        sta pcl
+        lda #<t_dsaved
+        ldy #>t_dsaved
+        jsr pstr
+        lda #<FOLDER
+        ldy #>FOLDER
+        jsr pstr
+        lda #'.'
+        jsr pch
++       rts
+dx      !byte 0
+
+; clr5: rows X to X + 4 cleared
+clr5    stx prow
+        lda #0
+        sta pcolm
+        lda #32
+        ldx #200
+        jmp fillrow
+
+; ------------------------------------------------------------------ the file picker
+; picker: the folder's files; RETURN picks one, * marks (batch), F1 sends,
+; F8 back
+picker  lda #0
+        sta ktop
+        sta kcur
+        jsr fcd
+        bcc kfill
+        jsr cdhome
+kfill   jsr klist
+kdraw   jsr cls
+        jsr header
+        lda #<t_kpick           ; "Pick Files"
+        sta dp
+        lda #>t_kpick
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        +fkeyw 23, 0, t_return, t_kpk, 1, 7
+        +fkey 23, 15, t_star, t_kmark, 1
+        +fkey 24, 0, t_f1, t_ksend, 1
+        +fkey 24, 33, t_f8, t_xback, 1
+        +put 20, 2, LGREY, t_khelp
+kredraw jsr krows
+        jsr kbar
+kkeys   jsr GETIN
+        beq kkeys
+        cmp #$11
+        bne +
+        lda kcur
+        clc
+        adc #1
+        cmp kn
+        bcs kkeys
+        sta kcur
+        jmp kscroll
++       cmp #$91
+        bne +
+        lda kcur
+        beq kkeys
+        dec kcur
+        jmp kscroll
++       cmp #$0d
+        bne +
+        jmp kret
++       cmp #'*'
+        bne +
+        jmp kstar
++       cmp #$85
+        bne +
+        jmp ksend
++       cmp #$8c
+        beq +
+        cmp #$5f
+        bne kkeys
++       rts
+
+kscroll lda kcur                ; 16 rows: 3-18
+        cmp ktop
+        bcs +
+        sta ktop
++       lda kcur
+        sec
+        sbc ktop
+        cmp #16
+        bcc +
+        lda kcur
+        sec
+        sbc #15
+        sta ktop
++       jmp kredraw
+
+; krows: the visible names
+krows   lda #0
+        sta krow
+-       lda krow
+        clc
+        adc #3
+        sta prow
+        lda #0
+        sta pcolm
+        lda #32
+        ldx #40
+        jsr fillrow
+        lda krow
+        clc
+        adc ktop
+        cmp kn
+        bcs +
+        jsr kentry              ; xp = the entry
+        jsr kshow
++       inc krow
+        lda krow
+        cmp #16
+        bne -
+        rts
+
+; kshow: entry xp on prow (krow + ktop is kcur: white)
+kshow   lda krow
+        clc
+        adc ktop
+        cmp kcur
+        php
+        ldy #0
+        lda (xp), y
+        bpl +
+        lda #1                  ; marked: the heart
+        sta pcolm
+        lda #LRED
+        sta pcl
+        lda #G_HEART
+        jsr putc
++       ldy #0
+        lda (xp), y
+        and #$10
+        sta kisdir
+        lda #LGREY
+        ldx kisdir
+        beq +
+        lda #LBLUE
++       plp
+        bne +
+        lda #WHITE
++       sta pcl
+        lda #3
+        sta pcolm
+        lda xp
+        clc
+        adc #4
+        sta dp
+        lda xp + 1
+        adc #0
+        sta dp + 1
+        jsr prints
+        lda kisdir
+        beq +
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        ldy #4                  ; (not "..")
+        lda (xp), y
+        cmp #'.'
+        beq ++
+        lda #'/'
+        jmp pch
++       ldy #1                  ; a file: its size, right-aligned to 38
+        lda (xp), y
+        sta num
+        iny
+        lda (xp), y
+        sta num + 1
+        iny
+        lda (xp), y
+        sta num + 2
+        jsr printcw
+        lda #39
+        sec
+        sbc nlen
+        sta pcolm
+        jmp printc
+++      rts
+
+; kentry: xp = entry A
+kentry  sta xt                  ; * 33
+        lda #0
+        sta xt + 1
+        sta xp + 1
+        lda xt
+        asl
+        rol xp + 1
+        asl
+        rol xp + 1
+        asl
+        rol xp + 1
+        asl
+        rol xp + 1
+        asl
+        rol xp + 1
+        clc
+        adc xt
+        sta xp
+        lda xp + 1
+        adc #>DIRBUF
+        sta xp + 1
+        rts
+
+; kbar: "3 Marked, 78,982 bytes", or the folder
+kbar    lda #0
+        sta km
+        sta kbytes
+        sta kbytes + 1
+        sta kbytes + 2
+        sta kx
+-       lda kx
+        cmp kn
+        bcs +
+        jsr kentry
+        ldy #0
+        lda (xp), y
+        bpl ++
+        inc km
+        ldy #1
+        lda (xp), y
+        clc
+        adc kbytes
+        sta kbytes
+        iny
+        lda (xp), y
+        adc kbytes + 1
+        sta kbytes + 1
+        iny
+        lda (xp), y
+        adc kbytes + 2
+        sta kbytes + 2
+++      inc kx
+        jmp -
++       lda km
+        bne +
+        lda #<t_knone           ; nothing marked
+        sta dp
+        lda #>t_knone
+        sta dp + 1
+        jmp ++
++       sta num                 ; into XTEMP: "3 Marked, 78,982 bytes"
+        lda #0
+        sta num + 1
+        sta num + 2
+        jsr numstr
+        ldx #0
+        jsr kcpy
+        ldy #0
+-       lda t_kmk, y
+        sta XTEMP, x
+        beq +
+        inx
+        iny
+        bne -
++       lda kbytes
+        sta num
+        lda kbytes + 1
+        sta num + 1
+        lda kbytes + 2
+        sta num + 2
+        jsr numstr
+        jsr kcpy
+        ldy #0
+-       lda t_bytes, y
+        sta XTEMP, x
+        beq +
+        inx
+        iny
+        bne -
++       lda #<XTEMP
+        sta dp
+        lda #>XTEMP
+        sta dp + 1
+++      ldx #22
+        lda #LBLUE
+        jmp bar
+kcpy    ldy #0
+-       lda numtxt, y
+        beq +
+        sta XTEMP, x
+        inx
+        iny
+        bne -
++       rts
+
+; kret: RETURN: into a folder, or this file picked (only it)
+kret    lda kcur
+        jsr kentry
+        ldy #0
+        lda (xp), y
+        and #$10
+        beq +
+        lda xp                  ; a folder: there
+        clc
+        adc #4
+        sta zs
+        lda xp + 1
+        adc #0
+        sta zs + 1
+        jsr cdstr
+        jsr kpath
+        lda #0
+        sta kcur
+        sta ktop
+        jmp kfill
++       lda #0                  ; a file: picked
+        sta npick
+        lda kcur
+        jsr kadd
+        rts
+
+; kstar: * marks (batch) or picks (one file)
+kstar   jsr batch
+        bcc kret
+        lda kcur
+        jsr kentry
+        ldy #0
+        lda (xp), y
+        and #$10
+        bne +
+        lda (xp), y
+        eor #$80
+        sta (xp), y
++       lda kcur                ; and on to the next
+        clc
+        adc #1
+        cmp kn
+        bcs +
+        sta kcur
++       jmp kscroll
+
+; ksend: F1: the marked ones (or this one), then the transfer
+ksend   lda #0
+        sta npick
+        sta kx
+-       lda kx
+        cmp kn
+        bcs +
+        jsr kentry
+        ldy #0
+        lda (xp), y
+        bpl ++
+        lda kx
+        jsr kadd
+++      inc kx
+        jmp -
++       lda npick
+        bne +
+        lda kcur
+        jsr kentry
+        ldy #0
+        lda (xp), y
+        and #$10
+        bne ++
+        lda kcur
+        jsr kadd
++       pla                     ; (not back to tpage: straight on)
+        pla
+        jsr xrun
+        jmp tpage
+++      jmp kkeys
+
+; kadd: entry A to PICKS (8 at most)
+kadd    jsr kentry
+        lda npick
+        cmp #NPICK
+        bcs ++
+        asl
+        asl
+        asl
+        asl
+        asl
+        tax
+        ldy #4
+-       lda (xp), y
+        sta PICKS, x
+        beq +
+        inx
+        iny
+        cpy #33
+        bne -
++       inc npick
+++      rts
+
+; kpath: FOLDER = where we are now (GET_PATH)
+kpath   lda #<FOLDER
+        sta zd
+        lda #>FOLDER
+        sta zd + 1
+        jmp getpath
+
+; klist: the folder into DIRBUF: "..", the folders, then the files (two
+; passes); each file's size from FILE_STAT
+klist   lda #0
+        sta kn
+        lda #$10                ; ".."
+        sta DIRBUF
+        lda #'.'
+        sta DIRBUF + 4
+        sta DIRBUF + 5
+        lda #0
+        sta DIRBUF + 6
+        inc kn
+        lda #$10
+        jsr kpass
+        lda #$00
+        jsr kpass
+        ldx #0                  ; the sizes
+        stx kx
+-       lda kx
+        cmp kn
+        bcs +
+        jsr kentry
+        ldy #0
+        lda (xp), y
+        and #$10
+        bne ++
+        jsr kstat
+++      inc kx
+        jmp -
++       rts
+
+; kpass: READ_DIR, the entries whose folder bit ($10) is A
+kpass   sta kwant
+        lda #$13                ; OPEN_DIR
+        jsr dos
+        jsr dosok
+        bcs kpdone
+        lda #$14                ; READ_DIR: a packet a name
+        jsr dos
+        jsr ucmd
+kpnext  lda #<XTEMP
+        sta dp
+        lda #>XTEMP
+        sta dp + 1
+        lda #0
+        sta cnt
+        sta cnt + 1
+        jsr uread
+        lda cnt
+        cmp #2
+        bcc kpack
+        lda XTEMP
+        and #$10
+        cmp kwant
+        bne kpack
+        lda XTEMP + 1           ; (no . / .. / hidden)
+        cmp #'.'
+        beq kpack
+        lda kn
+        cmp #DIRMAX
+        bcs kpack
+        jsr kentry
+        ldy #0
+        lda XTEMP
+        and #$10
+        sta (xp), y
+        ldy #4
+        ldx #1
+-       cpx cnt
+        beq +
+        cpy #32
+        beq +
+        lda XTEMP, x
+        sta (xp), y
+        inx
+        iny
+        bne -
++       lda #0
+        sta (xp), y
+        inc kn
+kpack   jsr uack
+        cmp #$30                ; more?
+        bne kpdone
+        jsr unext
+        jmp kpnext
+kpdone  rts
+
+; kstat: entry xp's size (FILE_STAT)
+kstat   lda #$08
+        jsr dos
+        lda xp
+        clc
+        adc #4
+        sta zs
+        lda xp + 1
+        adc #0
+        sta zs + 1
+        jsr addstr
+        jsr udo
+        jsr statcode
+        bne +
+        ldy #1
+        lda RXBUF
+        sta (xp), y
+        iny
+        lda RXBUF + 1
+        sta (xp), y
+        iny
+        lda RXBUF + 2
+        sta (xp), y
++       rts
+
+; ------------------------------------------------------------------ the folder and files
+; fcd: StrikeTerm's folder, then FOLDER (made if it isn't there); carry
+; set if it can't be
+fcd     jsr cdhome
+        lda #<FOLDER
+        sta zs
+        lda #>FOLDER
+        sta zs + 1
+        lda FOLDER
+        beq +
+        jsr cdstr
+        bcc +
+        lda #$16                ; CREATE_DIR, then there
+        jsr dos
+        jsr addstr
+        jsr dosok
+        lda #<FOLDER
+        sta zs
+        lda #>FOLDER
+        sta zs + 1
+        jmp cdstr
++       clc
+        rts
+
+; fopenw: XNAME to write (made new, or emptied); carry set: no
+fopenw  lda #0
+        sta wlen
+        lda #$02
+        jsr dos
+        lda #$0a                ; write, create always
+        jsr addch
+xfnam   lda #<XNAME
+        sta zs
+        lda #>XNAME
+        sta zs + 1
+        jsr addstr
+        jmp dosok
+
+; fput: A to the file
+fput    ldx wlen
+        sta WBUF, x
+        inx
+        stx wlen
+        cpx #240
+        bcs fflush
+        rts
+; fflush: the file's waiting bytes written; carry set: the write failed
+fflush  lda wlen
+        beq +
+        lda #$05                ; WRITE_DATA
+        jsr dos
+        lda #0
+        jsr addch
+        jsr addch
+        ldx #0
+-       stx fx
+        lda WBUF, x
+        jsr addch
+        ldx fx
+        inx
+        cpx wlen
+        bne -
+        lda #0
+        sta wlen
+        jmp dosok
++       clc
+        rts
+
+fclosew jsr fflush
+        php
+        jsr fclose
+        plp
+        rts
+
+; fopenr: XNAME to read; fsize its size; carry set: no
+fopenr  lda #0
+        sta frlen
+        sta rpos
+        lda #$02
+        jsr dos
+        lda #$01
+        jsr addch
+        jsr xfnam
+        bcs +
+        lda #$07                ; FILE_INFO: the size
+        jsr dos
+        jsr dosok
+        lda RXBUF
+        sta fsize
+        lda RXBUF + 1
+        sta fsize + 1
+        lda RXBUF + 2
+        sta fsize + 2
+        clc
++       rts
+
+; fget: the next byte to A; carry set at the end (or an error)
+fget    ldx rpos
+        cpx frlen
+        bcc +
+        lda #$04                ; READ_DATA, 255
+        jsr dos
+        lda #255
+        jsr addch
+        lda #0
+        jsr addch
+        lda #<RBUF
+        sta dp
+        lda #>RBUF
+        sta dp + 1
+        jsr udodp
+        lda cnt
+        sta frlen
+        beq ++
+        ldx #0
+        stx rpos
++       lda RBUF, x
+        inc rpos
+        clc
+        rts
+++      sec
+        rts
+
+; fseek: the read position to fpos (3 bytes)
+fseek   lda #$06
+        jsr dos
+        lda fpos
+        jsr addch
+        lda fpos + 1
+        jsr addch
+        lda fpos + 2
+        jsr addch
+        lda #0
+        jsr addch
+        lda #0
+        sta frlen
+        sta rpos
+        jmp dosok
+
+; ------------------------------------------------------------------ the line
+; lget: the next byte from the board to A, waiting up to X seconds;
+; carry set: nothing came (or RUN/STOP: xabort 1, the line gone: 2)
+lget    stx lsec
+        lda $a2
+        sta lt0
+        lda $a1
+        sta lt0 + 1
+lgetl   lda xlpos
+        cmp llen
+        bcc lgot
+        jsr lread
+        bcs lgone
+        lda llen
+        bne lgetl
+        jsr ptick
+        lda $91                 ; RUN/STOP
+        cmp #$7f
+        bne +
+        lda #1
+        sta xabort
+        sec
+        rts
++       lda $a2                 ; waited long enough?
+        sec
+        sbc lt0
+        sta lw
+        lda $a1
+        sbc lt0 + 1
+        sta lw + 1
+        jsr lwlimit
+        bcc lgetl
+        rts
+lgone   lda #2
+        sta xabort
+        sec
+        rts
+
+; lwlimit: carry set when lw (frames) has reached lsec seconds
+lwlimit ldx $02a6
+        lda sfps, x
+        sta lfr
+        lda #0
+        sta lmax
+        sta lmax + 1
+        ldx lsec
+        beq ++
+-       lda lmax
+        clc
+        adc lfr
+        sta lmax
+        bcc +
+        inc lmax + 1
++       dex
+        bne -
+++      lda lw + 1
+        cmp lmax + 1
+        bne +
+        lda lw
+        cmp lmax
++       rts
+
+; lgot: a byte from LINEBUF, through telnet's escaping when the board
+; speaks it
+lgot    ldx xlpos
+        lda LINEBUF + 2, x
+        inc xlpos
+        ldx tnseen
+        bne +
+        clc
+        rts
++       ldx tnst
+        bne lt1
+        cmp #$ff
+        bne +
+        lda #1
+        sta tnst
+        jmp lgetl
++       ldx lastcr
+        beq +
+        ldx #0
+        stx lastcr
+        cmp #0                  ; CR NUL: the CR alone
+        beq lgetlj
++       cmp #$0d
+        bne +
+        ldx #1
+        stx lastcr
++       clc
+        rts
+lgetlj  jmp lgetl
+lt1     cpx #1
+        bne lt2
+        ldx #0
+        stx tnst
+        stx lastcr
+        cmp #$ff                ; IAC IAC: 255
+        bne +
+        clc
+        rts
++       cmp #$fa                ; SB: to IAC SE
+        bne +
+        lda #3
+        sta tnst
+        bne lgetlj
++       cmp #$fb                ; WILL..DONT: the option follows
+        bcc lgetlj
+        lda #2
+        sta tnst
+        bne lgetlj
+lt2     cpx #2
+        bne +
+        lda #0                  ; (the option: let go)
+        sta tnst
+        beq lgetlj
++       cpx #3
+        bne +
+        cmp #$ff
+        bne lgetlj
+        lda #4
+        sta tnst
+        bne lgetlj
++       ldx #3                  ; 4: IAC SE ends it
+        cmp #$f0
+        bne +
+        ldx #0
++       stx tnst
+        jmp lgetl
+
+; lread: READ_SOCKET into LINEBUF (254 at most); carry set: the line's gone
+lread   lda #0
+        sta xlpos
+        sta llen
+        lda online
+        bne +
+        sec
+        rts
++       ldx #3
+        lda #$10
+        jsr cmd3
+        lda sock
+        jsr addch
+        lda #254
+        jsr addch
+        lda #0
+        jsr addch
+        lda #<LINEBUF
+        sta dp
+        lda #>LINEBUF
+        sta dp + 1
+        jsr udodp
+        jsr statcode
+        beq +
+        cmp #2                  ; 02,NO DATA
+        beq ++
+        lda #0                  ; closed
+        sta online
+        sec
+        rts
++       lda LINEBUF
+        sta llen
+++      clc
+        rts
+
+; lpeek: carry clear if a byte waits (nothing read)
+lpeek   lda xlpos
+        cmp llen
+        bne +
+        jsr lread
+        bcs ++
+        lda llen
+        beq ++
++       clc
+        rts
+++      sec
+        rts
+
+; ldrain: everything the board sends for X tenths of a second (42 at
+; most), let go
+ldrain  stx lsec
+        ldy $02a6
+        lda #0
+        cpx #0
+        beq ++
+-       clc
+        adc fptenth, y
+        dex
+        bne -
+++      sta lmax
+        lda $a2
+        sta lt0
+-       jsr lread
+        bcs +
+        lda $91
+        cmp #$7f
+        beq +
+        lda $a2
+        sec
+        sbc lt0
+        cmp lmax
+        bcc -
++       lda #0
+        sta xlpos
+        sta llen
+        rts
+fptenth !byte 6, 5              ; frames a tenth: NTSC, PAL
+
+; lput: A to the board (telnet: 255 twice, CR then NUL)
+lput    ldx tnseen
+        beq lputr
+        cmp #$ff
+        bne +
+        jsr lputr
+        lda #$ff
+        jmp lputr
++       cmp #$0d
+        bne lputr
+        jsr lputr
+        lda #0
+lputr   ldx txlen
+        sta TXBUF, x
+        inx
+        stx txlen
+        cpx #240
+        bcs lflush
+        rts
+
+; lflush: the waiting bytes to the board (WRITE_SOCKET)
+lflush  lda txlen
+        beq ++
+        ldx #3
+        lda #$11
+        jsr cmd3
+        lda sock
+        jsr addch
+        ldx #0
+-       stx fx
+        lda TXBUF, x
+        jsr addch
+        ldx fx
+        inx
+        cpx txlen
+        bne -
+        lda #0
+        sta txlen
+        jsr udo
+++      rts
+
+; lputs: the 0-terminated text at A/Y to the board
+lputs   sta xq
+        sty xq + 1
+        ldy #0
+-       lda (xq), y
+        beq +
+        sty fx2
+        jsr lput
+        ldy fx2
+        iny
+        bne -
++       rts
+
+; ------------------------------------------------------------------ CRC-16
+; crcinit: the CRC-16/XMODEM table (polynomial $1021)
+crcinit ldx #0
+--      lda #0
+        sta xt
+        stx xt + 1              ; crc = i << 8
+        ldy #8
+-       asl xt
+        rol xt + 1
+        bcc +
+        lda xt
+        eor #$21
+        sta xt
+        lda xt + 1
+        eor #$10
+        sta xt + 1
++       dey
+        bne -
+        lda xt
+        sta CRCLO, x
+        lda xt + 1
+        sta CRCHI, x
+        inx
+        bne --
+        rts
+
+; crcadd: crc (crc: low, crc + 1: high) with byte A; A, X, Y kept
+crcadd  pha
+        stx crcx
+        eor crc + 1
+        tax
+        lda crc
+        eor CRCHI, x
+        sta crc + 1
+        lda CRCLO, x
+        sta crc
+        ldx crcx
+        pla
+        rts
+crcx    !byte 0
+
+; ------------------------------------------------------------------ texts and names
+s_xdl   !raw "downloads", 0
+t_xtitle !raw "Transfer", 0
+t_xchg  !raw "Change", 0
+t_xstart !raw "Start", 0
+t_xback !raw "Back", 0
+t_dname !raw "download.prg", 0
+t_tdir  !raw "Direction", 0
+t_tpro  !raw "Protocol", 0
+t_tfold !raw "Folder", 0
+t_tfile !raw "File", 0
+tnamelo !byte <t_tdir, <t_tpro, <t_tfold, <t_tfile
+tnamehi !byte >t_tdir, >t_tpro, >t_tfold, >t_tfile
+t_xdown !raw "Download", 0
+t_xup   !raw "Upload", 0
+t_xnamed !raw "Named by the board", 0
+t_xnone !raw "None picked", 0
+t_xmarked !raw " files marked", 0
+t_hdir  !raw "Download from the board, or upload.", 0
+t_hfold !raw "Where files go, and come from.", 0
+t_hpick !raw "RETURN: pick the file(s) to send.", 0
+t_xhname !raw "RETURN: the name to save it as.", 0
+t_hnamed !raw "Batch: the board names the files.", 0
+thelplo !byte <t_hdir, 0, <t_hfold
+thelphi !byte >t_hdir, 0, >t_hfold
+t_xpickf !raw "Pick a file first (File: RETURN).", 0
+t_xnamef !raw "Give it a name first (File: RETURN).", 0
+t_xfold !raw "That folder can't be used.", 0
+
+t_pn0   !raw "Punter", 0
+t_pn1   !raw "Multi-Punter", 0
+t_pn2   !raw "Xmodem", 0
+t_pn3   !raw "Xmodem-CRC", 0
+t_pn4   !raw "Xmodem-1K", 0
+t_pn5   !raw "Ymodem", 0
+t_pn6   !raw "Zmodem", 0
+t_pn7   !raw "Kermit", 0
+pnamelo !byte <t_pn0, <t_pn1, <t_pn2, <t_pn3, <t_pn4, <t_pn5, <t_pn6, <t_pn7
+pnamehi !byte >t_pn0, >t_pn1, >t_pn2, >t_pn3, >t_pn4, >t_pn5, >t_pn6, >t_pn7
+t_ph0   !raw "Punter: C64 boards, one file.", 0
+t_ph1   !raw "Multi-Punter: C64 boards, many files.", 0
+t_ph2   !raw "Xmodem: one file, no name or size.", 0
+t_ph3   !raw "Xmodem-CRC: Xmodem, better checked.", 0
+t_ph4   !raw "Xmodem-1K: Xmodem in 1K blocks.", 0
+t_ph5   !raw "Ymodem: names and sizes, many files.", 0
+t_ph6   !raw "Zmodem: one file or many.", 0
+t_ph7   !raw "Kermit: slow but sure, many files.", 0
+phelplo !byte <t_ph0, <t_ph1, <t_ph2, <t_ph3, <t_ph4, <t_ph5, <t_ph6, <t_ph7
+phelphi !byte >t_ph0, >t_ph1, >t_ph2, >t_ph3, >t_ph4, >t_ph5, >t_ph6, >t_ph7
+
+t_pdown !raw "Download: ", 0
+t_pup   !raw "Upload: ", 0
+t_xrecv !raw "Receiving...", 0
+t_xsend !raw "Sending...", 0
+t_xstopk !raw "RUN/STOP", 0
+t_xcancel !raw "Cancel", 0
+t_lfile !raw "File", 0
+t_lsize !raw "Size", 0
+t_ldone !raw "Done", 0
+t_lblk  !raw "Blocks", 0
+t_lerr  !raw "Errors", 0
+t_lspd  !raw "Speed", 0
+t_ltime !raw "Time", 0
+t_lfiles !raw "Files", 0
+t_bytes !raw " bytes", 0
+t_bps   !raw " bytes a second", 0
+t_xabout !raw ", about ", 0
+t_left  !raw " left", 0
+t_xof    !raw " of ", 0
+
+t_dok   !raw "Done: ", 0
+t_dfiles !raw " file(s), ", 0
+t_din   !raw " bytes in ", 0
+t_xdone !raw "Done", 0
+t_xfail !raw "Failed", 0
+t_ok    !raw "OK", 0
+t_xfailed !raw "FAILED", 0
+t_dsaved !raw "Saved in ", 0
+t_df0   !raw "It didn't work: the board gave up.", 0
+t_df1   !raw "Cancelled.", 0
+t_df2   !raw "The line went.", 0
+dfaillo !byte <t_df0, <t_df1, <t_df2
+dfailhi !byte >t_df0, >t_df1, >t_df2
+
+t_kpick !raw "Pick Files", 0
+t_kpk   !raw "Pick", 0
+t_star  !raw "*", 0
+t_kmark !raw "Mark", 0
+t_ksend !raw "Send", 0
+t_khelp !raw "* marks files for a batch protocol.", 0
+t_knone !raw "Nothing marked", 0
+t_kmk   !raw " Marked, ", 0
+
+; ------------------------------------------------------------------ the core's numbers
+xsp     !byte 0
+xdir    !byte 0                 ; 0 download, 1 upload
+xproto  !byte 0
+xabort  !byte 0                 ; 1 cancelled, 2 the line went
+tfld    !byte 0
+tfx     !byte 0
+tlen    !byte 0
+npick   !byte 0
+nres    !byte 0
+nfiles  !byte 0
+tot     !byte 0, 0, 0
+done    !byte 0, 0, 0
+fsize   !byte 0, 0, 0
+fpos    !byte 0, 0, 0
+blocks  !word 0
+errs    !word 0
+xsecs    !word 0
+speed   !word 0
+pct     !byte 0
+pcells  !byte 0
+pcx     !byte 0
+plast   !byte 0
+fstart  !word 0
+tstart0 !word 0
+dv      !byte 0, 0, 0
+dsr     !word 0
+rem     !word 0
+crc     !word 0
+wlen    !byte 0
+frlen    !byte 0
+rpos    !byte 0
+fx      !byte 0
+fx2     !byte 0
+txlen   !byte 0
+xlpos    !byte 0
+llen    !byte 0
+lsec    !byte 0
+lt0     !word 0
+lw      !word 0
+lmax    !word 0
+lfr     !byte 0
+tnst    !byte 0
+lastcr  !byte 0
+ktop    !byte 0
+kcur    !byte 0
+kn      !byte 0
+krow    !byte 0
+kx      !byte 0
+km      !byte 0
+kisdir  !byte 0
+kwant   !byte 0
+kbytes  !byte 0, 0, 0
+
+xcend
+        !if xcend > XCORE + XCSIZE { !error "the transfer core is over 8K: ", xcend - XCORE }
+        !fill XCORE + XCSIZE - xcend, 0

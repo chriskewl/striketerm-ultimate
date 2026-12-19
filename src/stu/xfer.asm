@@ -1,0 +1,96 @@
+; StrikeTerm Ultimate - file transfers: the resident part
+; by Chris Kewl
+;
+; The session page's F7 (xfer): $8000-$97ff, $9c00-$9fff and $a000-$bfff
+; kept in the REU's bank 1, the transfer core (st-ultimate.xfr's first
+; part, kept in bank 1 from $4000 since start-up) run at $a000, everything
+; put back after. xpart brings a protocol part to $8000 for the core.
+
+XBANK   = 1                     ; the REU bank: what's kept, and the parts
+XKEEP1  = $0000                 ; $8000-$97ff (6K)
+XKEEP2  = $1800                 ; $a000-$bfff (8K)
+XKEEP3  = $3800                 ; $9c00-$9fff (1K)
+XPARTS  = $4000                 ; the core (XCSIZE), then the protocol
+XCHUNKS = 6                     ; parts (XPSIZE each): Punter, Xmodem /
+                                ; Ymodem, Zmodem, Kermit: 24K, read in 4K
+                                ; pieces at start-up
+
+xok     !byte 0                 ; 1: the parts are in the REU (start-up)
+xlast   !byte 0                 ; the last direction (bit 7) and protocol
+tnseen  !byte 0                 ; 1: this board speaks telnet
+x2off   !byte 0                 ; 1: a transfer: the bars' bank 2 copy left alone
+
+; xfer: the transfer pages (F7 on the session page)
+xfer    lda xok
+        bne +
+        rts
++       jsr mstop               ; (ANSI's music: its tune is in $8f00)
+        lda #$90                ; keep what's there
+        jsr xkeep
+        lda #>XCSIZE            ; the core
+        sta xdlen + 1
+        lda #$91
+        ldx #>XCORE
+        ldy #>XPARTS
+        jsr xdmal
+        inc x2off               ; (the status bar: not into $8400)
+        jsr XCORE
+        lda #$91                ; all back
+        jsr xkeep
+        lda #0
+        sta x2off
+        inc sdirty              ; (the bars: bank 2's copy again)
+        inc idirty
+        rts
+
+; xkeep: command A ($90 to the REU, $91 back) for the three kept areas
+xkeep   sta xcmd
+        lda #$18                ; $8000-$97ff
+        ldx #>$8000
+        ldy #>XKEEP1
+        jsr xkeep1
+        lda #$20                ; $a000-$bfff
+        ldx #>$a000
+        ldy #>XKEEP2
+        jsr xkeep1
+        lda #$04                ; $9c00-$9fff
+        ldx #>$9c00
+        ldy #>XKEEP3
+xkeep1  sta xdlen + 1
+        lda xcmd
+        jmp xdmal
+xcmd    !byte 0
+
+; xpart: protocol part A (0 Punter, 1 Xmodem/Ymodem, 2 Zmodem, 3 Kermit)
+; to $8000
+xpart   tax
+        lda #(>XPARTS) + (>XCSIZE) ; (the first after the core)
+-       dex
+        bmi +
+        clc
+        adc #>XPSIZE
+        jmp -
++       tay
+        lda #$91
+        ldx #>XPROT
+
+; xdma6: command A, XPSIZE bytes: C64 page X, REU bank 1 page Y
+xdma6   pha
+        lda #>XPSIZE
+        sta xdlen + 1
+        pla
+; xdmal: the same, xdlen + 1 pages
+xdmal   stx REUC64 + 1
+        sty REUADR + 1
+        ldx #0
+        stx REUC64
+        stx REUADR
+        stx REULEN
+        stx REUCTL
+        ldx #XBANK
+        stx REUADR + 2
+        ldx xdlen + 1
+        stx REULEN + 1
+        sta REUCMD
+        rts
+xdlen   !byte 0, 0

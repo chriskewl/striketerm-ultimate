@@ -117,8 +117,10 @@ sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
         clc
         adc #SPRP
         sta $c3f8, x            ; (bank 3's screen, $c000)
+        ldy x2off               ; (not during a transfer: its code is there)
+        bne sbp2
         sta $83f8, x            ; (bank 2's, ANSI's colors, $8000)
-        dex
+sbp2    dex
         bpl -
         jsr stick
         lda $d021
@@ -767,8 +769,11 @@ sdrawi  lda #IROW * 3           ; the info line: rows 10-20 from sbuf 0-10
         adc #>SPR3
         sta sd3 + 1
         sec
-        sbc #(SPR3 - SPR2) >> 8 ; (bank 2's copy: $4000 lower)
-        sta sd2 + 1
+        sbc #(SPR3 - SPR2) >> 8 ; (bank 2's copy: $4000 lower; not during
+        ldx x2off               ; a transfer, whose code is there: bank 3
+        beq +                   ; twice instead)
+        lda sd3 + 1
++       sta sd2 + 1
         lda ss                  ; its bytes in each sbuf row: from ss * 3
         asl
         adc ss

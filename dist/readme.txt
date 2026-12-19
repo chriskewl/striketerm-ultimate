@@ -19,8 +19,10 @@ registers) while it runs. Your own settings come back when you switch off.
 The network must be set up in the C64U's menu (F2) first.
 
 UPDATING: keep your own st-ultimate.ini (your boards) when you
-copy a new build over the folder. Copy st-ultimate.ovl with the .prg:
-it holds the Help and About pages, and only works with its own build.
+copy a new build over the folder. Copy st-ultimate.ovl and
+st-ultimate.xfr with the .prg: the .ovl holds the Help, About and CONFIG
+pages, the .xfr the file transfers, and each only works with its own
+build.
 
 NEW IN 0.4
 - CONFIG (F7 on the board list), for every board:
@@ -193,7 +195,21 @@ IN THIS BUILD
   so a color change can tint its neighbor.
 - Columns: C64 boards run at 40 and ANSI boards at 80 whatever the
   setting says; ANSI 40 and C64 80 come later.
-- Save to is kept with each board; downloads aren't in yet.
-- Not yet: text in the borders, file transfers, modules.
+- Not yet: text in the borders, modules.
+
+FILE TRANSFERS (new in this test build, on the way to 0.5)
+- On a board: C= F1 for the session page, then F7 Transfer.
+- Direction: Download or Upload. Protocol: Punter, Multi-Punter, Xmodem,
+  Xmodem-CRC, Xmodem-1K, Ymodem (batch), Zmodem, Kermit (CRSR left/right
+  changes it). Folder: the board's Save to folder (the downloads folder
+  when it's empty). File: the name, for the protocols that don't send one
+  (Punter, Xmodem).
+- Upload: RETURN on File picks from the folder; * marks up to 8 files for
+  the batch protocols (Multi-Punter, Ymodem, Zmodem, Kermit).
+- F1 starts; the progress page shows the file, bytes, blocks and errors.
+  RUN/STOP cancels. The done page lists each file, OK or FAILED.
+- Start the board's side first (its download or upload menu), then F1.
+- These are new: tested against Linux's lrzsz, G-Kermit and CCGMS's
+  Punter code, not yet against many real boards. Bug reports welcome.
 
 The built-in boards come from the Telnet BBS Guide (December 2026).

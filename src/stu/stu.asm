@@ -89,6 +89,7 @@ fp      = $16                   ; ANSI: font pointer
 
 ; ------------------------------------------------------------------ start
 !source "macros.asm"
+!source "xdefs.asm"
         * = $0801
         !byte $0b, $08, $0a, $00, $9e, $32, $30, $36, $31, $00, $00, $00
         * = $080d
@@ -187,6 +188,7 @@ sbtname !raw "Cottonwood BBS", 0
         sta cfbar
         jsr boot2_              ; the folder and the boards
         jsr ov3pre              ; st-ultimate.ovl (into the REU, if any)
+        jsr xpre                ; st-ultimate.xfr (into the REU's bank 1)
         jsr boot3_              ; its line, a second, the board list
         lda bootbar
         sta cfbar
@@ -1946,6 +1948,7 @@ waitlist
         sta txcount + 1
         sta txcount + 2
         sta tstate
+        sta tnseen              ; (telnet: not until the board says so)
         lda $a2                 ; start time (jiffies)
         sta tstart
         lda $a1
@@ -2281,6 +2284,8 @@ tstat2  cpx #2
         sta topt
         lda #0
         sta tstate
+        lda #1                  ; (a negotiation: this board speaks telnet)
+        sta tnseen
         lda tverb
         cmp #$fd                ; DO x -> WONT x
         bne +
@@ -2595,6 +2600,13 @@ session lda #$0b                ; black while switching (SIDAmp's way)
         jsr bufsave
         jsr bufline
         jmp --
++       cmp #$88                ; F7: file transfers (xfer.asm)
+        bne +
+        lda online
+        beq --
+        jsr xfer
+        jsr sesspage
+        jmp --
 +       cmp #$8c                ; F8: the board list
         bne +
         jmp boardlist
@@ -2703,6 +2715,13 @@ sesspage
         +fkey 24, 0, t_f6, t_hangup, 1
         jmp ++
 +       +fkey 24, 0, t_f6, t_hangup, 0   ; (offline: nothing to hang up)
+++      lda online              ; F7: transfers, while online with the parts
+        beq +
+        lda xok
+        beq +
+        +fkey 24, 15, t_f7, t_xfer, 1
+        jmp ++
++       +fkey 24, 15, t_f7, t_xfer, 0
 ++      +fkey 24, 33, t_f8, t_list, 1
         +fkey 23, 33, t_f5, t_bsave, 1
         jsr bufline
@@ -3240,7 +3259,8 @@ t_recv  !raw "Received", 0
 t_sent  !raw "Sent", 0
 t_time  !raw "Time", 0
 t_board2 !raw "Board", 0
-t_hangup !raw "Hang up", 0
+t_hangup !raw "Hang Up", 0
+t_xfer  !raw "Transfer", 0
 t_list  !raw "List", 0
 t_lostt !raw " Connection Lost ", 0
 t_hungup !raw "The board hung up.", 0
@@ -3302,6 +3322,7 @@ t_backw !raw "Back", 0
 !source "boards.asm"
 !source "music.asm"
 !source "saver.asm"
+!source "xfer.asm"
 !source "bgansi.asm"
 !source "capture.asm"
 !source "palette.asm"
@@ -3428,7 +3449,8 @@ bttail
 btend
 BOOTPG  = >(btend - bttail + 255)
         !if btend - bttail > $f00 { !error "the start-up screen is over $f00 (ANSI's bitmap ends at $bf40)" }
-        !if NOCHECK = 1 { TAILEND = $a000 } else { TAILEND = RXBUF }   ; (test build: up to the bitmap, nothing below it is used before the copies)
+TAILEND = $a000                 ; (up to the bitmap: ansiinit copies the tail
+                                ; away before anything uses $9800-$9fff)
         !if btend > TAILEND { !error "the program's tail is past TAILEND" }
         !if hdend - hdtail > $300 { !error "the header is over 3 pages" }
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
