@@ -525,6 +525,8 @@ pfclose php
 pmrecv  lda #60                 ; Multi-Punter: a name line, or the end
         sta pmto
 pmnext  lda #0
+        sta pmg1
+        sta pmg2
         sta pmlen
         sta pmtab
         sta pmeot
@@ -539,7 +541,22 @@ pmnext  lda #0
         jmp pmfail
         clc
         rts
-+       cmp #$0d
++       sta pmg3                ; (the last three bytes: GOO before any
+        ldx pmtab               ; name line means the line came before
+        bne +                   ; we started, and the terminal had it)
+        ldx pmg1
+        cpx #'G'
+        bne +
+        ldx pmg2
+        cpx #'O'
+        bne +
+        cmp #'O'
+        bne +
+        jmp pmmiss
++       ldx pmg2
+        stx pmg1
+        sta pmg2
+        cmp #$0d
         bne +
         lda pmtab
         bne pmline
@@ -614,6 +631,19 @@ pmnend0 jsr pfopen
         jmp pmnext
 pmfail  sec
         rts
+pmmiss  ldx #12                 ; the name missed: download.prg
+-       lda t_pmdl, x
+        sta XNAME, x
+        dex
+        bpl -
+        lda #0
+        sta pmg1
+        sta pmg2
+        jmp pmnend0
+t_pmdl  !raw "download.prg", 0
+pmg1    !byte 0
+pmg2    !byte 0
+pmg3    !byte 0
 pmext   !raw "seq", 0, "usr", 0, "prg", 0
 
 ; psend: upload: Punter (the first picked) or Multi-Punter (all of them)
