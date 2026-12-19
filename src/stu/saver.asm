@@ -70,7 +70,8 @@ svreset lda #0
 svcheck lda online              ; a live call: never, and from 0 after it
         bne svreset
         lda cfsav               ; CONFIG: None
-        bne svnot
+        cmp #2
+        beq svnot
         ldx cfdel
         lda svsec + 1
         cmp svdhi, x
@@ -128,6 +129,7 @@ saver   lda zd                  ; (the screen's caller may hold these)
         lda $a2                 ; (somewhere new each time)
         eor $d012
         sta svseed
+        jsr svpick
 svnext  jsr svplace
         lda #SVHOP
         sta svhop
@@ -172,16 +174,24 @@ svback  lda #$91                ; the screen back as it was
         rts
 
 ; svplace: a random row and column, the logo drawn there
-svplace jsr svrand
--       cmp #25 - SVH + 1
+svplace lda #26
+        sec
+        sbc svh
+        sta svm
+        jsr svrand
+-       cmp svm
         bcc +
-        sbc #25 - SVH + 1
+        sbc svm
         jmp -
 +       sta svrow
+        lda #41
+        sec
+        sbc svw
+        sta svm
         jsr svrand
--       cmp #40 - SVW + 1
+-       cmp svm
         bcc +
-        sbc #40 - SVW + 1
+        sbc svm
         jmp -
 +       sta svcol
         lda #0                  ; (0: the logo; 32: spaces over it)
@@ -216,18 +226,18 @@ svdraw  sta svch
         adc #$18                ; ($d800 - $c000)
         sta zs + 1
         ldx #0                  ; X: the logo's cell
-        lda #SVH
+        lda svh
         sta svleft
 --      ldy #0
 -       lda svch
         bne +
-        lda svcode, x
+        lda svbc, x
 +       sta (zd), y
-        lda svcolor, y
+        lda svbk, x
         sta (zs), y
         inx
         iny
-        cpy #SVW
+        cpy svw
         bne -
         lda zd
         clc
@@ -243,6 +253,120 @@ svdraw  sta svch
 svch    !byte 0
 svt8    !byte 0
 svleft  !byte 0
+svm     !byte 0
+
+; svpick: the logo CONFIG asks for into svbc / svbk (codes, colors),
+; svw x svh: STU Logo (14 x 6: the big STU from the start-up screen,
+; StrikeTerm, Ultimate and the version) or Rainbow 64 (12 x 3)
+svpick  ldx #SVBN - 1
+-       lda #32
+        sta svbc, x
+        lda #WHITE
+        sta svbk, x
+        dex
+        bpl -
+        lda cfsav
+        beq svpstu
+        lda #SVW                ; Rainbow 64: its color by column
+        sta svw
+        lda #SVH
+        sta svh
+        ldx #0
+--      ldy #0
+-       lda svcode, x
+        sta svbc, x
+        lda svcolor, y
+        sta svbk, x
+        inx
+        iny
+        cpy #SVW
+        bne -
+        cpx #SVW * SVH
+        bne --
+        rts
+svpstu  lda #14
+        sta svw
+        lda #6
+        sta svh
+        ldx #0                  ; rows 0-3: the big letters, columns 1-12
+        ldy #1                  ; (S and T white, U yellow)
+--      lda #0
+        sta svm
+-       lda svstu, x
+        sta svbc, y
+        lda #WHITE
+        pha
+        lda svm
+        cmp #8
+        pla
+        bcc +
+        lda #YELLOW
++       sta svbk, y
+        inx
+        iny
+        inc svm
+        lda svm
+        cmp #12
+        bne -
+        iny                     ; (the row's last column, the next's first)
+        iny
+        cpx #48
+        bne --
+        ldy #4 * 14 + 2         ; StrikeTerm, white, row 4
+        lda #<t_name1
+        ldx #>t_name1
+        jsr svtext
+        lda #WHITE
+        ldx #4 * 14 + 2
+        jsr svcolr
+        ldy #5 * 14             ; Ultimate (yellow) and the version (grey)
+        lda #<t_name2
+        ldx #>t_name2
+        jsr svtext
+        iny
+        sty svm
+        lda #<t_ver
+        ldx #>t_ver
+        jsr svtext
+        lda #YELLOW
+        ldx #5 * 14
+-       sta svbk, x
+        inx
+        cpx svm
+        bne -
+        lda #LGREY
+        ldx svm
+-       sta svbk, x
+        inx
+        cpx #6 * 14
+        bne -
+        rts
+svcolr  ldy #10                 ; (StrikeTerm's 10 cells: color A)
+-       sta svbk, x
+        inx
+        dey
+        bne -
+        rts
+
+; svtext: the text at A (lo) / X (hi) into svbc from Y on; Y after it
+svtext  sta svtp + 1
+        stx svtp + 2
+        ldx #0
+svtp    lda $ffff, x
+        beq +
+        jsr asc2scr
+        sta svbc, y
+        inx
+        iny
+        bne svtp
++       rts
+
+SVBN    = 14 * 6                ; the biggest logo's cells
+svw     !byte 0
+svh     !byte 0
+svbc    !fill SVBN, 32
+svbk    !fill SVBN, 1
+svstu   !fill 48, 32            ; the big STU (svmake, at start-up)
 
 ; svrand: the next pseudo-random byte
 svrand  lda svseed

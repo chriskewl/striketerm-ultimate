@@ -65,7 +65,8 @@ ckeys   jsr GETIN
         beq *+5
         jmp cmoved
         ldx csav
-        bne *+5
+        cpx #2
+        beq *+5
         jmp cmoved
         inc cfld
         jmp cmoved
@@ -79,7 +80,8 @@ ckeys   jsr GETIN
         beq *+5
         jmp cmoved
         ldx csav
-        bne *+5
+        cpx #2
+        beq *+5
         jmp cmoved
         dec cfld
         jmp cmoved
@@ -219,7 +221,8 @@ cfield  lda cfx
 cgrey   cpx #CF_DEL
         bne +
         ldy csav
-        beq +
+        cpy #2
+        bne +
         lda #DGREY
 +       rts
 
@@ -230,13 +233,12 @@ chelp   jsr eclr
         sta dp
         lda chelphi, x
         sta dp + 1
-        cpx #CF_SAV             ; the saver set to None
+        cpx #CF_SAV             ; the saver: a line for each choice
         bne +
-        lda csav
-        beq +
-        lda #<t_chnone
+        ldy csav
+        lda chsvlo, y
         sta dp
-        lda #>t_chnone
+        lda chsvhi, y
         sta dp + 1
 +
         lda #20
@@ -284,15 +286,15 @@ cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfcount !byte 3, 2, 2, 7, 2, 2, 2, 5, 2 ; values a field has
-cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 20, 25 ; its first in cvallo / cvalhi
+cfcount !byte 3, 2, 2, 7, 2, 2, 3, 5, 2 ; values a field has
+cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 21, 26 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
-        !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_crb64, <t_cnone
+        !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_cstu, <t_crb64, <t_cnone
         !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30, <t_cbtb, <t_cres
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
-        !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_crb64, >t_cnone
+        !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cnone
         !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
 cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist, <t_cfsav, <t_cfdel, <t_cfaft
 cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist, >t_cfsav, >t_cfdel, >t_cfaft
@@ -329,6 +331,7 @@ t_cfavs !raw "Favorites", 0
 t_chlist !raw "The list shown at start.", 0
 t_cfsav !raw "Screen Saver", 0
 t_cfdel !raw "Saver Delay", 0
+t_cstu  !raw "STU Logo", 0
 t_crb64 !raw "Rainbow 64", 0
 t_cnone !raw "None", 0
 t_cd1   !raw "1 Minute", 0
@@ -337,6 +340,9 @@ t_cd5   !raw "5 Minutes", 0
 t_cd10  !raw "10 Minutes", 0
 t_cd30  !raw "30 Minutes", 0
 t_chsav !raw "Rainbow 64 when no call is on.", 0
+t_chstu !raw "STU Logo when no call is on.", 0
+chsvlo  !byte <t_chstu, <t_chsav, <t_chnone
+chsvhi  !byte >t_chstu, >t_chsav, >t_chnone
 t_chnone !raw "No screen saver.", 0
 t_chdel !raw "How long idle before it starts.", 0
 t_cfaft !raw "Transfer End", 0

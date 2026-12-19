@@ -519,6 +519,7 @@ blogo   ldx #0                  ; the version's width
         sbc bw
         lsr
         sta blx
+        sta bstu
         lda #'S'
         ldx #WHITE
         jsr bigch
@@ -546,7 +547,23 @@ blogo   ldx #0                  ; the version's width
 +++     ldy biy
         iny
         bne -
-++      rts
+++
+bsvcp   ldy #0                  ; the saver's copy of the big STU (svstu)
+        ldx bstu
+-       lda SCREEN + 40, x
+        sta svstu, y
+        lda SCREEN + 80, x
+        sta svstu + 12, y
+        lda SCREEN + 120, x
+        sta svstu + 24, y
+        lda SCREEN + 160, x
+        sta svstu + 36, y
+        inx
+        iny
+        cpy #12
+        bne -
+        rts
+bstu    !byte 0
 biy     !byte 0
 blx      !byte 0
 

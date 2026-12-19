@@ -3147,7 +3147,7 @@ quit    lda online          ; a call open: Yes / No first
 ; ------------------------------------------------------------------ text (ASCII)
 t_name1 !raw "StrikeTerm", 0
 t_name2 !raw "Ultimate", 0
-t_ver   !raw "v0.4", 0
+t_ver   !raw "v0.40", 0
 t_blist !raw "Board List", 0
 t_hname !raw "Name", 0
 t_hport !raw "Port", 0

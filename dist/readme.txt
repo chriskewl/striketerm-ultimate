@@ -81,8 +81,9 @@ NEW IN 0.4
   there takes a board off and the list closes up. Saved in
   st-ultimate.ini as favorite=yes. CONFIG's Start List picks the list
   StrikeTerm opens on: All or Favorites (list= in [config]).
-- Screen saver (CONFIG: Screen Saver, Saver Delay): Rainbow 64, the
-  logo hopping on black, after 1, 2, 5, 10 or 30 minutes with no key
+- Screen saver (CONFIG: Screen Saver, Saver Delay): STU Logo (the
+  start-up screen's big STU, StrikeTerm, Ultimate and the version) or
+  Rainbow 64, hopping on black, after 1, 2, 5, 10 or 30 minutes with no key
   pressed (5 to start with). Only when no call is on: never during a
   live call, and the count starts when the line goes. Any key brings
   the screen back and does nothing else. None turns it off.

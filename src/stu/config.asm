@@ -13,7 +13,7 @@
 ;                                   palette: Ultimate 64 family, C64U) or
 ;                                   the C64's
 ;   list=all | favorites            the board list StrikeTerm starts on
-;   saver=rainbow64 | none          the screen saver (saver.asm)
+;   saver=stu | rainbow64 | none    the screen saver (saver.asm)
 ;   delay=1 | 2 | 5 | 10 | 30       minutes idle before it starts
 ;   after=board | results          after a good transfer: back to the
 ;                                   board, or the results page
@@ -31,7 +31,7 @@ cfbar   !byte 0                 ; 0 on, 1 off
 cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
 cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
 cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
-cfsav   !byte 0                 ; 0 Rainbow 64, 1 none
+cfsav   !byte 0                 ; 0 STU Logo, 1 Rainbow 64, 2 none
 cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
 cfaft   !byte 0                 ; 0 back to the board, 1 the results
 
@@ -183,13 +183,10 @@ cwrite  jsr wstart
         lda #<s_cfsav
         ldy #>s_cfsav
         jsr wadd
-        lda #<s_rb64
-        ldy #>s_rb64
         ldx cfsav
-        beq +
-        lda #<s_none
-        ldy #>s_none
-+       jsr wadd
+        lda svinilo, x
+        ldy svinihi, x
+        jsr wadd
         jsr wnl
         lda #<s_cfdel
         ldy #>s_cfdel
@@ -305,11 +302,14 @@ cfret   rts
         lda ckey2
         cmp #'a'
         bne +
-        ldy #0                  ; saver: rainbow64 / none
+        ldy #0                  ; saver: stu / rainbow64 / none
         lda cval1
-        cmp #'n'
+        cmp #'r'
         bne ++
         iny
+++      cmp #'n'
+        bne ++
+        ldy #2
 ++      sty cfsav
         rts
 +       cmp #'p'
@@ -362,6 +362,9 @@ t_s12   !raw "1200", 0
 t_s3    !raw "300", 0
 s_cflist !raw "list=", 0
 s_cfsav !raw "saver=", 0
+s_stu   !raw "stu", 0
+svinilo !byte <s_stu, <s_rb64, <s_none
+svinihi !byte >s_stu, >s_rb64, >s_none
 s_rb64  !raw "rainbow64", 0
 s_none  !raw "none", 0
 s_cfdel !raw "delay=", 0
