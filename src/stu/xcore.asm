@@ -2150,6 +2150,29 @@ ldrain  stx lsec
         rts
 fptenth !byte 6, 5              ; frames a tenth: NTSC, PAL
 
+; lwait: X tenths pass, the line left alone (what the board sends next
+; stays for the terminal); RUN/STOP ends it
+lwait   ldy $02a6
+        lda #0
+        cpx #0
+        beq ++
+-       clc
+        adc fptenth, y
+        dex
+        bne -
+++      sta lmax
+        lda $a2
+        sta lt0
+-       lda $91
+        cmp #$7f
+        beq +
+        lda $a2
+        sec
+        sbc lt0
+        cmp lmax
+        bcc -
++       rts
+
 ; lput: A to the board (telnet: 255 twice, CR then NUL)
 lput    ldx tnseen
         beq lputr

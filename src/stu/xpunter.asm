@@ -198,8 +198,8 @@ endoff  lda #W_ACK
         sta ptries
 -       ldx #W_SB
         jsr pputw
-        ldx #10
-        jsr ldrain
+        ldx #10                 ; (waiting, not reading: the board's own
+        jsr lwait               ; words after this are for the screen)
         dec ptries
         bne -
         clc
