@@ -459,8 +459,12 @@ xp2a cmp #$41                ; a-z (unshifted, the menus' lower case)
         rts
 +       sec
         rts
-++      cmp #$20
-        rts                     ; (space to @: as they are; below: none)
+++      cmp #$20                ; below space: none (carry set)
+        bcc +
+        clc                     ; space to @: as they are
+        rts
++       sec
+        rts
 
 ; ------------------------------------------------------------------ start
 xgo  lda xdir
