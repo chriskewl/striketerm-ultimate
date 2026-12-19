@@ -38,8 +38,22 @@ xmain   tsx
         jsr setname
         jmp tpage
 
-; xexit: back to the session page (whatever the stack holds)
-xexit   lda xproto
+; xexit: back to the session page (whatever the stack holds); what was
+; read and not used (the board's text after a transfer) goes to the
+; terminal: RXBUF, xrxn
+xexit   ldy #0
+        ldx xlpos
+-       cpx llen
+        bcs +
+        cpy #240
+        bcs +
+        lda LINEBUF + 2, x
+        sta RXBUF + 2, y
+        inx
+        iny
+        bne -
++       sty xrxn
+        lda xproto
         ldx xdir
         beq +
         ora #$80
@@ -100,16 +114,18 @@ tpage   jsr cls
         ldx #22
         lda #LBLUE
         jsr bar
-        +fkeyw 23, 15, t_crsr, t_fieldw, 1, 5
-        +fkeyw 23, 27, t_return, t_xchg, 1, 7
-        +fkey 24, 0, t_f1, t_xstart, 1
-        +fkey 24, 33, t_f8, t_xback, 1
+        +fkey 23, 0, t_f1, t_xstart, 1   ; columns 0, 15, 32
+        +fkey 23, 15, t_f3, t_xboard, 1
+        +fkey 23, 32, t_f5, t_xfiles, 1
+        +fkeyw 24, 0, t_crsr, t_fieldw, 1, 5
+        +fkeyw 24, 15, t_return, t_xchg, 1, 7
+        +fkey 24, 32, t_f8, t_xback, 1
         lda #0
         sta tfx
 -       jsr tfield
         inc tfx
         lda tfx
-        cmp #4
+        cmp #TFN
         bne -
         jsr thelp
 tkeys   jsr GETIN
@@ -117,7 +133,7 @@ tkeys   jsr GETIN
         cmp #$11                ; CRSR down
         bne +
         lda tfld
-        cmp #3
+        cmp #TFN - 1
         beq tkeys
         inc tfld
         bne tmoved
@@ -127,9 +143,13 @@ tkeys   jsr GETIN
         beq tkeys
         dec tfld
         jmp tmoved
-+       cmp #$0d                ; RETURN: change
++       cmp #$0d                ; RETURN: change (on Start: go)
         bne +
-        jmp tchange
+        lda tfld
+        cmp #TFN - 1
+        bne tret
+        jmp xgo
+tret    jmp tchange
 +       cmp #$1d                ; CRSR right / left on Protocol: the next,
         bne +                   ; the one before
         lda tfld
@@ -145,6 +165,14 @@ tkeys   jsr GETIN
 +       cmp #$85                ; F1: start
         bne +
         jmp xgo
++       cmp #$86                ; F3: straight back to the board
+        bne +
+        inc xterm
+        jmp xexit
++       cmp #$87                ; F5: the folder's files, to look at
+        bne +
+        jsr kbrowse
+        jmp tpage
 +       cmp #$8c                ; F8, <-: back to the session page
         beq ++
         cmp #$5f
@@ -157,7 +185,7 @@ tmoved  lda #0                  ; every field again (the old one grey)
 -       jsr tfield
         inc tfx
         lda tfx
-        cmp #4
+        cmp #TFN
         bne -
         jsr thelp
         jmp tkeys
@@ -212,8 +240,30 @@ batch   ldx xproto
         rts
 pbatch  !byte 0, 1, 0, 0, 0, 1, 1, 1
 
-; tfield: field tfx, row 3 + 2 * tfx
+; tfield: field tfx, row 3 + 2 * tfx; Start (the last): a button on row 13
+TFN     = 5                     ; Direction, Protocol, Folder, File, Start
 tfield  lda tfx
+        cmp #TFN - 1
+        bne tfrow
+        lda #13
+        sta prow
+        lda #15
+        sta pcolm
+        lda #WHITE
+        ldx tfld
+        cpx #TFN - 1
+        bne +
+        lda #YELLOW
++       sta pcl
+        lda #<t_xbtn
+        sta dp
+        lda #>t_xbtn
+        sta dp + 1
+        +rev $80
+        jsr prints
+        +rev 0
+        rts
+tfrow   lda tfx
         asl
         clc
         adc #3
@@ -327,7 +377,12 @@ thelp   jsr eclr
         lda #LGREY
         sta pcl
         lda tfld
-        cmp #1
+        cmp #TFN - 1
+        bne thnot
+        lda #<t_hstart
+        ldy #>t_hstart
+        jmp tfput
+thnot   cmp #1
         bne +
         ldx xproto              ; each protocol's line
         lda phelplo, x
@@ -497,6 +552,7 @@ xrun    jsr fcd
         jsr xpart               ; (resident: the part to $8000)
         lda #0
         sta nres
+        sta nbad
         sta nfiles
         sta xabort
         sta tot
@@ -515,7 +571,16 @@ xrun    jsr fcd
 ++      php
         jsr lflush
         plp
-        jsr dpage
+        bcs xrdone              ; After Transfer: Back to Board: a good
+        lda nbad                ; one (none failed) goes straight back
+        bne xrdone
+        lda nres
+        beq xrdone
+        lda cfaft
+        bne xrdone
+        inc xterm
+        jmp xexit
+xrdone  jsr dpage
 waitk   jsr GETIN
         cmp #$8c
         beq +
@@ -1106,6 +1171,9 @@ presult php
         lda #0
         rol
         sta xt                  ; 1: failed
+        beq +
+        inc nbad
++
         lda done                ; the total
         clc
         adc tot
@@ -1327,7 +1395,28 @@ clr5    stx prow
 ; ------------------------------------------------------------------ the file picker
 ; picker: the folder's files; RETURN picks one, * marks (batch), F1 sends,
 ; F8 back
+; kbrowse: F5 Files: the same list, only to look (folders open); FOLDER
+; as it was after
+kbrowse ldx #63
+-       lda FOLDER, x
+        sta kfsave, x
+        dex
+        bpl -
+        lda #1
+        sta kview
+        jsr kpick0
+        lda #0
+        sta kview
+        ldx #63
+-       lda kfsave, x
+        sta FOLDER, x
+        dex
+        bpl -
+        rts
+
 picker  lda #0
+        sta kview
+kpick0  lda #0
         sta ktop
         sta kcur
         jsr fcd
@@ -1336,7 +1425,21 @@ picker  lda #0
 kfill   jsr klist
 kdraw   jsr cls
         jsr header
-        lda #<t_kpick           ; "Pick Files"
+        lda kview
+        bne *+5
+        jmp kdpick
+        lda #<t_kfiles          ; "Files": only to look
+        sta dp
+        lda #>t_kfiles
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        +fkeyw 24, 0, t_return, t_kopen, 1, 7
+        +fkey 24, 32, t_f8, t_xback, 1
+        +put 20, 2, LGREY, t_kvhelp
+        jmp kredraw
+kdpick  lda #<t_kpick           ; "Pick Files"
         sta dp
         lda #>t_kpick
         sta dp + 1
@@ -1346,7 +1449,7 @@ kdraw   jsr cls
         +fkeyw 23, 0, t_return, t_kpk, 1, 7
         +fkey 23, 15, t_star, t_kmark, 1
         +fkey 24, 0, t_f1, t_ksend, 1
-        +fkey 24, 33, t_f8, t_xback, 1
+        +fkey 24, 32, t_f8, t_xback, 1
         +put 20, 2, LGREY, t_khelp
 kredraw jsr krows
         jsr kbar
@@ -1370,12 +1473,15 @@ kkeys   jsr GETIN
 +       cmp #$0d
         bne +
         jmp kret
-+       cmp #'*'
++       ldx kview               ; (looking only: no marks, no send)
+        bne kknot
+        cmp #'*'
         bne +
         jmp kstar
 +       cmp #$85
-        bne +
+        bne kknot
         jmp ksend
+kknot
 +       cmp #$8c
         beq +
         cmp #$5f
@@ -1513,7 +1619,28 @@ kentry  sta xt                  ; * 33
         rts
 
 ; kbar: "3 Marked, 78,982 bytes", or the folder
-kbar    lda #0
+kbar    lda kview
+        beq kbmark
+        ldx #0                  ; looking: the folder, its last 32
+-       lda FOLDER, x
+        beq +
+        inx
+        bne -
++       txa
+        sec
+        sbc #32
+        bcs +
+        lda #0
++       clc
+        adc #<FOLDER
+        sta dp
+        lda #>FOLDER
+        adc #0
+        sta dp + 1
+        ldx #22
+        lda #LBLUE
+        jmp bar
+kbmark  lda #0
         sta km
         sta kbytes
         sta kbytes + 1
@@ -1614,6 +1741,9 @@ kret    lda kcur
         sta kcur
         sta ktop
         jmp kfill
++       lda kview               ; (looking only: a file stays)
+        beq +
+        jmp kkeys
 +       lda #0                  ; a file: picked
         sta npick
         lda kcur
@@ -2115,6 +2245,35 @@ lread   lda #0
 ++      clc
         rts
 
+; lsbskip: the sender's last S/B words (3 seconds at most), let go; the
+; first other byte stays, for the terminal
+lsbskip lda $a2
+        sta sbt0
+-       jsr lpeek
+        bcs +
+        ldx xlpos
+        lda LINEBUF + 2, x
+        cmp #'S'
+        beq ++
+        cmp #'/'
+        beq ++
+        cmp #'B'
+        bne +++
+++      ldx #1
+        jsr lget
+        jmp lsbskip             ; (3 seconds again, from this one)
++       lda $91                 ; (nothing yet: RUN/STOP, or the time)
+        cmp #$7f
+        beq +++
+        lda $a2
+        sec
+        sbc sbt0
+        cmp #180
+        bcc -
++++
+sbdone  rts
+sbt0    !byte 0
+
 ; lpeek: carry clear if a byte waits (nothing read)
 lpeek   lda xlpos
         cmp llen
@@ -2282,6 +2441,13 @@ t_xtitle !raw "Transfer", 0
 t_xchg  !raw "Change", 0
 t_xstart !raw "Start", 0
 t_xback !raw "Back", 0
+t_xboard !raw "Board", 0
+t_xfiles !raw "Files", 0
+t_xbtn  !raw "  Start  ", 0
+t_hstart !raw "RETURN starts the transfer.", 0
+t_kfiles !raw "Files", 0
+t_kopen !raw "Open", 0
+t_kvhelp !raw "RETURN opens a folder.", 0
 t_dname !raw "download.prg", 0
 t_tdir  !raw "Direction", 0
 t_tpro  !raw "Protocol", 0
@@ -2379,6 +2545,9 @@ tfx     !byte 0
 tlen    !byte 0
 npick   !byte 0
 nres    !byte 0
+nbad    !byte 0
+kview   !byte 0
+kfsave  !fill 64, 0
 nfiles  !byte 0
 tot     !byte 0, 0, 0
 done    !byte 0, 0, 0

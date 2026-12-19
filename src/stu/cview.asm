@@ -488,7 +488,7 @@ t_kf5   !raw "C=F5", 0
 t_kf7   !raw "C=F7", 0
 t_kf8o  !raw "F8", 0
 t_kmenu !raw "Menu", 0
-t_kcapt !raw "Rec", 0
+t_kcapt !raw "Transfer", 0
 t_kscroll !raw "Scroll", 0
 t_khang !raw "End", 0
 t_klist !raw "Board list", 0

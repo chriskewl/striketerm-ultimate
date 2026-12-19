@@ -19,12 +19,18 @@ xok     !byte 0                 ; 1: the parts are in the REU (start-up)
 xlast   !byte 0                 ; the last direction (bit 7) and protocol
 tnseen  !byte 0                 ; 1: this board speaks telnet
 x2off   !byte 0                 ; 1: a transfer: the bars' bank 2 copy left alone
+xrxn    !byte 0                 ; bytes the core left in RXBUF for the terminal
+xterm   !byte 0                 ; 1: the core asks for the board's screen next
+                                ; (F3 Board, or After Transfer: Back to Board)
 
 ; xfer: the transfer pages (F7 on the session page)
 xfer    lda xok
         bne +
         rts
-+       jsr mstop               ; (ANSI's music: its tune is in $8f00)
++       lda #0
+        sta xterm
+        sta xrxn
+        jsr mstop               ; (ANSI's music: its tune is in $8f00)
         lda #$90                ; keep what's there
         jsr xkeep
         lda #>XCSIZE            ; the core

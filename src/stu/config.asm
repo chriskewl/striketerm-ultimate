@@ -15,9 +15,13 @@
 ;   list=all | favorites            the board list StrikeTerm starts on
 ;   saver=rainbow64 | none          the screen saver (saver.asm)
 ;   delay=1 | 2 | 5 | 10 | 30       minutes idle before it starts
+;   after=board | results          after a good transfer: back to the
+;                                   board, or the results page
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
-CFN     = 8                     ; fields
+CFN     = 9                     ; fields
+CF_SAV  = 6                     ; the saver, its delay (the delay grey and
+CF_DEL  = 7                     ; skipped with no saver)
 CFROW0  = 3                     ; on rows 3, 5, 7
 CFVAL   = 15                    ; values from column 15
 
@@ -29,6 +33,7 @@ cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
 cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
 cfsav   !byte 0                 ; 0 Rainbow 64, 1 none
 cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
+cfaft   !byte 0                 ; 0 back to the board, 1 the results
 
 ; capply: the settings put to work
 capply  jsr palmap               ; (ANSI's colors: palette.asm)
@@ -194,6 +199,17 @@ cwrite  jsr wstart
         ldy cwdelhi, x
         jsr wadd
         jsr wnl
+        lda #<s_cfaft
+        ldy #>s_cfaft
+        jsr wadd
+        lda #<s_aboard
+        ldy #>s_aboard
+        ldx cfaft
+        beq +
+        lda #<s_results
+        ldy #>s_results
++       jsr wadd
+        jsr wnl
         jmp wsend
 
 ; cfkey (iniline, in [config]): key=value, X at the key in lbuf
@@ -220,7 +236,16 @@ cfkey   lda lbuf, x
         jsr lower
         sta cval2
         lda ckey1
-        cmp #'c'                ; cursor: off / steady / blink
+        cmp #'a'                ; after: board / results
+        bne +
+        ldy #0
+        lda cval1
+        cmp #'r'
+        bne ++
+        iny
+++      sty cfaft
+        rts
++       cmp #'c'                ; cursor: off / steady / blink
         bne +
         lda ckey2               ; (colors: pc / c64)
         cmp #'o'
@@ -350,6 +375,9 @@ cwdelhi !byte >s_d1, >s_d2, >s_d5, >s_d10, >s_d30
 cdel1   !raw "12513"            ; delay= in the ini: its first two characters
 cdel2   !byte 0, 0, 0, '0', '0'
 s_all   !raw "all", 0
+s_cfaft !raw "after=", 0
+s_aboard !raw "board", 0
+s_results !raw "results", 0
 s_favs  !raw "favorites", 0
 
 s_cfsec !raw $0a, "[config]", $0a, 0

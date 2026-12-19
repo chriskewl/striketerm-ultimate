@@ -490,7 +490,8 @@ prnext  lda PBUF + 4            ; the next block
         ldx #W_SB
         ldy #10
         jsr hs
-+       clc
++       jsr lsbskip             ; (its last S/Bs: not onto the screen)
+        clc
         rts
 prfail  sec
         rts

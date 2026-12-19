@@ -101,7 +101,7 @@ capline +put 11, 2, MGREY, t_capt
         lda #>t_capno
         sta dp + 1
 +       jsr prints
-        +fkey 23, 15, t_f3, t_capk, 1
+        +fkey 24, 15, t_f7, t_capk, 1
         rts
 
 capt    !byte 0                 ; 1: capturing

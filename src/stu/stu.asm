@@ -2011,8 +2011,14 @@ tloop   jsr ablink              ; (a blinking cursor, if CONFIG says)
         jsr bgsync              ; (ANSI's papers to the sprites)
         lda online
         beq tkey
-        jsr netread             ; board -> screen
-        lda rxlen
+        lda xrxn                ; (bytes a transfer read past its end)
+        beq tnread
+        sta rxlen
+        lda #0
+        sta xrxn
+        beq tshow
+tnread  jsr netread             ; board -> screen
+tshow   lda rxlen
         beq +
         jsr ahide
         jsr showrx
@@ -2030,10 +2036,9 @@ tkey    jsr GETIN
         cmp #$89                ; C= F1: the session page
         bne +
         jmp session
-+       cmp #$8a                ; C= F3: capture on / off
++       cmp #$8a                ; C= F3: the transfer page
         bne +
-        jsr captoggle
-        jmp tloop
+        jmp termxfer
 +       cmp #$8b                ; C= F5: scrollback
         bne +
         jmp scrollb
@@ -2562,13 +2567,37 @@ s_quote !byte 0
 s_ins   !byte 0
 s_bg    !byte 0
 
+; termxfer: C= F3: the transfer page straight from the board's screen;
+; back to it after, or to the session page (F8 there)
+termxfer
+        lda online
+        beq +
+        lda xok
+        bne ++
++       jmp tloop
+++      lda #$0b                ; black while switching
+        sta $d011
+        jsr savet
+        lda #$1b
+        sta $d011
+        jsr xfer
+        lda xterm
+        beq +
+        jmp backterm
++       lda #0                  ; (see above: RXBUF)
+        sta xrxn
+        lda #$0b
+        sta $d011
+        jmp sessin
+
 ; ------------------------------------------------------------------ session page (C= F1)
 session lda #$0b                ; black while switching (SIDAmp's way)
         sta $d011
         lda haveterm
         beq +
         jsr savet
-+       jsr sesspage
++
+sessin  jsr sesspage
         lda #$1b
         sta $d011
 --      jsr sesstime
@@ -2590,7 +2619,7 @@ session lda #$0b                ; black while switching (SIDAmp's way)
         jsr hangup
 ++      jsr sesspage
         jmp --
-+       cmp #$86                ; F3: capture on / off
++       cmp #$88                ; F7: capture on / off
         bne +
         jsr captoggle
         jsr capline
@@ -2600,11 +2629,16 @@ session lda #$0b                ; black while switching (SIDAmp's way)
         jsr bufsave
         jsr bufline
         jmp --
-+       cmp #$88                ; F7: file transfers (xfer.asm)
++       cmp #$86                ; F3: file transfers (xfer.asm)
         bne +
         lda online
         beq --
         jsr xfer
+        lda xterm               ; (F3 Board there, or Back to Board)
+        beq ++
+        jmp backterm
+++      lda #0                  ; (the session page's own UCI calls reuse
+        sta xrxn                ; RXBUF: what was left there is gone)
         jsr sesspage
         jmp --
 +       cmp #$8c                ; F8: the board list
@@ -2709,21 +2743,21 @@ sesspage
         lda #LRED
 +       ldx #22
         jsr bar
-        +fkey 23, 0, t_f1, t_board2, 1   ; left, middle, right: F1, F3, F5 on 23;
-        lda online                       ; F6, F8 on 24
+        +fkey 23, 0, t_f1, t_board2, 1   ; columns 0, 15, 32: F1 F3 F5 on 23,
+        lda online                       ; F6 F7 F8 on 24
         beq +
         +fkey 24, 0, t_f6, t_hangup, 1
         jmp ++
 +       +fkey 24, 0, t_f6, t_hangup, 0   ; (offline: nothing to hang up)
-++      lda online              ; F7: transfers, while online with the parts
+++      lda online              ; F3: transfers, while online with the parts
         beq +
         lda xok
         beq +
-        +fkey 24, 15, t_f7, t_xfer, 1
+        +fkey 23, 15, t_f3, t_xfer, 1
         jmp ++
-+       +fkey 24, 15, t_f7, t_xfer, 0
-++      +fkey 24, 33, t_f8, t_list, 1
-        +fkey 23, 33, t_f5, t_bsave, 1
++       +fkey 23, 15, t_f3, t_xfer, 0
+++      +fkey 24, 32, t_f8, t_list, 1
+        +fkey 23, 32, t_f5, t_bsave, 1   ; (F7 Capture: capline)
         jsr bufline
         jmp capline             ; (capture: capture.asm)
 

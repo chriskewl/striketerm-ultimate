@@ -20,6 +20,8 @@ cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
         sta csav
         lda cfdel
         sta cdel
+        lda cfaft
+        sta caft
         lda #0
         sta cfld
         jsr cls
@@ -47,9 +49,9 @@ cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
         lda #LBLUE
         jsr bar
         +fkey 23, 0, t_f1, t_save, 1
-        +fkeyw 23, 15, t_crsr, t_fieldw, 1, 5
-        +fkeyw 23, 27, t_return, t_changw, 1, 7
-        +fkey 24, 33, t_f8, t_backw, 1
+        +fkeyw 24, 0, t_crsr, t_fieldw, 1, 5
+        +fkeyw 24, 15, t_return, t_changw, 1, 7
+        +fkey 24, 32, t_f8, t_backw, 1
 ckeys   jsr GETIN
         beq ckeys
         cmp #$11                ; CRSR down / up: the next field
@@ -57,11 +59,14 @@ ckeys   jsr GETIN
         lda cfld
         cmp #CFN - 1
         beq ckeys
-        cmp #CFN - 2            ; (the delay: not with no saver)
-        bne cdown
+        sta clast
+        inc cfld
+        cmp #CF_SAV             ; (the delay: skipped with no saver)
+        beq *+5
+        jmp cmoved
         ldx csav
-        bne ckeys
-cdown   sta clast
+        bne *+5
+        jmp cmoved
         inc cfld
         jmp cmoved
 +       cmp #$91
@@ -69,6 +74,13 @@ cdown   sta clast
         lda cfld
         beq ckeys
         sta clast
+        dec cfld
+        cmp #CF_DEL + 1
+        beq *+5
+        jmp cmoved
+        ldx csav
+        bne *+5
+        jmp cmoved
         dec cfld
         jmp cmoved
 +       cmp #$8c                ; F8 (or <-): back, nothing changed
@@ -121,9 +133,9 @@ cset    ldy cfld                ; (no turbo: the view stays standard;
         sta cfx
         jsr cfield
         lda cfld                ; the saver: its delay grey or not
-        cmp #CFN - 2
+        cmp #CF_SAV
         bne +
-        lda #CFN - 1
+        lda #CF_DEL
         sta cfx
         jsr cfield
         jsr chelp
@@ -204,7 +216,7 @@ cfield  lda cfx
         jmp prints
 
 ; cgrey (cfield): the delay, with no saver: dark grey (A: the color)
-cgrey   cpx #CFN - 1
+cgrey   cpx #CF_DEL
         bne +
         ldy csav
         beq +
@@ -218,7 +230,7 @@ chelp   jsr eclr
         sta dp
         lda chelphi, x
         sta dp + 1
-        cpx #CFN - 2            ; the saver set to None
+        cpx #CF_SAV             ; the saver set to None
         bne +
         lda csav
         beq +
@@ -252,6 +264,8 @@ csave   lda ccur
         sta cfsav
         lda cdel
         sta cfdel
+        lda caft
+        sta cfaft
         jsr capply
         jmp esaved              ; (the edit screen's: saving, or its error)
 
@@ -265,24 +279,25 @@ cpal    !byte 0
 clist   !byte 0
 csav    !byte 0
 cdel    !byte 0
+caft    !byte 0
 cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfcount !byte 3, 2, 2, 7, 2, 2, 2, 5 ; values a field has
-cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 20 ; its first in cvallo / cvalhi
+cfcount !byte 3, 2, 2, 7, 2, 2, 2, 5, 2 ; values a field has
+cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 20, 25 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
         !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_crb64, <t_cnone
-        !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30
+        !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30, <t_cbtb, <t_cres
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
         !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_crb64, >t_cnone
-        !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30
-cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist, <t_cfsav, <t_cfdel
-cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist, >t_cfsav, >t_cfdel
-chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chlist, <t_chsav, <t_chdel
-chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist, >t_chsav, >t_chdel
+        !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
+cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist, <t_cfsav, <t_cfdel, <t_cfaft
+cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist, >t_cfsav, >t_cfdel, >t_cfaft
+chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chlist, <t_chsav, <t_chdel, <t_chaft
+chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist, >t_chsav, >t_chdel, >t_chaft
 
 t_cfgt  !raw "Config", 0
 t_changw !raw "Change", 0
@@ -324,3 +339,7 @@ t_cd30  !raw "30 Minutes", 0
 t_chsav !raw "Rainbow 64 when no call is on.", 0
 t_chnone !raw "No screen saver.", 0
 t_chdel !raw "How long idle before it starts.", 0
+t_cfaft !raw "Transfer End", 0
+t_cbtb  !raw "Back to Board", 0
+t_cres  !raw "Show Results", 0
+t_chaft !raw "After a good transfer, back to board.", 0

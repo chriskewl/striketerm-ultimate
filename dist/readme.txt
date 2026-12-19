@@ -56,9 +56,8 @@ NEW IN 0.4
 - The status bar's color band waits until the turbo is running (the
   first seconds after start-up show its text only): at 1 MHz it would
   shimmer.
-- Capture: C= F3 on the board (or F3 on the session page) saves all the board
-  sends, exactly as it came, to downloads/capture.ans; F3 again (or
-  hanging up) ends it. Handy to send in when a screen looks wrong.
+- Capture: F7 on the session page saves all the board sends, exactly as
+  it came, to downloads/capture.ans; F7 again (or hanging up) ends it. Handy to send in when a screen looks wrong.
 - ANSI: 256 colors and true color show as the nearest of the 16.
 - ANSI: blink shows as a bright background (iCE colors, the way ANSI
   art uses it), and 100-107 give bright backgrounds too.
@@ -100,7 +99,7 @@ NEW IN 0.4
   online, red offline), REC while capturing, the mode (PET, ANSI, UTF8)
   and the time online (it stops when the call ends).
 - The status bar at the bottom shows the keys on the board's screen:
-  C=F1 Menu, C=F3 Rec (capture), C=F5 Scroll, C=F7 End (hang up); after the
+  C=F1 Menu, C=F3 Transfer, C=F5 Scroll, C=F7 End (hang up); after the
   call ends, C=F5 Scroll still works and F8 goes to the board list.
   Plain F-keys still go to the board. On StrikeTerm's other screens the
   bar shows the network ("IP:" and the address, or "No network" in red) and the date
@@ -180,9 +179,9 @@ WHAT TO TRY
   address you type. F5 Help, F6 About, F8 Quit.
 - On the board's screen, hold C= and press:
   F1 the session page (time online, bytes received and sent; F1 goes
-     back to the board, exactly as it was, F3 capture, F6 hangs up,
-     F8 the board list)
-  F3 capture on/off (REC on the info line)
+     back to the board, exactly as it was, F3 file transfers, F5 saves
+     the call's bytes, F6 hangs up, F7 capture on/off, F8 the board list)
+  F3 file transfers
   F5 scrollback
   F7 hang up (Yes/No)
 - When the board hangs up: a CONNECTION LOST box: Redial, View the last
@@ -198,7 +197,7 @@ IN THIS BUILD
 - Not yet: text in the borders, modules.
 
 FILE TRANSFERS (new in this test build, on the way to 0.5)
-- On a board: C= F1 for the session page, then F7 Transfer.
+- On a board: C= F3 (or F3 on the session page).
 - Direction: Download or Upload. Protocol: Punter, Multi-Punter, Xmodem,
   Xmodem-CRC, Xmodem-1K, Ymodem (batch), Zmodem, Kermit (CRSR left/right
   changes it). Folder: the board's Save to folder (the downloads folder
@@ -206,8 +205,13 @@ FILE TRANSFERS (new in this test build, on the way to 0.5)
   (Punter, Xmodem).
 - Upload: RETURN on File picks from the folder; * marks up to 8 files for
   the batch protocols (Multi-Punter, Ymodem, Zmodem, Kermit).
-- F1 starts; the progress page shows the file, bytes, blocks and errors.
-  RUN/STOP cancels. The done page lists each file, OK or FAILED.
+- Start (CRSR down to it, RETURN) or F1 starts; the progress page shows
+  the file, bytes, blocks and errors. RUN/STOP cancels.
+- After a good transfer you're back on the board (CONFIG: Transfer End:
+  Back to Board), or on the done page listing each file, OK or FAILED
+  (Show Results). A transfer with a failure always shows the done page.
+- F3 Board goes straight back to the board. F5 Files shows what's in the
+  folder, with sizes (RETURN opens a folder). F8 Back: the session page.
 - Start the board's side first (its download or upload menu), then F1.
 - These are new: tested against Linux's lrzsz, G-Kermit and CCGMS's
   Punter code, not yet against many real boards. Bug reports welcome.
