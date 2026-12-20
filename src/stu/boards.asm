@@ -265,10 +265,31 @@ fclose  lda #$03
 ; drives (3 folders deep) for that folder; if none, where it started (the
 ; ini is made there on the first save)
 findhome
-        lda #$15                ; COPY_UI_PATH
-        jsr dos
+        lda #$15                ; COPY_UI_PATH: 00,OK and the launch folder
+        jsr dos                 ; (issue 1185); then there
         jsr udo
+        jsr statcode
+        cmp #1
+        bcs fhnoui
+        ldy #0
+-       cpy cnt
+        beq +
+        cpy #95
+        beq +
+        lda RXBUF, y
+        sta startp, y
+        iny
+        bne -
++       lda #0
+        sta startp, y
+        cpy #0
+        beq fhnoui
         lda #<startp
+        sta zs
+        lda #>startp
+        sta zs + 1
+        jsr cdstr
+fhnoui  lda #<startp
         sta zd
         lda #>startp
         sta zd + 1
