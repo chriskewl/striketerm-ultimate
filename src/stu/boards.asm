@@ -620,12 +620,14 @@ pi      !byte 0
 ; dirlist: the folders in the current folder -> this depth's list (nlist);
 ; hasovl: st-ultimate.ovl is among its files
 dirlist lda #0
+        sta dlcnt
         sta hasovl
         sta nlist
         lda #$13                ; OPEN_DIR
         jsr dos
         jsr dosok
-        bcs dlend
+        bcc *+5
+        jmp dlend
         lda #$14                ; READ_DIR: one packet a name
         jsr dos
         jsr ucmd
@@ -675,10 +677,17 @@ dlfold
 +       jsr uack
         cmp #$30
         bne dlend
+        inc dlcnt               ; (over 250 entries: a collection, not
+        lda dlcnt               ; StrikeTerm's folder: not gone into; the
+        cmp #250                ; next command ends the listing)
+        bcs dlbig
         jsr unext
         jmp dlnext
+dlbig   lda #0
+        sta nlist
 dlend   ldx nlist
         rts
+dlcnt   !byte 0
 nlist   !byte 0
 hasovl  !byte 0
 
