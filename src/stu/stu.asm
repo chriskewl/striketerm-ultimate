@@ -3296,7 +3296,7 @@ fmx2    !byte 0
 fmap    !fill 250, 0            ; (MAXBR boards at most: boards.asm)
 t_help  !raw "Help", 0
 t_addb1 !raw "RETURN or F2: a new board, saved", 0
-t_addb2 !raw "in st-ultimate.ini.", 0
+t_addb2 !raw "in boardlist.ini.", 0
 t_qdel  !raw "Delete this board?", 0
 t_f1    !raw "F1", 0
 t_f2    !raw "F2", 0

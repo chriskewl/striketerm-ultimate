@@ -30,7 +30,7 @@ bxget   lda bsidx
         rts
 
 ; sessnk (sesspage): the notes (rows 15-17, 36 a line) and the hotkeys
-; (19-21, two a row)
+; (18-20, two a row: row 21 is the band's)
 sessnk  jsr bxget
         bcs +
         lda BXNOTE
@@ -50,12 +50,12 @@ sessnk  jsr bxget
         sta BXNOTE + 36
         beq snkeys
         +put 17, 2, LGREY, BXNOTE + 36
-snkeys  +put 19, 2, MGREY, t_skeys
-        +put 19, 13, DGREY, t_skhint
-        +fkey 20, 2, t_hk1, BXKEYS, 1
-        +fkey 20, 21, t_hk2, BXKEYS + 16, 1
-        +fkey 21, 2, t_hk3, BXKEYS + 32, 1
-        +fkey 21, 21, t_hk4, BXKEYS + 48, 1
+snkeys  +put 18, 2, MGREY, t_skeys
+        +put 18, 13, DGREY, t_skhint
+        +fkey 19, 2, t_hk1, BXKEYS, 1
+        +fkey 19, 21, t_hk2, BXKEYS + 16, 1
+        +fkey 20, 2, t_hk3, BXKEYS + 32, 1
+        +fkey 20, 21, t_hk4, BXKEYS + 48, 1
         rts
 
 ; hotkey (the Session page's keys): A '1'-'4' sends that hotkey's text and
