@@ -10,13 +10,22 @@
 !source "macros.asm"
 
         * = OVL
+        !if O3SET = 3 {
+        jmp edit_               ; (the edit screen: OVL; OVL + 5 deletes
+        } else {                ; board A)
         !if O3SET = 2 {
         jmp cfgpage             ; (CONFIG)
         } else {
         jmp o3pages
         }
+        }
         !word end_of_program    ; (OV3ID: the build this file belongs to)
 
+        !if O3SET = 3 {
+        sta eidx                ; (OVL + 5: delete board A)
+        jmp edelete
+!source "edit.asm"
+        } else {
         !if O3SET = 2 {
 !source "cfgpage.asm"
         } else {
@@ -574,9 +583,10 @@ o3help2
         }
 
         }                       ; (the pages: About and Help)
+        }                       ; (all but the edit screen)
 
 o3end
         !if o3end - OVL > OVLEND - OVL { !error "a part of st-ultimate.ovl is too big for OVL" }
-        !if O3SET < 2 {         ; (About and Help padded: each part OVL's size)
+        !if O3SET < 3 {         ; (all but the last padded: each OVL's size)
         !fill OVLEND - o3end, 0
         }

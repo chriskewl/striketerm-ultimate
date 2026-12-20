@@ -42,12 +42,6 @@ ansiinit
         ldx #>bitail
         ldy #>BIKEEP
         jsr bicopy
-        lda #OV1PG
-        sta bicnt
-        lda #<ov1tail
-        ldx #>ov1tail
-        ldy #>OV1KEEP
-        jsr bicopyn
         lda #OV2PG
         sta bicnt
         lda #<ov2tail

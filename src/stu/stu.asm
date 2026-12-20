@@ -1256,12 +1256,12 @@ blf2    jmp edit
         ldy #>t_qdel
         jsr ask
         bcs ++
-        lda #1                  ; (the edit screen's delete: overlay 1)
-        jsr ovload
+        lda #3                  ; (the edit screen's delete: st-ultimate.ovl)
+        jsr ov3load
+        bcs ++
         lda sel
         jsr bmap
-        sta eidx
-        jmp edelete
+        jmp OVL + 5
 ++      jmp boardlist
 +
 blk2    jmp blkeys
@@ -2881,9 +2881,8 @@ t_plist !raw " Board list ", 0
 ; screen) or the KERNAL (2: setup needed, About) and brought out to OVL
 ; when it's wanted. OVL is ANSI's background sprites: not shown then, and
 ; drawn again when the board's screen is (bgall)
-edit    lda #1
-        jsr ovload
-        jmp edit_
+edit    lda #3                  ; (the edit screen: st-ultimate.ovl's 4th)
+        !byte $2c
 about   lda #0                  ; F6: About, F5: Help, F7: CONFIG (the
         !byte $2c               ; parts of st-ultimate.ovl, in the REU)
 help    lda #1
@@ -2920,7 +2919,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 OV3ID   = OVL + 3
-OV3PARTS = 3                    ; About, Help, CONFIG
+OV3PARTS = 4                    ; About, Help, CONFIG, the edit screen
 OVLPG   = >(OVLEND - OVL)
 ov3load sta ov3w
         clc
@@ -3480,14 +3479,8 @@ hdtail
         }
 hdend
 ; and the overlays (see ovload)
-ov1tail
-        !pseudopc OVL {
-!source "edit.asm"
-        }
-ov1end
-        !if ov1end - ov1tail > OVLEND - OVL { !error "overlay 1 is too big for OVL" }
-        !if ov1end - ov1tail > $a00 { !error "overlay 1 is too big for its keep" }
-OV1PG   = >(ov1end - ov1tail + 255)
+OV1PG   = 0                     ; (overlay 1, the edit screen: now in
+                                ; st-ultimate.ovl)
 ov2tail
         !pseudopc OVL {
 !source "ov2.asm"

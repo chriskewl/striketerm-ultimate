@@ -1,5 +1,5 @@
-; edit.asm: the edit screen (F2), overlay 1: run at OVL, kept under
-; the I/O chips (ovload brings it out)
+; edit.asm: the edit screen (F2): part 4 of st-ultimate.ovl (O3SET 3), run
+; at OVL from the REU (ov3load 3; ov3.asm's OVL + 5 deletes board A)
 ; ------------------------------------------------------------------ the edit screen (F2)
 ; edits a copy of the board (ebuf); F1 saves it to st-ultimate.ini,
 ; F7 twice takes it away, <- goes back without saving. The last line of the
