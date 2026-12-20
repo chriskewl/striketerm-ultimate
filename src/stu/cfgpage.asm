@@ -172,7 +172,7 @@ cmoved  jsr cseen               ; (scrolled: everything again)
 CWTOP   = 3                     ; the window: rows 3-19
 CWIN    = 17
 CVROWS  = 17                    ; the list's rows (groups and lines)
-CFV2    = 16                    ; values from column 16
+CFV2    = 17                    ; values from column 17 (< at 16)
 
 ; cvis: virtual row A on the screen? carry clear and A the screen's row
 cvis    sec
@@ -249,6 +249,9 @@ cfall   lda #2                  ; (rows 2-20 cleared)
         lda cfx
         cmp #CFN
         bne -
+        !if CVROWS > CWIN {     ; (only when the list is longer than the
+                                ; window; NB: then this part needs ~120
+                                ; bytes freed to fit OVL)
         lda #MGREY
         sta pcl
         lda ctop                ; + More Above
@@ -302,6 +305,7 @@ csbar   lda #CVROWS             ; the scroll bar (only when it's longer)
         sta pcl
         lda #$a0                ; (the marker)
         jsr putc
+        }                       ; window: assembled then, and then only)
 cfb9    rts
 
 ctop    !byte 0
@@ -316,7 +320,8 @@ t_cgxfr !raw "Transfers", 0
 t_cmab  !raw "+ More Above", 0
 t_cmbe  !raw "+ More Below", 0
 
-; cfield: field cfx's line, its name and its value (white: the one on)
+; cfield: field cfx's line (SIDAmp-CBM's look: the one on has its name in a
+; cyan bar and its value in pink between < >, a thing to change)
 cfield  ldx cfx
         lda cfrow, x
         jsr cvis                ; (scrolled off: not drawn)
@@ -329,50 +334,79 @@ cfield  ldx cfx
         ldx #39
         jsr fillrow
         ldx cfx
-        lda #3
-        sta pcolm
-        lda #MGREY
-        cpx cfld
-        bne +
-        lda #WHITE
-+       jsr cgrey
-        sta pcl
         lda cnamelo, x
         sta dp
         lda cnamehi, x
         sta dp + 1
+        cpx cfld
+        bne cfnl
+        lda #3                  ; the one on: its name in the cyan bar
+        sta pcolm
+        lda #CYAN
+        sta pcl
+        lda #$a0
+        ldx #13
+        jsr fillrow
+        lda #3
+        sta pcolm
+        lda #$80
+        sta prev
         jsr prints
+        lda #0
+        sta prev
+        jmp cfval
+cfnl    lda #MGREY
+        jsr cgrey
+        sta pcl
+        lda #3
+        sta pcolm
+        jsr prints
+cfval   jsr cvalue              ; the value (carry set: grey, can't change)
+        ldx cfx
+        bcs cfgv
+        cpx cfld
+        bne cfnv
+        lda #CFV2 - 1           ; the one on: < value > in pink
+        sta pcolm
+        lda #LRED
+        sta pcl
+        lda #'<'
+        jsr putc
+        jsr prints
+        lda plen
+        clc
+        adc #CFV2
+        sta pcolm
+        lda #'>'
+        jmp putc
+cfnv    lda #LGREY
+        !byte $2c
+cfgv    lda #DGREY
+        sta pcl
         lda #CFV2
         sta pcolm
-        ldx cfx
-        lda #LGREY
-        cpx cfld
-        bne +
-        lda #WHITE
-+       jsr cgrey
-        sta pcl
+        jmp prints
+
+; cvalue: dp = field cfx's value's text; carry set when it's grey (no
+; turbo, no palette, the delay with no saver)
+cvalue  ldx cfx
         cpx #1                  ; the view, on a machine without the turbo
         bne +
         lda ok_turbo
         bne +
-        lda #DGREY
-        sta pcl
         lda #<t_cvnone
-        sta dp
-        lda #>t_cvnone
-        sta dp + 1
-        jmp prints
+        ldy #>t_cvnone
+        bne cvgrey
 +       cpx #4                  ; the colors, without the palette
         bne +
         lda palok
         bne +
-        lda #DGREY
-        sta pcl
         lda #<t_cpnone
-        sta dp
-        lda #>t_cpnone
-        sta dp + 1
-        jmp prints
+        ldy #>t_cpnone
+cvgrey  sta dp
+        sty dp + 1
+        sec
+        rts
 +       lda cfbase, x           ; the value's text: table cfbase + value
         clc
         adc ccur, x
@@ -381,7 +415,15 @@ cfield  ldx cfx
         sta dp
         lda cvalhi, y
         sta dp + 1
-        jmp prints
+        cpx #CF_DEL             ; (the delay, with no saver: grey)
+        bne +
+        ldy csav
+        cpy #2
+        bne +
+        sec
+        rts
++       clc
+        rts
 
 ; cgrey (cfield): the delay, with no saver: dark grey (A: the color)
 cgrey   cpx #CF_DEL
@@ -520,7 +562,7 @@ t_cfavs !raw "Favorites", 0
 t_chlist !raw "The list shown at start.", 0
 t_cfsav !raw "Style", 0
 t_cfdel !raw "Delay", 0
-t_cstu  !raw "STU Logo", 0
+t_cstu  !raw "Logo", 0
 t_crb64 !raw "Rainbow 64", 0
 t_cnone !raw "None", 0
 t_cd1   !raw "1 Minute", 0
@@ -529,7 +571,7 @@ t_cd5   !raw "5 Minutes", 0
 t_cd10  !raw "10 Minutes", 0
 t_cd30  !raw "30 Minutes", 0
 t_chsav !raw "Rainbow 64 when no call is on.", 0
-t_chstu !raw "STU Logo when no call is on.", 0
+t_chstu !raw "The STU logo when no call is on.", 0
 chsvlo  !byte <t_chstu, <t_chsav, <t_chnone
 chsvhi  !byte >t_chstu, >t_chsav, >t_chnone
 t_chnone !raw "No screen saver.", 0

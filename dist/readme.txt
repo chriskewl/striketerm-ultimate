@@ -50,7 +50,8 @@ NEW IN 0.4
   Auto-Start: On (the default) or Off. On: when a board starts a
   Zmodem, Kermit or Multi-Punter transfer, STU starts its side by
   itself (see FILE TRANSFERS).
-  CRSR up/down picks a setting; RETURN, space or CRSR right changes it
+  CRSR up/down picks a setting (shown in a cyan bar, its value in pink
+  between < >); RETURN, space or CRSR right changes it
   (CRSR left goes back one). F8 goes back using them for now (until you
   quit); F1 also saves them to st-ultimate.ini, so they stay. Unsaved
   changes show as a red * before F7 Config (and "Unsaved Changes" in
@@ -93,7 +94,7 @@ NEW IN 0.4
   there takes a board off and the list closes up. Saved in
   boardlist.ini as favorite=yes. CONFIG's Start List picks the list
   StrikeTerm opens on: All or Favorites (list= in [config]).
-- Screen saver (CONFIG's Screen Saver group: Style, Delay): STU Logo (the
+- Screen saver (CONFIG's Screen Saver group: Style, Delay): Logo (the
   start-up screen's big STU, StrikeTerm, Ultimate and the version) or
   Rainbow 64, hopping on black, after 1, 2, 5, 10 or 30 minutes with no key
   pressed (5 to start with). Only when no call is on: never during a
