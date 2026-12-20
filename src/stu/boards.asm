@@ -265,15 +265,9 @@ fclose  lda #$03
 ; drives (3 folders deep) for that folder; if none, where it started (the
 ; ini is made there on the first save)
 findhome
-        lda #<t_fh1             ; (each step shown under the last line)
-        ldy #>t_fh1
-        jsr fhstep
         lda #$15                ; COPY_UI_PATH: 00,OK and the launch folder
         jsr dos                 ; (issue 1185); then there
         jsr udo
-        lda #<t_fh2
-        ldy #>t_fh2
-        jsr fhstep
         jsr statcode
         cmp #1
         bcs fhnoui
@@ -295,37 +289,40 @@ findhome
         lda #>startp
         sta zs + 1
         jsr cdstr
-fhnoui  lda #<t_fh3
-        ldy #>t_fh3
-        jsr fhstep
+fhnoui
+        !ifdef HOMEHINT {       ; (a test build: a folder to try first)
+        lda #<s_hint
+        sta zs
+        lda #>s_hint
+        sta zs + 1
+        jsr cdstr
+        bcs +
+        jsr ovlmine
+        bcs +
+        jmp homeis
+s_hint  +hintraw
+        !byte 0
++
+        }
         lda #<startp
         sta zd
         lda #>startp
         sta zd + 1
         jsr getpath
-        lda #<t_fh4
-        ldy #>t_fh4
-        jsr fhstep
         jsr iniopen             ; here?
         bcs +
         jsr fclose
         jmp homeis
-+       lda #<t_fh5
-        ldy #>t_fh5
-        jsr fhstep
++
         jsr ovlmine             ; our own files here (no ini yet)?
         bcs +
         jmp homeis
-+       lda #<t_fh7
-        ldy #>t_fh7
-        jsr fhstep
++
         jsr locload             ; where it was last (st-ultimate.loc)?
         bcs +
         inc fhloc
         jmp homeis
-+       lda #<t_fh6
-        ldy #>t_fh6
-        jsr fhstep
++
         lda #<s_folder          ; its folder, here (with our own .ovl)?
         sta zs
         lda #>s_folder
@@ -880,33 +877,6 @@ wclear  ldx #30
         ldy #>bdir
         jmp bprint
 t_wsrch !raw "Searching: ", 0
-; fhstep: a start-up step's text (A/Y) on the search's line
-fhstep  sta zs
-        sty zs + 1
-        ldy #0
--       lda (zs), y
-        beq +
-        sta bdir, y
-        iny
-        bne -
-+       lda #' '
--       cpy #31
-        bcs +
-        sta bdir, y
-        iny
-        bne -
-+       lda #0
-        sta bdir, y
-        jsr fhclr
-        lda bootrow
-        sta prow
-        lda #9
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        lda #<bdir
-        ldy #>bdir
-        jmp bprint
 ; fhclr: the step line (bootrow, columns 9-39) blank, straight in screen memory
 fhclr   lda #<(SCREEN + 9)
         sta zd
@@ -928,13 +898,6 @@ fhclr   lda #<(SCREEN + 9)
         dey
         bpl -
         rts
-t_fh1   !raw "Asking the menu", 0
-t_fh2   !raw "The menu answered", 0
-t_fh3   !raw "Where am I?", 0
-t_fh4   !raw "Is st-ultimate.ini here?", 0
-t_fh5   !raw "Is st-ultimate.ovl here?", 0
-t_fh6   !raw "st-ultimate folder here?", 0
-t_fh7   !raw "Where was I last?", 0
 
 depth   !byte 0
 lvln    !fill MAXD + 1, 0

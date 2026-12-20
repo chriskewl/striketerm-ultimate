@@ -90,6 +90,7 @@ fp      = $16                   ; ANSI: font pointer
 ; ------------------------------------------------------------------ start
 !source "macros.asm"
 !source "xdefs.asm"
+!source "hint.asm"                ; (tools/build.sh: a test build's folder, STU_HOME)
         * = $0801
         !byte $0b, $08, $0a, $00, $9e, $32, $30, $36, $31, $00, $00, $00
         * = $080d

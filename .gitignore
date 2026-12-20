@@ -2,3 +2,4 @@
 build/
 src/stu/stusyms.asm
 __pycache__/
+src/stu/hint.asm

@@ -13,6 +13,12 @@ mkdir -p "$B"
 # the build's date and time for the start-up screen (American style), so a
 # test build is easy to tell apart
 TZ=America/Chicago LC_ALL=C date +'t_date  !raw "%B %-d, %Y, %-I:%M %p", 0' > "$HERE/src/stu/date.asm"
+# a test build: STU_HOME=/ftp/... makes it try that folder first (start-up)
+if [ -n "$STU_HOME" ]; then
+    printf 'HOMEHINT = 1\n!macro hintraw { !raw "%s" }\n' "$STU_HOME" > "$HERE/src/stu/hint.asm"
+else
+    echo '; (no STU_HOME: a release build)' > "$HERE/src/stu/hint.asm"
+fi
 # ov3: overlay 3 (About, Help), a file of its own: assembled with the
 # program's labels, which ACME writes as ACME source
 ov3() {
