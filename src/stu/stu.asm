@@ -1955,6 +1955,11 @@ waitlist
         sta tstate
         sta tnseen              ; (telnet: not until the board says so)
         sta mpok                ; (no Multi-Punter name from before)
+        sta xauto               ; (nor a transfer, nor a file's name)
+        sta gnok
+        sta glen
+        sta zst
+        sta kst
         lda $a2                 ; start time (jiffies)
         sta tstart
         lda $a1
@@ -2029,7 +2034,10 @@ tshow   lda rxlen
         jsr ahide
         jsr showrx
         jsr ashow
-+       lda online
++       lda xauto               ; a transfer's signature: Auto-Start
+        beq tsnoat
+        jmp termxfer
+tsnoat  lda online
         bne tkey
         jmp lost                ; the board hung up
 tkey    jsr GETIN
@@ -2234,51 +2242,6 @@ netread
         sta online
         rts
 
-; mpwatch (tout): Multi-Punter sends each file's name as a line of TABs
-; (8 or more), NAME,P (or ,S ,U) and RETURN. A board often sends it before
-; the transfer is started; the last such line is kept (mpbuf, mplen) with
-; the time ($a1: 4.3 s units), for xpunter.asm. A, X, Y kept.
-mpwatch pha
-        cmp #9
-        bne +
-        inc mptabs              ; a TAB: counted; a name after 8+
-        bne ++
-        dec mptabs
-++      lda #0
-        sta mplen
-        beq mpw9
-+       ldx mptabs
-        cpx #8
-        bcc mpw0
-        cmp #$0d                ; RETURN: a name with ,P ,S or ,U?
-        bne mpwch
-        ldx mplen
-        cpx #3
-        bcc mpw0
-        lda mpbuf - 2, x
-        cmp #','
-        bne mpw0
-        lda $a1
-        sta mptime
-        lda #1
-        sta mpok
-        bne mpw0
-mpwch   ldx mplen
-        cpx #20
-        bcs mpw0                ; (too long: not one)
-        sta mpbuf, x
-        inc mplen
-        bne mpw9
-mpw0    lda #0                  ; anything else: not one (or done)
-        sta mptabs
-mpw9    pla
-        rts
-mptabs  !byte 0
-mplen   !byte 0
-mpok    !byte 0                 ; 1: mpbuf holds a name line
-mptime  !byte 0
-mpbuf   !fill 20, 0
-
 ; showrx: the received bytes through the telnet filter to the screen
 showrx  ldx #0
 -       stx rxi
@@ -2374,7 +2337,11 @@ tstat4  ldx #3                  ; IAC SE ends it; anything else: still inside
         rts
 
 tout    jsr mpwatch             ; (a Multi-Punter name line, remembered)
-        cmp #0
+        jsr xwatch              ; (a transfer's signature; a file's name)
+        ldx xauto               ; (a transfer starts: the rest not shown)
+        beq tout0
+        rts
+tout0   cmp #0
         beq +
         ldx amode
         beq tout64
@@ -2626,7 +2593,9 @@ termxfer
         beq +
         lda xok
         bne ++
-+       jmp tloop
++       lda #0                  ; (no transfer here: no Auto-Start)
+        sta xauto
+        jmp tloop
 ++      lda #$0b                ; black while switching
         sta $d011
         jsr savet
@@ -3446,6 +3415,7 @@ HICODE  = $c600
 hitail
         !pseudopc HICODE {
 !source "config.asm"
+!source "watch.asm"             ; (what the terminal watches for)
 !source "ansi256.asm"           ; (ANSI's 256 colors as its 16)
 !source "acolors.asm"
         }

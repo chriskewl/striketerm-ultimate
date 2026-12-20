@@ -19,10 +19,10 @@
 ;                                   board, or the results page
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
-CFN     = 9                     ; fields
+CFN     = 10                    ; fields
 CF_SAV  = 6                     ; the saver, its delay (the delay grey and
 CF_DEL  = 7                     ; skipped with no saver)
-CFROW0  = 3                     ; on rows 3, 5, 7
+CFROW0  = 2                     ; on rows 2, 4, 6 ... 20 (help: 21)
 CFVAL   = 15                    ; values from column 15
 
 cfcur   !byte 0                 ; 0 off, 1 steady, 2 blinking
@@ -34,6 +34,7 @@ cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
 cfsav   !byte 0                 ; 0 STU Logo, 1 Rainbow 64, 2 none
 cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
 cfaft   !byte 0                 ; 0 back to the board, 1 the results
+cfauto  !byte 0                 ; 0 on: Zmodem/Kermit/Multi-Punter start alone
 cfdirty !byte 0                 ; 1: settings in use (CONFIG's F8) not saved
 wsset   !byte 0                 ; 1: the next save (inisave) is the settings
                                 ; file (resident: overlays share OVL)
@@ -210,6 +211,14 @@ cwrite  jsr wstart
         ldy #>s_results
 +       jsr wadd
         jsr wnl
+        lda #<s_cfauto
+        ldy #>s_cfauto
+        jsr wadd
+        ldx cfauto
+        lda cwbarlo, x          ; (on / off)
+        ldy cwbarhi, x
+        jsr wadd
+        jsr wnl
         jmp wsend
 
 ; cfkey (iniline, in [config]): key=value, X at the key in lbuf
@@ -238,7 +247,17 @@ cfkey   lda lbuf, x
         lda ckey1
         cmp #'a'                ; after: board / results
         bne +
+        lda ckey2               ; (autostart: on / off)
+        cmp #'u'
+        bne cfaftk
         ldy #0
+        lda cval2
+        cmp #'f'
+        bne ++
+        iny
+++      sty cfauto
+        rts
+cfaftk  ldy #0
         lda cval1
         cmp #'r'
         bne ++
@@ -382,6 +401,7 @@ cdel1   !raw "12513"            ; delay= in the ini: its first two characters
 cdel2   !byte 0, 0, 0, '0', '0'
 s_all   !raw "all", 0
 s_cfaft !raw "after=", 0
+s_cfauto !raw "autostart=", 0
 s_aboard !raw "board", 0
 s_results !raw "results", 0
 s_favs  !raw "favorites", 0

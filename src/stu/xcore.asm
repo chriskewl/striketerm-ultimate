@@ -36,7 +36,37 @@ xmain   tsx
         lda #<t_dname
         ldy #>t_dname
         jsr setname
-        jmp tpage
+        jsr gnuse               ; (or the name seen on the board's screen)
+        ldx xauto               ; Auto-Start: the protocol, the direction
+        beq xmgo
+        lda #0
+        sta xauto
+        lda auproto - 1, x
+        sta xproto
+        lda audir - 1, x
+        sta xdir
+        lda autauto - 1, x
+        sta tauto
+xmgo    jmp tpage
+; xauto's: 1 Zmodem down, 2 Zmodem up, 3 Kermit down, 4 Multi-Punter down
+auproto !byte P_ZMOD, P_ZMOD, P_KERM, P_MULTI
+audir   !byte 0, 1, 0, 0
+autauto !byte 1, 2, 1, 1        ; 1: started, 2: the picker (an upload)
+tauto   !byte 0
+
+; gnuse: XNAME = the last file name the board showed (gwatch, stu.asm),
+; if it was in the last 3 minutes (Xmodem and Punter send no name)
+gnuse   lda gnok
+        beq +
+        lda $a1
+        sec
+        sbc gntime
+        cmp #42                 ; ($a1: 4.3 s)
+        bcs +
+        lda #<gname
+        ldy #>gname
+        jmp setname
++       rts
 
 ; xexit: back to the session page (whatever the stack holds); what was
 ; read and not used (the board's text after a transfer) goes to the
@@ -128,6 +158,18 @@ tpage   jsr cls
         cmp #TFN
         bne -
         jsr thelp
+        lda tauto               ; Auto-Start: straight on
+        beq tkeys
+        ldx #0
+        stx tauto
+        cmp #2
+        beq tapick
+        jmp tgo
+tapick  lda #3                  ; (an upload: the File field's picker)
+        sta tfld
+        jsr tfall
+        jsr picker
+        jmp tpage
 tkeys   jsr GETIN
         beq tkeys
         cmp #$11                ; CRSR down
@@ -164,7 +206,7 @@ tret    jmp tchange
         jmp tpprev
 +       cmp #$85                ; F1: start
         bne +
-        jmp xgo
+        jmp tgo
 +       cmp #$86                ; F3: straight back to the board
         bne +
         inc xterm
@@ -180,15 +222,24 @@ tret    jmp tchange
 ++      jmp xexit
 +       jmp tkeys
 
-tmoved  lda #0                  ; every field again (the old one grey)
+tmoved  jsr tfall
+        jmp tkeys
+
+; tfall: every field again (the one on in white), and its help
+tfall   lda #0
         sta tfx
 -       jsr tfield
         inc tfx
         lda tfx
         cmp #TFN
         bne -
-        jsr thelp
-        jmp tkeys
+        jmp thelp
+
+; tstart: F1: Start lit (yellow) first, so it shows it's going, then on
+tgo     lda #TFN - 1
+        sta tfld
+        jsr tfall
+        jmp xgo
 
 tchange lda tfld
         bne +

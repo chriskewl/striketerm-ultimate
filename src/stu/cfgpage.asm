@@ -22,6 +22,8 @@ cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
         sta cdel
         lda cfaft
         sta caft
+        lda cfauto
+        sta cauto
         lda #0
         sta cfld
         jsr cls
@@ -239,12 +241,12 @@ cgrey   cpx #CF_DEL
 +       rts
 
 ; chelp: a line about the field
-chelp   lda #20                 ; (rows 20-21 only: row 19 is a field)
+chelp   lda #21                 ; (row 21 only: row 20 is a field)
         sta prow
         lda #0
         sta pcolm
         lda #32
-        ldx #80
+        ldx #40
         jsr fillrow
         ldx cfld
         lda chelplo, x
@@ -259,7 +261,7 @@ chelp   lda #20                 ; (rows 20-21 only: row 19 is a field)
         lda chsvhi, y
         sta dp + 1
 +
-        lda #20
+        lda #21
         sta prow
         lda #2
         sta pcolm
@@ -291,6 +293,8 @@ cuse    lda ccur
         sta cfdel
         lda caft
         sta cfaft
+        lda cauto
+        sta cfauto
         jmp capply
 
 ; cwrite (inisave): the [config] section
@@ -304,12 +308,13 @@ clist   !byte 0
 csav    !byte 0
 cdel    !byte 0
 caft    !byte 0
+cauto   !byte 0
 cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfcount !byte 3, 2, 2, 7, 2, 2, 3, 5, 2 ; values a field has
-cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 21, 26 ; its first in cvallo / cvalhi
+cfcount !byte 3, 2, 2, 7, 2, 2, 3, 5, 2, 2 ; values a field has
+cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 21, 26, 5 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
         !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_cstu, <t_crb64, <t_cnone
@@ -318,10 +323,10 @@ cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
         !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cnone
         !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
-cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist, <t_cfsav, <t_cfdel, <t_cfaft
-cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist, >t_cfsav, >t_cfdel, >t_cfaft
-chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chlist, <t_chsav, <t_chdel, <t_chaft
-chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist, >t_chsav, >t_chdel, >t_chaft
+cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist, <t_cfsav, <t_cfdel, <t_cfaft, <t_cfauto
+cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist, >t_cfsav, >t_cfdel, >t_cfaft, >t_cfauto
+chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chlist, <t_chsav, <t_chdel, <t_chaft, <t_chauto
+chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist, >t_chsav, >t_chdel, >t_chaft, >t_chauto
 
 t_cfgt  !raw "Config", 0
 t_changw !raw "Change", 0
@@ -372,3 +377,5 @@ t_cfaft !raw "Transfer End", 0
 t_cbtb  !raw "Back to Board", 0
 t_cres  !raw "Show Results", 0
 t_chaft !raw "After a good transfer, back to board.", 0
+t_cfauto !raw "Auto-Start", 0
+t_chauto !raw "STU starts Zmodem/Kermit/Multi-Punter.", 0

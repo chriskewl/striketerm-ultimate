@@ -41,6 +41,10 @@ NEW IN 0.4
   bright cyan included; the C64's colors come back for menus and C64
   boards, and when you quit. Never saved to the Ultimate's settings.
   Without a palette it stays C64 colors.
+  Transfer End: Back to Board or Show Results (see FILE TRANSFERS).
+  Auto-Start: On (the default) or Off. On: when a board starts a
+  Zmodem, Kermit or Multi-Punter transfer, STU starts its side by
+  itself (see FILE TRANSFERS).
   CRSR up/down picks a setting; RETURN, space or CRSR right changes it
   (CRSR left goes back one). F8 goes back using them for now (until you
   quit); F1 also saves them to st-ultimate.ini, so they stay. Unsaved
@@ -48,7 +52,8 @@ NEW IN 0.4
   CONFIG's bar); quitting asks whether to save them first.
 - The settings are a [config] section in st-ultimate.ini:
   cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
-  speed=full/38400/19200/9600/2400/1200/300, colors=pc/c64. An ini without one (0.3's)
+  speed=full/38400/19200/9600/2400/1200/300, colors=pc/c64,
+  after=board/results, autostart=on/off. An ini without one (0.3's)
   gives the defaults. (view=C64U from earlier 0.4 builds still reads.)
 - ANSI in the Ultimate view: every character has its own background
   color, not one shared by two characters. Sprites behind the text
@@ -208,7 +213,9 @@ FILE TRANSFERS (new in this test build, on the way to 0.5)
   Xmodem-CRC, Xmodem-1K, Ymodem (batch), Zmodem, Kermit (CRSR left/right
   changes it). Folder: the board's Save to folder (the downloads folder
   when it's empty). File: the name, for the protocols that don't send one
-  (Punter, Xmodem).
+  (Punter, Xmodem): STU fills in the last file name the board showed
+  (like EXACT.PRG, in the last 3 minutes), else download.prg; change it
+  if it's wrong. Xmodem and Punter carry no name; the others do.
 - File names: up to 16 characters, then the type: .prg, .seq or .usr
   (the type isn't counted, so 1234567890123456.prg is fine, and so is
   boardlist.ini.prg: its name is boardlist.ini). A longer name is cut
@@ -218,9 +225,12 @@ FILE TRANSFERS (new in this test build, on the way to 0.5)
 - Multi-Punter: if you start after the board already sent the file's
   name, STU uses the name it saw on the terminal (within the last
   minute), as long as its type matches the file; else download.prg.
-- Upload: RETURN on File picks from the folder; * marks up to 8 files for
-  the batch protocols (Multi-Punter, Ymodem, Zmodem, Kermit).
-- Start (CRSR down to it, RETURN) or F1 starts; the progress page shows
+- Upload: RETURN on File picks from the folder; * or SPACE marks up to
+  8 files (a yellow >) for the batch protocols (Multi-Punter, Ymodem,
+  Zmodem, Kermit). RETURN takes all the marked ones (none marked: the one
+  under the cursor); F1 there starts right away.
+- Start (CRSR down to it, RETURN) or F1 starts (F1 lights Start first,
+  so you see it's going); the progress page shows
   the file, bytes, blocks and errors. RUN/STOP cancels.
 - After a good transfer you're back on the board (CONFIG: Transfer End:
   Back to Board), or on the done page listing each file, OK or FAILED
@@ -228,6 +238,13 @@ FILE TRANSFERS (new in this test build, on the way to 0.5)
 - F3 Board goes straight back to the board. F5 Files shows what's in the
   folder, with sizes (RETURN opens a folder). F8 Back: the session page.
 - Start the board's side first (its download or upload menu), then F1.
+- Auto-Start (CONFIG, On by default): STU watches for a transfer's
+  signature and starts its side by itself, no keys needed:
+  Zmodem downloads and uploads (an upload opens the file picker: mark
+  the files, F1), Kermit downloads, Multi-Punter downloads. Xmodem,
+  Ymodem and Punter don't announce themselves: start those with C= F3.
+- Zmodem is the one to pick when a board has it: names, sizes, and the
+  fastest and safest of the bunch. On C64 boards, Multi-Punter.
 - These are new: tested against Linux's lrzsz, G-Kermit and CCGMS's
   Punter code, not yet against many real boards. Bug reports welcome.
 
