@@ -265,9 +265,15 @@ fclose  lda #$03
 ; drives (3 folders deep) for that folder; if none, where it started (the
 ; ini is made there on the first save)
 findhome
+        lda #<t_fh1             ; (each step shown under the last line)
+        ldy #>t_fh1
+        jsr fhstep
         lda #$15                ; COPY_UI_PATH: 00,OK and the launch folder
         jsr dos                 ; (issue 1185); then there
         jsr udo
+        lda #<t_fh2
+        ldy #>t_fh2
+        jsr fhstep
         jsr statcode
         cmp #1
         bcs fhnoui
@@ -289,19 +295,31 @@ findhome
         lda #>startp
         sta zs + 1
         jsr cdstr
-fhnoui  lda #<startp
+fhnoui  lda #<t_fh3
+        ldy #>t_fh3
+        jsr fhstep
+        lda #<startp
         sta zd
         lda #>startp
         sta zd + 1
         jsr getpath
+        lda #<t_fh4
+        ldy #>t_fh4
+        jsr fhstep
         jsr iniopen             ; here?
         bcs +
         jsr fclose
         jmp homeis
-+       jsr ovlmine             ; our own files here (no ini yet)?
++       lda #<t_fh5
+        ldy #>t_fh5
+        jsr fhstep
+        jsr ovlmine             ; our own files here (no ini yet)?
         bcs +
         jmp homeis
-+       lda #<s_folder          ; its folder, here?
++       lda #<t_fh6
+        ldy #>t_fh6
+        jsr fhstep
+        lda #<s_folder          ; its folder, here?
         sta zs
         lda #>s_folder
         sta zs + 1
@@ -309,6 +327,7 @@ fhnoui  lda #<startp
         bcc homeis
         jsr walk                ; the drives
         bcc homeis
+        jsr wclear
         ldy #0                  ; none: where it started
 -       lda startp, y
         sta inidir, y
@@ -316,7 +335,8 @@ fhnoui  lda #<startp
         iny
         bne -
 +       rts
-homeis  lda #<inidir            ; the current folder is the one
+homeis  jsr wclear              ; (the step line blank again)
+        lda #<inidir            ; the current folder is the one
         sta zd
         lda #>inidir
         sta zd + 1
@@ -604,6 +624,7 @@ wshow   ldx #0
         bne -
 +       lda #0
         sta bdir, x
+        jsr fhclr
         lda bootrow
         sta prow
         lda #9
@@ -621,6 +642,7 @@ wclear  ldx #30
         bpl -
         lda #0
         sta bdir + 31
+        jsr fhclr
         lda bootrow
         sta prow
         lda #9
@@ -629,6 +651,60 @@ wclear  ldx #30
         ldy #>bdir
         jmp bprint
 t_wsrch !raw "Searching: ", 0
+; fhstep: a start-up step's text (A/Y) on the search's line
+fhstep  sta zs
+        sty zs + 1
+        ldy #0
+-       lda (zs), y
+        beq +
+        sta bdir, y
+        iny
+        bne -
++       lda #' '
+-       cpy #31
+        bcs +
+        sta bdir, y
+        iny
+        bne -
++       lda #0
+        sta bdir, y
+        jsr fhclr
+        lda bootrow
+        sta prow
+        lda #9
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        lda #<bdir
+        ldy #>bdir
+        jmp bprint
+; fhclr: the step line (bootrow, columns 9-39) blank, straight in screen memory
+fhclr   lda #<(SCREEN + 9)
+        sta zd
+        lda #>(SCREEN + 9)
+        sta zd + 1
+        ldx bootrow
+-       beq +
+        lda zd
+        clc
+        adc #40
+        sta zd
+        bcc ++
+        inc zd + 1
+++      dex
+        jmp -
++       ldy #30
+        lda #' '
+-       sta (zd), y
+        dey
+        bpl -
+        rts
+t_fh1   !raw "Asking the menu ($15)", 0
+t_fh2   !raw "The menu answered", 0
+t_fh3   !raw "Where am I? (GET_PATH)", 0
+t_fh4   !raw "Is st-ultimate.ini here?", 0
+t_fh5   !raw "Is st-ultimate.ovl here?", 0
+t_fh6   !raw "An st-ultimate folder here?", 0
 
 depth   !byte 0
 lvln    !fill MAXD + 1, 0
