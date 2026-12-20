@@ -66,53 +66,45 @@ xwatch  sta xwa
         lda xwa
         jsr gwatch
         lda xwa
-        ldx zst                 ; Zmodem: * ^X B 0, then 0 or 1
+        ldx zst                 ; Zmodem: * ^X B 0, then 0 (down) or 1 (up)
         cpx #4
         bne xwz1
         ldx #0
         stx zst
-        cmp #'0'
-        beq xwzd
-        cmp #'1'
-        bne xwk
-        lda #2
-        bne xwset
-xwzd    lda #1
+        sec
+        sbc #'0'
+        cmp #2
+        bcs xwk
+        adc #1                  ; (1 down, 2 up)
         bne xwset
 xwz1    cmp zsig, x
-        bne xwz2
-        inc zst
-        bne xwk
-xwz2    ldx #0
+        beq xwz2
+        ldx #$ff                ; (no: a * starts it again)
         cmp #'*'
-        bne xwz3
-        inx
-xwz3    stx zst
+        bne xwz2
+        ldx #0
+xwz2    inx
+        stx zst
 xwk     lda xwa
         ldx kst                 ; Kermit: ^A, any length, space, S
         cpx #1
-        bne xwk1
-        inc kst
-        bne xw9
-xwk1    cmp ksig, x
-        bne xwk2
-        inx
-        stx kst
-        cpx #4
-        bne xw9
-        ldx #0
-        stx kst
-        lda #3
-        bne xwset
-xwk2    ldx #0
+        beq xwk1
+        cmp ksig, x
+        beq xwk1
+        ldx #0                  ; (no: a ^A starts it again)
         cmp #1
         bne xwk3
-        inx
-xwk3    stx kst
-        jmp xw9
-xwset   ldx cfauto
+xwk1    inx
+        cpx #4
+        bne xwk3
+        ldx #0
+        lda #3
+        stx kst
+xwset   ldy cfauto
         bne xw9
         sta xauto
+        beq xw9
+xwk3    stx kst
 xw9     pla
         tay
         pla
