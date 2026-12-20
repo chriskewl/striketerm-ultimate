@@ -10,8 +10,9 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 VER=0.4
 B="$HERE/build"
 mkdir -p "$B"
-# the release date for the start-up screen: today, American style
-TZ=America/Chicago LC_ALL=C date +'t_date  !raw "%B %-d, %Y", 0' > "$HERE/src/stu/date.asm"
+# the build's date and time for the start-up screen (American style), so a
+# test build is easy to tell apart
+TZ=America/Chicago LC_ALL=C date +'t_date  !raw "%B %-d, %Y, %-I:%M %p", 0' > "$HERE/src/stu/date.asm"
 # ov3: overlay 3 (About, Help), a file of its own: assembled with the
 # program's labels, which ACME writes as ACME source
 ov3() {
