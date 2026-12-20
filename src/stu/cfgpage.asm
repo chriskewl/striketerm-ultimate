@@ -227,7 +227,13 @@ cgrey   cpx #CF_DEL
 +       rts
 
 ; chelp: a line about the field
-chelp   jsr eclr
+chelp   lda #20                 ; (rows 20-21 only: row 19 is a field)
+        sta prow
+        lda #0
+        sta pcolm
+        lda #32
+        ldx #80
+        jsr fillrow
         ldx cfld
         lda chelplo, x
         sta dp
