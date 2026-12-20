@@ -171,8 +171,10 @@ cmoved  jsr cseen               ; (scrolled: everything again)
 ; and the scroll bar when it's longer than the window
 CWTOP   = 3                     ; the window: rows 3-19
 CWIN    = 17
-CVROWS  = 17                    ; the list's rows (groups and lines)
-CFV2    = 17                    ; values from column 17 (< at 16)
+CVROWS  = 13                    ; the list's rows (settings and lines)
+CFNAME  = 14                    ; settings' names from column 14 (the
+                                ; groups' names at 1, on their first's row)
+CFV2    = 26                    ; values from column 26 (< at 25; 12 at most)
 
 ; cvis: virtual row A on the screen? carry clear and A the screen's row
 cvis    sec
@@ -230,7 +232,7 @@ cfall   lda #2                  ; (rows 2-20 cleared)
         sta prow
         lda #1
         sta pcolm
-        lda #WHITE
+        lda #MGREY
         sta pcl
         ldx cgx
         lda cgnlo, x
@@ -256,12 +258,12 @@ cfall   lda #2                  ; (rows 2-20 cleared)
         sta pcl
         lda ctop                ; + More Above
         beq +
-        +put 2, 1, MGREY, t_cmab
+        +put 2, CFNAME, MGREY, t_cmab
 +       lda ctop                ; + More Below
         cmp #CVROWS - CWIN
         bcc *+5
         jmp csbar
-        +put 20, 1, MGREY, t_cmbe
+        +put 20, CFNAME, MGREY, t_cmbe
 csbar   lda #CVROWS             ; the scroll bar (only when it's longer)
         cmp #CWIN + 1
         bcc cfb9
@@ -310,28 +312,28 @@ cfb9    rts
 
 ctop    !byte 0
 cgx     !byte 0
-cgrow   !byte 0, 7, 10, 14      ; the groups' rows
+cgrow   !byte 0, 6, 8, 11       ; the groups' rows
 cgnlo   !byte <t_cgterm, <t_cglist, <t_cgsav, <t_cgxfr
 cgnhi   !byte >t_cgterm, >t_cglist, >t_cgsav, >t_cgxfr
 t_cgterm !raw "Terminal", 0
 t_cglist !raw "Board List", 0
 t_cgsav !raw "Screen Saver", 0
 t_cgxfr !raw "Transfers", 0
-t_cmab  !raw "+ More Above", 0
-t_cmbe  !raw "+ More Below", 0
+t_cmab  !raw "+ More Above: CRSR Up", 0
+t_cmbe  !raw "+ More Below: CRSR Down", 0
 
 ; cfield: field cfx's line (SIDAmp-CBM's look: the one on has its name in a
-; cyan bar and its value in pink between < >, a thing to change)
+; cyan bar up to its value, the value reversed in pink between < >)
 cfield  ldx cfx
         lda cfrow, x
         jsr cvis                ; (scrolled off: not drawn)
         bcc +
         rts
 +       sta prow
-        lda #0
+        lda #CFNAME - 1         ; (the group's name left as it is)
         sta pcolm
         lda #32
-        ldx #39
+        ldx #39 - CFNAME + 1
         jsr fillrow
         ldx cfx
         lda cnamelo, x
@@ -340,25 +342,25 @@ cfield  ldx cfx
         sta dp + 1
         cpx cfld
         bne cfnl
-        lda #3                  ; the one on: its name in the cyan bar
+        lda #CFNAME             ; the one on: the cyan bar to the value
         sta pcolm
         lda #CYAN
         sta pcl
         lda #$a0
-        ldx #13
+        ldx #CFV2 - 1 - CFNAME
         jsr fillrow
-        lda #3
-        sta pcolm
         lda #$80
         sta prev
+        lda #CFNAME
+        sta pcolm
         jsr prints
         lda #0
         sta prev
         jmp cfval
-cfnl    lda #MGREY
+cfnl    lda #LGREY
         jsr cgrey
         sta pcl
-        lda #3
+        lda #CFNAME
         sta pcolm
         jsr prints
 cfval   jsr cvalue              ; the value (carry set: grey, can't change)
@@ -366,20 +368,25 @@ cfval   jsr cvalue              ; the value (carry set: grey, can't change)
         bcs cfgv
         cpx cfld
         bne cfnv
-        lda #CFV2 - 1           ; the one on: < value > in pink
+        lda #CFV2 - 1           ; the one on: <value> reversed in pink
         sta pcolm
         lda #LRED
         sta pcl
-        lda #'<'
+        lda #$80
+        sta prev
+        lda #'<' | $80
         jsr putc
         jsr prints
         lda plen
         clc
         adc #CFV2
         sta pcolm
-        lda #'>'
-        jmp putc
-cfnv    lda #LGREY
+        lda #'>' | $80
+        jsr putc
+        lda #0
+        sta prev
+        rts
+cfnv    lda #WHITE
         !byte $2c
 cfgv    lda #DGREY
         sta pcl
@@ -514,8 +521,8 @@ cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfrow   !byte 1, 2, 3, 4, 5, 8, 11, 12, 15, 16 ; (the list's rows: cgrow,
-                                ; the groups' names)
+cfrow   !byte 0, 1, 2, 3, 4, 6, 8, 9, 11, 12 ; (the list's rows; cgrow:
+                                ; the groups' names, on their firsts' rows)
 cfcount !byte 3, 2, 2, 7, 2, 2, 3, 5, 2, 2 ; values a field has
 cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 21, 26, 5 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
@@ -542,16 +549,16 @@ t_coff  !raw "Off", 0
 t_con   !raw "On", 0
 t_csteady !raw "Steady", 0
 t_cblink !raw "Blinking", 0
-t_cv64  !raw "Ultimate, Max Speed", 0
-t_cvstd !raw "Standard, 1 MHz", 0
-t_cvnone !raw "Standard (No Turbo Here)", 0
+t_cv64  !raw "Max Speed", 0
+t_cvstd !raw "1 MHz", 0
+t_cvnone !raw "1 MHz", 0
 t_chcur !raw "The terminal's cursor: Off by default", 0
-t_chview !raw "Ultimate: the turbo at full speed.", 0
+t_chview !raw "The turbo at full speed, or 1 MHz.", 0
 t_cfspd !raw "Baud Rate", 0
 t_cfpal !raw "ANSI Colors", 0
 t_cpc   !raw "PC Colors", 0
 t_cc64  !raw "C64 Colors", 0
-t_cpnone !raw "C64 (Default Palette)", 0
+t_cpnone !raw "C64 Colors", 0
 t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0
 t_chspd !raw "Slower: art plays as on a modem.", 0
 t_sfull !raw "Full", 0
@@ -577,8 +584,8 @@ chsvhi  !byte >t_chstu, >t_chsav, >t_chnone
 t_chnone !raw "No screen saver.", 0
 t_chdel !raw "How long idle before it starts.", 0
 t_cfaft !raw "When Done", 0
-t_cbtb  !raw "Back to Board", 0
-t_cres  !raw "Show Results", 0
-t_chaft !raw "After a good transfer, back to board.", 0
+t_cbtb  !raw "Board", 0
+t_cres  !raw "Results", 0
+t_chaft !raw "After a transfer: Board or Results.", 0
 t_cfauto !raw "Auto-Start", 0
 t_chauto !raw "Starts Zmodem, Kermit, Multi-Punter.", 0

@@ -29,9 +29,8 @@ NEW IN 0.4
   (Terminal, Board List, Screen Saver, Transfers; a scroll bar shows when
   they're more than the screen holds):
   Cursor: Off (the default), Steady or Blinking.
-  View: Ultimate, max speed (the turbo at its top speed: 64 MHz on a
-  C64U, 48 on a U64 Elite) or Standard (1 MHz). Without a turbo it
-  stays Standard.
+  View: Max Speed (the turbo at its top speed: 64 MHz on a C64U, 48 on
+  a U64 Elite) or 1 MHz. Without a turbo it stays 1 MHz.
   Status Bar: On or Off.
   Baud Rate: Full, 38400, 19200, 9600, 2400, 1200 or 300. Slower shows
   a board's text at that modem speed, so ANSI art drawn to be watched
@@ -45,13 +44,13 @@ NEW IN 0.4
   Without a palette it stays C64 colors.
   Start List: All or Favorites (see below).
   Style and Delay: the screen saver (see below).
-  When Done: Back to Board or Show Results, after a transfer (see FILE
-  TRANSFERS).
+  When Done: Board (back to the board) or Results (the results page),
+  after a transfer (see FILE TRANSFERS).
   Auto-Start: On (the default) or Off. On: when a board starts a
   Zmodem, Kermit or Multi-Punter transfer, STU starts its side by
   itself (see FILE TRANSFERS).
-  CRSR up/down picks a setting (shown in a cyan bar, its value in pink
-  between < >); RETURN, space or CRSR right changes it
+  CRSR up/down picks a setting (its name in a cyan bar, its value in
+  pink between < >); RETURN, space or CRSR right changes it
   (CRSR left goes back one). F8 goes back using them for now (until you
   quit); F1 also saves them to st-ultimate.ini, so they stay. Unsaved
   changes show as a red * before F7 Config (and "Unsaved Changes" in
