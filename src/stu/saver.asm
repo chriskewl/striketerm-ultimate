@@ -159,6 +159,11 @@ svback  lda #$91                ; the screen back as it was
         jsr palansi
 +       lda #0
         sta svon
+-       lda $cb                 ; the key that woke it: let go first (held,
+        cmp #64                 ; it would repeat into the screen below),
+        bne -                   ; then nothing left in the key buffer
+        lda #0
+        sta $c6
         inc sdirty              ; (the bars drawn again)
         inc idirty
         jsr svreset

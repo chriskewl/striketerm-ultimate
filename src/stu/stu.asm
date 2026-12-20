@@ -1136,6 +1136,10 @@ boardlist
 +       +fkey 23, 11, t_f3, t_session, 1
 ++      +fkey 23, 22, t_f5, t_help, 1
         +fkey 23, 31, t_f7, t_config, 1
+        lda cfdirty             ; (unsaved settings: a red * before F7)
+        beq +
+        +put 23, 30, RED, t_rstar
++
         +fkey 24, 0, t_f2, t_edit, 1
         lda favon
         bne +
@@ -3115,6 +3119,15 @@ quit    lda online          ; a call open: Yes / No first
         jsr ask
         bcc +
         jmp boardlist
++       lda cfdirty             ; unsaved settings: save them first?
+        beq +
+        lda #<t_qsave
+        ldy #>t_qsave
+        jsr ask
+        bcs +
+        lda #2                  ; (the writer: overlay 2)
+        jsr ovload
+        jsr inisave
 +       jsr mstop
         jsr palc64
         lda online
@@ -3275,6 +3288,8 @@ t_edit  !raw "Edit", 0
 t_favs  !raw "Favs", 0
 t_about !raw "About", 0
 t_quit  !raw "Quit", 0
+t_qsave !raw "Save changes first?", 0
+t_rstar !raw "*", 0
 t_return !raw "RETURN", 0
 t_crsr  !raw "CRSR", 0
 t_fieldw !raw "Field", 0

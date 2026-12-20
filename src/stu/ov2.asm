@@ -257,6 +257,8 @@ wsdone  php                     ; (an error: its text kept, not the
         bcs +
         lda #1
         sta inifile
+        lda #0                  ; (the settings in use are the file's now)
+        sta cfdirty
         clc
 +       rts
 wsi     !byte 0

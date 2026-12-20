@@ -41,10 +41,14 @@ cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
         cmp #CFN
         bne -
         jsr chelp
-        lda #<t_cfall
-        sta dp
-        lda #>t_cfall
-        sta dp + 1
+        lda #<t_cfall           ; (or "Unsaved Changes", when so)
+        ldy #>t_cfall
+        ldx cfdirty
+        beq +
+        lda #<t_cunsv
+        ldy #>t_cunsv
++       sta dp
+        sty dp + 1
         ldx #22
         lda #LBLUE
         jsr bar
@@ -89,7 +93,15 @@ ckeys   jsr GETIN
         beq ++                  ; now (not written: F1 does that)
         cmp #$5f
         bne +
-++      jsr cuse
+++      ldx #CFN - 1            ; anything changed? (then unsaved: F7's red *)
+cdiff   lda ccur, x
+        cmp cfcur, x
+        beq csame
+        lda #1
+        sta cfdirty
+csame   dex
+        bpl cdiff
+        jsr cuse
         jmp boardlist
 +       cmp #$85                ; F1: save, and use
         bne +
@@ -313,6 +325,7 @@ chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist, >t_c
 t_cfgt  !raw "Config", 0
 t_changw !raw "Change", 0
 t_cfall !raw "Terminal Defaults", 0
+t_cunsv !raw "Unsaved Changes", 0
 t_cfcur !raw "Cursor", 0
 t_cfview !raw "View", 0
 t_cfbar !raw "Status Bar", 0
