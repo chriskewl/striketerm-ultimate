@@ -258,17 +258,26 @@ fclose  lda #$03
         jmp udo
 
 ; ------------------------------------------------------------------ StrikeTerm's folder
-; findhome: inidir = the folder of st-ultimate.ini. Where it starts
-; (if the file is there), else its st-ultimate folder, else a
-; search of the drives (3 folders deep) for that folder; if none, where it
-; started (the file is made there on the first save)
+; findhome: inidir = StrikeTerm's folder. First the folder the menu
+; started it from (COPY_UI_PATH, $15; firmware without it answers with an
+; error and nothing moves): there if st-ultimate.ini or our own
+; st-ultimate.ovl is; else its st-ultimate folder, else a search of the
+; drives (3 folders deep) for that folder; if none, where it started (the
+; ini is made there on the first save)
 findhome
+        lda #$15                ; COPY_UI_PATH
+        jsr dos
+        jsr udo
         lda #<startp
         sta zd
         lda #>startp
         sta zd + 1
         jsr getpath
         jsr iniopen             ; here?
+        bcs +
+        jsr fclose
+        jmp homeis
++       jsr ovlopen             ; our own files here (no ini yet)?
         bcs +
         jsr fclose
         jmp homeis
@@ -498,6 +507,17 @@ iniopen lda #$02
         lda #<s_ini
         sta zs
         lda #>s_ini
+        sta zs + 1
+        jsr addstr
+        jmp dosok
+; ovlopen: st-ultimate.ovl, to read (is it here?)
+ovlopen lda #$02
+        jsr dos
+        lda #$01
+        jsr addch
+        lda #<s_ovl
+        sta zs
+        lda #>s_ovl
         sta zs + 1
         jsr addstr
         jmp dosok
