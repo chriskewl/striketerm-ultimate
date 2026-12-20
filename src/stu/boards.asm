@@ -277,9 +277,8 @@ findhome
         bcs +
         jsr fclose
         jmp homeis
-+       jsr ovlopen             ; our own files here (no ini yet)?
++       jsr ovlmine             ; our own files here (no ini yet)?
         bcs +
-        jsr fclose
         jmp homeis
 +       lda #<s_folder          ; its folder, here?
         sta zs
@@ -316,23 +315,36 @@ NAMEL   = 32
 MAXN    = 32
 walk    lda #0
         sta depth
-wvisit  jsr cdto                ; to the folder on the path stack
+wvisit  jsr wshow                ; (on the start-up screen: where)
+        jsr cdto                ; to the folder on the path stack
         bcs wback
         lda depth
         beq +                   ; (/ holds drives)
-        lda #<s_folder
+        lda #<s_folder          ; an st-ultimate folder, with our own .ovl
         sta zs
         lda #>s_folder
         sta zs + 1
         jsr cdstr
         bcs +
-        rts                     ; found
+        jsr ovlmine
+        bcs +
+        jmp wfound
 +       lda depth
         cmp #MAXD
         bcs wback
         jsr cdto                ; (a failed CHANGE_DIR may have moved)
         bcs wback
         jsr dirlist
+        lda hasovl              ; any folder with our own .ovl in it
+        beq +
+        lda depth
+        beq +
+        jsr cdto
+        bcs wback
+        jsr ovlmine
+        bcs +
+        jmp wfound
++       ldx nlist               ; (this depth's list: its count)
         ldy depth
         txa
         sta lvln, y
@@ -361,7 +373,11 @@ wnext   ldy depth
         jmp wvisit
 wback   lda depth
         bne +
+        jsr wclear
         sec
+        rts
+wfound  jsr wclear
+        clc
         rts
 +       dec depth
         jmp wnext
@@ -434,8 +450,10 @@ cdto    lda #<s_root
 ++      rts
 pi      !byte 0
 
-; dirlist: the folders in the current folder -> this depth's list; X = count
+; dirlist: the folders in the current folder -> this depth's list (nlist);
+; hasovl: st-ultimate.ovl is among its files
 dirlist lda #0
+        sta hasovl
         sta nlist
         lda #$13                ; OPEN_DIR
         jsr dos
@@ -457,7 +475,10 @@ dlnext  lda #<entry
         bcc +
         lda entry
         and #$10                ; a folder?
-        beq +
+        bne dlfold
+        jsr isovl               ; (a file: is it st-ultimate.ovl?)
+        jmp +
+dlfold
         lda entry + 1           ; not . or ..
         cmp #'.'
         beq +
@@ -488,6 +509,105 @@ dlnext  lda #<entry
 dlend   ldx nlist
         rts
 nlist   !byte 0
+hasovl  !byte 0
+
+; isovl: entry (after its attribute byte, cnt long) is st-ultimate.ovl,
+; any case: hasovl = 1
+isovl   lda cnt
+        cmp #16
+        bne ++
+        ldy #0
+-       lda entry + 1, y
+        cmp #'A'
+        bcc +
+        cmp #'Z' + 1
+        bcs +
+        ora #$20
++       cmp s_ovl, y
+        bne ++
+        iny
+        cpy #15
+        bne -
+        lda #1
+        sta hasovl
+++      rts
+
+; ovlmine: st-ultimate.ovl here, and this build's (its stamp); carry clear
+ovlmine jsr ovlopen
+        bcs ++
+        lda #$04                ; READ_DATA: its first 5 bytes
+        jsr dos
+        lda #5
+        jsr addch
+        lda #0
+        jsr addch
+        jsr udo
+        lda RXBUF + 3
+        cmp #<end_of_program
+        bne +
+        lda RXBUF + 4
+        cmp #>end_of_program
+        bne +
+        jsr fclose
+        clc
+        rts
++       jsr fclose
+        sec
+++      rts
+
+; wshow: "Searching: <the folder>" on the next start-up line
+wshow   ldx #0
+-       lda t_wsrch, x
+        sta bdir, x
+        beq +
+        inx
+        bne -
++       ldy depth
+        beq ++
+        dey
+        tya
+        jsr stkname             ; zd = the deepest name
+        ldy #0
+-       lda (zd), y
+        beq ++
+        sta bdir, x
+        inx
+        iny
+        cpx #30
+        bne -
+++      lda #' '                ; (the rest of the line blank)
+-       cpx #31
+        bcs +
+        sta bdir, x
+        inx
+        bne -
++       lda #0
+        sta bdir, x
+        lda bootrow
+        sta prow
+        lda #9
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        lda #<bdir
+        ldy #>bdir
+        jmp bprint
+; wclear: that line blank again
+wclear  ldx #30
+        lda #' '
+-       sta bdir, x
+        dex
+        bpl -
+        lda #0
+        sta bdir + 31
+        lda bootrow
+        sta prow
+        lda #9
+        sta pcolm
+        lda #<bdir
+        ldy #>bdir
+        jmp bprint
+t_wsrch !raw "Searching: ", 0
 
 depth   !byte 0
 lvln    !fill MAXD + 1, 0
