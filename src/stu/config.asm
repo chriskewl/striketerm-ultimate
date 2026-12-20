@@ -35,6 +35,8 @@ cfsav   !byte 0                 ; 0 STU Logo, 1 Rainbow 64, 2 none
 cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
 cfaft   !byte 0                 ; 0 back to the board, 1 the results
 cfdirty !byte 0                 ; 1: settings in use (CONFIG's F8) not saved
+wsset   !byte 0                 ; 1: the next save (inisave) is the settings
+                                ; file (resident: overlays share OVL)
 
 ; capply: the settings put to work
 capply  jsr palmap               ; (ANSI's colors: palette.asm)

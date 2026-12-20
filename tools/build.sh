@@ -56,6 +56,7 @@ ov3 "$B/stu.lbl" "$R/st-ultimate.ovl"
 xfr "$B/stu.lbl" "$R/st-ultimate.xfr" || exit 1
 cp "$HERE/dist/st-ultimate.cfg" "$R/"
 cp "$HERE/dist/st-ultimate.ini" "$R/"
+cp "$HERE/dist/boardlist.ini" "$R/"
 cp "$HERE/dist/readme.txt" "$R/readme.txt"
 mkdir -p "$R/downloads"                 # the default folder for downloads
 cp "$HERE/dist/downloads.txt" "$R/downloads/downloads.txt"

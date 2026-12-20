@@ -18,8 +18,8 @@ registers) while it runs. Your own settings come back when you switch off.
 
 The network must be set up in the C64U's menu (F2) first.
 
-UPDATING: keep your own st-ultimate.ini (your boards) when you
-copy a new build over the folder. Copy st-ultimate.ovl and
+UPDATING: keep your own boardlist.ini (your boards) and
+st-ultimate.ini (your settings) when you copy a new build over the folder. Copy st-ultimate.ovl and
 st-ultimate.xfr with the .prg: the .ovl holds the Help, About and CONFIG
 pages, the .xfr the file transfers, and each only works with its own
 build.
@@ -81,7 +81,7 @@ NEW IN 0.4
   away; favorites stay where they are in the list. F4 shows only your
   favorites (no hearts there: they all are), F4 again all the boards; *
   there takes a board off and the list closes up. Saved in
-  st-ultimate.ini as favorite=yes. CONFIG's Start List picks the list
+  boardlist.ini as favorite=yes. CONFIG's Start List picks the list
   StrikeTerm opens on: All or Favorites (list= in [config]).
 - Screen saver (CONFIG: Screen Saver, Saver Delay): STU Logo (the
   start-up screen's big STU, StrikeTerm, Ultimate and the version) or
@@ -131,7 +131,8 @@ NEW IN 0.4
 - ANSI boards: CTRL + A-Z sends codes 1-26 (Ctrl-C, Ctrl-X and so on),
   as a PC does.
 - The program is st-ultimate.prg, with st-ultimate.ovl (Help and
-  About), st-ultimate.cfg and st-ultimate.ini, in the st-ultimate folder
+  About), st-ultimate.xfr (transfers), st-ultimate.cfg, boardlist.ini
+  (the boards) and st-ultimate.ini (the settings), in the st-ultimate folder
   (C64-friendly names).
 
 NEW IN 0.3
@@ -158,8 +159,10 @@ NEW IN 0.2
   is switched to UTF-8 for that call by itself.
 - RetroCampus: ANSI on 8088 (CP437), Linux on 8086 (UTF-8), PETSCII on
   6510. On its port 23 menu, 6 is CP437 and 8 is UTF-8.
-- Your boards: st-ultimate.ini, read at start-up, written when
-  you save a board. It's plain text: you can edit it on a PC too.
+- Your boards: boardlist.ini, read at start-up, written when you
+  save a board or a favorite. Your settings: st-ultimate.ini, written
+  only when you save CONFIG (F1) or say Yes on quitting. Both are plain
+  text: you can edit them on a PC too.
 - F2 on the board list edits a board: Name, Host, Port, Type (C64 or
   ANSI or ANSI UTF-8), Columns, Save to. CRSR up/down moves between fields; RETURN
   changes Type; Columns follow it (C64 40, ANSI 80 for now). Save to

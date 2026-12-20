@@ -709,9 +709,9 @@ t_bnoreu !raw "No REU", 0
 t_breu1 !raw "Turn it on in the Ultimate", 0
 t_bagain !raw "Press Any Key to Check Again", 0
 t_bfolder !raw "Folder: ", 0
-t_bboards !raw " boards (st-ultimate.ini)", 0
+t_bboards !raw " boards (boardlist.ini)", 0
 t_bbuilt !raw " built-in boards", 0
-t_bnoini !raw "No st-ultimate.ini, so:", 0
+t_bnoini !raw "No boardlist.ini, so:", 0
 t_bovl  !raw "Help, About (st-ultimate.ovl)", 0
 t_bnoovl !raw "No st-ultimate.ovl:", 0
 t_bovlv !raw "st-ultimate.ovl: other version,", 0

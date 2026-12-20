@@ -205,8 +205,8 @@ wlog = $06
         sta cfbar
         lda #2                  ; (the writer: overlay 2)
         jsr ovload
-        lda #<s_inihead
-        ldy #>s_inihead
+        lda #<s_hset
+        ldy #>s_hset
         jsr wtext
         jsr cwrite
         lda #11
@@ -3127,6 +3127,7 @@ quit    lda online          ; a call open: Yes / No first
         bcs +
         lda #2                  ; (the writer: overlay 2)
         jsr ovload
+        inc wsset               ; (the settings file)
         jsr inisave
 +       jsr mstop
         jsr palc64
@@ -3459,18 +3460,6 @@ BILEN   = biend - bitail
 HDKEEP  = $d300
 hdtail
         !pseudopc HDKEEP {
-s_inihead
-        !raw "; StrikeTerm Ultimate settings - by Chris Kewl", $0a
-        !raw "; One [board] section a board. type: C64 or ANSI. columns: 40 or 80.", $0a
-        !raw "; charset (ANSI boards): CP437 (the PC's) or UTF-8 (Linux boards).", $0a
-        !raw "; saveto: the folder for that board's downloads (empty: the default).", $0a
-        !raw "; favorite=yes: a heart on that board in the list (*; F4 shows them).", $0a
-        !raw "; [config]: cursor=off, steady or blink. view=ultimate (the turbo)", $0a
-        !raw "; or standard (1 MHz). statusbar=on or off. speed=full, 38400,", $0a
-        !raw "; 19200, 9600, 2400, 1200 or 300. colors=pc (ANSI in the PC's", $0a
-        !raw "; colors, where the palette can change) or c64. list=all or", $0a
-        !raw "; favorites: the board list it starts on.", $0a
-        !raw "; StrikeTerm writes this file when you save a board or CONFIG.", $0a, 0
         }
 hdend
 ; and the overlays (see ovload)

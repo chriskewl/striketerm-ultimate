@@ -269,6 +269,7 @@ chelp   lda #20                 ; (rows 20-21 only: row 19 is a field)
 
 ; csave: the copy becomes the settings, put to work, and written to the file
 csave   jsr cuse
+        inc wsset               ; (esaved: the settings file, st-ultimate.ini)
         jmp esaved              ; (the edit screen's: saving, or its error)
 
 ; cuse: the copy becomes the settings, put to work

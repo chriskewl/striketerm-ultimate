@@ -182,19 +182,22 @@ t_dial  !raw "Connect", 0
 
 ; ------------------------------------------------------------------ the settings file's writer
 ; (esaved brings overlay 2 out first)
-; inisave: the boards to st-ultimate.ini in inidir; carry set on
-; an error (STAT has it)
-inisave jsr cdhome
-        bcc +
-        rts
-+       jsr iniopenw
-        bcc +
-        rts
-+       lda #<s_inihead
-        ldy #>s_inihead
-        jsr wtext
+; inisave: the boards to boardlist.ini in inidir, or (wsset 1: CONFIG's
+; F1, or quitting) the settings to st-ultimate.ini; carry set on an
+; error (STAT has it)
+inisave lda wsset
+        beq wsboard
+        lda #0
+        sta wsset
+        lda #<s_ini
+        ldx #>s_ini
+        jsr wsopen
         bcs wsdone
         jsr cwrite              ; [config]
+        jmp wsfin
+wsboard lda #<s_bini
+        ldx #>s_bini
+        jsr wsopen
         bcs wsdone
         lda #0
         sta wsi
@@ -206,6 +209,8 @@ inisave jsr cdhome
         inc wsi
         jmp -
 +       clc
+wsfin   bcs wsdone
+        clc
 wsdone  php                     ; (an error: its text kept, not the
         bcc +                   ; close's "00,OK")
         ldx #63
@@ -231,11 +236,11 @@ wsdone  php                     ; (an error: its text kept, not the
         bpl -
         sec
         rts
-+       lda #$09                ; written: the old .ini away (none is fine)
++       lda #$09                ; written: the old file away (none is fine)
         jsr dos
-        lda #<s_ini
+        lda inifn
         sta zs
-        lda #>s_ini
+        lda inifn + 1
         sta zs + 1
         jsr addstr
         jsr udo
@@ -248,20 +253,47 @@ wsdone  php                     ; (an error: its text kept, not the
         jsr addstr
         lda #0
         jsr addch
-        lda #<s_ini
+        lda inifn
         sta zs
-        lda #>s_ini
+        lda inifn + 1
         sta zs + 1
         jsr addstr
         jsr dosok
-        bcs +
-        lda #1
-        sta inifile
-        lda #0                  ; (the settings in use are the file's now)
+        bcs wsout
+        lda inifn               ; which file?
+        cmp #<s_ini
+        bne wsbrd
+        lda #0                  ; the settings: in use = saved now
         sta cfdirty
         clc
-+       rts
+        rts
+wsbrd   lda #1                  ; the boards: from a file now
+        sta inifile
+        clc
+wsout   rts
 wsi     !byte 0
+
+; wsopen: cdhome, the file A/X noted (inifn), the .tmp opened and the
+; header written; carry set on an error
+wsopen  sta inifn
+        stx inifn + 1
+        jsr cdhome
+        bcs +
+        jsr iniopenw
+        bcs +
+        lda #<s_hset            ; (its own header)
+        ldy #>s_hset
+        ldx inifn
+        cpx #<s_ini
+        beq ++
+        lda #<s_hbrd
+        ldy #>s_hbrd
+++      jmp wtext
++       rts
+s_hbrd  !raw "; StrikeTerm Ultimate boards - by Chris Kewl", $0a
+        !raw "; (the settings: st-ultimate.ini; see readme.txt)", $0a, 0
+s_hset  !raw "; StrikeTerm Ultimate settings - by Chris Kewl", $0a
+        !raw "; (the boards: boardlist.ini; see readme.txt)", $0a, 0
 stat2   !fill 64, 0
 
 ; wboard: board wsi as a [board] section

@@ -914,12 +914,13 @@ iniopen lda #$02
         jsr dos
         lda #$01                ; read
         jsr addch
-        lda #<s_ini
+        lda inifn               ; (st-ultimate.ini, or boardlist.ini)
         sta zs
-        lda #>s_ini
+        lda inifn + 1
         sta zs + 1
         jsr addstr
         jmp dosok
+inifn   !word s_ini
 ; ovlopen: st-ultimate.ovl, to read (is it here?)
 ovlopen lda #$02
         jsr dos
@@ -950,22 +951,45 @@ iniopenw
 iniload lda #0
         sta inifile
         sta iniwhy
-        jsr cdhome
-        bcs +
-        inc iniwhy              ; (1: the folder was there; 2: the file
-        jsr iniopen             ; opened, but held no boards)
-        bcc ++
-+       jmp builtin
-++      lda #0
         sta nboards
+        sta rtotal
+        sta rtotal + 1
+        jsr cdhome
+        bcs ilbuilt
+        inc iniwhy              ; (1: the folder was there; 2: a file
+        lda #<s_bini            ; opened, but held no boards)
+        ldx #>s_bini
+        jsr iniread             ; the boards: boardlist.ini
+        lda #<s_ini             ; the settings: st-ultimate.ini
+        ldx #>s_ini
+        jsr iniread
+        lda #<s_ini             ; (the name back for the start-up checks)
+        sta inifn
+        lda #>s_ini
+        sta inifn + 1
+        lda nboards             ; no boards in them (empty, or cut short):
+        bne +                   ; the built-in ones
+        lda #2
+        sta iniwhy
+ilbuilt jmp builtin
++       jsr bnorm
+        lda #1
+        sta inifile
+        rts
+
+; iniread: the file A/X (here, inidir) into the boards and settings;
+; carry set if it isn't there
+iniread sta inifn
+        stx inifn + 1
+        jsr iniopen
+        bcc +
+        rts
++       lda #0
         sta lpos
         lda #$ff
         sta cur
         lda #64                 ; at most 32K of settings
         sta rcount
-        lda #0
-        sta rtotal
-        sta rtotal + 1
 -       lda #$04                ; READ_DATA, 512
         jsr dos
         lda #<512
@@ -1010,14 +1034,7 @@ iniload lda #0
 +       lda #$0a                ; the last line
         jsr inich
         jsr fclose
-        lda nboards             ; no boards in it (empty, or cut short):
-        bne +                   ; the built-in ones
-        lda #2
-        sta iniwhy
-        jmp builtin
-+       jsr bnorm
-        lda #1
-        sta inifile
+        clc
         rts
 
 ; bnorm: each board's columns as its type gives them for now (C64 40,
@@ -1106,6 +1123,9 @@ iniline ldx #0
         iny
         cpy #6
         bne -
+        lda inifn               ; (boards: only from boardlist.ini)
+        cmp #<s_ini
+        beq ilother
         lda nboards
         cmp maxb
         bcs ilother
@@ -1368,6 +1388,7 @@ lower   cmp #'A'
 
 ; the settings file's names (resident: iniopen reads it at start-up)
 s_ini   !raw "st-ultimate.ini", 0
+s_bini  !raw "boardlist.ini", 0
 s_initmp !raw "st-ultimate.tmp", 0
 s_board !raw "board]"
 s_folder !raw "st-ultimate", 0
