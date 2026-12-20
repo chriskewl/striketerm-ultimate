@@ -520,6 +520,7 @@ pfopen  jsr fopenw
 ; pfclose: carry (the transfer's) kept; the file closed, the result noted
 pfclose php
         jsr fclosew
+        jsr pmcheck             ; (Multi-Punter: the name's type checked)
         plp
         jmp presult
 
@@ -632,16 +633,84 @@ pmnend0 jsr pfopen
         jmp pmnext
 pmfail  sec
         rts
-pmmiss  ldx #12                 ; the name missed: download.prg
+pmmiss  lda #0
+        sta pmg1
+        sta pmg2
+        lda mpok                ; the name went by on the terminal (under
+        beq pmmdl               ; a minute ago)? that one, checked after
+        lda #0
+        sta mpok
+        lda $a1
+        sec
+        sbc mptime
+        cmp #15
+        bcs pmmdl
+        ldx #0
+-       lda mpbuf, x
+        sta XTEMP, x
+        inx
+        cpx mplen
+        bne -
+        stx pmlen
+        lda #1
+        sta pmchk
+        jmp pmline
+pmmdl   ldx #12                 ; else: download.prg
 -       lda t_pmdl, x
         sta XNAME, x
         dex
         bpl -
-        lda #0
-        sta pmg1
-        sta pmg2
         jmp pmnend0
 t_pmdl  !raw "download.prg", 0
+
+; pmcheck: a name from the terminal: its type (,P ,S ,U) must be the one
+; Punter sent; if not, it wasn't this file's: renamed download.prg/seq/usr
+pmcheck lda pmchk
+        beq ++
+        lda #0
+        sta pmchk
+        jsr ptype               ; (A: the name's type)
+        cmp pftype
+        beq ++
+        lda #$0a                ; RENAME XNAME -> download.<the type's>
+        jsr dos
+        lda #<XNAME
+        sta zs
+        lda #>XNAME
+        sta zs + 1
+        jsr addstr
+        lda #0
+        jsr addch
+        ldy #0                  ; ("download.": addch keeps Y)
+-       lda t_pmdl, y
+        sta XNAME, y            ; (the results show the new name)
+        jsr addch
+        iny
+        cpy #9
+        bne -
+        sty pmxn
+        ldy #8                  ; (pmext: seq 0, usr 4, prg 8)
+        lda pftype
+        cmp #2
+        bne +
+        ldy #0
++       cmp #3
+        bne +
+        ldy #4
++
+-       lda pmext, y
+        ldx pmxn
+        sta XNAME, x
+        inc pmxn
+        cmp #0
+        beq +
+        jsr addch
+        iny
+        bne -
++       jsr dosok
+++      rts
+pmchk   !byte 0
+pmxn    !byte 0
 pmg1    !byte 0
 pmg2    !byte 0
 pmg3    !byte 0

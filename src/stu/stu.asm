@@ -1954,6 +1954,7 @@ waitlist
         sta txcount + 2
         sta tstate
         sta tnseen              ; (telnet: not until the board says so)
+        sta mpok                ; (no Multi-Punter name from before)
         lda $a2                 ; start time (jiffies)
         sta tstart
         lda $a1
@@ -2233,6 +2234,51 @@ netread
         sta online
         rts
 
+; mpwatch (tout): Multi-Punter sends each file's name as a line of TABs
+; (8 or more), NAME,P (or ,S ,U) and RETURN. A board often sends it before
+; the transfer is started; the last such line is kept (mpbuf, mplen) with
+; the time ($a1: 4.3 s units), for xpunter.asm. A, X, Y kept.
+mpwatch pha
+        cmp #9
+        bne +
+        inc mptabs              ; a TAB: counted; a name after 8+
+        bne ++
+        dec mptabs
+++      lda #0
+        sta mplen
+        beq mpw9
++       ldx mptabs
+        cpx #8
+        bcc mpw0
+        cmp #$0d                ; RETURN: a name with ,P ,S or ,U?
+        bne mpwch
+        ldx mplen
+        cpx #3
+        bcc mpw0
+        lda mpbuf - 2, x
+        cmp #','
+        bne mpw0
+        lda $a1
+        sta mptime
+        lda #1
+        sta mpok
+        bne mpw0
+mpwch   ldx mplen
+        cpx #20
+        bcs mpw0                ; (too long: not one)
+        sta mpbuf, x
+        inc mplen
+        bne mpw9
+mpw0    lda #0                  ; anything else: not one (or done)
+        sta mptabs
+mpw9    pla
+        rts
+mptabs  !byte 0
+mplen   !byte 0
+mpok    !byte 0                 ; 1: mpbuf holds a name line
+mptime  !byte 0
+mpbuf   !fill 20, 0
+
 ; showrx: the received bytes through the telnet filter to the screen
 showrx  ldx #0
 -       stx rxi
@@ -2327,7 +2373,8 @@ tstat4  ldx #3                  ; IAC SE ends it; anything else: still inside
 +       stx tstate
         rts
 
-tout    cmp #0
+tout    jsr mpwatch             ; (a Multi-Punter name line, remembered)
+        cmp #0
         beq +
         ldx amode
         beq tout64
