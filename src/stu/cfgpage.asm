@@ -36,12 +36,8 @@ cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
         lda #WHITE
         jsr bar
         lda #0
-        sta cfx
--       jsr cfield
-        inc cfx
-        lda cfx
-        cmp #CFN
-        bne -
+        sta ctop
+        jsr cfall
         jsr chelp
         lda #<t_cfall           ; (or "Unsaved Changes", when so)
         ldy #>t_cfall
@@ -156,26 +152,184 @@ cset    ldy cfld                ; (no turbo: the view stays standard;
         jsr cfield
         jsr chelp
 +       jmp ckeys
-cmoved  lda clast
+cmoved  jsr cseen               ; (scrolled: everything again)
+        bcc +
+        jsr cfall
+        jmp ++
++       lda clast
         sta cfx
         jsr cfield
         lda cfld
         sta cfx
         jsr cfield
-        jsr chelp
+++      jsr chelp
         jmp ckeys
 
-; cfield: field cfx's line, its name and its value (white: the one on)
-cfield  ldx cfx
+; ------------------------------------------------------------------ the list
+; SIDAmp-CBM's way: the settings in groups (a name, its settings under it,
+; a line between), a window of CWIN rows over CVROWS; "+ More Above/Below"
+; and the scroll bar when it's longer than the window
+CWTOP   = 3                     ; the window: rows 3-19
+CWIN    = 17
+CVROWS  = 17                    ; the list's rows (groups and lines)
+CFV2    = 16                    ; values from column 16
+
+; cvis: virtual row A on the screen? carry clear and A the screen's row
+cvis    sec
+        sbc ctop
+        bcc +
+        cmp #CWIN
+        bcs ++
+        adc #CWTOP
+        clc
+        rts
++       sec
+++      rts
+
+; cseen: the window moved so field cfld shows (its group's name too, when
+; it's the group's first); carry set if it moved
+cseen   ldx cfld
         lda cfrow, x
-        sta prow
+        cmp ctop
+        bcs +
+        sec                     ; above: the line before it at the top
+        sbc #1
+        bcs cstop
         lda #0
+cstop   sta ctop
+        sec
+        rts
++       sec
+        sbc ctop
+        cmp #CWIN
+        bcc +
+        lda cfrow, x            ; below: it on the window's last row
+        sec
+        sbc #CWIN - 1
+        jmp cstop
++       clc
+        rts
+
+; cfall: the window: the groups' names, the settings, the markers, the bar
+cfall   lda #2                  ; (rows 2-20 cleared)
+        sta prow
+-       lda #0
         sta pcolm
         lda #32
         ldx #40
         jsr fillrow
+        inc prow
+        lda prow
+        cmp #21
+        bne -
+        ldx #0                  ; the groups' names
+-       stx cgx
+        lda cgrow, x
+        jsr cvis
+        bcs +
+        sta prow
+        lda #1
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        ldx cgx
+        lda cgnlo, x
+        sta dp
+        lda cgnhi, x
+        sta dp + 1
+        jsr prints
++       ldx cgx
+        inx
+        cpx #4
+        bne -
+        lda #0                  ; the settings
+        sta cfx
+-       jsr cfield
+        inc cfx
+        lda cfx
+        cmp #CFN
+        bne -
+        lda #MGREY
+        sta pcl
+        lda ctop                ; + More Above
+        beq +
+        +put 2, 1, MGREY, t_cmab
++       lda ctop                ; + More Below
+        cmp #CVROWS - CWIN
+        bcc *+5
+        jmp csbar
+        +put 20, 1, MGREY, t_cmbe
+csbar   lda #CVROWS             ; the scroll bar (only when it's longer)
+        cmp #CWIN + 1
+        bcc cfb9
+        lda #CWTOP
+        sta prow
+-       lda #39
+        sta pcolm
+        lda #DGREY
+        sta pcl
+        lda #$66                ; (the track)
+        jsr putc
+        inc prow
+        lda prow
+        cmp #CWTOP + CWIN
+        bne -
+        lda ctop                ; the marker: ctop * (CWIN - 1) /
+        ldx #0                  ; (CVROWS - CWIN), as a count
+        stx cgx
+        tay
+        beq ++
+-       lda cgx
+        clc
+        adc #CWIN - 1
+        sta cgx
+        dey
+        bne -
+++      lda cgx
+        ldx #CWTOP
+-       cmp #CVROWS - CWIN
+        bcc +
+        sbc #CVROWS - CWIN
+        inx
+        bne -
++       cpx #CWTOP + CWIN
+        bcc +
+        ldx #CWTOP + CWIN - 1
++       stx prow
+        lda #39
+        sta pcolm
+        lda #MGREY
+        sta pcl
+        lda #$a0                ; (the marker)
+        jsr putc
+cfb9    rts
+
+ctop    !byte 0
+cgx     !byte 0
+cgrow   !byte 0, 7, 10, 14      ; the groups' rows
+cgnlo   !byte <t_cgterm, <t_cglist, <t_cgsav, <t_cgxfr
+cgnhi   !byte >t_cgterm, >t_cglist, >t_cgsav, >t_cgxfr
+t_cgterm !raw "Terminal", 0
+t_cglist !raw "Board List", 0
+t_cgsav !raw "Screen Saver", 0
+t_cgxfr !raw "Transfers", 0
+t_cmab  !raw "+ More Above", 0
+t_cmbe  !raw "+ More Below", 0
+
+; cfield: field cfx's line, its name and its value (white: the one on)
+cfield  ldx cfx
+        lda cfrow, x
+        jsr cvis                ; (scrolled off: not drawn)
+        bcc +
+        rts
++       sta prow
+        lda #0
+        sta pcolm
+        lda #32
+        ldx #39
+        jsr fillrow
         ldx cfx
-        lda #2
+        lda #3
         sta pcolm
         lda #MGREY
         cpx cfld
@@ -188,7 +342,7 @@ cfield  ldx cfx
         lda cnamehi, x
         sta dp + 1
         jsr prints
-        lda #CFVAL
+        lda #CFV2
         sta pcolm
         ldx cfx
         lda #LGREY
@@ -318,7 +472,8 @@ cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfrow   !byte 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 ; (the tooltip: 21)
+cfrow   !byte 1, 2, 3, 4, 5, 8, 11, 12, 15, 16 ; (the list's rows: cgrow,
+                                ; the groups' names)
 cfcount !byte 3, 2, 2, 7, 2, 2, 3, 5, 2, 2 ; values a field has
 cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 21, 26, 5 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
@@ -363,8 +518,8 @@ t_cflist !raw "Start List", 0
 t_call  !raw "All", 0
 t_cfavs !raw "Favorites", 0
 t_chlist !raw "The list shown at start.", 0
-t_cfsav !raw "Screen Saver", 0
-t_cfdel !raw "Saver Delay", 0
+t_cfsav !raw "Style", 0
+t_cfdel !raw "Delay", 0
 t_cstu  !raw "STU Logo", 0
 t_crb64 !raw "Rainbow 64", 0
 t_cnone !raw "None", 0
@@ -379,7 +534,7 @@ chsvlo  !byte <t_chstu, <t_chsav, <t_chnone
 chsvhi  !byte >t_chstu, >t_chsav, >t_chnone
 t_chnone !raw "No screen saver.", 0
 t_chdel !raw "How long idle before it starts.", 0
-t_cfaft !raw "Transfer End", 0
+t_cfaft !raw "When Done", 0
 t_cbtb  !raw "Back to Board", 0
 t_cres  !raw "Show Results", 0
 t_chaft !raw "After a good transfer, back to board.", 0

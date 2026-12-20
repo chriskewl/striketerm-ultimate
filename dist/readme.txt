@@ -25,23 +25,28 @@ pages, the .xfr the file transfers, and each only works with its own
 build.
 
 NEW IN 0.4
-- CONFIG (F7 on the board list), for every board:
+- CONFIG (F7 on the board list), for every board, in four groups
+  (Terminal, Board List, Screen Saver, Transfers; a scroll bar shows when
+  they're more than the screen holds):
   Cursor: Off (the default), Steady or Blinking.
   View: Ultimate, max speed (the turbo at its top speed: 64 MHz on a
   C64U, 48 on a U64 Elite) or Standard (1 MHz). Without a turbo it
   stays Standard.
-  Status bar: On or Off.
-  Baud rate: Full, 38400, 19200, 9600, 2400, 1200 or 300. Slower shows
+  Status Bar: On or Off.
+  Baud Rate: Full, 38400, 19200, 9600, 2400, 1200 or 300. Slower shows
   a board's text at that modem speed, so ANSI art drawn to be watched
   as it arrives plays as it did. Nothing is lost: the rest waits in the
   Ultimate's network buffer.
-  ANSI colors: PC colors (the default) or C64 colors. PC colors loads
+  ANSI Colors: PC colors (the default) or C64 colors. PC colors loads
   the PC's 16 colors into the palette while an ANSI board shows (C64U and
   Ultimate 64 family), so every ANSI color is exact, bright magenta and
   bright cyan included; the C64's colors come back for menus and C64
   boards, and when you quit. Never saved to the Ultimate's settings.
   Without a palette it stays C64 colors.
-  Transfer End: Back to Board or Show Results (see FILE TRANSFERS).
+  Start List: All or Favorites (see below).
+  Style and Delay: the screen saver (see below).
+  When Done: Back to Board or Show Results, after a transfer (see FILE
+  TRANSFERS).
   Auto-Start: On (the default) or Off. On: when a board starts a
   Zmodem, Kermit or Multi-Punter transfer, STU starts its side by
   itself (see FILE TRANSFERS).
@@ -88,7 +93,7 @@ NEW IN 0.4
   there takes a board off and the list closes up. Saved in
   boardlist.ini as favorite=yes. CONFIG's Start List picks the list
   StrikeTerm opens on: All or Favorites (list= in [config]).
-- Screen saver (CONFIG: Screen Saver, Saver Delay): STU Logo (the
+- Screen saver (CONFIG's Screen Saver group: Style, Delay): STU Logo (the
   start-up screen's big STU, StrikeTerm, Ultimate and the version) or
   Rainbow 64, hopping on black, after 1, 2, 5, 10 or 30 minutes with no key
   pressed (5 to start with). Only when no call is on: never during a
@@ -242,7 +247,7 @@ FILE TRANSFERS (new in this test build, on the way to 0.5)
 - Start (CRSR down to it, RETURN) or F1 starts (F1 lights Start first,
   so you see it's going); the progress page shows
   the file, bytes, blocks and errors. RUN/STOP cancels.
-- After a good transfer you're back on the board (CONFIG: Transfer End:
+- After a good transfer you're back on the board (CONFIG: When Done:
   Back to Board), or on the done page listing each file, OK or FAILED
   (Show Results). A transfer with a failure always shows the done page.
 - F3 Board goes straight back to the board. F5 Files shows what's in the
