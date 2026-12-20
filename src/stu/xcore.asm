@@ -1482,9 +1482,11 @@ kkeys   jsr GETIN
 +       ldx kview               ; (looking only: no marks, no send)
         bne kknot
         cmp #'*'
-        bne +
-        jmp kstar
-+       cmp #$85
+        beq +
+        cmp #' '                ; (SPACE marks too)
+        bne ++
++       jmp kstar
+++      cmp #$85
         bne kknot
         jmp ksend
 kknot
@@ -1750,11 +1752,12 @@ kret    lda kcur
 +       lda kview               ; (looking only: a file stays)
         beq +
         jmp kkeys
-+       lda #0                  ; a file: picked
-        sta npick
++       jsr kmarked             ; a file: the marked ones, if any,
+        lda npick               ; else this one
+        bne +
         lda kcur
         jsr kadd
-        rts
++       rts
 
 ; kstar: * marks (batch) or picks (one file)
 kstar   jsr batch
@@ -1777,21 +1780,8 @@ kstar   jsr batch
 +       jmp kscroll
 
 ; ksend: F1: the marked ones (or this one), then the transfer
-ksend   lda #0
-        sta npick
-        sta kx
--       lda kx
-        cmp kn
-        bcs +
-        jsr kentry
-        ldy #0
-        lda (xp), y
-        bpl ++
-        lda kx
-        jsr kadd
-++      inc kx
-        jmp -
-+       lda npick
+ksend   jsr kmarked
+        lda npick
         bne +
         lda kcur
         jsr kentry
@@ -1806,6 +1796,23 @@ ksend   lda #0
         jsr xrun
         jmp tpage
 ++      jmp kkeys
+
+; kmarked: PICKS = the marked entries (npick of them)
+kmarked lda #0
+        sta npick
+        sta kx
+-       lda kx
+        cmp kn
+        bcs +
+        jsr kentry
+        ldy #0
+        lda (xp), y
+        bpl ++
+        lda kx
+        jsr kadd
+++      inc kx
+        jmp -
++       rts
 
 ; kadd: entry A to PICKS (8 at most)
 kadd    jsr kentry
@@ -2632,7 +2639,7 @@ t_kpk   !raw "Pick", 0
 t_star  !raw "*", 0
 t_kmark !raw "Mark", 0
 t_ksend !raw "Send", 0
-t_khelp !raw "* marks files for a batch protocol.", 0
+t_khelp !raw "* or SPACE marks files for a batch.", 0
 t_knone !raw "Nothing marked", 0
 t_kmk   !raw " Marked, ", 0
 
