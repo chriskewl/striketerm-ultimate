@@ -542,7 +542,7 @@ o3help1
         !raw "1-4", 0
         !byte O_TEXT, 17, 12, LGREY
         !raw "Hotkeys (session page)", 0
-        !byte O_TEXT, 18, 1, MGREY
+        !byte O_TEXT, 19, 1, MGREY
         !raw "F1-F8 alone go to the board.", 0
         !byte O_END
 

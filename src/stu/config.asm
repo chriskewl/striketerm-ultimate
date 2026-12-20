@@ -22,7 +22,7 @@
 CFN     = 10                    ; fields
 CF_SAV  = 6                     ; the saver, its delay (the delay grey and
 CF_DEL  = 7                     ; skipped with no saver)
-CFROW0  = 2                     ; on rows 2, 4, 6 ... 20 (help: 21)
+CFROW0  = 2                     ; (cfgpage's cfrow: 2, 4 ... 18, 19; help 20)
 CFVAL   = 15                    ; values from column 15
 
 cfcur   !byte 0                 ; 0 off, 1 steady, 2 blinking

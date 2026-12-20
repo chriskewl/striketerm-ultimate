@@ -166,10 +166,8 @@ cmoved  lda clast
         jmp ckeys
 
 ; cfield: field cfx's line, its name and its value (white: the one on)
-cfield  lda cfx
-        asl
-        clc
-        adc #CFROW0
+cfield  ldx cfx
+        lda cfrow, x
         sta prow
         lda #0
         sta pcolm
@@ -241,7 +239,7 @@ cgrey   cpx #CF_DEL
 +       rts
 
 ; chelp: a line about the field
-chelp   lda #21                 ; (row 21 only: row 20 is a field)
+chelp   lda #20                 ; (row 20: row 21 is the band's)
         sta prow
         lda #0
         sta pcolm
@@ -261,7 +259,7 @@ chelp   lda #21                 ; (row 21 only: row 20 is a field)
         lda chsvhi, y
         sta dp + 1
 +
-        lda #21
+        lda #20
         sta prow
         lda #2
         sta pcolm
@@ -313,6 +311,8 @@ cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
+cfrow   !byte 2, 4, 6, 8, 10, 12, 14, 16, 18, 19 ; (Auto-Start under
+                                ; Transfer End: the help on 20)
 cfcount !byte 3, 2, 2, 7, 2, 2, 3, 5, 2, 2 ; values a field has
 cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 21, 26, 5 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
