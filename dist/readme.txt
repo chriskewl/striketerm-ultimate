@@ -209,6 +209,15 @@ FILE TRANSFERS (new in this test build, on the way to 0.5)
   changes it). Folder: the board's Save to folder (the downloads folder
   when it's empty). File: the name, for the protocols that don't send one
   (Punter, Xmodem).
+- File names: up to 16 characters, then the type: .prg, .seq or .usr
+  (the type isn't counted, so 1234567890123456.prg is fine, and so is
+  boardlist.ini.prg: its name is boardlist.ini). A longer name is cut
+  to 16. Nothing is written over: a name that's already in the folder
+  gets 01, 02... (file.prg, then file01.prg; a 16-character name gives
+  up two letters: whatalongfilenam.prg, then whatalongfilen01.prg).
+- Multi-Punter: if you start after the board already sent the file's
+  name, STU uses the name it saw on the terminal (within the last
+  minute), as long as its type matches the file; else download.prg.
 - Upload: RETURN on File picks from the folder; * marks up to 8 files for
   the batch protocols (Multi-Punter, Ymodem, Zmodem, Kermit).
 - Start (CRSR down to it, RETURN) or F1 starts; the progress page shows

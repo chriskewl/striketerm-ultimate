@@ -396,9 +396,15 @@ thnot   cmp #1
         ldy #>t_hpick
         jmp tfput
 +       jsr batch
-        lda #<t_xhname
+        bcs thnamed
+        lda #<t_xhname          ; (and how a name goes, row 21)
         ldy #>t_xhname
-        bcc tfput
+        jsr tfput
+        inc prow
+        lda #<t_xhnm2
+        ldy #>t_xhnm2
+        jmp tfput
+thnamed
         lda #<t_hnamed
         ldy #>t_hnamed
         jmp tfput
@@ -1966,8 +1972,9 @@ fcd     jsr cdhome
 +       clc
         rts
 
-; fopenw: XNAME to write (made new, or emptied); carry set: no
-fopenw  lda #0
+; fopenw: XNAME to write (new: see xuniq); carry set: no
+fopenw  jsr xuniq
+        lda #0
         sta wlen
         lda #$02
         jsr dos
@@ -1979,6 +1986,90 @@ xfnam   lda #<XNAME
         sta zs + 1
         jsr addstr
         jmp dosok
+
+; xuniq: XNAME's name (before the last '.', the type) fits 16, and is
+; new: a name already there gets 01..99 (file.prg, file01.prg;
+; whatalongfilename.prg is whatalongfilenam.prg, then
+; whatalongfilen01.prg; boardlist.ini.prg's name is boardlist.ini);
+; 99 taken: the last replaced
+xuniq   ldx #$ff
+        stx xdot
+        inx
+-       lda XNAME, x            ; the last '.'
+        beq +
+        cmp #'.'
+        bne ++
+        stx xdot
+++      inx
+        bne -
++       lda xdot
+        cmp #$ff
+        bne +
+        stx xdot                ; (none: the extension is empty)
++       ldx xdot                ; the extension (with its '.') kept
+        ldy #0
+-       lda XNAME, x
+        sta xext, y
+        beq +
+        inx
+        iny
+        cpy #16
+        bne -
+        lda #0
+        sta xext, y
++       lda #16                 ; the name: 16 (the extension is its type)
+        sta xbmax
+        lda xdot
+        cmp xbmax
+        bcc +
+        lda xbmax
++       sta xbl
+        lda #0
+        sta xnum
+xutry   ldx xbl
+        lda xnum
+        beq ++
+        ldy #'0' - 1            ; the number, two digits
+        sec
+-       iny
+        sbc #10
+        bcs -
+        adc #10 + '0'
+        sta XNAME + 1, x
+        tya
+        sta XNAME, x
+        inx
+        inx
+++      ldy #0
+-       lda xext, y
+        sta XNAME, x
+        beq +
+        inx
+        iny
+        bne -
++       lda #$08                ; there already? (FILE_STAT)
+        jsr dos
+        jsr xfnam
+        bcs xunew
+        inc xnum
+        lda xnum
+        cmp #100
+        beq xunew
+        cmp #1
+        bne xutry
+        lda xbmax               ; (with a number: 2 less room)
+        sec
+        sbc #2
+        cmp xbl
+        bcs xutry
+        sta xbl
+        jmp xutry
+xunew   rts
+xdot    !byte 0
+xbmax   !byte 0
+xbl     !byte 0
+xnum    !byte 0
+xext    !fill 17, 0
 
 ; fput: A to the file
 fput    ldx wlen
@@ -2464,6 +2555,7 @@ t_hdir  !raw "Download from the board, or upload.", 0
 t_hfold !raw "Where files go, and come from.", 0
 t_hpick !raw "RETURN: pick the file(s) to send.", 0
 t_xhname !raw "RETURN: the name to save it as.", 0
+t_xhnm2 !raw "Name up to 16, then .prg, .seq or .usr", 0
 t_hnamed !raw "Batch: the board names the files.", 0
 thelplo !byte <t_hdir, 0, <t_hfold
 thelphi !byte >t_hdir, 0, >t_hfold
