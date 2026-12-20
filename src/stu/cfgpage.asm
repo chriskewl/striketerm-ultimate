@@ -85,11 +85,11 @@ ckeys   jsr GETIN
         jmp cmoved
         dec cfld
         jmp cmoved
-+       cmp #$8c                ; F8 (or <-): back, nothing changed
-        beq ++
++       cmp #$8c                ; F8 (or <-): back, the changes used for
+        beq ++                  ; now (not written: F1 does that)
         cmp #$5f
         bne +
-++
+++      jsr cuse
         jmp boardlist
 +       cmp #$85                ; F1: save, and use
         bne +
@@ -256,7 +256,11 @@ chelp   lda #20                 ; (rows 20-21 only: row 19 is a field)
         jmp prints
 
 ; csave: the copy becomes the settings, put to work, and written to the file
-csave   lda ccur
+csave   jsr cuse
+        jmp esaved              ; (the edit screen's: saving, or its error)
+
+; cuse: the copy becomes the settings, put to work
+cuse    lda ccur
         sta cfcur
         lda cview2
         sta cfview
@@ -274,8 +278,7 @@ csave   lda ccur
         sta cfdel
         lda caft
         sta cfaft
-        jsr capply
-        jmp esaved              ; (the edit screen's: saving, or its error)
+        jmp capply
 
 ; cwrite (inisave): the [config] section
 

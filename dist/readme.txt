@@ -42,8 +42,8 @@ NEW IN 0.4
   boards, and when you quit. Never saved to the Ultimate's settings.
   Without a palette it stays C64 colors.
   CRSR up/down picks a setting; RETURN, space or CRSR right changes it
-  (CRSR left goes back one). F1 saves and uses them; F8 goes back
-  without changing anything.
+  (CRSR left goes back one). F8 goes back using them for now (until you
+  quit); F1 also saves them to st-ultimate.ini, so they stay.
 - The settings are a [config] section in st-ultimate.ini:
   cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
   speed=full/38400/19200/9600/2400/1200/300, colors=pc/c64. An ini without one (0.3's)
