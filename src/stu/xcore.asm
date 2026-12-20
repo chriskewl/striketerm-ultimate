@@ -1543,11 +1543,11 @@ kshow   lda krow
         ldy #0
         lda (xp), y
         bpl +
-        lda #1                  ; marked: the heart
+        lda #1                  ; marked: a yellow > (the C64's way)
         sta pcolm
-        lda #LRED
+        lda #YELLOW
         sta pcl
-        lda #G_HEART
+        lda #'>'
         jsr putc
 +       ldy #0
         lda (xp), y
