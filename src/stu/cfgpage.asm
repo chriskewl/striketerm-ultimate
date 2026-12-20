@@ -239,12 +239,14 @@ cgrey   cpx #CF_DEL
 +       rts
 
 ; chelp: a line about the field
-chelp   lda #20                 ; (row 20: row 21 is the band's)
-        sta prow
-        lda #0
+chelp   lda #21                 ; the tooltip: row 21, reversed medium grey
+        sta prow                ; (SIDAmp-CBM's look), the band under it
+        lda #1
         sta pcolm
-        lda #32
-        ldx #40
+        lda #MGREY
+        sta pcl
+        lda #$a0
+        ldx #38
         jsr fillrow
         ldx cfld
         lda chelplo, x
@@ -259,13 +261,18 @@ chelp   lda #20                 ; (row 20: row 21 is the band's)
         lda chsvhi, y
         sta dp + 1
 +
-        lda #20
+        lda #21
         sta prow
         lda #2
         sta pcolm
         lda #MGREY
         sta pcl
-        jmp prints
+        lda #$80
+        sta prev
+        jsr prints
+        lda #0
+        sta prev
+        rts
 
 ; csave: the copy becomes the settings, put to work, and written to the file
 csave   jsr cuse
@@ -311,8 +318,7 @@ cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfrow   !byte 2, 4, 6, 8, 10, 12, 14, 16, 18, 19 ; (Auto-Start under
-                                ; Transfer End: the help on 20)
+cfrow   !byte 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 ; (the tooltip: 21)
 cfcount !byte 3, 2, 2, 7, 2, 2, 3, 5, 2, 2 ; values a field has
 cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 21, 26, 5 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
@@ -342,7 +348,7 @@ t_cblink !raw "Blinking", 0
 t_cv64  !raw "Ultimate, Max Speed", 0
 t_cvstd !raw "Standard, 1 MHz", 0
 t_cvnone !raw "Standard (No Turbo Here)", 0
-t_chcur !raw "The terminal's cursor. Off by default.", 0
+t_chcur !raw "The terminal's cursor: Off by default", 0
 t_chview !raw "Ultimate: the turbo at full speed.", 0
 t_cfspd !raw "Baud Rate", 0
 t_cfpal !raw "ANSI Colors", 0
@@ -378,4 +384,4 @@ t_cbtb  !raw "Back to Board", 0
 t_cres  !raw "Show Results", 0
 t_chaft !raw "After a good transfer, back to board.", 0
 t_cfauto !raw "Auto-Start", 0
-t_chauto !raw "STU starts Zmodem/Kermit/Multi-Punter.", 0
+t_chauto !raw "Starts Zmodem, Kermit, Multi-Punter.", 0
