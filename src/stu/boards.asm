@@ -334,9 +334,19 @@ fhnoui  lda #<t_fh3
         bcs +
         jsr ovlmine
         bcc homeis
-+       jsr walk                ; the drives
++       lda #0
+        sta fbset
+        jsr walk                ; the drives
         bcc homeis
-        jsr wclear
+        lda fbset               ; none of this build's: a folder with
+        beq +                   ; another version's .ovl, if one was seen
+        lda #<fbpath            ; (the start-up screen then says so)
+        sta zs
+        lda #>fbpath
+        sta zs + 1
+        jsr cdstr
+        bcc homeis
++       jsr wclear
         ldy #0                  ; none: where it started
 -       lda startp, y
         sta inidir, y
@@ -354,7 +364,10 @@ homeis  jsr wclear              ; (the step line blank again)
         bne +
         jsr locsave
 +       rts
-fhloc   !byte 0                 ; 1: found through st-ultimate.loc
+fhloc   !byte 0
+fbset   !byte 0                 ; 1: fbpath holds a folder with another
+fbpath  = OVL                   ; version's st-ultimate.ovl (OVL: unused
+                                ; until ov3pre, after this)                 ; 1: found through st-ultimate.loc
 
 ; ------------------------------------------------------------------ st-ultimate.loc
 ; StrikeTerm's folder, remembered in the Ultimate's Home Directory (the
@@ -462,7 +475,8 @@ walk    lda #0
         sta depth
 wvisit  jsr wshow                ; (on the start-up screen: where)
         jsr cdto                ; to the folder on the path stack
-        bcs wback
+        bcc *+5
+        jmp wback
         lda depth
         beq +                   ; (/ holds drives)
         lda #<s_folder          ; an st-ultimate folder, with our own .ovl
@@ -487,8 +501,16 @@ wvisit  jsr wshow                ; (on the start-up screen: where)
         jsr cdto
         bcs wback
         jsr ovlmine
-        bcs +
+        bcs wnear
         jmp wfound
+wnear   lda fbset               ; another version's .ovl: the first such
+        bne +                   ; folder kept, in case there's no better
+        lda #<fbpath
+        sta zd
+        lda #>fbpath
+        sta zd + 1
+        jsr getpath
+        inc fbset
 +       ldx nlist               ; (this depth's list: its count)
         ldy depth
         txa
@@ -897,13 +919,13 @@ fhclr   lda #<(SCREEN + 9)
         dey
         bpl -
         rts
-t_fh1   !raw "Asking the menu ($15)", 0
+t_fh1   !raw "Asking the menu", 0
 t_fh2   !raw "The menu answered", 0
-t_fh3   !raw "Where am I? (GET_PATH)", 0
+t_fh3   !raw "Where am I?", 0
 t_fh4   !raw "Is st-ultimate.ini here?", 0
 t_fh5   !raw "Is st-ultimate.ovl here?", 0
-t_fh6   !raw "An st-ultimate folder here?", 0
-t_fh7   !raw "Where was I last? (.loc)", 0
+t_fh6   !raw "st-ultimate folder here?", 0
+t_fh7   !raw "Where was I last?", 0
 
 depth   !byte 0
 lvln    !fill MAXD + 1, 0
