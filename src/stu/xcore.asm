@@ -1934,6 +1934,8 @@ kstat   lda #$08
         adc #0
         sta zs + 1
         jsr addstr
+        lda #0                  ; (the name ended: see xuniq)
+        jsr addch
         jsr udo
         jsr statcode
         bne +
@@ -2049,7 +2051,14 @@ xutry   ldx xbl
         bne -
 +       lda #$08                ; there already? (FILE_STAT)
         jsr dos
-        jsr xfnam
+        lda #<XNAME
+        sta zs
+        lda #>XNAME
+        sta zs + 1
+        jsr addstr
+        lda #0                  ; (the Ultimate's FILE_STAT doesn't end the
+        jsr addch               ; name itself: it reads on into old bytes)
+        jsr dosok
         bcs xunew
         inc xnum
         lda xnum
