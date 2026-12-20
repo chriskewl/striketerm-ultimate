@@ -5,10 +5,11 @@
 ; ------------------------------------------------------------------ records
 BOARDS  = $7700                 ; the boards live in the REU (it's needed:
 MAXB    = MAXBR                 ; every Ultimate has one), MAXBR in its
-                                ; first bank; one record comes out at a time
-                                ; to RECBUF ($7700-$777f)
+                                ; first bank; one record (256) comes out at
+                                ; a time to RECBUF ($7700-$77ff)
         !if <BOARDS != 0 { !error "BOARDS must start a page (recptr adds only to its high byte)" }
-MAXBR   = 250                   ; with an REU (sel and nboards are bytes)
+MAXBR   = 128                   ; with an REU: 256 each, bank 0 below $8000
+                                ; (st-ultimate.ovl's parts are at $8000)
 RECBUF  = BOARDS                ; (the REU's record comes out here)
 R_NAME  = 0                     ; 24: 23 + 0
 R_HOST  = 24                    ; 64: 63 + 0
@@ -18,6 +19,13 @@ R_COLS  = 91                    ; 40 / 80
 R_SAVE  = 92                    ; 34: 33 + 0 (a folder; empty: the default)
 R_FAV   = 126                   ; 1: a favorite (a heart in the list)
 R_CSET  = 127                   ; ANSI boards: 0 CP437, 1 UTF-8
+R_NOTE  = 128                   ; 64: 63 + 0 (the board's notes)
+R_KEY1  = 192                   ; 4 x 16: hotkeys 1-4, 15 + 0 each
+R_KEY2  = 208
+R_KEY3  = 224
+R_KEY4  = 240
+NOTEMAX = 63
+KEYMAX  = 15
 NAMEMAX = 23
 HOSTMAX = 63
 SAVEMAX = 33
@@ -33,16 +41,11 @@ recptr  pha                     ; (in the REU: fetched to RECBUF; X, Y
         pla
         jmp recfetch
 +       pla
-recram  pha
-        lsr
-        clc
+recram  clc                     ; (without an REU: a page each)
         adc #>BOARDS
         sta dp + 1
-        pla
-        and #1
-        beq +
-        lda #$80
-+       sta dp
+        lda #0
+        sta dp
         rts
 recfetch
         sta recidx
@@ -71,26 +74,23 @@ recto   ldx brreu
         sta zs + 1
         pla
         jsr recram
-        ldy #127
+        ldy #0
 -       lda (zs), y
         sta (dp), y
-        dey
-        bpl -
+        iny
+        bne -
         rts
-; recdma: command A for record recidx: the REU's bank 0, 128 a record
+; recdma: command A for record recidx: the REU's bank 0, 256 a record
 recdma  pha
         lda recidx
-        lsr
         sta REUADR + 1
         lda #0
-        ror
         sta REUADR
-        lda #0
         sta REUADR + 2
-        sta REULEN + 1
-        sta REUCTL
-        lda #128
         sta REULEN
+        sta REUCTL
+        lda #1
+        sta REULEN + 1
         lda #<RECBUF
         sta REUC64
         lda #>RECBUF
@@ -105,11 +105,11 @@ maxb    !byte MAXBR             ; how many fit
 ; recclear: record A empty: no name, telnet's port, C64, 40 columns
 recclear
         jsr recptr
-        ldy #127
-        lda #0
+        ldy #0
+        tya
 -       sta (dp), y
-        dey
-        bpl -
+        iny
+        bne -
         ldy #R_PORT
         lda #23
         sta (dp), y
@@ -1334,6 +1334,16 @@ keys    !raw "name", 0
         !byte 0, 4, R_CSET
         !raw "favor"
         !byte 0, 5, R_FAV
+        !raw "note", 0
+        !byte NOTEMAX, 0, R_NOTE
+        !raw "key1", 0
+        !byte KEYMAX, 0, R_KEY1
+        !raw "key2", 0
+        !byte KEYMAX, 0, R_KEY2
+        !raw "key3", 0
+        !byte KEYMAX, 0, R_KEY3
+        !raw "key4", 0
+        !byte KEYMAX, 0, R_KEY4
         !byte 0
 
 ; vnum: the decimal number at lbuf + vpos -> port
@@ -1407,9 +1417,7 @@ esaved  lda ok_uci              ; to the file
         beq +
         jsr eclr
         +put 20, 2, LGREY, t_saving
-        lda #2                  ; (the writer: overlay 2)
-        jsr ovload
-        jsr inisave
+        jsr wrsave              ; (the writer: st-ultimate.ovl)
         bcc +
         jsr eclr
         +put 19, 2, YELLOW, t_savefail

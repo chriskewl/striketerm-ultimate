@@ -42,12 +42,6 @@ ansiinit
         ldx #>bitail
         ldy #>BIKEEP
         jsr bicopy
-        lda #OV2PG
-        sta bicnt
-        lda #<ov2tail
-        ldx #>ov2tail
-        ldy #>OV2KEEP
-        jsr bicopyn
         lda #BOOTPG             ; the start-up screen (ANSI's bitmap's
         sta bicnt               ; room, until a board's ANSI screen)
         lda #<bttail

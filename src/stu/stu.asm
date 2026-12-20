@@ -1841,7 +1841,7 @@ selboard
         ldy #R_CSET
         lda (dp), y
         sta bcset
-        rts
+        jmp bxtake              ; (its notes and hotkeys: notes.asm)
 
 cpyname ldy #0
 -       lda (dp), y
@@ -2665,7 +2665,9 @@ sessin  jsr sesspage
 +       cmp #$8c                ; F8: the board list
         bne +
         jmp boardlist
-+       jmp --
++       jsr hotkey              ; 1-4: a hotkey sent, back to the board
+        bcs --
+        jmp backterm
 
 backterm
         lda haveterm
@@ -2780,6 +2782,7 @@ sesspage
 ++      +fkey 24, 32, t_f8, t_list, 1
         +fkey 23, 32, t_f5, t_bsave, 1   ; (F7 Capture: capline)
         jsr bufline
+        jsr sessnk              ; (notes and hotkeys: notes.asm)
         jmp capline             ; (capture: capture.asm)
 
 ; sesstime: time online, hh:mm:ss, row 3 (only while online)
@@ -2894,9 +2897,19 @@ config  lda #2
         bcs +
         jmp OVL                 ; (its first bytes: jmp to its pages)
 +       jmp ov3miss
-address lda #2                  ; (F5: any address, overlay 2 too)
-        jsr ovload
-        jmp address_
+address lda #4                  ; (F5: any address: the writer's part of
+        jsr ov3load             ; st-ultimate.ovl)
+        bcs +
+        jmp OVL + 5
++       jmp ov3miss
+
+; wrsave: the settings files written (inisave, st-ultimate.ovl's 5th part);
+; carry set if they couldn't be
+wrsave  lda #4
+        jsr ov3load
+        bcs +
+        jmp OVL
++       rts
 ; ovload: overlay A at OVL (if it isn't there now)
 ovload  cmp ovcur
         beq +
@@ -2919,7 +2932,8 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 OV3ID   = OVL + 3
-OV3PARTS = 4                    ; About, Help, CONFIG, the edit screen
+OV3PARTS = 5                    ; About, Help, CONFIG, the edit screen,
+                                ; the writer (and Quick Connect)
 OVLPG   = >(OVLEND - OVL)
 ov3load sta ov3w
         clc
@@ -3140,10 +3154,8 @@ quit    lda online          ; a call open: Yes / No first
         ldy #>t_qsave
         jsr ask
         bcs +
-        lda #2                  ; (the writer: overlay 2)
-        jsr ovload
         inc wsset               ; (the settings file)
-        jsr inisave
+        jsr wrsave
 +       jsr mstop
         jsr palc64
         lda online
@@ -3216,9 +3228,7 @@ blsave  lda ok_uci
         ldx #22
         lda #LBLUE
         jsr bar
-        lda #2                  ; (the writer: overlay 2)
-        jsr ovload
-        jsr inisave
+        jsr wrsave              ; (the writer: st-ultimate.ovl)
         bcc +++
         ldx #18
         jsr clrin
@@ -3415,6 +3425,7 @@ hitail
         !pseudopc HICODE {
 !source "config.asm"
 !source "watch.asm"             ; (what the terminal watches for)
+!source "notes.asm"             ; (a board's notes and hotkeys)
 !source "ansi256.asm"           ; (ANSI's 256 colors as its 16)
 !source "acolors.asm"
         }
@@ -3481,14 +3492,8 @@ hdend
 ; and the overlays (see ovload)
 OV1PG   = 0                     ; (overlay 1, the edit screen: now in
                                 ; st-ultimate.ovl)
-ov2tail
-        !pseudopc OVL {
-!source "ov2.asm"
-        }
-ov2end
-        !if ov2end - ov2tail > OVLEND - OVL { !error "overlay 2 is too big for OVL" }
-        !if ov2end - ov2tail > $7f0 { !error "overlay 2 is too big for its keep" }
-OV2PG   = >(ov2end - ov2tail + 255)
+OV2PG   = 0                     ; (overlay 2, the writer: now in
+                                ; st-ultimate.ovl too)
 ; and the start-up screen, copied to BOOTRUN by ansiinit
 BOOTRUN = $b000
 bttail

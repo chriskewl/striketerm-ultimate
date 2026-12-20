@@ -125,7 +125,8 @@ adone   lda ilen
         beq +
         inx
         bne -
-+       jmp connect
++       jsr bxclr               ; (no notes or hotkeys)
+        jmp connect
 
 showinput
         lda #10
@@ -402,7 +403,141 @@ wnocs   lda #<s_wsave
         jsr wadd
         jsr wnl
 +       jsr wsend
-+       rts
+        bcs wbout
+        jsr wstart              ; (its notes and hotkeys, the ones it has:
+        ldx #0                  ; a command of their own)
+wbx     stx wbi
+        lda wbofs, x
+        sta wbo
+        lda wsi
+        jsr recptr
+        ldy wbo
+        lda (dp), y
+        beq wbskip
+        ldx wbi
+        lda wbklo, x
+        ldy wbkhi, x
+        jsr wadd
+        lda wbo
+        jsr wfield
+        jsr wnl
+wbskip  ldx wbi
+        inx
+        cpx #5
+        bne wbx
+        lda cmdlen              ; (none: nothing to send)
+        cmp #5
+        bcc wbout
+        jmp wsend
+wbout   rts
+wbi     !byte 0
+wbo     !byte 0
+wbofs   !byte R_NOTE, R_KEY1, R_KEY2, R_KEY3, R_KEY4
+wbklo   !byte <s_wnote, <s_wk1, <s_wk2, <s_wk3, <s_wk4
+wbkhi   !byte >s_wnote, >s_wk1, >s_wk2, >s_wk3, >s_wk4
+s_wnote !raw "note=", 0
+s_wk1   !raw "key1=", 0
+s_wk2   !raw "key2=", 0
+s_wk3   !raw "key3=", 0
+s_wk4   !raw "key4=", 0
+
+; cwrite (inisave): the [config] section (moved here from config.asm:
+; only the writer uses it)
+cwrite  jsr wstart
+        lda #<s_cfsec
+        ldy #>s_cfsec
+        jsr wadd
+        lda #<s_cfcur
+        ldy #>s_cfcur
+        jsr wadd
+        ldx cfcur
+        lda cwcurlo, x
+        ldy cwcurhi, x
+        jsr wadd
+        jsr wnl
+        lda #<s_cfview
+        ldy #>s_cfview
+        jsr wadd
+        ldx cfview
+        lda cwviewlo, x
+        ldy cwviewhi, x
+        jsr wadd
+        jsr wnl
+        lda #<s_cfbar
+        ldy #>s_cfbar
+        jsr wadd
+        ldx cfbar
+        lda cwbarlo, x
+        ldy cwbarhi, x
+        jsr wadd
+        jsr wnl
+        lda #<s_cfspd
+        ldy #>s_cfspd
+        jsr wadd
+        ldx cfspd
+        lda cwspdlo, x
+        ldy cwspdhi, x
+        jsr wadd
+        jsr wnl
+        lda #<s_cfpal
+        ldy #>s_cfpal
+        jsr wadd
+        lda #<s_cpc
+        ldy #>s_cpc
+        ldx cfpal
+        beq +
+        lda #<s_cc64
+        ldy #>s_cc64
++       jsr wadd
+        jsr wnl
+        lda #<s_cflist
+        ldy #>s_cflist
+        jsr wadd
+        lda #<s_all
+        ldy #>s_all
+        ldx cflist
+        beq +
+        lda #<s_favs
+        ldy #>s_favs
++       jsr wadd
+        jsr wnl
+        lda #<s_cfsav
+        ldy #>s_cfsav
+        jsr wadd
+        ldx cfsav
+        lda svinilo, x
+        ldy svinihi, x
+        jsr wadd
+        jsr wnl
+        lda #<s_cfdel
+        ldy #>s_cfdel
+        jsr wadd
+        ldx cfdel
+        lda cwdello, x
+        ldy cwdelhi, x
+        jsr wadd
+        jsr wnl
+        lda #<s_cfaft
+        ldy #>s_cfaft
+        jsr wadd
+        lda #<s_aboard
+        ldy #>s_aboard
+        ldx cfaft
+        beq +
+        lda #<s_results
+        ldy #>s_results
++       jsr wadd
+        jsr wnl
+        lda #<s_cfauto
+        ldy #>s_cfauto
+        jsr wadd
+        ldx cfauto
+        lda cwbarlo, x          ; (on / off)
+        ldy cwbarhi, x
+        jsr wadd
+        jsr wnl
+        jmp wsend
+
 
 ; wstart: start a WRITE_DATA; wadd: the 0-terminated text at A/Y; wfield:
 ; record wsi's text at offset A; wnl: a new line; wsend: send it (carry set

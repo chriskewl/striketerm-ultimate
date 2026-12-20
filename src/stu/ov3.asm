@@ -10,6 +10,9 @@
 !source "macros.asm"
 
         * = OVL
+        !if O3SET = 4 {
+        jmp inisave             ; (the writer: OVL saves; OVL + 5 is Quick
+        } else {                ; Connect)
         !if O3SET = 3 {
         jmp edit_               ; (the edit screen: OVL; OVL + 5 deletes
         } else {                ; board A)
@@ -19,8 +22,13 @@
         jmp o3pages
         }
         }
+        }
         !word end_of_program    ; (OV3ID: the build this file belongs to)
 
+        !if O3SET = 4 {
+        jmp address_            ; (OVL + 5: Quick Connect)
+!source "ov2.asm"
+        } else {
         !if O3SET = 3 {
         sta eidx                ; (OVL + 5: delete board A)
         jmp edelete
@@ -517,7 +525,7 @@ o3help1
         !byte O_KEY, 13, 2
         !raw "C= F3", 0
         !byte O_TEXT, 13, 12, LGREY
-        !raw "Record to a file", 0
+        !raw "File transfers", 0
         !byte O_KEY, 14, 2
         !raw "C= F5", 0
         !byte O_TEXT, 14, 12, LGREY
@@ -530,6 +538,10 @@ o3help1
         !raw "CTRL A-Z", 0
         !byte O_TEXT, 16, 12, LGREY
         !raw "Control codes (ANSI boards)", 0
+        !byte O_KEY, 17, 2
+        !raw "1-4", 0
+        !byte O_TEXT, 17, 12, LGREY
+        !raw "Hotkeys (session page)", 0
         !byte O_TEXT, 18, 1, MGREY
         !raw "F1-F8 alone go to the board.", 0
         !byte O_END
@@ -584,9 +596,10 @@ o3help2
 
         }                       ; (the pages: About and Help)
         }                       ; (all but the edit screen)
+        }                       ; (all but the writer)
 
 o3end
         !if o3end - OVL > OVLEND - OVL { !error "a part of st-ultimate.ovl is too big for OVL" }
-        !if O3SET < 3 {         ; (all but the last padded: each OVL's size)
+        !if O3SET < 4 {         ; (all but the last padded: each OVL's size)
         !fill OVLEND - o3end, 0
         }

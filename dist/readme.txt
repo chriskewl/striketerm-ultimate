@@ -99,7 +99,7 @@ NEW IN 0.4
 - Back is F8 on every page, at the bottom right (<- still works).
 - Scrollback on C64 boards keeps each line's case: lines a board sent
   in upper case/graphics come back that way, even after it switches.
-- Save to (a board's download folder) holds 33 characters.
+- Save To (a board's download folder) holds 33 characters.
 - Start-up needs the command interface, the network and the REU (every
   Ultimate has one; turn it on in the Ultimate menu). No turbo shows as
   [  --  ]: StrikeTerm runs at 1 MHz too.
@@ -129,7 +129,7 @@ NEW IN 0.4
   (.seq for PETSCII boards). It works after the call has ended too, until
   you dial another board. The session page's Buffer line says how much is
   kept.
-- The board list: up to 250 boards, kept in the REU ("+ Add a board"
+- The board list: up to 128 boards, kept in the REU ("+ Add a board"
   goes away when it's full). A scroll
   bar shows when the list is longer than the
   screen. DEL on a board deletes it (Yes/No first).
@@ -169,10 +169,19 @@ NEW IN 0.2
   only when you save CONFIG (F1) or say Yes on quitting. Both are plain
   text: you can edit them on a PC too.
 - F2 on the board list edits a board: Name, Host, Port, Type (C64 or
-  ANSI or ANSI UTF-8), Columns, Save to. CRSR up/down moves between fields; RETURN
-  changes Type; Columns follow it (C64 40, ANSI 80 for now). Save to
-  left empty means the downloads folder next to the program. F1 saves, F7 twice deletes, F8 goes back.
+  ANSI or ANSI UTF-8), Columns, Save To, Notes, Hotkey 1-4. CRSR up/down
+  moves between fields; RETURN changes Type; Columns follow it (C64 40,
+  ANSI 80 for now). Save To left empty means the downloads folder next to
+  the program. F1 saves, F7 twice deletes, F8 goes back.
   "+ Add a board" at the end of the list makes a new one.
+- Notes (63 characters): anything you want to remember about a board,
+  like your user number or handle; shown on its session page (C= F1).
+- Hotkeys 1-4 (15 characters each): text sent with RETURN, like your
+  handle at a login prompt. On a call: C= F1 (the session page), then
+  1-4 sends that hotkey and goes straight back to the board. C64 boards
+  get it in PETSCII, ANSI boards as typed. They're saved as plain text in
+  boardlist.ini (note=, key1= ... key4=): keep passwords out of them if
+  anyone else sees your files.
 - No cursor in the terminal (turning one on is a choice for CONFIG later).
 - After a board hangs up and you stay, F8 goes to the board list.
 
@@ -189,9 +198,10 @@ WHAT TO TRY
   Connect" calls any
   address you type. F5 Help, F6 About, F8 Quit.
 - On the board's screen, hold C= and press:
-  F1 the session page (time online, bytes received and sent; F1 goes
-     back to the board, exactly as it was, F3 file transfers, F5 saves
-     the call's bytes, F6 hangs up, F7 capture on/off, F8 the board list)
+  F1 the session page (time online, bytes received and sent, the
+     board's notes and hotkeys; F1 goes back to the board, exactly as it
+     was, 1-4 sends a hotkey, F3 file transfers, F5 saves the call's
+     bytes, F6 hangs up, F7 capture on/off, F8 the board list)
   F3 file transfers
   F5 scrollback
   F7 hang up (Yes/No)
@@ -211,7 +221,7 @@ FILE TRANSFERS (new in this test build, on the way to 0.5)
 - On a board: C= F3 (or F3 on the session page).
 - Direction: Download or Upload. Protocol: Punter, Multi-Punter, Xmodem,
   Xmodem-CRC, Xmodem-1K, Ymodem (batch), Zmodem, Kermit (CRSR left/right
-  changes it). Folder: the board's Save to folder (the downloads folder
+  changes it). Folder: the board's Save To folder (the downloads folder
   when it's empty). File: the name, for the protocols that don't send one
   (Punter, Xmodem): STU fills in the last file name the board showed
   (like EXACT.PRG, in the last 3 minutes), else download.prg; change it

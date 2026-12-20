@@ -1,11 +1,11 @@
 ; edit.asm: the edit screen (F2): part 4 of st-ultimate.ovl (O3SET 3), run
 ; at OVL from the REU (ov3load 3; ov3.asm's OVL + 5 deletes board A)
 ; ------------------------------------------------------------------ the edit screen (F2)
-; edits a copy of the board (ebuf); F1 saves it to st-ultimate.ini,
+; edits the board's record in RECBUF (ebuf); F1 saves it to the file,
 ; F7 twice takes it away, <- goes back without saving. The last line of the
 ; list (Add a board) makes a new one.
-NFIELDS = 6
-EROW0   = 4                     ; fields on rows 4, 6, ... 14
+NFIELDS = 11                    ; rows: erow (the board 3-8, notes 10,
+                                ; hotkeys 12-15)
 EVAL    = 11                    ; values from column 11
 EWIDE   = 27                    ; columns a value shows in
 
@@ -24,10 +24,10 @@ edold   sta eidx
 ++      lda #1
         sta enew
         lda #0                  ; empty, telnet's port, C64, 40
-        ldy #127
+        tay
 -       sta ebuf, y
-        dey
-        bpl -
+        iny
+        bne -
         lda #23
         sta ebuf + R_PORT
         lda #40
@@ -36,12 +36,7 @@ edold   sta eidx
 +       lda #0
         sta enew
         lda eidx
-        jsr recptr
-        ldy #127
--       lda (dp), y
-        sta ebuf, y
-        dey
-        bpl -
+        jsr recptr              ; (to RECBUF: edited there)
 +++     lda ebuf + R_PORT       ; the port as text
         sta num
         lda ebuf + R_PORT + 1
@@ -289,10 +284,8 @@ eptr    ldx efld
 
 ; efield: field efx's line: its name, and its value (the field being edited
 ; in white, with a cursor on text)
-efield  lda efx
-        asl
-        clc
-        adc #EROW0
+efield  ldx efx
+        lda erow, x
         sta prow
         lda #0
         sta pcolm
@@ -425,21 +418,6 @@ ehelp   jsr eclr
         sta pcl
         jmp prints
 
-; csettxt: dp = "CP437" or "UTF-8" for A
-csettxt cmp #0
-        beq +
-        lda #<s_utf8
-        sta dp
-        lda #>s_utf8
-        sta dp + 1
-        rts
-+       lda #<s_cp437
-        sta dp
-        lda #>s_cp437
-        sta dp + 1
-        rts
-
-; esave: the copy back into the list, and the list into the file
 esave   lda ebuf + R_NAME       ; a name and a host are needed
         bne +
         jsr eclr
@@ -481,13 +459,8 @@ esave   lda ebuf + R_NAME       ; a name and a host are needed
         bne edfav               ; there it stays where it was)
         lda eidx
         sta sel
-edfav   lda eidx
-        jsr recptr
-        ldy #127
--       lda ebuf, y
-        sta (dp), y
-        dey
-        bpl -
+edfav   lda eidx            ; (RECBUF back to the REU, as record eidx)
+        sta recidx
         jsr recput
         jmp esaved              ; (to the file: boards.asm, shared with CONFIG)
 
@@ -542,19 +515,21 @@ elast   !byte 0
 edel    !byte 0
 ekey    !byte 0
 elen    !byte 0
-ebuf    !fill 128, 0
+ebuf    = RECBUF                ; (the record, fetched: F8 leaves the REU's
+                                ; as it was, F1 puts this back)
 eport   !fill 8, 0
 
-; the fields: name, host, port, type, columns, save to
+; the fields: name, host, port, type, columns, save to, notes, hotkeys 1-4
 ; (0 text, 1 digits, 2 type: C64 / ANSI / ANSI UTF-8, 3 columns: shown,
 ; set by the type)
-ekind   !byte 0, 0, 1, 2, 3, 0
-emax    !byte NAMEMAX, HOSTMAX, 5, 0, 0, SAVEMAX
-eofs    !byte R_NAME, R_HOST, $ff, R_TYPE, R_COLS, R_SAVE
-enamelo !byte <t_fname, <t_fhost, <t_fport, <t_ftype, <t_fcols, <t_fsave
-enamehi !byte >t_fname, >t_fhost, >t_fport, >t_ftype, >t_fcols, >t_fsave
-ehelplo !byte <t_hlname, <t_hlhost, <t_hlport, <t_hltype, <t_hlcols, <t_hlsave
-ehelphi !byte >t_hlname, >t_hlhost, >t_hlport, >t_hltype, >t_hlcols, >t_hlsave
+ekind   !byte 0, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0
+emax    !byte NAMEMAX, HOSTMAX, 5, 0, 0, SAVEMAX, NOTEMAX, KEYMAX, KEYMAX, KEYMAX, KEYMAX
+eofs    !byte R_NAME, R_HOST, $ff, R_TYPE, R_COLS, R_SAVE, R_NOTE, R_KEY1, R_KEY2, R_KEY3, R_KEY4
+erow    !byte 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15
+enamelo !byte <t_fname, <t_fhost, <t_fport, <t_ftype, <t_fcols, <t_fsave, <t_fnote, <t_fk1, <t_fk2, <t_fk3, <t_fk4
+enamehi !byte >t_fname, >t_fhost, >t_fport, >t_ftype, >t_fcols, >t_fsave, >t_fnote, >t_fk1, >t_fk2, >t_fk3, >t_fk4
+ehelplo !byte <t_hlname, <t_hlhost, <t_hlport, <t_hltype, <t_hlcols, <t_hlsave, <t_hlnote, <t_hlkey, <t_hlkey, <t_hlkey, <t_hlkey
+ehelphi !byte >t_hlname, >t_hlhost, >t_hlport, >t_hltype, >t_hlcols, >t_hlsave, >t_hlnote, >t_hlkey, >t_hlkey, >t_hlkey, >t_hlkey
 
 t_editt !raw "Edit Board", 0
 t_newt  !raw "New Board", 0
@@ -586,7 +561,14 @@ t_fport !raw "Port", 0
 t_ftype !raw "Type", 0
 t_fcols !raw "Columns", 0
 
-t_fsave !raw "Save to", 0
+t_fsave !raw "Save To", 0
+t_fnote !raw "Notes", 0
+t_fk1   !raw "Hotkey 1", 0
+t_fk2   !raw "Hotkey 2", 0
+t_fk3   !raw "Hotkey 3", 0
+t_fk4   !raw "Hotkey 4", 0
+t_hlnote !raw "Anything: shown on its Session page.", 0
+t_hlkey !raw "Sent with RETURN: Session page, 1-4.", 0
 t_hlname !raw "What the list calls it.", 0
 t_hlhost !raw "Its address, as bbs.example.com.", 0
 t_hlport !raw "Telnet's is 23; C64 boards often 6400.", 0
