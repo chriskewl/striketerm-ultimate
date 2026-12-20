@@ -100,7 +100,7 @@ NEW IN 0.4
   online, red offline), REC while capturing, the mode (PET, ANSI, UTF8)
   and the time online (it stops when the call ends).
 - The status bar at the bottom shows the keys on the board's screen:
-  C=F1 Menu, C=F3 Transfer, C=F5 Scroll, C=F7 End (hang up); after the
+  C=F1 Menu, C=F3 Xfer, C=F5 Scroll, C=F7 End (hang up); after the
   call ends, C=F5 Scroll still works and F8 goes to the board list.
   Plain F-keys still go to the board. On StrikeTerm's other screens the
   bar shows the network ("IP:" and the address, or "No network" in red) and the date
