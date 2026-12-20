@@ -627,6 +627,10 @@ dlfold
         lda entry + 1           ; not . or ..
         cmp #'.'
         beq +
+        jsr isimg               ; not a disk or archive image (the Ultimate
+        bcc +                   ; shows them as folders)
+        jsr isskip              ; and not IEC, Temp or Flash (at the top)
+        bcc +
         lda nlist
         cmp #MAXN
         bcs +
@@ -676,6 +680,96 @@ isovl   lda cnt
         lda #1
         sta hasovl
 ++      rts
+
+; isimg: entry (attribute, then the name: cnt in all) ends in .d64, .d71,
+; .d81, .g64, .g71, .dnp, .t64, .tap, .zip, .iso, .lnx, .crt or .sid (any
+; case); carry clear if so
+isimg   lda cnt
+        cmp #6
+        bcc +++
+        tax
+        lda entry - 4, x        ; (cnt - 4: the dot, the name being
+        cmp #'.'                ; entry + 1 .. entry + cnt - 1)
+        bne +++
+        ldy #0
+--      sty imgi
+        ldx cnt
+        ldy #0
+-       lda entry - 3, x
+        cmp #'A'
+        bcc +
+        cmp #'Z' + 1
+        bcs +
+        ora #$20
++       sty imgy
+        pha
+        lda imgi
+        asl
+        adc imgi                ; (3 letters an extension)
+        adc imgy
+        tay
+        pla
+        cmp imgext, y
+        bne ++
+        ldy imgy
+        inx
+        iny
+        cpy #3
+        bne -
+        clc                     ; all 3: an image
+        rts
+++      ldy imgi
+        iny
+        cpy #IMGN
+        bne --
++++     sec
+        rts
+imgi    !byte 0
+imgy    !byte 0
+imgext  !raw "d64d71d81g64g71dnpt64tapzipisolnxcrtsid"
+IMGN    = 13
+
+; isskip: at the top (depth 0), the drives that can't hold StrikeTerm: IEC,
+; Temp, Flash (the name: entry + 1, cnt - 1 long); carry clear if so
+isskip  lda depth
+        bne skno
+        ldy #0
+sknext  lda skipn, y            ; (each: its length, then its letters)
+        beq skno
+        sta sklen
+        iny
+        sty skb
+        lda cnt
+        sec
+        sbc #1
+        cmp sklen
+        bne skadv
+        ldx #0
+-       lda entry + 1, x
+        cmp skipn, y
+        bne skadv
+        inx
+        iny
+        cpx sklen
+        bne -
+        clc
+        rts
+skadv   lda skb
+        clc
+        adc sklen
+        tay
+        jmp sknext
+skno    sec
+        rts
+sklen   !byte 0
+skb     !byte 0
+skipn   !byte 3
+        !raw "IEC"
+        !byte 4
+        !raw "Temp"
+        !byte 5
+        !raw "Flash"
+        !byte 0
 
 ; ovlmine: st-ultimate.ovl here, and this build's (its stamp); carry clear
 ovlmine jsr ovlopen
