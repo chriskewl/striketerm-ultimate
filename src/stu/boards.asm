@@ -316,16 +316,25 @@ fhnoui  lda #<t_fh3
         jsr ovlmine             ; our own files here (no ini yet)?
         bcs +
         jmp homeis
++       lda #<t_fh7
+        ldy #>t_fh7
+        jsr fhstep
+        jsr locload             ; where it was last (st-ultimate.loc)?
+        bcs +
+        inc fhloc
+        jmp homeis
 +       lda #<t_fh6
         ldy #>t_fh6
         jsr fhstep
-        lda #<s_folder          ; its folder, here?
+        lda #<s_folder          ; its folder, here (with our own .ovl)?
         sta zs
         lda #>s_folder
         sta zs + 1
         jsr cdstr
+        bcs +
+        jsr ovlmine
         bcc homeis
-        jsr walk                ; the drives
++       jsr walk                ; the drives
         bcc homeis
         jsr wclear
         ldy #0                  ; none: where it started
@@ -340,7 +349,102 @@ homeis  jsr wclear              ; (the step line blank again)
         sta zd
         lda #>inidir
         sta zd + 1
-        jmp getpath
+        jsr getpath
+        lda fhloc               ; found some other way: remembered
+        bne +
+        jsr locsave
++       rts
+fhloc   !byte 0                 ; 1: found through st-ultimate.loc
+
+; ------------------------------------------------------------------ st-ultimate.loc
+; StrikeTerm's folder, remembered in the Ultimate's Home Directory (the
+; menu's setting; COPY_HOME_PATH, $17), so it isn't searched for each start
+; (until $15 tells it: issue 1185)
+
+; lochome: to the Home Directory; carry clear if there is one
+lochome lda #$17
+        jsr dos
+        jmp dosok
+
+; locload: the folder st-ultimate.loc names, if it has our own .ovl;
+; carry clear and that the current folder if so
+locload jsr lochome
+        bcs ++
+        lda #$02                ; OPEN_FILE, to read
+        jsr dos
+        lda #$01
+        jsr addch
+        lda #<s_loc
+        sta zs
+        lda #>s_loc
+        sta zs + 1
+        jsr addstr
+        jsr dosok
+        bcs ++
+        lda #$04                ; READ_DATA, 95 bytes at most
+        jsr dos
+        lda #95
+        jsr addch
+        lda #0
+        jsr addch
+        jsr udo
+        ldy #0
+-       cpy cnt
+        beq +
+        lda RXBUF, y
+        cmp #$20                ; (up to an end of line)
+        bcc +
+        sta locp, y
+        iny
+        cpy #95
+        bne -
++       lda #0
+        sta locp, y
+        sty locn
+        jsr fclose
+        lda locn
+        beq +
+        lda #<locp
+        sta zs
+        lda #>locp
+        sta zs + 1
+        jsr cdstr
+        bcs ++
+        jmp ovlmine
++       sec
+++      rts
+
+; locsave: inidir into st-ultimate.loc in the Home Directory (if any)
+locsave jsr lochome
+        bcs +
+        lda #$02                ; OPEN_FILE, write, create always
+        jsr dos
+        lda #$0a
+        jsr addch
+        lda #<s_loc
+        sta zs
+        lda #>s_loc
+        sta zs + 1
+        jsr addstr
+        jsr dosok
+        bcs +
+        lda #$05                ; WRITE_DATA: 2 bytes, then the path
+        jsr dos
+        lda #0
+        jsr addch
+        lda #0
+        jsr addch
+        lda #<inidir
+        sta zs
+        lda #>inidir
+        sta zs + 1
+        jsr addstr
+        jsr udo
+        jsr fclose
++       rts
+locn    !byte 0
+locp    !fill 96, 0
+s_loc   !raw "st-ultimate.loc", 0
 
 ; cdhome: CHANGE_DIR inidir; carry clear if it worked
 cdhome  lda #<inidir
@@ -705,6 +809,7 @@ t_fh3   !raw "Where am I? (GET_PATH)", 0
 t_fh4   !raw "Is st-ultimate.ini here?", 0
 t_fh5   !raw "Is st-ultimate.ovl here?", 0
 t_fh6   !raw "An st-ultimate folder here?", 0
+t_fh7   !raw "Where was I last? (.loc)", 0
 
 depth   !byte 0
 lvln    !fill MAXD + 1, 0
