@@ -20,6 +20,8 @@ mcar    !byte 0                 ; 1: the carrier's been seen (DCD), so its
 mlt     !byte 0                 ; since this jiffy
 mflt    !byte 0                 ; $80: NO CARRIER looked for (mrecv)
 mmi     !byte 0                 ; how much of it's been seen (held)
+mnh     !byte 0                 ; line ends held before it
+mhold   !byte 0, 0, 0, 0
 bmodem  !byte 0                 ; the session's board: 1 called by modem
 
 ; cvnmi: the NMI: RESTORE (nothing), or the ACIA with a byte in. With the
@@ -112,52 +114,84 @@ mfd     lda $de01
         beq +
         ldx #$80
 +       stx mflt
-        ldy #2
--       cpy mpn
-        bcs ++
+        txa                     ; (filtering: room left for what's held)
+        beq +
+        lda mpn
+        cmp #241
+        bcc +
+        lda #241
+        sta mpn
++       ldy #2
+mrlp    cpy mpn
+        bcc *+5
+        jmp mrend
         ldx mrp
         cpx mwp
-        beq +
+        bne *+5
+        jmp mrall
         lda MRING, x
         inc mrp
         bit mflt
         bpl mrst
-        cmp #$0d                ; (filtering: its line ends left out too,
-        beq -                   ; they'd scroll the board's last screen)
-        cmp #$0a
-        beq -
-        ldx mmi
-        cmp t_nocar, x
+        ldx mmi                 ; (filtering)
+        cpx #10
+        bne mrf1
+        jsr mrle                ; after it: its line ends left out
+        beq mrlp
+        ldx #0
+        stx mmi
+mrf1    cpx #0                  ; before it: line ends held (a board's own
+        bne mrf2                ; are let out when it doesn't follow)
+        jsr mrle
+        bne mrf2
+        ldx mnh
+        cpx #4
+        bcs mrmis
+        sta mhold, x
+        inc mnh
+        bne mrlp
+mrf2    cmp t_nocar, x
         bne mrmis
         inx                     ; one more of it: held
         stx mmi
         cpx #10
-        bne -
-        lda #0                  ; all of it: left out
-        sta mmi
-        beq -
+        bne mrlp
+        lda #0                  ; all of it: left out, with its line ends
+        sta mnh
+        beq mrlp
 mrmis   pha                     ; not it: what was held goes out first
         ldx #0
-mrfl    cpx mmi
-        beq mrfd
+-       cpx mnh
+        beq +
+        lda mhold, x
+        sta (dp), y
+        iny
+        inx
+        bne -
++       ldx #0
+-       cpx mmi
+        beq +
         lda t_nocar, x
         sta (dp), y
         iny
         inx
-        bne mrfl
-mrfd    lda #0
+        bne -
++       lda #0
         sta mmi
+        sta mnh
         pla
         cmp t_nocar             ; (or it starts again here)
         bne mrst
         inc mmi
-        bne -
+        beq *+5
+        jmp mrlp
 mrst    sta (dp), y
         iny
-        bne -
-+       lda #$09                ; all read: RTS on again
+        beq *+5
+        jmp mrlp
+mrall   lda #$09                ; all read: RTS on again
 mrc     sta $de02
-++      dey
+mrend   dey
         dey
         tya
         ldy #1
@@ -231,6 +265,11 @@ mquiet  lda $a2
         rts
 t_mplus !raw "+++", 0
 t_math  !raw "ATH", 13, 0
+
+mrle    cmp #$0d                ; a line end? (Z)
+        beq +
+        cmp #$0a
++       rts
 
 t_nocar !raw "NO CARRIER"
 

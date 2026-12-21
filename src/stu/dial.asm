@@ -135,6 +135,7 @@ dmodem  ldx cfmodem
         sta mwp
         sta mcar
         sta mmi
+        sta mnh
         ldx cfmbaud
         lda dbaud, x
         ldy #3
