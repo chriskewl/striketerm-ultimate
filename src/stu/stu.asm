@@ -3426,6 +3426,7 @@ hitail
 !source "config.asm"
 !source "watch.asm"             ; (what the terminal watches for)
 !source "notes.asm"             ; (a board's notes and hotkeys)
+!source "svclock.asm"           ; (the Clock screen saver's box)
 !source "ansi256.asm"           ; (ANSI's 256 colors as its 16)
 !source "acolors.asm"
         }
