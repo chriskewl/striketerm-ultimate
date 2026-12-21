@@ -33,7 +33,8 @@ NEW IN 0.4
   grey line when there are none. (The start-up lines now scroll up, like
   a Linux boot, when there are more than fit.)
   CONFIG has a second page, Modules (+ on CONFIG, - back): each module On
-  or Off (from the next start-up), and [Config] (CRSR right, RETURN) for
+  or Off (from the next start-up), and a Config button (CRSR right,
+  RETURN) for
   one with settings of its own. F1 there writes modules/modules.ini.
   One module at a time can keep running during calls (it has a slot of
   its own); the others only have settings pages.

@@ -291,28 +291,28 @@ mprow   lda mpi
         jsr mpsel
         jmp ++
 +       jsr prints
-++      jsr mphascfg            ; [Config]
-        beq +++
+++      jsr mphascfg            ; the Config button: reversed grey, pink
+        beq +                   ; when the cursor's on it
         lda #MPCFG
         sta pcolm
         lda #<t_mpcfg
         sta dp
         lda #>t_mpcfg
         sta dp + 1
-        lda #LGREY
-        sta pcl
+        ldx #MGREY
         lda mpi
         cmp mpf
-        bne +
+        bne ++
         lda mpcol
-        beq +
-        lda #<t_mpcfgw
-        sta dp
-        lda #>t_mpcfgw
-        sta dp + 1
-        jmp mpsel
-+       jmp prints
-+++     rts
+        beq ++
+        ldx #LRED
+++      stx pcl
+        lda #$80
+        sta prev
+        jsr prints
+        lda #0
+        sta prev
++       rts
 ; mpsel: <the text at dp>, reversed pink, at prow / pcolm
 mpsel   lda #LRED
         sta pcl
@@ -642,8 +642,7 @@ mpwhi   !byte >s_mpoff, >s_mpon
 t_on    !raw "On", 0
 t_off   !raw "Off", 0
 t_mpmods !raw "Modules", 0
-t_mpcfg !raw "[Config]", 0
-t_mpcfgw !raw "Config", 0
+t_mpcfg !raw " Config ", 0
 t_mpnone !raw "No modules in modules/.", 0
 t_mpnext !raw "On or Off: from the next start-up.", 0
 t_mpown !raw "Its own settings.", 0
