@@ -155,6 +155,13 @@ dmodem  ldx cfmodem
         lda (zd), y             ; stays low and no byte in starts one
         iny
         lda (zd), y
+        lda $a2                 ; a third of a second for what the modem
+        clc                     ; had waiting (a NO CARRIER from before),
+        adc #20                 ; then it's dropped: not this call's
+-       cmp $a2
+        bne -
+        lda mwp
+        sta mrp
         ldx #0                  ; the command: ATDT host[:port]
 -       lda t_atdt, x
         sta dbuf, x
@@ -203,7 +210,8 @@ dmodem  ldx cfmodem
         sta dlen
         lda $a1                 ; a minute or so for an answer
         sta dt0
-; the modem's lines (CR or LF ends one), each shown: CONNECT is the
+; the modem's lines (any control byte, or a third of a second quiet, ends
+; one), each shown: CONNECT is the
 ; call; NO CARRIER, NO ANSWER, NO DIALTONE, BUSY, ERROR end it; the rest (the
 ; command echoed, OK, RING) wait on
 dwait   jsr svreset             ; (no screen saver while it dials)
@@ -226,13 +234,23 @@ dwait   jsr svreset             ; (no screen saver while it dials)
         jmp dfail
 +       ldx mrp
         cpx mwp
-        beq dwait
-        lda MRING, x
+        bne +
+        lda dlen                ; nothing new: a line with no end yet, and
+        beq dwait               ; a third of a second quiet, counts as
+        lda $a2                 ; ended (the modem's may come with no CR)
+        sec
+        sbc dtl
+        cmp #20
+        bcc dwait
+        bcs dline
++       lda MRING, x
         inc mrp
-        cmp #13                 ; CR or LF ends a line (the Ultimate's
-        beq dline               ; modem ends some with CR alone)
-        cmp #10
-        beq dline
+        ldx $a2
+        stx dtl
+        cmp #32                 ; any control byte ends a line (CR, LF, or
+        bcc dline               ; what else a modem ends one with)
+        cmp #$80
+        bcs dline
         ldx dlen
         cpx #36
         bcs dwait
@@ -328,6 +346,7 @@ dbasehi !byte $de, $df
 ; a SwiftLink's crystal runs twice the 6551's usual)
 dbaud   !byte $1f, $1e, $1c, $18 ; 38400, 19200, 9600, 2400
 dt0     !byte 0
+dtl     !byte 0
 dlen    !byte 0
 dlbuf   !fill 40, 0
 dbuf    !fill 80, 0
