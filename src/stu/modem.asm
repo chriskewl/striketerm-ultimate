@@ -122,7 +122,11 @@ mfd     lda $de01
         inc mrp
         bit mflt
         bpl mrst
-        ldx mmi                 ; (filtering)
+        cmp #$0d                ; (filtering: its line ends left out too,
+        beq -                   ; they'd scroll the board's last screen)
+        cmp #$0a
+        beq -
+        ldx mmi
         cmp t_nocar, x
         bne mrmis
         inx                     ; one more of it: held
