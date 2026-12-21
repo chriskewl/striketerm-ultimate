@@ -42,10 +42,12 @@ NEW IN 0.4
   $DE00, ACIA at $DF80: as in the Ultimate's Modem Settings, with NMI;
   $DF00 is the REU's), Baud Rate (38400, 19200, 9600, 2400: a real
   ACIA's speed to its modem; the Ultimate's emulation doesn't need it)
-  and Flow Control (RTS/CTS: the modem waits while STU catches up, or
-  None, for a modem that ignores RTS). In st-ultimate.ini:
+  Flow Control (RTS/CTS: the modem waits while STU catches up, or
+  None, for a modem that ignores RTS) and NO CARRIER (Hide: the
+  modem's own NO CARRIER at a call's end isn't printed on the board's
+  screen, the Connection Lost box says it; or Show). In st-ultimate.ini:
   modem=off/de00/df80, portspeed=38400/19200/9600/2400,
-  flowcontrol=rtscts/none.
+  flowcontrol=rtscts/none, nocarrier=show (hide when it's left out).
   Ultimate: in its menu (F2), Modem Settings: Modem Interface ACIA /
   SwiftLink, its mapping DE00/NMI (or DF80/NMI), Hardware Mode SwiftLink.
 - Modules: add-ons in StrikeTerm's modules/ folder, .stm files, each a
@@ -129,7 +131,8 @@ NEW IN 0.4
   cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
   speed=full/38400/19200/9600/2400/1200/300, colors=pc/c64,
   after=board/results, autostart=on/off, modem=off/de00/df80,
-  portspeed=38400/19200/9600/2400, flowcontrol=rtscts/none. An ini
+  portspeed=38400/19200/9600/2400, flowcontrol=rtscts/none,
+  nocarrier=show. An ini
   without one (0.3's)
   gives the defaults. (view=C64U from earlier 0.4 builds still reads.)
 - ANSI in the Ultimate view: every character has its own background

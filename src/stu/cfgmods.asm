@@ -509,13 +509,13 @@ mdhelp  lda chelplo, x
         lda chsvhi, y
         sta $fc
 +       jmp mstip
-chelplo !byte <t_chcur, <t_chbar, <t_chspd, <t_chview, <t_chpal, <t_chmdm, <t_chmsp, <t_chmfl, <t_chaft, <t_chauto, <t_chlist, <t_chsav, <t_chdel
-chelphi !byte >t_chcur, >t_chbar, >t_chspd, >t_chview, >t_chpal, >t_chmdm, >t_chmsp, >t_chmfl, >t_chaft, >t_chauto, >t_chlist, >t_chsav, >t_chdel
-t_chcur !raw "The terminal's cursor: Off by default", 0
+chelplo !byte <t_chcur, <t_chbar, <t_chspd, <t_chview, <t_chpal, <t_chmdm, <t_chmsp, <t_chmfl, <t_chnoc, <t_chaft, <t_chauto, <t_chlist, <t_chsav, <t_chdel
+chelphi !byte >t_chcur, >t_chbar, >t_chspd, >t_chview, >t_chpal, >t_chmdm, >t_chmsp, >t_chmfl, >t_chnoc, >t_chaft, >t_chauto, >t_chlist, >t_chsav, >t_chdel
+t_chcur !raw "The terminal's cursor.", 0
 t_chview !raw "Ultimate: the turbo at full speed.", 0
 t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0
 t_chspd !raw "Slower: art plays as on a modem.", 0
-t_chbar !raw "The board and time, under the screen.", 0
+t_chbar !raw "The board and time, at the bottom.", 0
 t_chlist !raw "The list shown at start.", 0
 t_chsav !raw "Rainbow 64 when no call is on.", 0
 t_chstu !raw "The STU logo when no call is on.", 0
@@ -524,11 +524,12 @@ chsvlo  !byte <t_chstu, <t_chsav, <t_chclk, <t_chnone
 chsvhi  !byte >t_chstu, >t_chsav, >t_chclk, >t_chnone
 t_chnone !raw "No screen saver.", 0
 t_chdel !raw "How long idle before it starts.", 0
-t_chaft !raw "After a good transfer, back to board.", 0
+t_chaft !raw "After a good transfer: the board.", 0
 t_chauto !raw "Starts Zmodem, Kermit, Multi-Punter.", 0
 t_chmdm !raw "As in the Ultimate's menu.", 0
 t_chmsp !raw "A real ACIA's speed: usually 38400.", 0
 t_chmfl !raw "RTS/CTS lets the modem wait.", 0
+t_chnoc !raw "Hides the modem's NO CARRIER.", 0
 
 mdi     !byte 0
 mdst    !byte 0
@@ -553,4 +554,4 @@ s_mdini !raw "modules.ini", 0
 s_mdon  !raw "=on", 0
 s_mdoff !raw "=off", 0
 s_mdhead !raw "; StrikeTerm Ultimate modules - by Chris Kewl", $0a
-        !raw "; name=on or off, then its 8 settings", $0a, 0
+        !raw "; name=on/off, then 8 settings", $0a, 0

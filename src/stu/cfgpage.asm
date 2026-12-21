@@ -14,32 +14,11 @@ MD_SAVE = CFMODS + 18
 MD_HELP = CFMODS + $24          ; (after the module services)
 
 ; ------------------------------------------------------------------ the screen
-cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
-        sta ccur
-        lda cfview
-        sta cview2
-        lda cfbar
-        sta cbar
-        lda cfspd
-        sta cspd
-        lda cfpal
-        sta cpal
-        lda cflist
-        sta clist
-        lda cfsav
-        sta csav
-        lda cfdel
-        sta cdel
-        lda cfaft
-        sta caft
-        lda cfauto
-        sta cauto
-        lda cfmodem
-        sta cmodem
-        lda cfmbaud
-        sta cmbaud
-        lda cfmflow
-        sta cmflow
+cfgpage ldx #CFN - 1             ; a copy to change: <- leaves it as it was
+-       lda cfcur, x            ; (both in the fields' order)
+        sta ccur, x
+        dex
+        bpl -
         lda #0
         sta ccol
         jsr MD_INIT             ; the modules (cfgmods.asm, at CFMODS): their
@@ -391,9 +370,9 @@ cflast  !byte 0                 ; the last field
 cvmax   !byte 0                 ; the list's rows less the window's
 ccol    !byte 0                 ; a module's row: 0 On / Off, 1 its button
 cgx     !byte 0
-cgrow   !byte 0, 5, 9, 14, 18, 21, 25 ; the groups' rows
+cgrow   !byte 0, 5, 9, 15, 19, 22, 26 ; the groups' rows
 CUROWS  = 4                     ; (the Ultimate's, its blank line: 5-8)
-CMROW   = 26                    ; (the modules' first)
+CMROW   = 27                    ; (the modules' first)
 cgnlo   !byte <t_cgterm, <t_cgult, <t_cgmdm, <t_cgxfr, <t_cglist, <t_cgsav, <t_cgmods
 cgnhi   !byte >t_cgterm, >t_cgult, >t_cgmdm, >t_cgxfr, >t_cglist, >t_cgsav, >t_cgmods
 t_cgterm !raw "Terminal", 0
@@ -638,32 +617,11 @@ cgrowx  lda cgrow, x
 ++      rts
 
 ; cuse: the copy becomes the settings, put to work
-cuse    lda ccur
-        sta cfcur
-        lda cview2
-        sta cfview
-        lda cbar
-        sta cfbar
-        lda cspd
-        sta cfspd
-        lda cpal
-        sta cfpal
-        lda clist
-        sta cflist
-        lda csav
-        sta cfsav
-        lda cdel
-        sta cfdel
-        lda caft
-        sta cfaft
-        lda cauto
-        sta cfauto
-        lda cmodem
-        sta cfmodem
-        lda cmbaud
-        sta cfmbaud
-        lda cmflow
-        sta cfmflow
+cuse    ldx #CFN - 1
+-       lda ccur, x
+        sta cfcur, x
+        dex
+        bpl -
         jmp capply
 
 ; cwrite (inisave): the [config] section
@@ -676,6 +634,7 @@ cpal    !byte 0
 cmodem  !byte 0
 cmbaud  !byte 0
 cmflow  !byte 0
+cmnoc   !byte 0
 caft    !byte 0
 cauto   !byte 0
 clist   !byte 0
@@ -686,23 +645,23 @@ cuh     !byte 0                 ; 0, or CUROWS: no Ultimate group
 cfx     !byte 0
 clast   !byte 0
 
-cfrow   !byte 1, 2, 3, 6, 7, 10, 11, 12, 15, 16, 19, 22, 23 ; (the list's rows:
+cfrow   !byte 1, 2, 3, 6, 7, 10, 11, 12, 13, 16, 17, 20, 23, 24 ; (the list's rows:
                                 ; cgrow, the groups' names)
-cfcount !byte 3, 2, 7, 2, 2, 3, 4, 2, 2, 2, 2, 4, 5 ; values a field has
-cfbase  !byte 0, 5, 7, 3, 14, 29, 8, 32, 27, 5, 16, 18, 22 ; its first in cvallo
+cfcount !byte 3, 2, 7, 2, 2, 3, 4, 2, 2, 2, 2, 2, 4, 5 ; values a field has
+cfbase  !byte 0, 5, 7, 3, 14, 29, 8, 32, 34, 27, 5, 16, 18, 22 ; its first in cvallo
                                 ; / cvalhi (port speed: the baud rates')
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
         !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_cstu, <t_crb64, <t_cclock, <t_cnone
         !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30, <t_cbtb, <t_cres
-        !byte <t_coff, <t_cde00, <t_cdf80, <t_crts, <t_cnone
+        !byte <t_coff, <t_cde00, <t_cdf80, <t_crts, <t_cnone, <t_chide, <t_cshow
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
         !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cclock, >t_cnone
         !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
-        !byte >t_coff, >t_cde00, >t_cdf80, >t_crts, >t_cnone
-cnamelo !byte <t_cfcur, <t_cfbar, <t_cfspd, <t_cfview, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfmfl, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel
-cnamehi !byte >t_cfcur, >t_cfbar, >t_cfspd, >t_cfview, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfmfl, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel
+        !byte >t_coff, >t_cde00, >t_cdf80, >t_crts, >t_cnone, >t_chide, >t_cshow
+cnamelo !byte <t_cfcur, <t_cfbar, <t_cfspd, <t_cfview, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfmfl, <t_cfnoc, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel
+cnamehi !byte >t_cfcur, >t_cfbar, >t_cfspd, >t_cfview, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfmfl, >t_cfnoc, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel
 
 cfcaps  !byte 23, 0, 3
         !word t_f1, t_save
@@ -754,6 +713,9 @@ t_cfauto !raw "Auto-Start", 0
 t_cfmdm !raw "Interface", 0
 t_cfmsp !raw "Baud Rate", 0
 t_cfmfl !raw "Flow Control", 0
+t_cfnoc !raw "NO CARRIER", 0
+t_chide !raw "Hide", 0
+t_cshow !raw "Show", 0
 t_crts  !raw "RTS/CTS", 0
 t_cde00 !raw "ACIA at $DE00", 0
 t_cdf80 !raw "ACIA at $DF80", 0

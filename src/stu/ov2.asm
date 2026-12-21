@@ -583,13 +583,20 @@ cwrite  jsr wstart
         ldy #>s_none
 +       jsr wadd
         jsr wnl
-        jmp wsend
+        ldx cfmnoc              ; (nocarrier: only when shown; hidden's
+        beq +                   ; the default)
+        lda #<s_cfnoc
+        ldy #>s_cfnoc
+        jsr wadd
+        jsr wnl
++       jmp wsend
 cwmdmlo !byte <s_off, <s_de00, <s_df80
 cwmdmhi !byte >s_off, >s_de00, >s_df80
 s_cfmdm !raw "modem=", 0
 s_cfmsp !raw "portspeed=", 0
 s_cfmfl !raw "flowcontrol=", 0
 s_rts   !raw "rtscts", 0
+s_cfnoc !raw "nocarrier=show", 0
 s_de00  !raw "de00", 0
 s_df80  !raw "df80", 0
 

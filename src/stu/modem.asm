@@ -103,8 +103,10 @@ mrecv   clc
         adc #2
         sta mpn
         ldx #0                  ; the carrier gone: the modem's NO CARRIER
-        lda mcar                ; looked for (held while it might be it,
-        beq +                   ; left out once it is)
+        lda cfmnoc              ; looked for (held while it might be it,
+        bne +                   ; left out once it is; CONFIG: Hide)
+        lda mcar
+        beq +
 mfd     lda $de01
         and #$20
         beq +
@@ -227,3 +229,18 @@ t_mplus !raw "+++", 0
 t_math  !raw "ATH", 13, 0
 
 t_nocar !raw "NO CARRIER"
+
+; cfflow, cfnoc (config.asm's reading of st-ultimate.ini, out of room there):
+; flowcontrol= rtscts / none, nocarrier= hide / show
+cfflow  lda #'n'
+        ldx #cfmflow - cfcur
+        bne +
+cfnoc   lda #'s'
+        ldx #cfmnoc - cfcur
++       ldy #0
+        cmp cval1
+        bne +
+        iny
++       tya
+        sta cfcur, x
+        rts

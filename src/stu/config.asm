@@ -21,16 +21,17 @@
 ;                                   modem emulation, a SwiftLink or Turbo232
 ;   portspeed=38400 ... 2400         the ACIA's speed (a real one's)
 ;   flowcontrol=rtscts | none        RTS/CTS: the modem waits when STU's full
+;   nocarrier=hide | show            the modem's NO CARRIER at a call's end
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
-CFN     = 13                    ; fields
+CFN     = 14                    ; fields
 CF_BAR  = 1                     ; (PAL only: grey, Off, on NTSC)
 CF_SPD  = 2                     ; (the speeds: CRSR right goes up)
 CF_MBAUD = 6
 CF_VIEW = 3                     ; (the Ultimate's: grey without its turbo,
 CF_PAL  = 4                     ; its palette)
-CF_SAV  = 11                    ; the saver, its delay (the delay grey and
-CF_DEL  = 12                    ; skipped with no saver)
+CF_SAV  = 12                    ; the saver, its delay (the delay grey and
+CF_DEL  = 13                    ; skipped with no saver)
 CFROW0  = 2                     ; (cfgpage's cfrow: 2, 4 ... 20; tooltip 21)
 CFVAL   = 15                    ; values from column 15
 
@@ -42,6 +43,7 @@ cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
 cfmodem !byte 0                 ; 0 no modem, 1 an ACIA at $DE00, 2 at $DF80
 cfmbaud !byte 0                 ; its speed: 0 38400, 1 19200, 2 9600, 3 2400
 cfmflow !byte 0                 ; its flow control: 0 RTS/CTS, 1 none
+cfmnoc  !byte 0                 ; its NO CARRIER: 0 hidden, 1 shown
 cfaft   !byte 0                 ; 0 back to the board, 1 the results
 cfauto  !byte 0                 ; 0 on: Zmodem/Kermit/Multi-Punter start alone
 cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
@@ -228,13 +230,10 @@ cfret   rts
         rts
 +       cmp #'f'                ; flowcontrol: rtscts / none
         bne +
-        ldy #0
-        lda cval1
-        cmp #'n'
-        bne ++
-        iny
-++      sty cfmflow
-        rts
+        jmp cfflow              ; (stu.asm's: nocarrier too)
++       cmp #'n'                ; nocarrier: hide / show
+        bne +
+        jmp cfnoc
 +       cmp #'p'                ; portspeed: 38400 / 19200 / 9600 / 2400
         bne +
         ldy #3
