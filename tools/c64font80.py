@@ -147,12 +147,23 @@ def nova_index(cs, sc):
     return sc + 64
 
 
+# Novaterm's characters redrawn: the period (flat, 2 x 1, in the middle
+# columns: it read as a dash leaning on the next letter) and the comma
+# (leaning right too), as the colon's dots, in the letters' columns
+NOVA_FIX = {
+    46: '..../..../..../..../..../.#../.#..',              # .
+    44: '..../..../..../..../..../.#../.#../#...',         # ,
+}
+
+
 def build(rom, nova=None):
     out = []
     for cs in (0, 1):
         for sc in range(128):
             i = nova_index(cs, sc) if nova else None
-            if i is None:
+            if nova and sc in NOVA_FIX:
+                out.append(drawn(NOVA_FIX[sc]))
+            elif i is None:
                 out.append(glyph(rom, cs, sc))
             else:
                 out.append([[(nova[i * 8 + y] >> (7 - x)) & 1 for x in range(CW)] for y in range(CH)])
