@@ -146,6 +146,11 @@ dmodem  ldx cfmodem
         lda #$80
         sta mon
         cli
+        lda #$01                ; flow control: RTS off when the ring's
+        ldx cfmflow             ; nearly full (cvnmi), or (none) left on
+        beq +
+        lda #$09
++       sta mnc - 1
         lda #$09                ; DTR on, its NMI on, RTS on
         ldy #2
         sta (zd), y

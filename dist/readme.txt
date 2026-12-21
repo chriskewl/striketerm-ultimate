@@ -38,11 +38,14 @@ NEW IN 0.4
   goes, the call shows Connection Lost, as a network call does (set the
   Ultimate's DCD Behavior to Active when connected for this). The file
   transfers all work over the modem.
-  CONFIG's Modem group: Interface (Off, ACIA at $DE00, ACIA at $DF80:
-  as in the Ultimate's Modem Settings, with NMI; $DF00 is the REU's)
-  and Port Speed (38400, 19200, 9600, 2400: a real ACIA's; the
-  Ultimate's emulation doesn't need it). In st-ultimate.ini:
-  modem=off/de00/df80, portspeed=38400/19200/9600/2400.
+  CONFIG's Modem group (under Terminal): Interface (Off, ACIA at
+  $DE00, ACIA at $DF80: as in the Ultimate's Modem Settings, with NMI;
+  $DF00 is the REU's), Baud Rate (38400, 19200, 9600, 2400: a real
+  ACIA's speed to its modem; the Ultimate's emulation doesn't need it)
+  and Flow Control (RTS/CTS: the modem waits while STU catches up, or
+  None, for a modem that ignores RTS). In st-ultimate.ini:
+  modem=off/de00/df80, portspeed=38400/19200/9600/2400,
+  flowcontrol=rtscts/none.
   Ultimate: in its menu (F2), Modem Settings: Modem Interface ACIA /
   SwiftLink, its mapping DE00/NMI (or DF80/NMI), Hardware Mode SwiftLink.
 - Modules: add-ons in StrikeTerm's modules/ folder, .stm files, each a
@@ -98,7 +101,7 @@ NEW IN 0.4
   C64U, 48 on a U64 Elite) or Standard (1 MHz). Without a turbo it
   stays Standard.
   Status Bar: On or Off.
-  Baud Rate: Full, 38400, 19200, 9600, 2400, 1200 or 300. Slower shows
+  Display Speed: Full, 38400, 19200, 9600, 2400, 1200 or 300. Slower shows
   a board's text at that modem speed, so ANSI art drawn to be watched
   as it arrives plays as it did. Nothing is lost: the rest waits in the
   Ultimate's network buffer.
@@ -125,7 +128,8 @@ NEW IN 0.4
   cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
   speed=full/38400/19200/9600/2400/1200/300, colors=pc/c64,
   after=board/results, autostart=on/off, modem=off/de00/df80,
-  portspeed=38400/19200/9600/2400. An ini without one (0.3's)
+  portspeed=38400/19200/9600/2400, flowcontrol=rtscts/none. An ini
+  without one (0.3's)
   gives the defaults. (view=C64U from earlier 0.4 builds still reads.)
 - ANSI in the Ultimate view: every character has its own background
   color, not one shared by two characters. Sprites behind the text

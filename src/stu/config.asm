@@ -20,11 +20,12 @@
 ;   modem=off | de00 | df80          the modem's ACIA (6551): the Ultimate's
 ;                                   modem emulation, a SwiftLink or Turbo232
 ;   portspeed=38400 ... 2400         the ACIA's speed (a real one's)
+;   flowcontrol=rtscts | none        RTS/CTS: the modem waits when STU's full
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
-CFN     = 12                    ; fields
-CF_SAV  = 10                    ; the saver, its delay (the delay grey and
-CF_DEL  = 11                    ; skipped with no saver)
+CFN     = 13                    ; fields
+CF_SAV  = 11                    ; the saver, its delay (the delay grey and
+CF_DEL  = 12                    ; skipped with no saver)
 CFROW0  = 2                     ; (cfgpage's cfrow: 2, 4 ... 20; tooltip 21)
 CFVAL   = 15                    ; values from column 15
 
@@ -35,6 +36,7 @@ cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
 cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
 cfmodem !byte 0                 ; 0 no modem, 1 an ACIA at $DE00, 2 at $DF80
 cfmbaud !byte 0                 ; its speed: 0 38400, 1 19200, 2 9600, 3 2400
+cfmflow !byte 0                 ; its flow control: 0 RTS/CTS, 1 none
 cfaft   !byte 0                 ; 0 back to the board, 1 the results
 cfauto  !byte 0                 ; 0 on: Zmodem/Kermit/Multi-Punter start alone
 cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
@@ -219,6 +221,15 @@ cfret   rts
         iny
 ++      sty cfmodem
         rts
++       cmp #'f'                ; flowcontrol: rtscts / none
+        bne +
+        ldy #0
+        lda cval1
+        cmp #'n'
+        bne ++
+        iny
+++      sty cfmflow
+        rts
 +       cmp #'p'                ; portspeed: 38400 / 19200 / 9600 / 2400
         bne +
         ldy #3
@@ -254,7 +265,8 @@ cpsp    !raw "3196"
 +++     sty cfdel
         rts
 +       cmp #'s'                ; speed / statusbar / saver
-        bne cfret
+        beq *+5
+        jmp cfret
         lda ckey2
         cmp #'a'
         bne +

@@ -9,8 +9,8 @@
 ; by Chris Kewl
 
 MDNAME  = 3                     ; (cfgpage.asm's CFNAME)
-MDVAL   = 16                    ; (its CFV2)
-MDCFG   = 21                    ; the Config button
+MDVAL   = 17                    ; (its CFV2)
+MDCFG   = 22                    ; the Config button
 MDTAB   = CFMODS + $700         ; the list (modboot's MODTAB: 5 x 32, the
 MDHDR   = MDTAB + $a0           ; count at $f0); a module's first 72 bytes
                                 ; in the room between
@@ -509,8 +509,8 @@ mdhelp  lda chelplo, x
         lda chsvhi, y
         sta $fc
 +       jmp mstip
-chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chmdm, <t_chmsp, <t_chaft, <t_chauto, <t_chlist, <t_chsav, <t_chdel
-chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chmdm, >t_chmsp, >t_chaft, >t_chauto, >t_chlist, >t_chsav, >t_chdel
+chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chmdm, <t_chmsp, <t_chmfl, <t_chaft, <t_chauto, <t_chlist, <t_chsav, <t_chdel
+chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chmdm, >t_chmsp, >t_chmfl, >t_chaft, >t_chauto, >t_chlist, >t_chsav, >t_chdel
 t_chcur !raw "The terminal's cursor: Off by default", 0
 t_chview !raw "Ultimate: the turbo at full speed.", 0
 t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0
@@ -526,8 +526,9 @@ t_chnone !raw "No screen saver.", 0
 t_chdel !raw "How long idle before it starts.", 0
 t_chaft !raw "After a good transfer, back to board.", 0
 t_chauto !raw "Starts Zmodem, Kermit, Multi-Punter.", 0
-t_chmdm !raw "As the Ultimate's Modem Settings.", 0
-t_chmsp !raw "A real modem's speed: 38400 is usual.", 0
+t_chmdm !raw "As in the Ultimate's menu.", 0
+t_chmsp !raw "A real ACIA's speed: usually 38400.", 0
+t_chmfl !raw "RTS/CTS lets the modem wait.", 0
 
 mdi     !byte 0
 mdst    !byte 0

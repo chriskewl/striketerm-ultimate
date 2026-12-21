@@ -572,11 +572,24 @@ cwrite  jsr wstart
         ldy cwspdhi + 1, x
         jsr wadd
         jsr wnl
+        lda #<s_cfmfl
+        ldy #>s_cfmfl
+        jsr wadd
+        lda #<s_rts
+        ldy #>s_rts
+        ldx cfmflow
+        beq +
+        lda #<s_none
+        ldy #>s_none
++       jsr wadd
+        jsr wnl
         jmp wsend
 cwmdmlo !byte <s_off, <s_de00, <s_df80
 cwmdmhi !byte >s_off, >s_de00, >s_df80
 s_cfmdm !raw "modem=", 0
 s_cfmsp !raw "portspeed=", 0
+s_cfmfl !raw "flowcontrol=", 0
+s_rts   !raw "rtscts", 0
 s_de00  !raw "de00", 0
 s_df80  !raw "df80", 0
 
