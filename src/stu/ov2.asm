@@ -344,7 +344,12 @@ wboard  jsr wstart
         ldy #R_TYPE
         lda (dp), y
         beq ++
-        lda #<s_ansi
+        cmp #2
+        bne +
+        lda #<s_vt102
+        ldy #>s_vt102
+        jmp +++
++       lda #<s_ansi
         ldy #>s_ansi
         jmp +++
 ++      lda #<s_c64
@@ -634,6 +639,7 @@ s_wsave !raw "saveto=", 0
 s_wcset !raw "charset=", 0
 s_wfav  !raw "favorite=yes", 0
 s_utf8  !raw "UTF-8", 0
+s_vt102 !raw "VT102", 0
 s_cp437 !raw "CP437", 0
 s_ansi  !raw "ANSI", 0
 s_c64   !raw "C64", 0

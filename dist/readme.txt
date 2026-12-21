@@ -25,6 +25,14 @@ pages, the .xfr the file transfers, and each only works with its own
 build.
 
 NEW IN 0.4
+- VT102 boards, for UNIX and Linux shells: a fourth Type in the board
+  editor (C64, ANSI, ANSI UTF-8, VT102). On top of ANSI it has scrolling
+  regions (ESC[r, so full-screen programs like vi, less, top and nano
+  scroll only their part), inserting and deleting lines and characters,
+  reverse index, the DEC line-drawing set (ESC(0), the cursor keys in
+  both modes (ESC[ and ESC O), DEL as the PC's delete (127) and the
+  "who are you?" answer (VT102). It reads UTF-8. Set the shell's TERM
+  to vt102.
 - CONFIG (F7 on the board list), for every board, in four groups
   (Terminal, Board List, Screen Saver, Transfers; a scroll bar shows when
   they're more than the screen holds):
@@ -175,8 +183,8 @@ NEW IN 0.2
   save a board or a favorite. Your settings: st-ultimate.ini, written
   only when you save CONFIG (F1) or say Yes on quitting. Both are plain
   text: you can edit them on a PC too.
-- F2 on the board list edits a board: Name, Host, Port, Type (C64 or
-  ANSI or ANSI UTF-8), Columns, Save To, Notes, Hotkey 1-4. CRSR up/down
+- F2 on the board list edits a board: Name, Host, Port, Type (C64,
+  ANSI, ANSI UTF-8 or VT102 from 0.4), Columns, Save To, Notes, Hotkey 1-4. CRSR up/down
   moves between fields; RETURN changes Type; Columns follow it (C64 40,
   ANSI 80 for now). Save To left empty means the downloads folder next to
   the program. F1 saves, F7 twice deletes, F8 goes back.

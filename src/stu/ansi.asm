@@ -42,6 +42,12 @@ ansiinit
         ldx #>bitail
         ldy #>BIKEEP
         jsr bicopy
+        lda #VTPG               ; VT102's code under the KERNAL
+        sta bicnt
+        lda #<vttail
+        ldx #>vttail
+        ldy #>VTKEEP
+        jsr bicopyn
         lda #BOOTPG             ; the start-up screen (ANSI's bitmap's
         sta bicnt               ; room, until a board's ANSI screen)
         lda #<bttail
@@ -134,7 +140,16 @@ atermfresh
         lda #1
         sta amode
         sta acurv
-        lda bcset               ; CP437 or UTF-8
+        lda btype               ; VT102 (type 2): UTF-8, its state new
+        cmp #2
+        lda #0
+        rol
+        sta vtmode
+        beq +
+        ldx #VT_RESET
+        jsr vtcall
++       lda bcset               ; CP437 or UTF-8
+        ora vtmode
         sta ucset
         lda #0
         sta uneed
@@ -303,8 +318,12 @@ aput    ldx awrap
         sta awrap
 +       rts
 
-; alf: down a line, scrolling at the bottom
-alf     inc arow
+; alf: down a line, scrolling at the bottom (VT102: in its scroll region)
+alf     ldx vtmode
+        beq +
+        ldx #VT_LF
+        jmp vtcall
++       inc arow
         lda arow
         cmp #25
         bcc +
@@ -551,25 +570,38 @@ anorm   ldx astate
         sta arow
         sta awrap
         rts
-++      jmp aput
+++      ldx vgfx                ; (VT102's line drawing)
+        beq +
+        ldx #VT_GFX
+        jsr vtcall
++       jmp aput
 ++++    rts
 
 aesc    cpx #5                  ; ANSI music: kept till Ctrl-N (music.asm)
         bne +
         jmp mcollect
-+       cpx #3                  ; after ESC ( or ESC ): the character set
-        bne +                   ; it names is skipped (ESC ( 0 is VT100
-        lda #0                  ; line drawing; CP437 has its own)
-        sta astate
-        rts
++       cpx #3                  ; after ESC ( (3) or ESC ) (4): the character
+        bcc +                   ; set it names; ESC ( 0, DEC's line drawing,
+        ldy #0                  ; on a VT102 board (vt102.asm), B off
+        sty astate
+        cpx #4
+        beq ++
+        ldx vtmode
+        beq ++
+        cmp #'0'
+        bne +++
+        iny
++++     sty vgfx
+++      rts
 +       cpx #1
         bne acsi
+        ldx #3
         cmp #'('
         beq +
+        inx
         cmp #')'
         bne ++
-+       lda #3
-        sta astate
++       stx astate
         rts
 ++      cmp #'['                ; ESC [ : a command follows
         bne +
@@ -584,8 +616,13 @@ aesc    cpx #5                  ; ANSI music: kept till Ctrl-N (music.asm)
         dex
         bpl -
         rts
-+       ldx #0                  ; ESC and anything else: ignored
-        stx astate
++       ldx #0                  ; ESC and anything else: ignored (VT102:
+        stx astate              ; vt102.asm's ESC D, E, M, 7, 8, Z, c)
+        ldx vtmode
+        beq +
+        ldx #VT_ESC
+        jmp vtcall
++
         cmp #$1b
         bne +
         inc astate
@@ -647,7 +684,13 @@ acsi    cmp #'0'
         ldx anp
         inx
 +       stx acount
-        cmp #'m'
+        ldx vtmode              ; (VT102: its commands first)
+        beq +
+        ldx #VT_CSI
+        jsr vtcall
+        bcc +
+        rts
++       cmp #'m'
         bne +
         jmp asgr
 +       cmp #'H'
@@ -1165,96 +1208,47 @@ umok    rts
 ; are lowercase; RETURN is CR (a NUL after it, as telnet has it, was taken
 ; by some boards as the next line's first key); DEL is backspace;
 ; the cursor keys and HOME are ANSI's; <- is ESC
-akey    ldx #0
-        stx txn
-        tax                     ; CTRL + A-Z: codes 1-26, as a PC's
-        lda $028d
-        and #$04
-        beq +
-        txa
-        beq +
-        cmp #27
-        bcs +
-        jmp atxsend
-+       txa
-        cmp #$0d
-        bne +
-        jmp atxsend
-+       cmp #$14
-        bne +
-        lda #$08
-        jmp atxsend
-+       cmp #$5f
-        bne +
-        lda #$1b
-        jmp atxsend
-+       ldx #'A'
-        cmp #$91
-        beq akcsi
-        inx
-        cmp #$11
-        beq akcsi
-        inx
-        cmp #$1d
-        beq akcsi
-        inx
-        cmp #$9d
-        beq akcsi
-        ldx #'H'
-        cmp #$13
-        beq akcsi
-        cmp #$41                ; letters
-        bcc +
-        cmp #$5b
-        bcs +
-        ora #$20
-        jmp atxsend
-+       cmp #$c1
-        bcc +
-        cmp #$db
-        bcs +
-        and #$7f
-        jmp atxsend
-+       cmp #$20                ; space, digits, punctuation, @ [ ]
-        bcc +
-        cmp #$41
-        bcc atxsend
-        cmp #$5b
-        beq atxsend
-        cmp #$5d
-        beq atxsend
-        cmp #$5e                ; up arrow: ^
-        beq atxsend
-        cmp #$5c                ; pound: backslash
-        bne +
-        lda #$5c                ; backslash
-        jmp atxsend
-+       !if NOCHECK = 1 {
-        cmp #$88                ; (VICE test build: F7 drops the line)
-        bne +
-        jmp netsend
-+       cmp #$86                ; (and F3 prints 40 numbered lines, to
-        bne +                   ; scroll)
-        jmp ftest
-+
-        }
-        rts
-akcsi   stx akx
-        lda #$1b
-        jsr atx
-        lda #'['
-        jsr atx
-        lda akx
-atxsend jsr atx
-        jmp netsendb
-atx     ldx txn
-        sta TXB, x
-        inc txn
-        rts
+akey    ldx #VT_AKEY            ; (vt102.asm's vakey: the KERNAL out)
+        jmp vtcall
 
 ; ------------------------------------------------------------------ state
 amode   !byte 0                 ; 1: the session's board is ANSI
 ucset   !byte 0                 ; 1: it sends UTF-8
+vtmode  !byte 0                 ; 1: the session's board is VT102
+vgfx    !byte 0                 ; 1: DEC's line drawing (ESC ( 0)
+
+; vtcall: VT102's routine X (VT_*, vt102.asm, under the KERNAL) with A;
+; A and the carry back. The KERNAL is out meanwhile, no interrupts
+VT_ESC  = 0
+VT_CSI  = 3
+VT_LF   = 6
+VT_KEY  = 9
+VT_GFX  = 12
+VT_RESET = 15
+VT_AKEY = 18
+vtcall  stx vtj + 1
+        php
+        sei
+        pha
+        lda $01
+        sta vt01
+        lda #$35
+        sta $01
+        pla
+vtj     jsr VTKEEP
+        sta vta
+        lda #0
+        rol
+        sta vtcy
+        lda vt01
+        sta $01
+        plp
+        lsr vtcy
+        lda vta
+        rts
+vt01    !byte 0
+vta     !byte 0
+vtcy    !byte 0
 apend   !byte 0                 ; an E2 held, to see if UTF-8 follows
 uneed   !byte 0                 ; continuation bytes still to come
 ubig    !byte 0                 ; a 4-byte character (not in CP437)

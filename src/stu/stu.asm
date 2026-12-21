@@ -1527,7 +1527,11 @@ reckind jsr recptr
         ldy #R_TYPE
         lda (dp), y
         beq +
-        ldy #R_CSET
+        cmp #2                  ; (VT102: kind 3)
+        bne ++
+        lda #3
+        rts
+++      ldy #R_CSET
         lda (dp), y
         clc
         adc #1
@@ -1548,10 +1552,10 @@ typetxt tax
         lda knamhi, x
         sta dp + 1
         rts
-kshlo   !byte <t_c64, <t_ansi, <t_utf8s
-kshhi   !byte >t_c64, >t_ansi, >t_utf8s
-knamlo  !byte <t_c64, <t_ansi, <t_ansiu
-knamhi  !byte >t_c64, >t_ansi, >t_ansiu
+kshlo   !byte <t_c64, <t_ansi, <t_utf8s, <t_vt102
+kshhi   !byte >t_c64, >t_ansi, >t_utf8s, >t_vt102
+knamlo  !byte <t_c64, <t_ansi, <t_ansiu, <t_vt102
+knamhi  !byte >t_c64, >t_ansi, >t_ansiu, >t_vt102
 
 ; kindline: "C64, 40 columns" / "ANSI UTF-8, 80 columns" for kind A,
 ; columns X, at prow/pcolm
@@ -3202,6 +3206,7 @@ t_builtin !raw " (built in)", 0
 t_ansi  !raw "ANSI", 0
 t_comma !raw ", ", 0
 t_utf8s !raw "UTF8", 0
+t_vt102 !raw "VT102", 0
 t_ansiu !raw "ANSI UTF-8", 0
 t_columns !raw " columns", 0
 t_addb  !raw "+ Add a board", 0
@@ -3495,6 +3500,14 @@ OV1PG   = 0                     ; (overlay 1, the edit screen: now in
                                 ; st-ultimate.ovl)
 OV2PG   = 0                     ; (overlay 2, the writer: now in
                                 ; st-ultimate.ovl too)
+VTKEEP  = $f800                 ; VT102's code (vt102.asm), under the KERNAL
+vttail
+        !pseudopc VTKEEP {
+!source "vt102.asm"
+        }
+vtend
+        !if vtend - vttail > $7f0 { !error "VT102 is too big for its keep" }
+VTPG    = >(vtend - vttail + 255)
 ; and the start-up screen, copied to BOOTRUN by ansiinit
 BOOTRUN = $b000
 bttail

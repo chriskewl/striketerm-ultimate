@@ -1265,16 +1265,18 @@ kmatch
         rts
 +       cmp #2
         bne +
-        ldx vpos                ; type: ANSI or C64
+        ldx vpos                ; type: ANSI, VT102 or C64
         lda lbuf, x
         jsr lower
         ldy #R_TYPE
+        ldx #1
         cmp #'a'
         beq ++
-        lda #0
-        sta (dp), y
-        rts
-++      lda #1
+        inx
+        cmp #'v'
+        beq ++
+        ldx #0
+++      txa
         sta (dp), y
         rts
 +       jsr vnum                ; columns: 80 or 40

@@ -180,11 +180,16 @@ ekeys   jsr GETIN
         cmp #2
         beq +
         jmp ekeys               ; (columns: set by the type)
-+       lda ebuf + R_TYPE       ; C64 -> ANSI -> ANSI UTF-8 -> C64
++       lda ebuf + R_TYPE       ; C64 -> ANSI -> ANSI UTF-8 -> VT102 -> C64
         beq ++
+        cmp #2
+        beq +
         lda ebuf + R_CSET
-        bne +
+        bne +++
         inc ebuf + R_CSET       ; ANSI -> ANSI UTF-8
+        jmp eshow
++++     lda #2                  ; ANSI UTF-8 -> VT102 (UTF-8, 80 columns)
+        sta ebuf + R_TYPE
         jmp eshow
 +       lda #0                  ; -> C64, 40 columns
         sta ebuf + R_TYPE
@@ -319,7 +324,11 @@ efield  ldx efx
         bne +
         lda ebuf + R_TYPE       ; type: the kind's name
         beq ++
-        lda ebuf + R_CSET
+        cmp #2                  ; (VT102: kind 3)
+        bne +++
+        lda #3
+        bne ++
++++     lda ebuf + R_CSET
         clc
         adc #1
 ++      jsr typetxt
@@ -572,7 +581,7 @@ t_hlkey !raw "Sent with RETURN: Session page, 1-4.", 0
 t_hlname !raw "What the list calls it.", 0
 t_hlhost !raw "Its address, as bbs.example.com.", 0
 t_hlport !raw "Telnet's is 23; C64 boards often 6400.", 0
-t_hltype !raw "C64: PETSCII. ANSI: PC. UTF-8: Linux.", 0
+t_hltype !raw "C64 PETSCII, ANSI PC, VT102 UNIX.", 0
 t_hlcols !raw "Set by the type, for now.", 0
 t_hlsave !raw "Where its downloads go.", 0
 t_dfdef !raw "downloads/ (default)", 0
