@@ -32,9 +32,10 @@ NEW IN 0.4
   for a newer StrikeTerm or a file that isn't a module (it's skipped); a
   grey line when there are none. (The start-up lines now scroll up, like
   a Linux boot, when there are more than fit.)
-  CONFIG has a second page, Modules (+ on CONFIG, - back): each module On
-  or Off (from the next start-up), and a Config button (CRSR right,
-  RETURN) for one with settings of its own. F1 there writes modules/modules.ini.
+  CONFIG lists them as its last group, Modules (CONFIG now scrolls, with
+  a scroll bar): each one On or Off (from the next start-up), and a
+  Config button (CRSR right, RETURN) for one with settings of its own.
+  F1 writes modules/modules.ini along with the settings.
   One module at a time can keep running during calls (it has a slot of
   its own); the others only have settings pages.
   First modules: ANSI Music (ansimusic.stm: the tunes ANSI boards send,

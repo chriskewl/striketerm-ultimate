@@ -30,17 +30,19 @@ MS_TUNE = MSLOT + 9             ; an ANSI tune begins (ESC[M, ESC[N, ESC[|)
 MS_BYTE = MSLOT + 12            ; a byte of the tune in A ($0e: it ends)
 MBUF    = $8f00                 ; the slot module's own 256 bytes
 
-; the page image: its settings page ([Config] on CONFIG's Modules page),
-; at STMPAGE while it shows (2K at most); its entry at STMPAGE. Its
-; settings are at STMSET while it runs: it changes them there, CONFIG keeps
-; them (F1 there writes modules.ini). It returns when it's done (F8 or
-; <- by convention). The Modules page's services, while it does:
-STMPAGE = $9000                 ; to $97ff (what's there is kept meanwhile)
+; the page image: its settings page (the Config button on its row in
+; CONFIG's Modules group), at STMPAGE while it shows (2304 bytes at most);
+; its entry at STMPAGE. Its settings are at STMSET while it runs: it
+; changes them there, CONFIG keeps them (F1 there writes modules.ini). It
+; returns when it's done (F8 or <- by convention). CONFIG's services,
+; while it does:
+STMPAGE = $8600                 ; to $8eff
 STMSET  = $72f0                 ; its 8 settings (the slot module's too)
-S_TEXT  = $8605                 ; the text at ($fb) (ASCII, 0 after it) at
+CFMODS  = $9000                 ; (CONFIG's modules code, while it's open)
+S_TEXT  = CFMODS + $15          ; the text at ($fb) (ASCII, 0 after it) at
                                 ; row X, column Y, color A
-S_KEY   = $8608                 ; a key: waits, then A (PETSCII)
-S_CLEAR = $860b                 ; rows 2-20 blank (the page's own room)
-S_TIP   = $860e                 ; the text at ($fb) as the tooltip (row 21)
-S_REV   = $8611                 ; S_TEXT reversed (a bar, a highlighted
+S_KEY   = CFMODS + $18          ; a key: waits, then A (PETSCII)
+S_CLEAR = CFMODS + $1b          ; rows 2-20 blank (the page's own room)
+S_TIP   = CFMODS + $1e          ; the text at ($fb) as the tooltip (row 21)
+S_REV   = CFMODS + $21          ; S_TEXT reversed (a bar, a highlighted
                                 ; value)

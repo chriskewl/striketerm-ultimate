@@ -168,11 +168,13 @@ C64U.
 Done in 0.4 (Dec 20, 2026): API 1 (src/modules/stmapi.asm). A .stm file:
 a 128-byte header (STM, API, flags, version, name, CONFIG's line, the
 images' lengths, 8 settings), then a slot image (at MSLOT, $7300-$76ff:
-init, stop, tick, tune start, tune byte) and/or a page image (at $9000,
-2K: its settings page, with the Modules page's services). Start-up keeps
+init, stop, tick, tune start, tune byte) and/or a page image (at OVL,
+2304 bytes: its settings page, with CONFIG's services at $9015). Start-up keeps
 each file in the REU's bank 1 (4K each, 5 at most; the list at $a000),
 a line each; modules/modules.ini has On / Off and the settings. CONFIG
-page 2 (+) lists them: On / Off, [Config]. ANSI music became the first
+lists them as its last group (CONFIG scrolls): On / Off, a Config button.
+While CONFIG is open its modules code (part 9) sits at $9000, the board
+screen's keep, which is kept in the REU meanwhile. ANSI music became the first
 slot module (ansimusic.stm); demo.stm is the example page module. Each
 is a download of its own (build/modules/stu-<name>.zip).
 

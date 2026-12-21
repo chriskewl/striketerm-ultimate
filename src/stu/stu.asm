@@ -2912,19 +2912,50 @@ about   lda #0                  ; F6: About, F5: Help, F7: CONFIG (the
         !byte $2c               ; parts of st-ultimate.ovl, in the REU)
 help    lda #1
         !byte $2c
-config  lda #2
+config  jsr cfkeep               ; (cfgmods.asm at CFMODS: cfkeep)
+        lda #2
         pha
         jsr partload
         pla
         bcs +
         jmp OVL                 ; (its first bytes: jmp to its pages)
 +       jmp partmiss
-; modcfg: CONFIG's page 2, Modules (st-ultimate.ovl's 10th part)
-modcfg  lda #9
-        jsr partload
-        bcs +
-        jmp OVL
-+       jmp partmiss
+; cfkeep: CONFIG's modules code (st-ultimate.ovl's 10th part, cfgmods.asm)
+; at CFMODS, what's there (the board screen's keep) to the REU first (bank
+; 0, $e800); cfrest puts it back, cfexit too and goes to the board list
+CFKREU  = >($8000 + 9 * (OVLEND - OVL))
+cfkeep  lda cfin
+        bne cfr9
+        inc cfin
+        ldx #$e8
+        lda #$90
+        jsr cfdma0
+        ldx #CFKREU
+        ldy #5
+        lda #$91
+        bne cfdma
+cfexit  jsr cfrest
+        jmp boardlist
+cfrest  lda cfin
+        beq cfr9
+        dec cfin
+        ldx #$e8
+        lda #$91
+cfdma0  ldy #0
+cfdma   stx REUADR + 1
+        sty REUADR
+        ldx #0
+        stx REUC64
+        stx REULEN
+        stx REUCTL
+        stx REUADR + 2
+        ldx #>CFMODS
+        stx REUC64 + 1
+        ldx #8
+        stx REULEN + 1
+        sta REUCMD
+cfr9    rts
+cfin    !byte 0
 address lda #4                  ; (F5: any address: the writer's part of
         jsr partload             ; st-ultimate.ovl)
         bcs +

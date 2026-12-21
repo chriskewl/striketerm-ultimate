@@ -22,7 +22,7 @@
 ;   7     $bf00  VT102, VT52, ANSI's keys,     VTKEEP ($f800, under the KERNAL)
 ;                ESC[J/K, the Clock saver
 ;   8     $c800  C64 80, the Clock saver       VTKEEP
-;   9     $d100  CONFIG's Modules page          OVL (modules' pages above it)
+;   9     $d100  CONFIG's modules code          CFMODS ($9000, while CONFIG's open)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
 
 !source "stusyms.asm"           ; (the main program's labels)
@@ -30,7 +30,9 @@
 
         * = OVL
         !if PART = 9 {
-        jmp modpage             ; (CONFIG's Modules page)
+        rts                     ; (CONFIG's modules code: no entry here)
+        nop
+        nop
         } else {
         !if PART >= 5 {        ; (the fonts: no code, the stamp at OVL + 3)
         rts
@@ -77,9 +79,13 @@ vtimg1
         }
         !if vtimg1 - vtimg0 > $7f0 { !error "C64 80 is too big for the VT area" }
         }
-        !if PART = 9 {          ; 9: CONFIG's page 2, Modules (its services
-!source "modpage.asm"           ; at OVL + 5)
-        !if * > MPTAB { !error "the Modules page runs into its buffers" }
+        !if PART = 9 {          ; 9: CONFIG's Modules group's code (and
+        !pseudopc CFMODS {      ; the module pages' services), at CFMODS
+cfmods0
+!source "cfgmods.asm"
+cfmods1
+        }
+        !if cfmods1 - cfmods0 > $700 { !error "CONFIG's modules code runs into its buffers" }
         }
         } else {
         !if PART = 4 {
