@@ -23,8 +23,8 @@
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
 CFN     = 12                    ; fields
-CF_SAV  = 6                     ; the saver, its delay (the delay grey and
-CF_DEL  = 7                     ; skipped with no saver)
+CF_SAV  = 10                    ; the saver, its delay (the delay grey and
+CF_DEL  = 11                    ; skipped with no saver)
 CFROW0  = 2                     ; (cfgpage's cfrow: 2, 4 ... 20; tooltip 21)
 CFVAL   = 15                    ; values from column 15
 
@@ -33,13 +33,13 @@ cfview  !byte 0                 ; 0 C64U, 1 standard
 cfbar   !byte 0                 ; 0 on, 1 off
 cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
 cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
+cfmodem !byte 0                 ; 0 no modem, 1 an ACIA at $DE00, 2 at $DF80
+cfmbaud !byte 0                 ; its speed: 0 38400, 1 19200, 2 9600, 3 2400
+cfaft   !byte 0                 ; 0 back to the board, 1 the results
+cfauto  !byte 0                 ; 0 on: Zmodem/Kermit/Multi-Punter start alone
 cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
 cfsav   !byte 0                 ; 0 Logo, 1 Rainbow 64, 2 Clock, 3 none
 cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
-cfaft   !byte 0                 ; 0 back to the board, 1 the results
-cfauto  !byte 0                 ; 0 on: Zmodem/Kermit/Multi-Punter start alone
-cfmodem !byte 0                 ; 0 no modem, 1 an ACIA at $DE00, 2 at $DF80
-cfmbaud !byte 0                 ; its speed: 0 38400, 1 19200, 2 9600, 3 2400
 cfdirty !byte 0                 ; 1: settings in use (CONFIG's F8) not saved
 wsset   !byte 0                 ; 1: the next save (inisave) is the settings
                                 ; file (resident: overlays share OVL)

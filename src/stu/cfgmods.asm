@@ -509,8 +509,8 @@ mdhelp  lda chelplo, x
         lda chsvhi, y
         sta $fc
 +       jmp mstip
-chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chlist, <t_chsav, <t_chdel, <t_chaft, <t_chauto, <t_chmdm, <t_chmsp
-chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist, >t_chsav, >t_chdel, >t_chaft, >t_chauto, >t_chmdm, >t_chmsp
+chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chmdm, <t_chmsp, <t_chaft, <t_chauto, <t_chlist, <t_chsav, <t_chdel
+chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chmdm, >t_chmsp, >t_chaft, >t_chauto, >t_chlist, >t_chsav, >t_chdel
 t_chcur !raw "The terminal's cursor: Off by default", 0
 t_chview !raw "Ultimate: the turbo at full speed.", 0
 t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0

@@ -94,7 +94,12 @@ ckeys   jsr GETIN
         cpx #3
         beq *+5
         jmp cmoved
-        inc cfld
+        inc cfld                ; (past the delay: unless nothing's after
+        lda cflast              ; it, then staying on the saver)
+        cmp cfld
+        bcs *+7
+        lda #CF_SAV
+        sta cfld
         jmp cmoved
 +       cmp #$91
         bne +
@@ -353,10 +358,10 @@ cflast  !byte 0                 ; the last field
 cvmax   !byte 0                 ; the list's rows less the window's
 ccol    !byte 0                 ; a module's row: 0 On / Off, 1 its button
 cgx     !byte 0
-cgrow   !byte 0, 7, 10, 14, 18, 22 ; the groups' rows
+cgrow   !byte 0, 7, 11, 15, 18, 22 ; the groups' rows
 CMROW   = 23                    ; (the modules' first)
-cgnlo   !byte <t_cgterm, <t_cglist, <t_cgsav, <t_cgxfr, <t_cgmdm, <t_cgmods
-cgnhi   !byte >t_cgterm, >t_cglist, >t_cgsav, >t_cgxfr, >t_cgmdm, >t_cgmods
+cgnlo   !byte <t_cgterm, <t_cgmdm, <t_cgxfr, <t_cglist, <t_cgsav, <t_cgmods
+cgnhi   !byte >t_cgterm, >t_cgmdm, >t_cgxfr, >t_cglist, >t_cgsav, >t_cgmods
 t_cgterm !raw "Terminal", 0
 t_cglist !raw "Board List", 0
 t_cgsav !raw "Screen Saver", 0
@@ -607,21 +612,21 @@ cview2  !byte 0                 ; bar: in the fields' order)
 cbar    !byte 0
 cspd    !byte 0
 cpal    !byte 0
+cmodem  !byte 0
+cmbaud  !byte 0
+caft    !byte 0
+cauto   !byte 0
 clist   !byte 0
 csav    !byte 0
 cdel    !byte 0
-caft    !byte 0
-cauto   !byte 0
-cmodem  !byte 0
-cmbaud  !byte 0
 cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfrow   !byte 1, 2, 3, 4, 5, 8, 11, 12, 15, 16, 19, 20 ; (the list's rows:
+cfrow   !byte 1, 2, 3, 4, 5, 8, 9, 12, 13, 16, 19, 20 ; (the list's rows:
                                 ; cgrow, the groups' names)
-cfcount !byte 3, 2, 2, 7, 2, 2, 4, 5, 2, 2, 3, 4 ; values a field has
-cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 22, 27, 5, 29, 8 ; its first in cvallo
+cfcount !byte 3, 2, 2, 7, 2, 3, 4, 2, 2, 2, 4, 5 ; values a field has
+cfbase  !byte 0, 3, 5, 7, 14, 29, 8, 27, 5, 16, 18, 22 ; its first in cvallo
                                 ; / cvalhi (port speed: the baud rates')
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
@@ -633,8 +638,8 @@ cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cclock, >t_cnone
         !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
         !byte >t_coff, >t_cde00, >t_cdf80
-cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist, <t_cfsav, <t_cfdel, <t_cfaft, <t_cfauto, <t_cfmdm, <t_cfmsp
-cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist, >t_cfsav, >t_cfdel, >t_cfaft, >t_cfauto, >t_cfmdm, >t_cfmsp
+cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel
+cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel
 
 cfcaps  !byte 23, 0, 3
         !word t_f1, t_save
