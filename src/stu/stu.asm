@@ -3539,3 +3539,4 @@ TAILEND = $a000                 ; (up to the bitmap: ansiinit copies the tail
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)
+        !if $8000 + OV3PARTS * (OVLEND - OVL) > SVREU { !error "st-ultimate.ovl's parts run into the saver's copy in the REU (SVREU)" }

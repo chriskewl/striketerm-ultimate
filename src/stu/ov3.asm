@@ -8,6 +8,22 @@
 ; that one small walker draws: add or move things by editing the tables
 ; by Chris Kewl
 
+; The parts (each OVL's size, $900, in the file; start-up keeps them in the
+; REU's bank 0 from $8000; saver.asm's SVREU, the screen while the saver
+; shows, sits above them, and stu.asm's build checks they stay clear):
+;   part  REU    what                          runs or goes to
+;   0     $8000  About (3 pages)               OVL
+;   1     $8900  Help (2 pages)                OVL
+;   2     $9200  CONFIG                        OVL
+;   3     $9b00  the board editor              OVL
+;   4     $a400  the writer, Quick Connect     OVL
+;   5     $ad00  C64 80's font                 AFL (afont, straight from the REU)
+;   6     $b600  ANSI's font                   AFL
+;   7     $bf00  VT102, VT52, ANSI's keys,     VTKEEP ($f800, under the KERNAL)
+;                ESC[J/K, the Clock saver
+;   8     $c800  C64 80, the Clock saver       VTKEEP
+; (a part's first 5 bytes: its entry and OV3ID, the build it belongs to)
+
 !source "stusyms.asm"           ; (the main program's labels)
 !source "macros.asm"
 
