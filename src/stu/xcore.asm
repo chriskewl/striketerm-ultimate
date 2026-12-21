@@ -2408,9 +2408,9 @@ lread   lda #0
         sta dp
         lda #>LINEBUF
         sta dp + 1
-        bit mon                 ; a modem call: from the ring
-        bpl +
-        lda #254
+        bit mon                 ; a modem call: from the ring (253: mrecv
+        bpl +                   ; counts to it + 2 in a byte)
+        lda #253
         jsr mrecv
         sta llen
         rts

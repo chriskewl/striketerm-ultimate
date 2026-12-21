@@ -764,3 +764,30 @@ t_why0  !raw "(its folder wasn't found)", 0
 t_why1  !raw "(the file isn't there)", 0
 t_why2  !raw "(it has no [board] in it)", 0
 !source "modboot.asm"
+
+; fonts (start-up only, so here)
+fonts   lda #$31                ; character ROM at $d000 (I/O off; BASIC
+                                ; out too: this runs at BOOTRUN, $b000)
+        sta $01
+        ldx #0
+-       !for i, 0, 15 {
+        lda $d000 + i * 256, x
+        sta FONT_UP + i * 256, x
+        }
+        inx
+        bne -
+-       !for i, 0, 7 {
+        lda $d800 + i * 256, x
+        sta FONT_UI + i * 256, x
+        }
+        inx
+        bne -
+        ldy #0                  ; patches: from the uppercase set
+-       lda patch_src, y
+        beq +
+        jsr patchone
+        iny
+        bne -
++       lda #$36                ; (BASIC stays out)
+        sta $01
+        rts

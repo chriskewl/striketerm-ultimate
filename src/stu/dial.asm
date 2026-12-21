@@ -134,6 +134,7 @@ dmodem  ldx cfmodem
         sta mrp
         sta mwp
         sta mcar
+        sta mmi
         ldx cfmbaud
         lda dbaud, x
         ldy #3
@@ -341,10 +342,10 @@ mrecv0  lda #<dlbuf
         jmp mrecv
 
 ; modem.asm's places the ACIA's addresses go, and which register each is
-dsitelo !byte <mns, <mnd, <mnc, <mps, <mpd, <mrc, <mrs, <mfc, <mfs
-dsitehi !byte >mns, >mnd, >mnc, >mps, >mpd, >mrc, >mrs, >mfc, >mfs
-dsreg   !byte 1, 0, 2, 1, 0, 2, 1, 2, 1
-NSITE   = 9
+dsitelo !byte <mns, <mnd, <mnc, <mps, <mpd, <mrc, <mrs, <mfc, <mfs, <mfd
+dsitehi !byte >mns, >mnd, >mnc, >mps, >mpd, >mrc, >mrs, >mfc, >mfs, >mfd
+dsreg   !byte 1, 0, 2, 1, 0, 2, 1, 2, 1, 1
+NSITE   = 10
 dbaselo !byte $00, $80          ; $DE00, $DF80
 dbasehi !byte $de, $df
 ; its speeds (the control register: the internal clock, 8 bits, one stop;

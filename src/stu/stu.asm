@@ -103,8 +103,9 @@ start   sei
         txs
         lda #$36                ; BASIC ROM out: RAM at $a000 (ANSI's
         sta $01                 ; screen is read back there)
+        jsr ansiinit            ; ANSI's font, right-hand copy (and the
+                                ; start-up code to BOOTRUN: fonts is there)
         jsr fonts               ; fonts -> $e000-$ffff (RAM under ROM)
-        jsr ansiinit            ; ANSI's font, right-hand copy
         lda $dd02               ; VIC bank 3
         ora #$03
         sta $dd02
@@ -284,30 +285,7 @@ hwname  !fill 24, 0             ; the Ultimate's name (start-up: hwident)
 ; copy both ROM character sets, then build StrikeTerm's font: the
 ; lowercase set (mixed case) with the graphics it lacks put into slots
 ; it doesn't need: rounded corners, heart. Reversed copies in 128-255.
-fonts   lda #$33                ; character ROM at $d000 (I/O off)
-        sta $01
-        ldx #0
--       !for i, 0, 15 {
-        lda $d000 + i * 256, x
-        sta FONT_UP + i * 256, x
-        }
-        inx
-        bne -
--       !for i, 0, 7 {
-        lda $d800 + i * 256, x
-        sta FONT_UI + i * 256, x
-        }
-        inx
-        bne -
-        ldy #0                  ; patches: from the uppercase set
--       lda patch_src, y
-        beq +
-        jsr patchone
-        iny
-        bne -
-+       lda #$36                ; (BASIC stays out)
-        sta $01
-        rts
+; fonts: in the start-up code (boot.asm, at BOOTRUN: start-up only)
 
 ; patchone: copy uppercase-set glyph patch_src,y to StrikeTerm's font slot
 ; patch_dst,y (and its reverse to slot + 128)

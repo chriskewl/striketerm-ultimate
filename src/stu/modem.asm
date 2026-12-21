@@ -18,6 +18,8 @@ mwp     !byte 0
 mcar    !byte 0                 ; 1: the carrier's been seen (DCD), so its
                                 ; going is the board hanging up; 2: gone
 mlt     !byte 0                 ; since this jiffy
+mflt    !byte 0                 ; $80: NO CARRIER looked for (mrecv)
+mmi     !byte 0                 ; how much of it's been seen (held)
 bmodem  !byte 0                 ; the session's board: 1 called by modem
 
 ; cvnmi: the NMI: RESTORE (nothing), or the ACIA with a byte in. With the
@@ -100,15 +102,51 @@ mpt     lda $ffff, x
 mrecv   clc
         adc #2
         sta mpn
+        ldx #0                  ; the carrier gone: the modem's NO CARRIER
+        lda mcar                ; looked for (held while it might be it,
+        beq +                   ; left out once it is)
+mfd     lda $de01
+        and #$20
+        beq +
+        ldx #$80
++       stx mflt
         ldy #2
 -       cpy mpn
-        beq ++
+        bcs ++
         ldx mrp
         cpx mwp
         beq +
         lda MRING, x
         inc mrp
+        bit mflt
+        bpl mrst
+        ldx mmi                 ; (filtering)
+        cmp t_nocar, x
+        bne mrmis
+        inx                     ; one more of it: held
+        stx mmi
+        cpx #10
+        bne -
+        lda #0                  ; all of it: left out
+        sta mmi
+        beq -
+mrmis   pha                     ; not it: what was held goes out first
+        ldx #0
+mrfl    cpx mmi
+        beq mrfd
+        lda t_nocar, x
         sta (dp), y
+        iny
+        inx
+        bne mrfl
+mrfd    lda #0
+        sta mmi
+        pla
+        cmp t_nocar             ; (or it starts again here)
+        bne mrst
+        inc mmi
+        bne -
+mrst    sta (dp), y
         iny
         bne -
 +       lda #$09                ; all read: RTS on again
@@ -187,3 +225,5 @@ mquiet  lda $a2
         rts
 t_mplus !raw "+++", 0
 t_math  !raw "ATH", 13, 0
+
+t_nocar !raw "NO CARRIER"
