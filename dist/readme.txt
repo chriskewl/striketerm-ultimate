@@ -47,6 +47,13 @@ NEW IN 0.4
   both modes (ESC[ and ESC O), DEL as the PC's delete (127) and the
   "who are you?" answer (VT102). It reads UTF-8. Set the shell's TERM
   to vt102.
+- VT52 boards: a fifth Type (after VT102), for systems that only offer
+  DEC's older terminal. ESC A B C D move the cursor, ESC H homes it, ESC Y
+  row column puts it anywhere, ESC I goes up a line (scrolling down at the
+  top), ESC J and ESC K erase to the end of the screen or line, ESC F and
+  ESC G turn VT52's graphics on and off, and ESC Z gets the VT52's answer
+  (ESC / Z). The cursor keys send ESC A to ESC D, and DEL sends 127. Set
+  the shell's TERM to vt52.
 - CONFIG (F7 on the board list), for every board, in four groups
   (Terminal, Board List, Screen Saver, Transfers; a scroll bar shows when
   they're more than the screen holds):
@@ -199,7 +206,7 @@ NEW IN 0.2
   only when you save CONFIG (F1) or say Yes on quitting. Both are plain
   text: you can edit them on a PC too.
 - F2 on the board list edits a board: Name, Host, Port, Type (C64,
-  ANSI, ANSI UTF-8 or VT102 from 0.4), Columns, Save To, Notes, Hotkey 1-4. CRSR up/down
+  ANSI, ANSI UTF-8, or VT102 and VT52 from 0.4), Columns, Save To, Notes, Hotkey 1-4. CRSR up/down
   moves between fields; RETURN changes Type; Columns follow it (C64 40,
   ANSI 80; from 0.4 RETURN makes a C64 board 40 or 80). Save To left empty means the downloads folder next to
   the program. F1 saves, F7 twice deletes, F8 goes back.

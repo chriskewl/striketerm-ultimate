@@ -14,7 +14,7 @@ RECBUF  = BOARDS                ; (the REU's record comes out here)
 R_NAME  = 0                     ; 24: 23 + 0
 R_HOST  = 24                    ; 64: 63 + 0
 R_PORT  = 88                    ; 2
-R_TYPE  = 90                    ; 0 C64, 1 ANSI
+R_TYPE  = 90                    ; 0 C64, 1 ANSI, 2 VT102, 3 VT52
 R_COLS  = 91                    ; 40 / 80
 R_SAVE  = 92                    ; 34: 33 + 0 (a folder; empty: the default)
 R_FAV   = 126                   ; 1: a favorite (a heart in the list)
@@ -1066,6 +1066,7 @@ bnorm   ldx #0
         bne -
 ++      rts
 bni     !byte 0
+vt5     !byte 0
 rcount  !byte 0
 rtotal  !word 0
 inifile !byte 0
@@ -1268,7 +1269,9 @@ kmatch
         rts
 +       cmp #2
         bne +
-        ldx vpos                ; type: ANSI, VT102 or C64
+        ldx vpos                ; type: ANSI, VT102, VT52 or C64
+        lda lbuf + 2, x         ; (VT5x: VT52)
+        sta vt5
         lda lbuf, x
         jsr lower
         ldy #R_TYPE
@@ -1277,8 +1280,13 @@ kmatch
         beq ++
         inx
         cmp #'v'
-        beq ++
-        ldx #0
+        bne +++
+        lda vt5
+        cmp #'5'
+        bne ++
+        inx
+        bne ++
++++     ldx #0
 ++      txa
         sta (dp), y
         rts

@@ -2,7 +2,8 @@
 ; Help (2 pages) and the CONFIG page. Assembled on their own, with the
 ; main program's labels (stusyms.asm, written by tools/build.sh): O3SET 0
 ; About, 1 Help, 2 CONFIG, 3 the edit screen, 4 the writer, 5 and 6 the
-; C64 80 and ANSI fonts, each run (or kept) at OVL, each OVL's size in the file
+; C64 80 and ANSI fonts, 7 and 8 the VT area's code (VT102 and VT52, C64
+; 80), each run (or kept) at OVL, each OVL's size in the file
 ; (the last one shorter); start-up keeps them all in the REU. Each page is a table of objects
 ; that one small walker draws: add or move things by editing the tables
 ; by Chris Kewl
@@ -33,10 +34,27 @@
         !word end_of_program    ; (OV3ID: the build this file belongs to)
 
         !if O3SET >= 5 {        ; 5: C64 80's font, 6: ANSI's (afont, at
-        !if O3SET = 5 {         ; OVL + 5, for AFL)
-        !binary "c64font80.bin"
-        } else {
+        !if O3SET = 5 {         ; OVL + 5, for AFL); 7, 8: the VT area's
+        !binary "c64font80.bin" ; code (VTKEEP): VT102 and VT52's, C64 80's
+        }
+        !if O3SET = 6 {
         !binary "ansifont.bin"
+        }
+        !if O3SET = 7 {
+        !pseudopc VTKEEP {
+vtimg0
+!source "vt102.asm"
+vtimg1
+        }
+        !if vtimg1 - vtimg0 > $7f0 { !error "VT102 and VT52 are too big for the VT area" }
+        }
+        !if O3SET = 8 {
+        !pseudopc VTKEEP {
+vtimg0
+!source "vt80.asm"
+vtimg1
+        }
+        !if vtimg1 - vtimg0 > $7f0 { !error "C64 80 is too big for the VT area" }
         }
         } else {
         !if O3SET = 4 {
@@ -617,6 +635,6 @@ o3help2
 
 o3end
         !if o3end - OVL > OVLEND - OVL { !error "a part of st-ultimate.ovl is too big for OVL" }
-        !if O3SET < 6 {         ; (all but the last padded: each OVL's size)
+        !if O3SET < 8 {         ; (all but the last padded: each OVL's size)
         !fill OVLEND - o3end, 0
         }

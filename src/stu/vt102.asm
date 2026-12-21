@@ -2,9 +2,11 @@
 ; VT102 adds to the ANSI terminal (ansi.asm): scroll regions, lines and
 ; characters put in and taken out, the cursor keys' two modes, DEL for
 ; the DEL key, ESC D / E / M / 7 / 8 / c, the terminal's answer to ESC[c,
-; and DEC's line drawing (ESC ( 0). Run under the KERNAL (VTKEEP, copied
-; there at start-up): vtcall switches the KERNAL out, no interrupts, and
-; back; each entry is 3 bytes on from the last (VT_*).
+; and DEC's line drawing (ESC ( 0); and VT52. Run under the KERNAL
+; (VTKEEP): st-ultimate.ovl's part 7, loaded there for every board but
+; C64 80 ones (part 8, vt80.asm: the same entries). vtcall switches the
+; KERNAL out, no interrupts, and back; each entry is 3 bytes on from the
+; last (VT_*).
 ; by Chris Kewl
 
         jmp vtesc               ; VT_ESC: ESC and the byte A after it
@@ -15,28 +17,31 @@
         jmp vtreset             ; VT_RESET: a new session
         jmp vakey               ; VT_AKEY: an ANSI board's key (ansi.asm's
                                 ; akey: here for the room)
-        jmp vpet                ; VT_PET: byte A from a C64 80 board
+        rts                     ; VT_PET: (vt80.asm's)
+        nop
+        nop
         jmp svpclk              ; VT_CLK: the Clock saver's box (svclock.asm,
                                 ; here for the room)
+        jmp v52y                ; VT_Y: VT52's ESC Y row / column byte A
+        jmp aed                 ; VT_AED: ESC[J (ansi.asm's: here for the
+        jmp ael                 ; VT_AEL: ESC[K   room)
 
 ; ------------------------------------------------------------------ the state
 vtop    !byte 0                 ; the scroll region: rows vtop-vbot
+v52     !byte 0                 ; 1: a VT52 board
 vbot    !byte 24
 vckm    !byte 0                 ; 1: the cursor keys send ESC O x
-vtn     !byte 0
-vtr     !byte 0
-vtd     !byte 0
-vts     !byte 0
-vtc     !byte 0
-vtbuf   !fill 8, 0
 
-vtreset lda #1                  ; (C64 80: lowercase, as C64 boards
-        sta c8case               ; start)
-        lda #0
-        sta c8esc
+vtreset lda #0
         sta vtop
         sta vckm
         sta vgfx
+        sta vyp
+        lda btype               ; (type 3: VT52)
+        cmp #3
+        lda #0
+        rol
+        sta v52
         lda #24
         sta vbot
         lda #<vtrti             ; (RESTORE while the KERNAL is out: back)
@@ -47,7 +52,10 @@ vtreset lda #1                  ; (C64 80: lowercase, as C64 boards
 vtrti   rti
 
 ; ------------------------------------------------------------------ ESC x
-vtesc   cmp #'D'                ; IND: down a line, scrolling in the region
+vtesc   ldx v52                 ; (VT52: its own ESC letters)
+        beq +
+        jmp v52esc
++       cmp #'D'                ; IND: down a line, scrolling in the region
         bne +
         jmp vtlf
 +       cmp #'E'                ; NEL: the next line's start
@@ -58,7 +66,7 @@ vtesc   cmp #'D'                ; IND: down a line, scrolling in the region
         jmp vtlf
 +       cmp #'M'                ; RI: up a line, scrolling down at the top
         bne +
-        lda #0
+vtri    lda #0
         sta awrap
         lda arow
         cmp vtop
@@ -452,139 +460,6 @@ vt40    ldy #39
         bpl -
         rts
 
-; ------------------------------------------------------------------ in a row
-; vtich: vtn spaces at the cursor, the rest of the row right (the last ones
-; gone); vtdch: vtn characters out, the rest left, spaces at the end
-vtich   lda #80
-        sec
-        sbc acol
-        cmp vtn
-        bcs +
-        sta vtn
-+       lda acol
-        pha
-        lda #79                 ; to column 79 from 79 - vtn, down to the
-        sta vtd                 ; cursor's + vtn
--       lda vtd
-        sec
-        sbc vtn
-        bcc +
-        pla
-        pha
-        sta vtc
-        lda vtd
-        sec
-        sbc vtn
-        cmp vtc
-        bcc +
-        tax
-        ldy vtd
-        jsr vtchar
-        dec vtd
-        jmp -
-+       pla
-        sta acol
-        tax
-        clc
-        adc vtn
-        sec
-        sbc #1
-        tay
-        jsr aerase
-        jmp vtdone
-
-vtdch   lda #80
-        sec
-        sbc acol
-        cmp vtn
-        bcs +
-        sta vtn
-+       lda acol
-        pha
-        sta vtd                 ; to vtd from vtd + vtn, up to 79
--       lda vtd
-        clc
-        adc vtn
-        cmp #80
-        bcs +
-        tax
-        ldy vtd
-        jsr vtchar
-        inc vtd
-        bne -
-+       pla
-        sta acol
-        lda #80                 ; the last vtn: spaces
-        sec
-        sbc vtn
-        tax
-        ldy #79
-        jsr aerase
-vtdone  jsr bgall
-        lda arow                ; (its papers' bands drawn again)
-        tax
-        jsr bgmark
-        sec
-        rts
-
-; vtchar: column X's character (its 8 pixel rows, its paper) to column Y,
-; in the cursor's row; the ink goes with the color cell it lands in
-vtchar  stx vts
-        sty vtc
-        stx acol                ; the source's 8 bytes, as left halves
-        jsr abptr
-        ldy #7
-        lda vts
-        lsr
-        bcs +
--       lda (ab), y
-        and #$f0
-        sta vtbuf, y
-        dey
-        bpl -
-        bmi ++
-+
--       lda (ab), y
-        asl
-        asl
-        asl
-        asl
-        sta vtbuf, y
-        dey
-        bpl -
-++      lda vtc                 ; to the destination's half
-        sta acol
-        jsr abptr
-        ldy #7
-        lda vtc
-        lsr
-        bcs +
--       lda (ab), y
-        and #$0f
-        ora vtbuf, y
-        sta (ab), y
-        dey
-        bpl -
-        bmi ++
-+
--       lda vtbuf, y
-        lsr
-        lsr
-        lsr
-        lsr
-        sta vtr
-        lda (ab), y
-        and #$f0
-        ora vtr
-        sta (ab), y
-        dey
-        bpl -
-++      ldx vts                 ; its paper: the nibble in ABG
-        jsr bggetx
-        ldx vtc
-        jsr bgsetx
-        rts
-
 ; ------------------------------------------------------------------ keys
 ; vtkey: DEL sends DEL (127); the cursor keys ESC [ x, or ESC O x in the
 ; cursor key mode (?1h); HOME ESC [ H. Carry set: sent
@@ -596,24 +471,34 @@ vtkey   cmp #$14
         bne vtsend
 +       ldx #'A'
         cmp #$91
-        beq vtcur
+        bne *+5
+        jmp vtcur
         inx
         cmp #$11
-        beq vtcur
+        bne *+5
+        jmp vtcur
         inx
         cmp #$1d
-        beq vtcur
+        bne *+5
+        jmp vtcur
         inx
         cmp #$9d
-        beq vtcur
+        bne *+5
+        jmp vtcur
         ldx #'H'
         cmp #$13
-        beq vtcur
+        bne *+5
+        jmp vtcur
         clc
         rts
-vtcur   stx TXB + 2
-        lda #$1b
+vtcur   lda #$1b
         sta TXB
+        lda v52                 ; VT52: ESC and the letter
+        beq +
+        stx TXB + 1
+        lda #2
+        bne vtsend
++       stx TXB + 2
         lda #'['
         ldx vckm
         beq +
@@ -632,8 +517,19 @@ vtgfx   cmp #$5f
         cmp #$7f
         bcs +
         tax
+        lda v52
+        bne ++
         lda vtgmap - $5f, x
 +       rts
+++      lda v52gmap - $5f, x
+        rts
+; VT52's graphics (ESC F): a solid block, fractions (as 1 / 3 / 5 / 7),
+; degree, plus-minus, arrows, ellipsis, divide, scan lines 1-8 (as
+; lines), subscripts 0-9 (as digits), paragraph
+v52gmap !byte 32, 32, 219, '1', '3', '5', '7', 248     ; _ ` a b c d e f
+        !byte 241, 26, 250, 246, 25, 223, 223, 196      ; g h i j k l m n
+        !byte 196, 196, 196, 220, 95, '0', '1', '2'     ; o p q r s t u v
+        !byte '3', '4', '5', '6', '7', '8', '9', 20     ; w x y z { | } ~
 vtgmap  !byte 32, 4, 177, 32, 32, 32, 32, 248   ; _ ` a b c d e f
         !byte 241, 32, 32, 217, 191, 218, 192, 197 ; g h i j k l m n
         !byte 196, 196, 196, 196, 196, 195, 180, 193 ; o p q r s t u v
@@ -736,165 +632,157 @@ atx     ldx txn
         rts
 
 
-; ------------------------------------------------------------------ C64 80
-; vpet: byte A from a C64 board in 80 columns (a C128's 80-column screen),
-; drawn on the ANSI screen in c64font80.bin (set 0 uppercase/graphics,
-; set 1 lowercase, by screen code). The colors are the C128's 80-column
-; ones, which are the PC's (ANSI's palette). What boards send today is what
-; SyncTERM's C128 mode reads: plain PETSCII, plus tab and bell. A line
-; feed is ignored, as on a C64 and in SyncTERM: boards like Synchronet end
-; their lines with RETURN and a line feed.
-; The C128's underline and flash codes and its ESC codes are left out
-; (ESC and the byte after it are dropped, not printed).
-vpet    ldx c8esc
-        beq +
-        dec c8esc                ; the byte after ESC: dropped
-        rts
-+       cmp #$20
-        bcc c8ctl
-        cmp #$80
-        bcc c8print
-        cmp #$a0
-        bcc c8ctl
-c8print  cmp #$ff                ; (pi: as $de)
+; ------------------------------------------------------------------ VT52
+; v52esc: ESC and letter A on a VT52 board (DEC's VT52: no ESC [ codes):
+; A B C D the cursor up, down, right, left (no scrolling), H home, I up a
+; line (scrolling down at the top), J erase to the end of the screen, K
+; to the end of the line, Y row column (each + 32: v52y), Z "who are
+; you?" (ESC / Z), F G graphics on and off; = > < (the keypad and ANSI
+; modes) ignored
+v52esc  ldx #0
+        stx awrap
+        cmp #'A'
         bne +
-        lda #$de
-+       pha
-        lsr
-        lsr
-        lsr
-        lsr
-        lsr
-        tax
-        pla
-        clc                     ; PETSCII to screen code
-        adc c8off, x
-        ldx c8case
-        beq +
-        ora #$80                ; (set 1)
-+       jsr aput
-        lda awrap               ; the last column: on to the next line now,
-        beq +                   ; as a C64 does
-c8next   lda #0
-        sta awrap
-        sta acol
-c8down   lda arow
-        cmp #24
-        bcc ++
-        jmp ascroll
-++      inc arow
-+       rts
-c8off    !byte 0, 0, $c0, $e0, 0, $c0, $80, $80
-
-c8ctl    ldx #15                 ; a color?
--       cmp c8cols, x
-        beq c8color
-        dex
-        bpl -
-        ldx #C8N - 1
--       cmp c8codes, x
-        beq +
-        dex
-        bpl -
-        rts                     ; anything else: nothing
-+       lda c8hi, x
-        pha
-        lda c8lo, x
-        pha
-        rts
-c8color  lda c8ansi, x
-        pha
-        and #7
-        sta afg
-        pla
-        lsr
-        lsr
-        lsr
-        sta abold
-        jmp asetcol
-
-c8cr     lda #0                  ; RETURN: reverse off too
-        sta arev
-        jsr asetcol
-c8cr2    lda #0                  ; Shift-RETURN
-        sta acol
-        sta awrap
-        jmp c8down
-c8up     lda arow
-        beq +
-        dec arow
-+       rts
-c8right  inc acol
-        lda acol
-        cmp #80
-        bcs c8next
-        rts
-c8left   lda acol
-        bne ++
         lda arow
-        beq +
+        beq v52r
         dec arow
-        lda #80
-        sta acol
-++      dec acol
-+       rts
-c8clr    jsr aclear
-c8home   lda #0
-        sta acol
-        sta arow
-        sta awrap
+v52r    rts
++       cmp #'B'
+        bne +
+        lda arow
+        cmp #24
+        bcs v52r
+        inc arow
         rts
-c8rvs    lda #1
-        !byte $2c               ; (skips the next 2 bytes)
-c8rvoff  lda #0
-        sta arev
-        jmp asetcol
-c8del    lda acol                ; DEL: back one and the rest of the line
-        ora arow                ; along (none at the top left)
-        beq +
-        jsr c8left
-        lda #1
-        sta vtn
-        jmp vtdch
-c8ins    lda #1                  ; INST: a space put in
-        sta vtn
-        jmp vtich
-c8low    lda #1
-        !byte $2c
-c8upc    lda #0
-        sta c8case
-+       rts
-c8tab    lda acol                ; (a C128's tab: the next multiple of 8)
-        and #$f8
-        clc
-        adc #8
-        cmp #80
++       cmp #'C'
+        bne +
+        lda acol
+        cmp #79
+        bcs v52r
+        inc acol
+        rts
++       cmp #'D'
+        bne +
+        lda acol
+        beq v52r
+        dec acol
+        rts
++       cmp #'H'
+        bne +
+        stx acol
+        stx arow
+        rts
++       cmp #'I'
+        bne +
+        jmp vtri
++       cmp #'J'
+        bne +
+        stx apar
+        jmp aed
++       cmp #'K'
+        bne +
+        stx apar
+        jmp ael
++       cmp #'Y'
+        bne +
+        lda #2
+        sta vyp
+        rts
++       cmp #'Z'
+        bne +
+        lda #$1b
+        sta TXB
+        lda #'/'
+        sta TXB + 1
+        lda #'Z'
+        sta TXB + 2
+        lda #3
+        sta txn
+        jmp netsendb
++       cmp #'F'
+        bne +
+        inx
+        stx vgfx
+        rts
++       cmp #'G'
+        beq *+5
+        jmp v52r
+        stx vgfx
+        rts
+
+; v52y: the bytes after ESC Y: the row, then the column (each + 32)
+v52y    sec
+        sbc #32
+        bcs +
+        lda #0
++       dec vyp
+        beq ++
+        cmp #25
+        bcc +
+        lda #24
++       sta arow
+        rts
+++      cmp #80
         bcc +
         lda #79
 +       sta acol
         rts
-c8escape inc c8esc
-        rts
 
-; the 16 colors in C64 order, and the ANSI color each is on a C128's
-; 80-column screen (bright: +8): orange dark purple, brown dark yellow,
-; dark grey dark cyan, grey dark grey
-c8cols   !byte 144, 5, 28, 159, 156, 30, 31, 158
-        !byte 129, 149, 150, 151, 152, 153, 154, 155
-c8ansi   !byte 0, 15, 1, 14, 13, 2, 4, 11
-        !byte 5, 3, 9, 6, 8, 10, 12, 7
-c8codes  !byte 13, 141, 17, 145, 29, 157, 19, 147, 18, 146, 20, 148
-        !byte 14, 142, 9, 27
-C8N     = * - c8codes
-c8lo     !byte <(c8cr - 1), <(c8cr2 - 1), <(c8down - 1), <(c8up - 1)
-        !byte <(c8right - 1), <(c8left - 1), <(c8home - 1), <(c8clr - 1)
-        !byte <(c8rvs - 1), <(c8rvoff - 1), <(c8del - 1), <(c8ins - 1)
-        !byte <(c8low - 1), <(c8upc - 1), <(c8tab - 1)
-        !byte <(c8escape - 1)
-c8hi     !byte >(c8cr - 1), >(c8cr2 - 1), >(c8down - 1), >(c8up - 1)
-        !byte >(c8right - 1), >(c8left - 1), >(c8home - 1), >(c8clr - 1)
-        !byte >(c8rvs - 1), >(c8rvoff - 1), >(c8del - 1), >(c8ins - 1)
-        !byte >(c8low - 1), >(c8upc - 1), >(c8tab - 1)
-        !byte >(c8escape - 1)
-c8case   !byte 1                 ; 0 uppercase/graphics, 1 lowercase
-c8esc    !byte 0                 ; 1: the byte after ESC comes next
+!source "vtchars.asm"           ; (characters put in and taken out: vt80.asm's too)
+!source "svclock.asm"           ; (the Clock saver's box: VT_CLK)
+
+; ------------------------------------------------------------------ ESC[J, ESC[K
+; (ansi.asm's, here for the room: its CSI J and K come through vtcall)
+; J: 0 from the cursor to the end, 1 from the start to the cursor, 2 all
+; (and home, as ANSI.SYS does)
+aed     lda apar
+        cmp #2
+        bne +
+        jsr aclear
+        lda #0
+        sta acol
+        sta arow
+        rts
++       cmp #1
+        beq +
+        ldx acol                ; 0: the rest of this row, and the rows below
+        ldy #79
+        jsr aerase
+        ldx arow
+-       inx
+        cpx #25
+        bcs ++
+        stx aedr
+        jsr aclrrow
+        ldx aedr
+        jmp -
++       ldx #0                  ; 1: the rows above, and this row to here
+-       cpx arow
+        bcs +
+        stx aedr
+        jsr aclrrow
+        ldx aedr
+        inx
+        jmp -
++       ldx #0
+        ldy acol
+        jmp aerase
+++      rts
+aedr    !byte 0                 ; (the row: aclrrow uses atmp)
+
+; K: 0 from the cursor to the end of the row, 1 the start to the cursor,
+; 2 the whole row
+ael     lda apar
+        bne +
+        ldx acol
+        ldy #79
+        jmp aerase
++       cmp #1
+        bne +
+        ldx #0
+        ldy acol
+        jmp aerase
++       ldx arow
+        jmp aclrrow
+
+; m: colors and attributes

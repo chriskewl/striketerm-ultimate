@@ -187,10 +187,13 @@ ekeys   jsr GETIN
         sta ebuf + R_COLS
         jmp eshow
 ++++    jmp ekeys
-+       lda ebuf + R_TYPE       ; C64 -> ANSI -> ANSI UTF-8 -> VT102 -> C64
-        beq ++
++       lda ebuf + R_TYPE       ; C64 -> ANSI -> ANSI UTF-8 -> VT102 -> VT52
+        beq ++                  ; -> C64
         cmp #2
-        beq +
+        bne +++++
+        inc ebuf + R_TYPE       ; VT102 -> VT52
+        jmp eshow
++++++   bcs +
         lda ebuf + R_CSET
         bne +++
         inc ebuf + R_CSET       ; ANSI -> ANSI UTF-8
@@ -331,9 +334,9 @@ efield  ldx efx
         bne +
         lda ebuf + R_TYPE       ; type: the kind's name
         beq ++
-        cmp #2                  ; (VT102: kind 3)
-        bne +++
-        lda #3
+        cmp #2                  ; (VT102: kind 3, VT52: 4)
+        bcc +++
+        adc #0
         bne ++
 +++     lda ebuf + R_CSET
         clc
@@ -593,7 +596,7 @@ t_hlkey !raw "Sent with RETURN: Session page, 1-4.", 0
 t_hlname !raw "What the list calls it.", 0
 t_hlhost !raw "Its address, as bbs.example.com.", 0
 t_hlport !raw "Telnet's is 23; C64 boards often 6400.", 0
-t_hltype !raw "C64 PETSCII, ANSI PC, VT102 UNIX.", 0
+t_hltype !raw "C64 PETSCII, ANSI PC, VT UNIX.", 0
 t_hlcols !raw "C64: 40, or 80 for C128 boards.", 0
 t_hlsave !raw "Where its downloads go.", 0
 t_dfdef !raw "downloads/ (default)", 0

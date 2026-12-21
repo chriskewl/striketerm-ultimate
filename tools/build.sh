@@ -26,9 +26,10 @@ ov3() {
       && acme -f plain -DO3SET=0 -o "$2.a" ov3.asm && acme -f plain -DO3SET=1 -o "$2.h" ov3.asm \
       && acme -f plain -DO3SET=2 -o "$2.c" ov3.asm && acme -f plain -DO3SET=3 -o "$2.e" ov3.asm \
       && acme -f plain -DO3SET=4 -o "$2.w" ov3.asm && acme -f plain -DO3SET=5 -o "$2.f" ov3.asm \
-      && acme -f plain -DO3SET=6 -o "$2.g" ov3.asm \
-      && cat "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" > "$2"; s=$?
-      rm -f stusyms.asm "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g"; exit $s )
+      && acme -f plain -DO3SET=6 -o "$2.g" ov3.asm && acme -f plain -DO3SET=7 -o "$2.v" ov3.asm \
+      && acme -f plain -DO3SET=8 -o "$2.p" ov3.asm \
+      && cat "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" > "$2"; s=$?
+      rm -f stusyms.asm "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p"; exit $s )
 }
 # xfr: st-ultimate.xfr, the file transfers: the core, then the protocol
 # parts, $1800 each; assembled with the main build's labels (and the

@@ -12,10 +12,11 @@
 ; started from there. The raster interrupt counts the idle seconds
 ; (svframe) and, while the saver shows, leaves the bars, the info line,
 ; ANSI's bands and the font switches alone. The screen and its colors are
-; kept in the REU (bank 0, $c000) meanwhile; the bitmap of ANSI's screen
+; kept in the REU (bank 0, $e000) meanwhile; the bitmap of ANSI's screen
 ; is never touched (the saver shows on bank 3's text screen).
 
-SVREU   = $c000                 ; the REU, bank 0: the screen, then its colors
+SVREU   = $e000                 ; the REU, bank 0: the screen, then its colors
+                                ; (above st-ultimate.ovl's parts, to $d130)
 SVHOP   = 250                   ; frames between hops (5 s PAL, 4 NTSC)
 
 svon    !byte 0                 ; 1: the saver is showing

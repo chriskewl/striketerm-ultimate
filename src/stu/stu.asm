@@ -189,6 +189,8 @@ sbtname !raw "Cottonwood BBS", 0
         sta cfbar
         jsr boot2_              ; the folder and the boards
         jsr ov3pre              ; st-ultimate.ovl (into the REU, if any)
+        lda #7                  ; (the VT area's code: the clock's there)
+        jsr vtimg
         jsr xpre                ; st-ultimate.xfr (into the REU's bank 1)
         jsr boot3_              ; its line, a second, the board list
         lda bootbar
@@ -1521,15 +1523,15 @@ lrboard lda #1                  ; name
 lrow    !byte 0
 
 ; a board's kind: 0 C64, 1 ANSI (CP437), 2 ANSI UTF-8 (its type and
-; charset in one)
+; charset in one), 3 VT102, 4 VT52
 ; reckind: A = the kind of record A
 reckind jsr recptr
         ldy #R_TYPE
         lda (dp), y
         beq +
-        cmp #2                  ; (VT102: kind 3)
-        bne ++
-        lda #3
+        cmp #2                  ; (VT102: kind 3, VT52: 4)
+        bcc ++
+        adc #0
         rts
 ++      ldy #R_CSET
         lda (dp), y
@@ -1552,10 +1554,10 @@ typetxt tax
         lda knamhi, x
         sta dp + 1
         rts
-kshlo   !byte <t_c64, <t_ansi, <t_utf8s, <t_vt102
-kshhi   !byte >t_c64, >t_ansi, >t_utf8s, >t_vt102
-knamlo  !byte <t_c64, <t_ansi, <t_ansiu, <t_vt102
-knamhi  !byte >t_c64, >t_ansi, >t_ansiu, >t_vt102
+kshlo   !byte <t_c64, <t_ansi, <t_utf8s, <t_vt102, <t_vt52
+kshhi   !byte >t_c64, >t_ansi, >t_utf8s, >t_vt102, >t_vt52
+knamlo  !byte <t_c64, <t_ansi, <t_ansiu, <t_vt102, <t_vt52
+knamhi  !byte >t_c64, >t_ansi, >t_ansiu, >t_vt102, >t_vt52
 
 ; kindline: "C64, 40 columns" / "ANSI UTF-8, 80 columns" for kind A,
 ; columns X, at prow/pcolm
@@ -2740,8 +2742,11 @@ sesspage
         ldx bcols
         lda btype
         beq +
-        clc
-        adc bcset               ; (kind: 1 ANSI, 2 ANSI UTF-8)
+        cmp #2                  ; (kind: 1 ANSI, 2 ANSI UTF-8, 3 VT102,
+        bcc ++                  ; 4 VT52)
+        adc #0
+        bne +
+++      adc bcset
 +       jsr kindline
         +put 9, 2, MGREY, t_recv
         lda #9
@@ -2948,8 +2953,10 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 OV3ID   = OVL + 3
-OV3PARTS = 7                    ; About, Help, CONFIG, the edit screen,
-                                ; the writer (and Quick Connect)
+OV3PARTS = 9                    ; About, Help, CONFIG, the edit screen,
+                                ; the writer (and Quick Connect), the C64 80
+                                ; and ANSI fonts, the VT area's two codes (in
+                                ; the REU to $d130: the saver's SVREU above)
 OVLPG   = >(OVLEND - OVL)
 ov3load sta ov3w
         clc
@@ -3219,6 +3226,7 @@ t_ansi  !raw "ANSI", 0
 t_comma !raw ", ", 0
 t_utf8s !raw "UTF8", 0
 t_vt102 !raw "VT102", 0
+t_vt52  !raw "VT52", 0
 t_ansiu !raw "ANSI UTF-8", 0
 t_columns !raw " columns", 0
 t_addb  !raw "+ Add a board", 0
@@ -3511,15 +3519,9 @@ OV1PG   = 0                     ; (overlay 1, the edit screen: now in
                                 ; st-ultimate.ovl)
 OV2PG   = 0                     ; (overlay 2, the writer: now in
                                 ; st-ultimate.ovl too)
-VTKEEP  = $f800                 ; VT102's code (vt102.asm), under the KERNAL
-vttail
-        !pseudopc VTKEEP {
-!source "vt102.asm"
-!source "svclock.asm"           ; (the Clock screen saver's box: VT_CLK)
-        }
-vtend
-        !if vtend - vttail > $7f0 { !error "VT102 is too big for its keep" }
-VTPG    = >(vtend - vttail + 255)
+VTKEEP  = $f800                 ; the VT area, under the KERNAL: VT102 and
+                                ; VT52's code or C64 80's (st-ultimate.ovl's
+                                ; parts 7 and 8: vt102.asm, vt80.asm)
 ; and the start-up screen, copied to BOOTRUN by ansiinit
 BOOTRUN = $b000
 bttail

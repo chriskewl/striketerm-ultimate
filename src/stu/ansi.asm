@@ -42,12 +42,6 @@ ansiinit
         ldx #>bitail
         ldy #>BIKEEP
         jsr bicopy
-        lda #VTPG               ; VT102's code under the KERNAL
-        sta bicnt
-        lda #<vttail
-        ldx #>vttail
-        ldy #>VTKEEP
-        jsr bicopyn
         lda #BOOTPG             ; the start-up screen (ANSI's bitmap's
         sta bicnt               ; room, until a board's ANSI screen)
         lda #<bttail
@@ -486,7 +480,11 @@ acxor   jsr abptr
 ; ANSI.SYS and ANSI BBSs: cursor moves (A B C D H f s u), erasing (J K),
 ; colors (m), the cursor's position asked for (6n), the cursor hidden
 ; and shown (?25l, ?25h). Other bytes below 32 are CP437 characters.
-ansiout ldx ucset               ; a UTF-8 board: its characters first
+ansiout ldx vyp                 ; (VT52: ESC Y's row and column)
+        beq +
+        ldx #VT_Y
+        jmp vtcall
++       ldx ucset               ; a UTF-8 board: its characters first
         beq aauto
         jmp utf8
 ; aauto: a CP437 board that sends UTF-8 box lines or blocks after all (E2
@@ -712,10 +710,12 @@ acsi    cmp #'0'
         jmp acub
 +       cmp #'J'
         bne +
-        jmp aed
+        ldx #VT_AED             ; (vt102.asm's: aed)
+        jmp vtcall
 +       cmp #'K'
         bne +
-        jmp ael
+        ldx #VT_AEL             ; (vt102.asm's: ael)
+        jmp vtcall
 +       cmp #'s'
         bne +
         lda acol
@@ -825,58 +825,6 @@ acub    jsr p1                  ; left
 +       sta acol
         rts
 
-; J: 0 from the cursor to the end, 1 from the start to the cursor, 2 all
-; (and home, as ANSI.SYS does)
-aed     lda apar
-        cmp #2
-        bne +
-        jsr aclear
-        lda #0
-        sta acol
-        sta arow
-        rts
-+       cmp #1
-        beq +
-        ldx acol                ; 0: the rest of this row, and the rows below
-        ldy #79
-        jsr aerase
-        ldx arow
--       inx
-        cpx #25
-        bcs ++
-        stx atmp
-        jsr aclrrow
-        ldx atmp
-        jmp -
-+       ldx #0                  ; 1: the rows above, and this row to here
--       cpx arow
-        bcs +
-        stx atmp
-        jsr aclrrow
-        ldx atmp
-        inx
-        jmp -
-+       ldx #0
-        ldy acol
-        jmp aerase
-++      rts
-
-; K: 0 from the cursor to the end of the row, 1 the start to the cursor,
-; 2 the whole row
-ael     lda apar
-        bne +
-        ldx acol
-        ldy #79
-        jmp aerase
-+       cmp #1
-        bne +
-        ldx #0
-        ldy acol
-        jmp aerase
-+       ldx arow
-        jmp aclrrow
-
-; m: colors and attributes
 asgr    lda acount
         bne +
         lda #1                  ; ESC[m: as ESC[0m
@@ -1203,6 +1151,8 @@ umap    lda ubig
 umq     lda #'?'
 umok    rts
 
+
+
 ; ------------------------------------------------------------------ the keyboard
 ; akey: a key in the ANSI terminal, sent as ASCII: letters typed unshifted
 ; are lowercase; RETURN is CR (a NUL after it, as telnet has it, was taken
@@ -1216,36 +1166,62 @@ amode   !byte 0                 ; 1: the session's board is ANSI (or C64 80)
 p80     !byte 0                 ; 1: a C64 board in 80 columns (vt102.asm)
 afcur   !byte 0                 ; the font in AFL: 0 ANSI's, 1 C64 80's
 
-; afont: the font the session needs (p80) into AFL, out of
-; st-ultimate.ovl (part 5 C64 80's, part 6 ANSI's) when it isn't there
+; afont: the font the session needs (p80) into AFL, and the VT area's
+; code (VTKEEP) it needs, out of st-ultimate.ovl when they aren't there:
+; part 5 C64 80's font, 6 ANSI's; part 7 VT102 and VT52's code, 8 C64 80's
 afont   lda p80
         cmp afcur
-        beq ++
-        pha
-        eor #1                  ; (C64 80: part 5; ANSI: 6)
+        beq +
+        sta afcur
+        eor #1
         clc
         adc #5
-        jsr ov3load
-        pla
-        bcs ++                  ; (no file: the font that's there)
-        sta afcur
-        ldx #8
-        ldy #0
-afrd    lda OVL + 5, y
-afwr    sta AFL, y
-        iny
-        bne afrd
-        inc afrd + 2
-        inc afwr + 2
-        dex
-        bne afrd
-        lda #>(OVL + 5)
-        sta afrd + 2
-        lda #>AFL
-        sta afwr + 2
-++      rts
+        ldx #>AFL
+        ldy #0                  ; (all 8 pages)
+        jsr ovpart
++       lda p80
+        clc
+        adc #7
+; vtimg: part A (7 or 8) at VTKEEP, if it isn't there
+vtimg   cmp vtpart
+        beq ovrts
+        sta vtpart
+        ldx #>VTKEEP
+        ldy #$f0                ; (to $fff0: the vectors stay)
+; ovpart: part A of st-ultimate.ovl (as start-up kept it in the REU) from
+; its 6th byte straight to page X, Y the length's low byte ($800: 0;
+; $7f0: $f0). Not through OVL: fetching there redraws ANSI's bands, whose
+; sprites are there too. (No REU copy: what's there stays)
+ovpart  stx REUC64 + 1
+        sty REULEN
+        ldx ov3reu
+        beq ovrts
+        tax
+        lda #8
+        cpy #0
+        beq +
+        lda #7
++       sta REULEN + 1
+        lda #0
+        sta REUC64
+        sta REUADR + 2
+        sta REUCTL
+        lda #5
+        sta REUADR
+        lda #$80                ; (part w: $8000 + w * OVL's pages)
+-       dex
+        bmi +
+        clc
+        adc #>(OVLEND - OVL)
+        bne -
++       sta REUADR + 1
+        lda #$91
+        sta REUCMD
+ovrts   rts
+vtpart  !byte $ff               ; the part at VTKEEP ($ff: none yet)
 ucset   !byte 0                 ; 1: it sends UTF-8
-vtmode  !byte 0                 ; 1: the session's board is VT102
+vtmode  !byte 0                 ; 1: the session's board is VT102 or VT52
+vyp     !byte 0                 ; VT52: ESC Y's bytes to come (vt102.asm)
 vgfx    !byte 0                 ; 1: DEC's line drawing (ESC ( 0)
 
 ; vtcall: VT102's routine X (VT_*, vt102.asm, under the KERNAL) with A;
@@ -1259,7 +1235,22 @@ VT_RESET = 15
 VT_AKEY = 18
 VT_PET  = 21
 VT_CLK  = 24
+VT_Y    = 27
+VT_AED  = 30
+VT_AEL  = 33
+; vtcall: VT area entry X with A, the KERNAL out (no interrupts) and back;
+; A and carry come back. Called from inside the VT area (a routine there
+; calling one here that calls vtcall: the KERNAL already out), it goes
+; straight there, so the outer call's way back isn't lost
 vtcall  stx vtj + 1
+        stx vtjn + 1
+        pha
+        lda $01
+        cmp #$35
+        bne +
+        pla
+vtjn    jmp VTKEEP
++       pla
         php
         sei
         pha
