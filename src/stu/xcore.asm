@@ -260,11 +260,8 @@ tpnext  inc xproto              ; Protocol
         jmp tmoved
 +       cmp #2
         bne +
-        lda #3                  ; Folder: typed
-        ldx #<FOLDER
-        ldy #>FOLDER
-        jsr tedit
-        jmp tmoved
+        jsr kfolder             ; Folder: browsed for (the picker's Pick
+        jmp tpage               ; Folder: F1 uses the one it's in)
 +       lda xdir                ; File
         beq +
         jsr picker              ; upload: picked
@@ -1454,22 +1451,31 @@ clr5    stx prow
 ; F8 back
 ; kbrowse: F5 Files: the same list, only to look (folders open); FOLDER
 ; as it was after
-kbrowse ldx #63
+kbrowse lda #1
+        !byte $2c
+; kfolder: the Folder field's Browse: the same list, folders open, F1 uses
+; the one it's in (FOLDER: its path); F8: FOLDER as it was
+kfolder lda #2
+        sta kview
+        ldx #63
 -       lda FOLDER, x
         sta kfsave, x
         dex
         bpl -
-        lda #1
-        sta kview
+        lda #0
+        sta kuse
         jsr kpick0
         lda #0
         sta kview
+        lda kuse                ; (Pick Folder's F1: FOLDER stays: here)
+        bne +
         ldx #63
 -       lda kfsave, x
         sta FOLDER, x
         dex
         bpl -
-        rts
++       rts
+kuse    !byte 0
 
 picker  lda #0
         sta kview
@@ -1485,6 +1491,9 @@ kdraw   jsr cls
         lda kview
         bne *+5
         jmp kdpick
+        cmp #2
+        bne *+5
+        jmp kdfold
         lda #<t_kfiles          ; "Files": only to look
         sta dp
         lda #>t_kfiles
@@ -1493,6 +1502,18 @@ kdraw   jsr cls
         lda #WHITE
         jsr bar
         +fkeyw 24, 0, t_return, t_kopen, 1, 7
+        +fkey 24, 32, t_f8, t_xback, 1
+        +put 20, 2, LGREY, t_kvhelp
+        jmp kredraw
+kdfold  lda #<t_kpfold          ; "Pick Folder": F1 uses the one it's in
+        sta dp
+        lda #>t_kpfold
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        +fkeyw 23, 0, t_return, t_kopen, 1, 7
+        +fkey 24, 0, t_f1, t_kuse, 1
         +fkey 24, 32, t_f8, t_xback, 1
         +put 20, 2, LGREY, t_kvhelp
         jmp kredraw
@@ -1530,8 +1551,15 @@ kkeys   jsr GETIN
 +       cmp #$0d
         bne +
         jmp kret
-+       ldx kview               ; (looking only: no marks, no send)
++       ldx kview               ; (looking only: no marks, no send;
+        beq kkpick              ; Pick Folder: F1 uses this one)
+        cpx #2
         bne kknot
+        cmp #$85
+        bne kknot
+        inc kuse
+        rts
+kkpick
         cmp #'*'
         beq +
         cmp #' '                ; (SPACE marks too)
@@ -2606,6 +2634,8 @@ t_hstart !raw "RETURN starts the transfer.", 0
 t_kfiles !raw "Files", 0
 t_kopen !raw "Open", 0
 t_kvhelp !raw "RETURN opens a folder.", 0
+t_kpfold !raw "Pick Folder", 0
+t_kuse  !raw "Use This Folder", 0
 t_dname !raw "download.prg", 0
 t_tdir  !raw "Direction", 0
 t_tpro  !raw "Protocol", 0
@@ -2619,7 +2649,7 @@ t_xnamed !raw "Named by the board", 0
 t_xnone !raw "None picked", 0
 t_xmarked !raw " files marked", 0
 t_hdir  !raw "Download from the board, or upload.", 0
-t_hfold !raw "Where files go, and come from.", 0
+t_hfold !raw "RETURN picks the folder.", 0
 t_hpick !raw "RETURN: pick the file(s) to send.", 0
 t_xhname !raw "RETURN: the name to save it as.", 0
 t_xhnm2 !raw "Name up to 16, then .prg, .seq or .usr", 0
@@ -2706,7 +2736,7 @@ npick   !byte 0
 nres    !byte 0
 nbad    !byte 0
 kview   !byte 0
-kfsave  !fill 64, 0
+kfsave  = $9bb0                 ; (64, to $9bef: free after PALSAVE)
 nfiles  !byte 0
 tot     !byte 0, 0, 0
 done    !byte 0, 0, 0

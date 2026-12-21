@@ -228,7 +228,9 @@ FILE TRANSFERS (new in this test build, on the way to 0.5)
 - Direction: Download or Upload. Protocol: Punter, Multi-Punter, Xmodem,
   Xmodem-CRC, Xmodem-1K, Ymodem (batch), Zmodem, Kermit (CRSR left/right
   changes it). Folder: the board's Save To folder (the downloads folder
-  when it's empty). File: the name, for the protocols that don't send one
+  when it's empty); RETURN browses (Pick Folder: RETURN opens a folder,
+  F1 Use This Folder takes the one you're in, F8 leaves it as it was),
+  for this transfer. File: the name, for the protocols that don't send one
   (Punter, Xmodem): STU fills in the last file name the board showed
   (like EXACT.PRG, in the last 3 minutes), else download.prg; change it
   if it's wrong. Xmodem and Punter carry no name; the others do.
