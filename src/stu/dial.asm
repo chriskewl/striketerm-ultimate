@@ -149,6 +149,12 @@ dmodem  ldx cfmodem
         lda #$09                ; DTR on, its NMI on, RTS on
         ldy #2
         sta (zd), y
+        dey                     ; its status read, and a byte waiting: an
+        lda (zd), y             ; interrupt left from before (a hang-up's
+        dey                     ; OK, DSR going) let go, or the NMI line
+        lda (zd), y             ; stays low and no byte in starts one
+        iny
+        lda (zd), y
         ldx #0                  ; the command: ATDT host[:port]
 -       lda t_atdt, x
         sta dbuf, x
@@ -296,10 +302,10 @@ mrecv0  lda #<dlbuf
         jmp mrecv
 
 ; modem.asm's places the ACIA's addresses go, and which register each is
-dsitelo !byte <mns, <mnd, <mnc, <mps, <mpd, <mrc, <mrs, <mfc
-dsitehi !byte >mns, >mnd, >mnc, >mps, >mpd, >mrc, >mrs, >mfc
-dsreg   !byte 1, 0, 2, 1, 0, 2, 1, 2
-NSITE   = 8
+dsitelo !byte <mns, <mnd, <mnc, <mps, <mpd, <mrc, <mrs, <mfc, <mfs
+dsitehi !byte >mns, >mnd, >mnc, >mps, >mpd, >mrc, >mrs, >mfc, >mfs
+dsreg   !byte 1, 0, 2, 1, 0, 2, 1, 2, 1
+NSITE   = 9
 dbaselo !byte $00, $80          ; $DE00, $DF80
 dbasehi !byte $de, $df
 ; its speeds (the control register: the internal clock, 8 bits, one stop;

@@ -155,6 +155,7 @@ moff    lda mon
         beq +
         lda #$02
 mfc     sta $de02
+mfs     lda $de01               ; (its status read: no interrupt left on)
         lda #$47
         sta $0318
         lda #$fe

@@ -201,8 +201,8 @@ cmoved  lda #0                  ; (a module's button: off again)
 ; ------------------------------------------------------------------ the list
 ; SIDAmp-CBM's way: the settings in groups (a name, its settings under it,
 ; a line between), a window of CWIN rows over the list, and the scroll bar
-CWTOP   = 3                     ; the window: rows 3-20
-CWIN    = 18
+CWTOP   = 3                     ; the window: rows 3-19 (20 blank, a break
+CWIN    = 17                    ; before the tooltip)
 CFNAME  = 3                     ; settings' names from column 3 (the groups'
                                 ; names at 1, on rows of their own)
 CFV2    = 16                    ; values from column 16 (< at 15)
