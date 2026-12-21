@@ -24,15 +24,17 @@
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
 CFN     = 13                    ; fields
+CF_VIEW = 3                     ; (the Ultimate's: grey without its turbo,
+CF_PAL  = 4                     ; its palette)
 CF_SAV  = 11                    ; the saver, its delay (the delay grey and
 CF_DEL  = 12                    ; skipped with no saver)
 CFROW0  = 2                     ; (cfgpage's cfrow: 2, 4 ... 20; tooltip 21)
 CFVAL   = 15                    ; values from column 15
 
 cfcur   !byte 0                 ; 0 off, 1 steady, 2 blinking
-cfview  !byte 0                 ; 0 C64U, 1 standard
 cfbar   !byte 0                 ; 0 on, 1 off
 cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
+cfview  !byte 0                 ; 0 C64U, 1 standard
 cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
 cfmodem !byte 0                 ; 0 no modem, 1 an ACIA at $DE00, 2 at $DF80
 cfmbaud !byte 0                 ; its speed: 0 38400, 1 19200, 2 9600, 3 2400

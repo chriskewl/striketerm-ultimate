@@ -38,7 +38,7 @@ NEW IN 0.4
   goes, the call shows Connection Lost, as a network call does (set the
   Ultimate's DCD Behavior to Active when connected for this). The file
   transfers all work over the modem.
-  CONFIG's Modem group (under Terminal): Interface (Off, ACIA at
+  CONFIG's Modem group (under Terminal, Ultimate): Interface (Off, ACIA at
   $DE00, ACIA at $DF80: as in the Ultimate's Modem Settings, with NMI;
   $DF00 is the REU's), Baud Rate (38400, 19200, 9600, 2400: a real
   ACIA's speed to its modem; the Ultimate's emulation doesn't need it)
