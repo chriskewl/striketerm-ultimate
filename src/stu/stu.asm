@@ -2919,6 +2919,12 @@ config  lda #2
         bcs +
         jmp OVL                 ; (its first bytes: jmp to its pages)
 +       jmp partmiss
+; modcfg: CONFIG's page 2, Modules (st-ultimate.ovl's 10th part)
+modcfg  lda #9
+        jsr partload
+        bcs +
+        jmp OVL
++       jmp partmiss
 address lda #4                  ; (F5: any address: the writer's part of
         jsr partload             ; st-ultimate.ovl)
         bcs +
@@ -2954,10 +2960,11 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 9                    ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 10                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
-                                ; and ANSI fonts, the VT area's two codes (in
-                                ; the REU to $d130: the saver's SVREU above)
+                                ; and ANSI fonts, the VT area's two codes,
+                                ; CONFIG's Modules page (in the REU to $da00:
+                                ; the saver's SVREU above)
 OVLPG   = >(OVLEND - OVL)
 partload sta partw
         clc

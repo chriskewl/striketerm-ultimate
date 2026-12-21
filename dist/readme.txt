@@ -25,6 +25,21 @@ pages, the .xfr the file transfers, and each only works with its own
 build.
 
 NEW IN 0.4
+- Modules: add-ons in StrikeTerm's modules/ folder, .stm files, each a
+  download of its own. StrikeTerm runs the same with none; delete one's
+  file and that feature is gone. The start-up screen gives each one a
+  line: [  OK  ] with its name, version and file; [ WARN ] for one built
+  for a newer StrikeTerm or a file that isn't a module (it's skipped); a
+  grey line when there are none. (The start-up lines now scroll up, like
+  a Linux boot, when there are more than fit.)
+  CONFIG has a second page, Modules (+ on CONFIG, - back): each module On
+  or Off (from the next start-up), and [Config] (CRSR right, RETURN) for
+  one with settings of its own. F1 there writes modules/modules.ini.
+  One module at a time can keep running during calls (it has a slot of
+  its own); the others only have settings pages.
+  First modules: ANSI Music (ansimusic.stm: the tunes ANSI boards send,
+  once built in) and Demo (demo.stm: an example for module writers).
+  Writing one: src/modules/ in the repository (stmapi.asm is the API).
 - C64 80: C64 boards in 80 columns, for C128 boards that run in 80-column
   mode (and Synchronet's 80-column PETSCII port). In the board editor,
   RETURN on a C64 board's Columns picks 40 or 80 (columns=80 in
@@ -104,7 +119,8 @@ NEW IN 0.4
 - ANSI: blink shows as a bright background (iCE colors, the way ANSI
   art uses it), and 100-107 give bright backgrounds too.
 - ANSI music: tunes a board sends (ESC[M, ESC[N or ESC[| with GW-BASIC
-  PLAY notes, ended by Ctrl-N) play on the SID, in the background.
+  PLAY notes, ended by Ctrl-N) play on the SID, in the background. From
+  0.4 this is a module: ansimusic.stm in modules/ (see Modules).
 - A start-up screen (like SIDAmp's): STU and the version in big letters,
   then a line for each check and file: [  OK  ], [ WARN ], [  --  ]
   (optional, not there) or [FAILED]. If something StrikeTerm needs is

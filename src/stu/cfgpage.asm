@@ -26,6 +26,7 @@ cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
         sta cauto
         lda #0
         sta cfld
+        sta cgo
         jsr cls
         jsr header
         lda #<t_cfgt
@@ -91,7 +92,8 @@ ckeys   jsr GETIN
         beq ++                  ; now (not written: F1 does that)
         cmp #$5f
         bne +
-++      ldx #CFN - 1            ; anything changed? (then unsaved: F7's red *)
+++
+cleave  ldx #CFN - 1            ; anything changed? (then unsaved: F7's red *)
 cdiff   lda ccur, x
         cmp cfcur, x
         beq csame
@@ -100,7 +102,14 @@ cdiff   lda ccur, x
 csame   dex
         bpl cdiff
         jsr cuse
-        jmp boardlist
+        lda cgo
+        beq cgolist
+        jmp modcfg
+cgolist jmp boardlist
++       cmp #'+'                ; +: page 2, Modules (the changes used,
+        bne +                   ; as F8)
+        sta cgo
+        jmp cleave
 +       cmp #$85                ; F1: save, and use
         bne +
         jmp csave
@@ -311,6 +320,7 @@ csbar   lda #CVROWS             ; the scroll bar (only when it's longer)
 cfb9    rts
 
 ctop    !byte 0
+cgo     !byte 0                 ; '+': page 2 next (F8's way out)
 cgx     !byte 0
 cgrow   !byte 0, 7, 10, 14      ; the groups' rows
 cgnlo   !byte <t_cgterm, <t_cglist, <t_cgsav, <t_cgxfr

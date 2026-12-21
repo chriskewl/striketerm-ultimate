@@ -165,6 +165,17 @@ C64U.
   feature is simply not there. Nothing in StrikeTerm needs one, so
   people only spend disk space on what they use (Chris).
 
+Done in 0.4 (Dec 20, 2026): API 1 (src/modules/stmapi.asm). A .stm file:
+a 128-byte header (STM, API, flags, version, name, CONFIG's line, the
+images' lengths, 8 settings), then a slot image (at MSLOT, $7300-$76ff:
+init, stop, tick, tune start, tune byte) and/or a page image (at $9000,
+2K: its settings page, with the Modules page's services). Start-up keeps
+each file in the REU's bank 1 (4K each, 5 at most; the list at $a000),
+a line each; modules/modules.ini has On / Off and the settings. CONFIG
+page 2 (+) lists them: On / Off, [Config]. ANSI music became the first
+slot module (ansimusic.stm); demo.stm is the example page module. Each
+is a download of its own (build/modules/stu-<name>.zip).
+
 First modules planned, none of them needed for 1.0:
 
 - **SIDAmp Lite**: background music while online, with SIDAmp's engine

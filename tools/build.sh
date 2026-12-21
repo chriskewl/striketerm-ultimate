@@ -28,9 +28,9 @@ ovlparts() {
       && acme -f plain -DPART=2 -o "$2.c" ovlparts.asm && acme -f plain -DPART=3 -o "$2.e" ovlparts.asm \
       && acme -f plain -DPART=4 -o "$2.w" ovlparts.asm && acme -f plain -DPART=5 -o "$2.f" ovlparts.asm \
       && acme -f plain -DPART=6 -o "$2.g" ovlparts.asm && acme -f plain -DPART=7 -o "$2.v" ovlparts.asm \
-      && acme -f plain -DPART=8 -o "$2.p" ovlparts.asm \
-      && cat "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" > "$2"; s=$?
-      rm -f stusyms.asm "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p"; exit $s )
+      && acme -f plain -DPART=8 -o "$2.p" ovlparts.asm && acme -f plain -DPART=9 -o "$2.m" ovlparts.asm \
+      && cat "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" "$2.m" > "$2"; s=$?
+      rm -f stusyms.asm "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" "$2.m"; exit $s )
 }
 # xfr: st-ultimate.xfr, the file transfers: the core, then the protocol
 # parts, $1800 each; assembled with the main build's labels (and the

@@ -22,12 +22,16 @@
 ;   7     $bf00  VT102, VT52, ANSI's keys,     VTKEEP ($f800, under the KERNAL)
 ;                ESC[J/K, the Clock saver
 ;   8     $c800  C64 80, the Clock saver       VTKEEP
+;   9     $d100  CONFIG's Modules page          OVL (modules' pages above it)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
 
 !source "stusyms.asm"           ; (the main program's labels)
 !source "macros.asm"
 
         * = OVL
+        !if PART = 9 {
+        jmp modpage             ; (CONFIG's Modules page)
+        } else {
         !if PART >= 5 {        ; (the fonts: no code, the stamp at OVL + 3)
         rts
         nop
@@ -43,6 +47,7 @@
         jmp cfgpage             ; (CONFIG)
         } else {
         jmp pgpages
+        }
         }
         }
         }
@@ -71,6 +76,10 @@ vtimg0
 vtimg1
         }
         !if vtimg1 - vtimg0 > $7f0 { !error "C64 80 is too big for the VT area" }
+        }
+        !if PART = 9 {          ; 9: CONFIG's page 2, Modules (its services
+!source "modpage.asm"           ; at OVL + 5)
+        !if * > MPTAB { !error "the Modules page runs into its buffers" }
         }
         } else {
         !if PART = 4 {
@@ -651,6 +660,6 @@ pghelp2
 
 pgend
         !if pgend - OVL > OVLEND - OVL { !error "a part of st-ultimate.ovl is too big for OVL" }
-        !if PART < 8 {         ; (all but the last padded: each OVL's size)
+        !if PART < 9 {         ; (all but the last padded: each OVL's size)
         !fill OVLEND - pgend, 0
         }

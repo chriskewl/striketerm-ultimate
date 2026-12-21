@@ -1,0 +1,9 @@
+Demo - a StrikeTerm Ultimate module
+by Chris Kewl - https://chriskewl.com
+
+An example for module writers: a settings page and nothing else. Put
+demo.stm in StrikeTerm's modules/ folder, then CONFIG, + (the Modules
+page), CRSR right to [Config] on Demo, and RETURN.
+
+Its source, and the module API it's built on (stmapi.asm), are in
+StrikeTerm Ultimate's repository: src/modules/.
