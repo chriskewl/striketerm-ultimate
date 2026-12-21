@@ -35,7 +35,8 @@ NEW IN 0.4
   phone number. RUN/STOP stops the dialing; CONNECT starts the call;
   NO CARRIER, BUSY, NO ANSWER or ERROR shows why it didn't. Hanging up
   sends +++ and ATH, and lets DTR go. When the modem's carrier (DCD)
-  goes, the call shows Connection Lost, as a network call does. The file
+  goes, the call shows Connection Lost, as a network call does (set the
+  Ultimate's DCD Behavior to Active when connected for this). The file
   transfers all work over the modem.
   CONFIG's Modem group: Interface (Off, ACIA at $DE00, ACIA at $DF80:
   as in the Ultimate's Modem Settings, with NMI; $DF00 is the REU's)
@@ -165,8 +166,9 @@ NEW IN 0.4
   start-up screen's big STU, StrikeTerm, Ultimate and the version),
   Rainbow 64 or Clock (the time over the date, from the Ultimate's
   clock; the Logo if there's no clock), hopping on black, after 1, 2, 5, 10 or 30 minutes with no key
-  pressed (5 to start with). Only when no call is on: never during a
-  live call, and the count starts when the line goes. Any key brings
+  pressed (5 to start with). On every screen but a live call's own:
+  never on the board's screen during a call, but on its session page,
+  CONFIG, Help, About and the rest, call or not. Any key brings
   the screen back and does nothing else. None turns it off.
 - "Quick Connect" (light blue, before "+ Add a board") calls any address
   you type, like bbs.example.com:6400 (port 23 if you leave it out).

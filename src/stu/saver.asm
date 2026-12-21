@@ -3,10 +3,10 @@
 ;
 ; Chris Kewl's Rainbow 64 logo (designed for SIDAmp) on black, hopping to
 ; a new place every few seconds; no bars, no clock. It starts when no key
-; has been pressed for CONFIG's Saver Delay, and only with no call open:
-; never during a live call (a call open keeps the count at 0, so it starts
-; from when the line went). Any key brings the screen back and does
-; nothing else.
+; has been pressed for CONFIG's Saver Delay, on any screen but a live
+; call's own (the board's screen keeps the count at 0; the call's pages,
+; CONFIG, About and the rest count as usual). Any key brings the screen
+; back and does nothing else.
 ;
 ; Every screen waits for keys through GETIN (cview.asm), so the saver is
 ; started from there. The raster interrupt counts the idle seconds
@@ -68,9 +68,11 @@ svreset lda #0
 
 ; svcheck (GETIN): time for the saver? It runs till a key, and that key
 ; is eaten (A = 0 back)
-svcheck lda online              ; a live call: never, and from 0 after it
+svcheck lda online              ; a live call's own screen: never (its
+        beq +                   ; pages, CONFIG, About and so on: yes)
+        lda interm
         bne svreset
-        lda cfsav               ; CONFIG: None
++       lda cfsav               ; CONFIG: None
         cmp #3
         beq svnot
         ldx cfdel
