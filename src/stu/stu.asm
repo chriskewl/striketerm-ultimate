@@ -2849,10 +2849,10 @@ edit    lda #3                  ; (the edit screen: st-ultimate.ovl's 4th)
 about   lda #0                  ; F6: About, F5: Help, F7: CONFIG (the
         !byte $2c               ; parts of st-ultimate.ovl, in the REU)
 help    lda #1
-        !byte $2c
+        jmp ovpart2             ; (not a skip into CONFIG: its jsr is 3 bytes)
 config  jsr cfkeep               ; (cfgmods.asm at CFMODS: cfkeep)
         lda #2
-        pha
+ovpart2 pha
         jsr partload
         pla
         bcs +
