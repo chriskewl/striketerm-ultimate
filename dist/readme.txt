@@ -32,8 +32,9 @@ NEW IN 0.4
   screen, in Novaterm's 80-column font (its graphics and both cases), in
   the C128's 80-column colors (orange shows as dark purple, brown as dark
   yellow, dark grey as dark cyan, as on a real 128). Reverse, the cursor
-  keys, DEL and INST, upper and lower case, and the C128's tab, line feed
-  and bell work. The C128's underline, flash and ESC codes are left out
+  keys, DEL and INST, upper and lower case, and the C128's tab work; a
+  line feed is ignored, as on a C64 (boards end lines with RETURN and
+  one). The C128's underline, flash and ESC codes are left out
   (SyncTERM leaves them out too, and boards written for it don't send
   them): they're dropped, not printed. Keys go to the board as PETSCII.
   Upper and lower case switch for what comes next; what's already on the

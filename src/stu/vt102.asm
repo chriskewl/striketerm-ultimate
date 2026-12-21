@@ -739,7 +739,9 @@ atx     ldx txn
 ; drawn on the ANSI screen in c64font80.bin (set 0 uppercase/graphics,
 ; set 1 lowercase, by screen code). The colors are the C128's 80-column
 ; ones, which are the PC's (ANSI's palette). What boards send today is what
-; SyncTERM's C128 mode reads: plain PETSCII, plus tab, line feed and bell.
+; SyncTERM's C128 mode reads: plain PETSCII, plus tab and bell. A line
+; feed is ignored, as on a C64 and in SyncTERM: boards like Synchronet end
+; their lines with RETURN and a line feed.
 ; The C128's underline and flash codes and its ESC codes are left out
 ; (ESC and the byte after it are dropped, not printed).
 vpet    ldx c8esc
@@ -880,17 +882,17 @@ c8cols   !byte 144, 5, 28, 159, 156, 30, 31, 158
 c8ansi   !byte 0, 15, 1, 14, 13, 2, 4, 11
         !byte 5, 3, 9, 6, 8, 10, 12, 7
 c8codes  !byte 13, 141, 17, 145, 29, 157, 19, 147, 18, 146, 20, 148
-        !byte 14, 142, 10, 9, 27
+        !byte 14, 142, 9, 27
 C8N     = * - c8codes
 c8lo     !byte <(c8cr - 1), <(c8cr2 - 1), <(c8down - 1), <(c8up - 1)
         !byte <(c8right - 1), <(c8left - 1), <(c8home - 1), <(c8clr - 1)
         !byte <(c8rvs - 1), <(c8rvoff - 1), <(c8del - 1), <(c8ins - 1)
-        !byte <(c8low - 1), <(c8upc - 1), <(alf - 1), <(c8tab - 1)
+        !byte <(c8low - 1), <(c8upc - 1), <(c8tab - 1)
         !byte <(c8escape - 1)
 c8hi     !byte >(c8cr - 1), >(c8cr2 - 1), >(c8down - 1), >(c8up - 1)
         !byte >(c8right - 1), >(c8left - 1), >(c8home - 1), >(c8clr - 1)
         !byte >(c8rvs - 1), >(c8rvoff - 1), >(c8del - 1), >(c8ins - 1)
-        !byte >(c8low - 1), >(c8upc - 1), >(alf - 1), >(c8tab - 1)
+        !byte >(c8low - 1), >(c8upc - 1), >(c8tab - 1)
         !byte >(c8escape - 1)
 c8case   !byte 1                 ; 0 uppercase/graphics, 1 lowercase
 c8esc    !byte 0                 ; 1: the byte after ESC comes next
