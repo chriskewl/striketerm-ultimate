@@ -100,9 +100,11 @@ tcol    !fill 8, LGREY
 ; sbar (the raster interrupt, line 249): the border opened; the sprite
 ; pointers (ANSI's screen clears its own); the text rebuilt if it changed;
 ; from line 269, the bar's color
-sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
+sbar    lda $02a6               ; NTSC: no bar (its frame ends at line 263,
+        beq sbno                ; the bar's at 269: PAL only for now)
+        lda cfbar               ; CONFIG: no bar (the clock still runs)
         beq +
-        lda #0
+sbno    lda #0
         sta $d015
         jmp stick
 +       lda $d011               ; 24 rows: the bottom border doesn't close

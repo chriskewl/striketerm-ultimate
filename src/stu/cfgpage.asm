@@ -49,11 +49,18 @@ cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
         clc                     ; the last field: CFN - 1 + the count
         adc #CFN - 1
         sta cflast
-        lda cnmod               ; the list's rows: 19 + the count (1 at
+        ldx #0                  ; not an Ultimate 64 / C64U (no turbo): its
+        lda ok_turbo            ; group (View, ANSI Colors) not shown, the
+        bne +                   ; rows after it CUROWS up
+        ldx #CUROWS
++       stx cuh
+        lda cnmod               ; the list's rows: CMROW + the count (1 at
         bne +                   ; least: "None" when there are none),
         lda #1                  ; less the window's: cvmax
 +       clc
         adc #CMROW - CWIN
+        sec
+        sbc cuh
         sta cvmax
         jsr cls
         jsr header
@@ -89,7 +96,14 @@ ckeys   jsr GETIN
         beq ckeys
         sta clast
         inc cfld
-        cmp #CF_SAV             ; (the delay: skipped with no saver)
+        ldx cuh                 ; (no Ultimate: past its group)
+        beq +++
+        ldx cfld
+        cpx #CF_VIEW
+        bne +++
+        ldx #CF_PAL + 1
+        stx cfld
++++     cmp #CF_SAV             ; (the delay: skipped with no saver)
         beq *+5
         jmp cmoved
         ldx csav
@@ -109,7 +123,14 @@ ckeys   jsr GETIN
         beq ckeys
         sta clast
         dec cfld
-        cmp #CF_DEL + 1
+        ldx cuh                 ; (no Ultimate: past its group)
+        beq +++
+        ldx cfld
+        cpx #CF_PAL
+        bne +++
+        ldx #CF_VIEW - 1
+        stx cfld
++++     cmp #CF_DEL + 1
         beq *+5
         jmp cmoved
         ldx csav
@@ -152,8 +173,10 @@ csame   dex
         beq cprev
         jmp ckeys
 cnext   ldx cfld                ; (the speeds: listed fast to slow, so
-        lda cfrev, x            ; next is slower: RIGHT goes up)
-        bne cprv
+        cpx #CF_SPD             ; next is slower: RIGHT goes up)
+        beq cprv
+        cpx #CF_MBAUD
+        beq cprv
 cnxt    lda ccur, x
         clc
         adc #1
@@ -162,8 +185,10 @@ cnxt    lda ccur, x
         lda #0
 +       jmp cset
 cprev   ldx cfld
-        lda cfrev, x
-        bne cnxt
+        cpx #CF_SPD
+        beq cnxt
+        cpx #CF_MBAUD
+        beq cnxt
 cprv    lda ccur, x
         sec
         sbc #1
@@ -172,7 +197,13 @@ cprv    lda ccur, x
         sec
         sbc #1
 cset    ldy cfld                ; (no turbo: the view stays standard;
-        cpy #CF_VIEW            ; no palette: the C64's colors)
+        cpy #CF_BAR             ; no palette: the C64's colors; NTSC: no
+        bne +                   ; status bar)
+        ldy $02a6
+        bne +
+        jmp ckeys
++       ldy cfld
+        cpy #CF_VIEW
         bne +
         ldy ok_turbo
         bne +
@@ -275,7 +306,7 @@ cfall   lda #2                  ; (rows 2-20 cleared)
         bne -
         ldx #0                  ; the groups' names
 -       stx cgx
-        lda cgrow, x
+        jsr cgrowx
         jsr cvis
         bcs +
         sta prow
@@ -296,6 +327,8 @@ cfall   lda #2                  ; (rows 2-20 cleared)
         lda cnmod               ; no modules: a line saying so
         bne +
         lda #CMROW
+        sec
+        sbc cuh
         jsr cvis
         bcs +
         sta prow
@@ -365,11 +398,10 @@ cvmax   !byte 0                 ; the list's rows less the window's
 ccol    !byte 0                 ; a module's row: 0 On / Off, 1 its button
 cgx     !byte 0
 cgrow   !byte 0, 5, 9, 14, 18, 21, 25 ; the groups' rows
+CUROWS  = 4                     ; (the Ultimate's, its blank line: 5-8)
 CMROW   = 26                    ; (the modules' first)
 cgnlo   !byte <t_cgterm, <t_cgult, <t_cgmdm, <t_cgxfr, <t_cglist, <t_cgsav, <t_cgmods
 cgnhi   !byte >t_cgterm, >t_cgult, >t_cgmdm, >t_cgxfr, >t_cglist, >t_cgsav, >t_cgmods
-cfrev   !byte 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 ; the speeds: CRSR right
-                                ; goes up (their values listed fast first)
 t_cgterm !raw "Terminal", 0
 t_cglist !raw "Board List", 0
 t_cgsav !raw "Screen Saver", 0
@@ -401,7 +433,7 @@ cfield  ldx cfx
 ++      pla
         jmp MD_ROW
 cfm9    rts
-+       lda cfrow, x
++       jsr cfrowx
         jsr cvis                ; (scrolled off: not drawn)
         bcc +
         rts
@@ -474,7 +506,14 @@ cfgv    lda #DGREY
 ; cvalue: dp = field cfx's value's text; carry set when it's grey (no
 ; turbo, no palette, the delay with no saver)
 cvalue  ldx cfx
-        cpx #CF_VIEW            ; the view, on a machine without the turbo
+        cpx #CF_BAR             ; the status bar, on NTSC
+        bne +
+        lda $02a6
+        bne +
+        lda #<t_cbpal
+        ldy #>t_cbpal
+        bne cvgrey
++       cpx #CF_VIEW            ; the view, on a machine without the turbo
         bne +
         lda ok_turbo
         bne +
@@ -579,13 +618,37 @@ cmodx2  lda cfx
         rts
 ; cfrowx: field X's row in the list (the modules' from CMROW)
 cfrowx  cpx #CFN
-        bcs +
+        bcs +++
         lda cfrow, x
+        cpx #CF_VIEW            ; (no Ultimate: its own off the list, the
+        bcc ++                  ; ones after it up)
+        cpx #CF_PAL + 1
+        bcs +
+        ldy cuh
+        beq ++
+        lda #$f0
         rts
-+       txa
++       sec
+        sbc cuh
+++      rts
++++     txa
         clc
         adc #CMROW - CFN
+        sec
+        sbc cuh
         rts
+; cgrowx: group X's row (the Ultimate's, not shown: off the list)
+cgrowx  lda cgrow, x
+        cpx #1
+        bcc ++
+        bne +
+        ldy cuh
+        beq ++
+        lda #$f0
+        rts
++       sec
+        sbc cuh
+++      rts
 
 ; cuse: the copy becomes the settings, put to work
 cuse    lda ccur
@@ -632,6 +695,7 @@ clist   !byte 0
 csav    !byte 0
 cdel    !byte 0
 cfld    !byte 0
+cuh     !byte 0                 ; 0, or CUROWS: no Ultimate group
 cfx     !byte 0
 clast   !byte 0
 
@@ -669,6 +733,7 @@ t_cunsv !raw "Unsaved Changes", 0
 t_cfcur !raw "Cursor", 0
 t_cfview !raw "View", 0
 t_cfbar !raw "Status Bar", 0
+t_cbpal !raw "Off  [PAL Only]", 0
 t_coff  !raw "Off", 0
 t_con   !raw "On", 0
 t_csteady !raw "Steady", 0

@@ -24,6 +24,9 @@
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
 CFN     = 13                    ; fields
+CF_BAR  = 1                     ; (PAL only: grey, Off, on NTSC)
+CF_SPD  = 2                     ; (the speeds: CRSR right goes up)
+CF_MBAUD = 6
 CF_VIEW = 3                     ; (the Ultimate's: grey without its turbo,
 CF_PAL  = 4                     ; its palette)
 CF_SAV  = 11                    ; the saver, its delay (the delay grey and
