@@ -203,7 +203,7 @@ dmodem  ldx cfmodem
         sta dlen
         lda $a1                 ; a minute or so for an answer
         sta dt0
-; the modem's lines (CR dropped, LF ends one), each shown: CONNECT is the
+; the modem's lines (CR or LF ends one), each shown: CONNECT is the
 ; call; NO CARRIER, NO ANSWER, NO DIALTONE, BUSY, ERROR end it; the rest (the
 ; command echoed, OK, RING) wait on
 dwait   jsr svreset             ; (no screen saver while it dials)
@@ -229,8 +229,8 @@ dwait   jsr svreset             ; (no screen saver while it dials)
         beq dwait
         lda MRING, x
         inc mrp
-        cmp #13
-        beq dwait
+        cmp #13                 ; CR or LF ends a line (the Ultimate's
+        beq dline               ; modem ends some with CR alone)
         cmp #10
         beq dline
         ldx dlen
@@ -255,7 +255,22 @@ dline   ldx dlen
         lda dlbuf
         cmp #'C'                ; CONNECT
         bne +
-        jsr mrecv0              ; (the carrier: seen, so its going is a
+        lda $a2                 ; (its LF, if one follows, not the board's:
+        clc                     ; a tenth of a second for it)
+        adc #6
+        sta dt0
+-       ldx mrp
+        cpx mwp
+        bne ++
+        lda $a2
+        cmp dt0
+        bne -
+        beq +++
+++      lda MRING, x
+        cmp #10
+        bne +++
+        inc mrp
++++     jsr mrecv0              ; (the carrier: seen, so its going is a
         jmp dgood               ; hang-up)
 +       cmp #'N'
         beq +
