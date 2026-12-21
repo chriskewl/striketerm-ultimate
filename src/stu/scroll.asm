@@ -805,7 +805,7 @@ bufline +put 12, 2, MGREY, t_buf
         jmp prints
 
 ; bufsave: F5 on the session page: everything kept, oldest first, to
-; downloads/<board>-MMDD-HHMM.ans (.seq for PETSCII boards)
+; downloads/<board>-MMDD-HHMM.ans (.seq for PETSCII boards, C64 80's too)
 bufsave lda ok_uci              ; (no command interface: no file)
         beq +
         lda rbn
@@ -874,6 +874,8 @@ bufsave lda ok_uci              ; (no command interface: no file)
         ldy #0
         lda amode
         beq bsext
+        lda p80                 ; (C64 80: PETSCII too)
+        bne bsext
         ldy #5
 bsext   lda t_extseq, y
         sta fname, x
