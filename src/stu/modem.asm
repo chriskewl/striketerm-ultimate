@@ -101,8 +101,10 @@ mpt     lda $ffff, x
 ; mrecv: up to A bytes from the ring to (dp) + 2, their count at (dp) (a
 ; word, as READ_SOCKET answers) and in A; carry set when nothing came and
 ; the carrier's gone (online = 0)
-mrecv   clc
-        adc #2
+mrecv   cmp #239                ; (at most 239: room left for what the
+        bcc +                   ; NO CARRIER filter lets out at once)
+        lda #239
++       adc #2
         sta mpn
         ldx #0                  ; the carrier gone: the modem's NO CARRIER
         lda cfmnoc              ; looked for (held while it might be it,
@@ -114,14 +116,7 @@ mfd     lda $de01
         beq +
         ldx #$80
 +       stx mflt
-        txa                     ; (filtering: room left for what's held)
-        beq +
-        lda mpn
-        cmp #241
-        bcc +
-        lda #241
-        sta mpn
-+       ldy #2
+        ldy #2
 mrlp    cpy mpn
         bcc *+5
         jmp mrend
