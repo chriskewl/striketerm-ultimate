@@ -75,11 +75,9 @@ mpredraw
         ldx #22
         lda #LBLUE
         jsr bar
-        +fkey 23, 0, t_f1, t_save, 1
-        +fkey 23, 15, t_minus, t_mppg1, 1
-        +fkeyw 24, 0, t_crsr, t_fieldw, 1, 5
-        +fkeyw 24, 15, t_return, t_changw, 1, 7
-        +fkey 24, 32, t_f8, t_backw, 1
+        lda #<mpcaps
+        ldy #>mpcaps
+        jsr keycaps
 
 mpkeys  jsr GETIN
         beq mpkeys
@@ -651,6 +649,17 @@ t_mpnext !raw "On or Off: from the next start-up.", 0
 t_mpown !raw "Its own settings.", 0
 t_mpband !raw "Modules - Page 2/2", 0
 t_mppg1 !raw "Page 1", 0
+mpcaps  !byte 23, 0, 3
+        !word t_f1, t_save
+        !byte 23, 15, 3
+        !word t_minus, t_mppg1
+        !byte 24, 0, 5
+        !word t_crsr, t_fieldw
+        !byte 24, 15, 7
+        !word t_return, t_changw
+        !byte 24, 32, 3
+        !word t_f8, t_backw
+        !byte 0
 t_minus !raw "-", 0
 t_mpsaved !raw "Saved in modules/modules.ini.", 0
 t_mpfail !raw "Not saved.", 0
@@ -662,3 +671,5 @@ s_mpon  !raw "=on", 0
 s_mpoff !raw "=off", 0
 s_mphead !raw "; StrikeTerm Ultimate modules - by Chris Kewl", $0a
         !raw "; name=on or off, then its 8 settings", $0a, 0
+
+!source "keycaps.asm"

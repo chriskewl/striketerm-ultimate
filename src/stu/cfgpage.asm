@@ -51,10 +51,9 @@ cfgpage lda cfcur               ; a copy to change: <- leaves it as it was
         ldx #22
         lda #LBLUE
         jsr bar
-        +fkey 23, 0, t_f1, t_save, 1
-        +fkeyw 24, 0, t_crsr, t_fieldw, 1, 5
-        +fkeyw 24, 15, t_return, t_changw, 1, 7
-        +fkey 24, 32, t_f8, t_backw, 1
+        lda #<cfcaps
+        ldy #>cfcaps
+        jsr keycaps
 ckeys   jsr GETIN
         beq ckeys
         cmp #$11                ; CRSR down / up: the next field
@@ -548,6 +547,19 @@ cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist, >t_c
 chelplo !byte <t_chcur, <t_chview, <t_chbar, <t_chspd, <t_chpal, <t_chlist, <t_chsav, <t_chdel, <t_chaft, <t_chauto
 chelphi !byte >t_chcur, >t_chview, >t_chbar, >t_chspd, >t_chpal, >t_chlist, >t_chsav, >t_chdel, >t_chaft, >t_chauto
 
+cfcaps  !byte 23, 0, 3
+        !word t_f1, t_save
+        !byte 23, 15, 3
+        !word t_plus, t_cfmods
+        !byte 24, 0, 5
+        !word t_crsr, t_fieldw
+        !byte 24, 15, 7
+        !word t_return, t_changw
+        !byte 24, 32, 3
+        !word t_f8, t_backw
+        !byte 0
+t_plus  !raw "+", 0
+t_cfmods !raw "Modules", 0
 t_cfgt  !raw "Config", 0
 t_changw !raw "Change", 0
 t_cfall !raw "Terminal Defaults", 0
@@ -601,3 +613,5 @@ t_cres  !raw "Show Results", 0
 t_chaft !raw "After a good transfer, back to board.", 0
 t_cfauto !raw "Auto-Start", 0
 t_chauto !raw "Starts Zmodem, Kermit, Multi-Punter.", 0
+
+!source "keycaps.asm"
