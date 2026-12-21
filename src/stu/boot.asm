@@ -791,3 +791,19 @@ fonts   lda #$31                ; character ROM at $d000 (I/O off; BASIC
 +       lda #$36                ; (BASIC stays out)
         sta $01
         rts
+
+; cfflow, cfnoc (config.asm's reading of st-ultimate.ini, only at start-up,
+; out of room there):
+; flowcontrol= rtscts / none, nocarrier= hide / show
+cfflow  lda #'n'
+        ldx #cfmflow - cfcur
+        bne +
+cfnoc   lda #'s'
+        ldx #cfmnoc - cfcur
++       ldy #0
+        cmp cval1
+        bne +
+        iny
++       tya
+        sta cfcur, x
+        rts

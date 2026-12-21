@@ -269,18 +269,3 @@ mrle    cmp #$0d                ; a line end? (Z)
 +       rts
 
 t_nocar !raw "NO CARRIER"
-
-; cfflow, cfnoc (config.asm's reading of st-ultimate.ini, out of room there):
-; flowcontrol= rtscts / none, nocarrier= hide / show
-cfflow  lda #'n'
-        ldx #cfmflow - cfcur
-        bne +
-cfnoc   lda #'s'
-        ldx #cfmnoc - cfcur
-+       ldy #0
-        cmp cval1
-        bne +
-        iny
-+       tya
-        sta cfcur, x
-        rts
