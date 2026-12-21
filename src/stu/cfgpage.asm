@@ -196,10 +196,9 @@ cmoved  lda #0                  ; (a module's button: off again)
 
 ; ------------------------------------------------------------------ the list
 ; SIDAmp-CBM's way: the settings in groups (a name, its settings under it,
-; a line between), a window of CWIN rows over the list; "+ More Above/Below"
-; and the scroll bar when it's longer than the window
-CWTOP   = 3                     ; the window: rows 3-19
-CWIN    = 17
+; a line between), a window of CWIN rows over the list, and the scroll bar
+CWTOP   = 3                     ; the window: rows 3-20
+CWIN    = 18
 CFNAME  = 3                     ; settings' names from column 3 (the groups'
                                 ; names at 1, on rows of their own)
 CFV2    = 16                    ; values from column 16 (< at 15)
@@ -247,7 +246,7 @@ cstop   sta ctop
 ++      clc
         rts
 
-; cfall: the window: the groups' names, the settings, the markers, the bar
+; cfall: the window: the groups' names, the settings, the scroll bar
 cfall   lda #2                  ; (rows 2-20 cleared)
         sta prow
 -       lda #0
@@ -302,16 +301,6 @@ cfall   lda #2                  ; (rows 2-20 cleared)
         cmp cflast
         bcc -
         beq -
-        lda #MGREY
-        sta pcl
-        lda ctop                ; + More Above
-        beq +
-        +put 2, CFNAME, MGREY, t_cmab
-+       lda ctop                ; + More Below
-        cmp cvmax
-        bcc *+5
-        jmp csbar
-        +put 20, CFNAME, MGREY, t_cmbe
 csbar   lda #CWTOP              ; the scroll bar
         sta prow
 -       lda #39
@@ -369,8 +358,6 @@ t_cgsav !raw "Screen Saver", 0
 t_cgxfr !raw "Transfers", 0
 t_cgmods !raw "Modules", 0
 t_cnomod !raw "None (modules/)", 0
-t_cmab  !raw "+ More Above: CRSR Up", 0
-t_cmbe  !raw "+ More Below: CRSR Down", 0
 
 ; cfield: field cfx's line (SIDAmp-CBM's look: the one on has its name in a
 ; cyan bar up to its value, the value reversed in pink between < >)
