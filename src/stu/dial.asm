@@ -206,7 +206,8 @@ dmodem  ldx cfmodem
 ; the modem's lines (CR dropped, LF ends one), each shown: CONNECT is the
 ; call; NO CARRIER, NO ANSWER, NO DIALTONE, BUSY, ERROR end it; the rest (the
 ; command echoed, OK, RING) wait on
-dwait   jsr GETIN
+dwait   jsr svreset             ; (no screen saver while it dials)
+        jsr GETIN
         cmp #3                  ; RUN/STOP or <-: not now
         beq +
         cmp #$5f
