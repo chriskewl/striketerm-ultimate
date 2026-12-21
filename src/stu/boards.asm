@@ -16,7 +16,8 @@ R_HOST  = 24                    ; 64: 63 + 0
 R_PORT  = 88                    ; 2
 R_TYPE  = 90                    ; 0 C64, 1 ANSI, 2 VT102, 3 VT52
 R_COLS  = 91                    ; 40 / 80
-R_SAVE  = 92                    ; 34: 33 + 0 (a folder; empty: the default)
+R_SAVE  = 92                    ; 33: 32 + 0 (a folder; empty: the default)
+R_MODEM = 125                   ; 1: called by modem (0: the network)
 R_FAV   = 126                   ; 1: a favorite (a heart in the list)
 R_CSET  = 127                   ; ANSI boards: 0 CP437, 1 UTF-8
 R_NOTE  = 128                   ; 64: 63 + 0 (the board's notes)
@@ -28,7 +29,7 @@ NOTEMAX = 63
 KEYMAX  = 15
 NAMEMAX = 23
 HOSTMAX = 63
-SAVEMAX = 33
+SAVEMAX = 32
 
 LISTS   = $a000                 ; folder search at start-up: 4 x $400 (in
 FILEBUF = $a000                 ; ANSI's screen, not in use yet); settings
@@ -1253,10 +1254,10 @@ kmatch
         rts
 +       cmp #5
         bne +
-        ldx vpos                ; favorite: yes (or 1) or no
+        ldx vpos                ; favorite, modem: yes (or 1) or no
         lda lbuf, x
         jsr lower
-        ldy #R_FAV
+        ldy koff
         cmp #'y'
         beq ++
         cmp #'1'
@@ -1347,6 +1348,8 @@ keys    !raw "name", 0
         !byte 0, 4, R_CSET
         !raw "favor"
         !byte 0, 5, R_FAV
+        !raw "modem"
+        !byte 0, 5, R_MODEM
         !raw "note", 0
         !byte NOTEMAX, 0, R_NOTE
         !raw "key1", 0

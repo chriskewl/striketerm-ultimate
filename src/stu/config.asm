@@ -17,9 +17,12 @@
 ;   delay=1 | 2 | 5 | 10 | 30       minutes idle before it starts
 ;   after=board | results          after a good transfer: back to the
 ;                                   board, or the results page
+;   modem=off | de00 | df80          the modem's ACIA (6551): the Ultimate's
+;                                   modem emulation, a SwiftLink or Turbo232
+;   portspeed=38400 ... 2400         the ACIA's speed (a real one's)
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
-CFN     = 10                    ; fields
+CFN     = 12                    ; fields
 CF_SAV  = 6                     ; the saver, its delay (the delay grey and
 CF_DEL  = 7                     ; skipped with no saver)
 CFROW0  = 2                     ; (cfgpage's cfrow: 2, 4 ... 20; tooltip 21)
@@ -35,6 +38,8 @@ cfsav   !byte 0                 ; 0 Logo, 1 Rainbow 64, 2 Clock, 3 none
 cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
 cfaft   !byte 0                 ; 0 back to the board, 1 the results
 cfauto  !byte 0                 ; 0 on: Zmodem/Kermit/Multi-Punter start alone
+cfmodem !byte 0                 ; 0 no modem, 1 an ACIA at $DE00, 2 at $DF80
+cfmbaud !byte 0                 ; its speed: 0 38400, 1 19200, 2 9600, 3 2400
 cfdirty !byte 0                 ; 1: settings in use (CONFIG's F8) not saved
 wsset   !byte 0                 ; 1: the next save (inisave) is the settings
                                 ; file (resident: overlays share OVL)
@@ -201,6 +206,30 @@ cfret   rts
         iny
 ++      sty cflist
         rts
++       cmp #'m'                ; modem: off / de00 / df80
+        bne +
+        ldy #0
+        lda cval1
+        cmp #'d'
+        bne ++
+        iny
+        lda cval2
+        cmp #'e'
+        beq ++
+        iny
+++      sty cfmodem
+        rts
++       cmp #'p'                ; portspeed: 38400 / 19200 / 9600 / 2400
+        bne +
+        ldy #3
+-       lda cval1
+        cmp cpsp, y
+        beq ++
+        dey
+        bne -
+++      sty cfmbaud             ; (anything else: 38400)
+        rts
+cpsp    !raw "3196"
 +       cmp #'v'                ; view: c64u / standard
         bne +
         ldy #0

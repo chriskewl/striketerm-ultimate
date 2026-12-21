@@ -2404,6 +2404,16 @@ lread   lda #0
         bne +
         sec
         rts
++       lda #<LINEBUF
+        sta dp
+        lda #>LINEBUF
+        sta dp + 1
+        bit mon                 ; a modem call: from the ring
+        bpl +
+        lda #254
+        jsr mrecv
+        sta llen
+        rts
 +       ldx #3
         lda #$10
         jsr cmd3
@@ -2413,10 +2423,6 @@ lread   lda #0
         jsr addch
         lda #0
         jsr addch
-        lda #<LINEBUF
-        sta dp
-        lda #>LINEBUF
-        sta dp + 1
         jsr udodp
         jsr statcode
         beq +
@@ -2549,7 +2555,13 @@ lputr   ldx txlen
 ; lflush: the waiting bytes to the board (WRITE_SOCKET)
 lflush  lda txlen
         beq ++
-        ldx #3
+        bit mon                 ; a modem call
+        bpl +
+        ldx #<TXBUF
+        ldy #>TXBUF
+        jsr mputp
+        jmp lflz
++       ldx #3
         lda #$11
         jsr cmd3
         lda sock
@@ -2562,9 +2574,9 @@ lflush  lda txlen
         inx
         cpx txlen
         bne -
-        lda #0
-        sta txlen
         jsr udo
+lflz    lda #0
+        sta txlen
 ++      rts
 
 ; lputs: the 0-terminated text at A/Y to the board

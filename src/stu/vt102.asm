@@ -44,12 +44,12 @@ vtreset lda #0
         sta v52
         lda #24
         sta vbot
-        lda #<vtrti             ; (RESTORE while the KERNAL is out: back)
+        lda #<cvnmi             ; (RESTORE while the KERNAL is out: back)
         sta $fffa
-        lda #>vtrti
+        lda #>cvnmi
         sta $fffb
         rts
-vtrti   rti
+
 
 ; ------------------------------------------------------------------ ESC x
 vtesc   ldx v52                 ; (VT52: its own ESC letters)

@@ -23,12 +23,17 @@
 ;                ESC[J/K, the Clock saver
 ;   8     $c800  C64 80, the Clock saver       VTKEEP
 ;   9     $d100  CONFIG's modules code          CFMODS ($9000, while CONFIG's open)
+;   10    $da00  the call (dial.asm: the         OVL
+;                network, the modem)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
 
 !source "stusyms.asm"           ; (the main program's labels)
 !source "macros.asm"
 
         * = OVL
+        !if PART = 10 {
+        jmp dial                ; (the call: the network or the modem)
+        } else {
         !if PART = 9 {
         rts                     ; (CONFIG's modules code: no entry here)
         nop
@@ -54,8 +59,12 @@
         }
         }
         }
+        }
         !word end_of_program    ; (PARTID: the build this file belongs to)
 
+        !if PART = 10 {
+!source "dial.asm"
+        } else {
         !if PART >= 5 {        ; 5: C64 80's font, 6: ANSI's (afont, at
         !if PART = 5 {         ; OVL + 5, for AFL); 7, 8: the VT area's
         !binary "c64font80.bin" ; code (VTKEEP): VT102 and VT52's, C64 80's
@@ -663,9 +672,10 @@ pghelp2
         }                       ; (all but the edit screen)
         }                       ; (all but the writer)
         }                       ; (all but the fonts)
+        }                       ; (all but the call)
 
 pgend
         !if pgend - OVL > OVLEND - OVL { !error "a part of st-ultimate.ovl is too big for OVL" }
-        !if PART < 9 {         ; (all but the last padded: each OVL's size)
+        !if PART < 10 {        ; (all but the last padded: each OVL's size)
         !fill OVLEND - pgend, 0
         }

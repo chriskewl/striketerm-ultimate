@@ -1848,6 +1848,9 @@ selboard
         ldy #R_CSET
         lda (dp), y
         sta bcset
+        ldy #R_MODEM
+        lda (dp), y
+        sta bmodem
         jmp bxtake              ; (its notes and hotkeys: notes.asm)
 
 cpyname ldy #0
@@ -1885,96 +1888,13 @@ haveterm !byte 0
 sock    !byte 0
 
 ; ------------------------------------------------------------------ connect
-connect jsr cls
-        jsr header
-        lda #<t_connt
-        sta dp
-        lda #>t_connt
-        sta dp + 1
-        ldx #1
-        lda #WHITE
-        jsr bar
-        +put 6, 2, LGREY, t_calling
-        +put 8, 2, WHITE, bname
-        +put 9, 2, LGREY, bhost
-        lda pcolm
-        clc
-        adc plen
-        sta pcolm
-        lda #':'
-        jsr putc
-        lda port
-        sta num
-        lda port + 1
-        sta num + 1
-        lda #0
-        sta num + 2
-        jsr printnum
-        lda online              ; a call already open: hang it up first
-        beq +
-        jsr hangup
-+       lda ok_uci
-        bne +
-        !if NOCHECK = 1 {
-        jmp fakeconn            ; VICE test build: a pretend board
-        }
-        +put 12, 2, YELLOW, t_nouci
-        jmp waitlist
-+       ldx #3
-        lda #$07                ; OPEN_TCP
-        jsr cmd3
-        lda port
-        jsr addch
-        lda port + 1
-        jsr addch
-        ldx #0
--       lda bhost, x
-        beq +
-        stx cp
-        jsr addch
-        ldx cp
-        inx
-        bne -
-+       jsr udo
-        jsr statcode
-        beq +
-        +put 12, 2, YELLOW, t_failed
-        +put 13, 2, LGREY, STAT
-waitlist
-        +put 16, 2, DGREY, t_anykey
--       jsr GETIN
-        beq -
-        jmp boardlist
-+       lda RXBUF
-        sta sock
-        lda #1
-        sta online
-        sta haveterm
-        sta sreset              ; (the status bar's time from 0)
-        jsr sbreset             ; (no scrollback yet)
-        lda #0                  ; counters
-        sta rxcount
-        sta rxcount + 1
-        sta rxcount + 2
-        sta txcount
-        sta txcount + 1
-        sta txcount + 2
-        sta tstate
-        sta tnseen              ; (telnet: not until the board says so)
-        sta mpok                ; (no Multi-Punter name from before)
-        sta xauto               ; (nor a transfer, nor a file's name)
-        sta gnok
-        sta glen
-        sta zst
-        sta kst
-        lda $a2                 ; start time (jiffies)
-        sta tstart
-        lda $a1
-        sta tstart + 1
-        lda $a0
-        sta tstart + 2
-        jsr freshterm
-        jmp terminal
+; connect: the call: st-ultimate.ovl's part 10 (dial.asm: the network or
+; the modem), at OVL
+connect lda #10
+        jsr partload
+        bcs +
+        jmp OVL
++       jmp partmiss
 
 ; freshterm: a new screen for the session's board: ANSI's or the C64's
 freshterm
@@ -2228,7 +2148,21 @@ netread
         sty rxlen               ; (none yet)
         rts
 +       sty rdmax
-        ldx #3
+        bit mon                 ; a modem call: from the ring
+        bpl +
+        lda #<RXBUF
+        sta dp
+        lda #>RXBUF
+        sta dp + 1
+        lda rdmax
+        jsr mrecv
+        bcs nrnone
+        tax
+        bne nrgot
+nrnone  lda #0
+        sta rxlen
+        rts
++       ldx #3
         lda #$10                ; READ_SOCKET
         jsr cmd3
         lda sock
@@ -2243,7 +2177,7 @@ netread
         jsr statcode
         cmp #0
         bne +
-        lda RXBUF
+nrgot   lda RXBUF
         sta rxlen
         jsr capwrite            ; (a capture: the bytes as they came)
         lda #<(RXBUF + 2)       ; (and the call's bytes, always: the
@@ -2380,19 +2314,14 @@ tout64  jsr sbpet               ; (what scrolls away: scrollback)
 +       rts
 
 ; tanswer: IAC A topt to the board
-tanswer sta tverb
-        ldx #3
-        lda #$11                ; WRITE_SOCKET
-        jsr cmd3
-        lda sock
-        jsr addch
+tanswer sta TXB + 1
         lda #$ff
-        jsr addch
-        lda tverb
-        jsr addch
+        sta TXB
         lda topt
-        jsr addch
-        jmp udo
+        sta TXB + 2
+        lda #3
+        sta txn
+        jmp netsendb
 
 tstate  !byte 0
 tverb   !byte 0
@@ -2425,7 +2354,13 @@ netsendb
 ++      rts
 +
         }
-        ldx #3
+        bit mon                 ; a modem call
+        bpl +
+        lda txn
+        ldx #<TXB
+        ldy #>TXB
+        jmp mputp
++       ldx #3
         lda #$11                ; WRITE_SOCKET
         jsr cmd3
         lda sock
@@ -2462,7 +2397,10 @@ hangup  jsr capoff              ; (a capture ends with the call)
         rts
 +
         }
-        ldx #3
+        bit mon                 ; a modem call
+        bpl +
+        jmp mhang
++       ldx #3
         lda #$09                ; CLOSE_SOCKET
         jsr cmd3
         lda sock
@@ -2991,7 +2929,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 10                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 11                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page (in the REU to $da00:
@@ -3223,7 +3161,8 @@ quit    lda online          ; a call open: Yes / No first
         lda online
         beq +
         jsr hangup
-+       lda oldturbo            ; the speed it had before
++       jsr moff                ; (the modem let go)
+        lda oldturbo            ; the speed it had before
         cmp #$ff
         beq +
         sta $d031
@@ -3383,10 +3322,6 @@ t_rstar !raw "*", 0
 t_return !raw "RETURN", 0
 t_crsr  !raw "CRSR", 0
 t_fieldw !raw "Field", 0
-t_connt !raw "Connecting", 0
-t_calling !raw "Calling", 0
-t_nouci !raw "No command interface on this machine.", 0
-t_failed !raw "Could not connect:", 0
 t_anykey !raw "Press any key for the board list", 0
 t_sess  !raw "Session", 0
 t_online !raw " Online ", 0
@@ -3472,6 +3407,7 @@ t_backw !raw "Back", 0
 !source "dialog.asm"
 !source "scroll.asm"
 !source "clock.asm"
+!source "modem.asm"
 
 
 rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }
@@ -3578,5 +3514,5 @@ TAILEND = $a000                 ; (up to the bitmap: ansiinit copies the tail
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)
-        !if $8000 + OVLPARTS * (OVLEND - OVL) > SVREU { !error "st-ultimate.ovl's parts run into the saver's copy in the REU (SVREU)" }
+        !if $8000 + OVLPARTS * (OVLEND - OVL) > $e800 { !error "st-ultimate.ovl's parts run into CONFIG's keep in the REU ($e800; the saver's copy, SVREU, above it)" }
         !if end_of_program > STMSET { !error "the program runs into the module area (STMSET, MSLOT)" }

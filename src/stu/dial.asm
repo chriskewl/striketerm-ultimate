@@ -1,0 +1,321 @@
+; StrikeTerm Ultimate - the call: part 10 of st-ultimate.ovl (PART 10), run
+; at OVL from the REU (stu.asm's connect). A board is called over the
+; Ultimate's network (OPEN_TCP), or by modem: the ACIA (6551) CONFIG's
+; Modem group names, told ATDT host:port (or a phone number, with no port).
+; The modem's code that stays during the call is modem.asm (resident)
+; by Chris Kewl
+
+dial    jsr cls
+        jsr header
+        lda #<t_connt
+        sta dp
+        lda #>t_connt
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jsr bar
+        +put 6, 2, LGREY, t_calling
+        +put 8, 2, WHITE, bname
+        lda online              ; a call already open: hang it up first
+        beq +
+        jsr hangup
++       jsr moff                ; (a modem's ACIA let go: set up again below)
+        lda bmodem
+        beq dnet
+        jmp dmodem
+
+; ------------------------------------------------------------------ the network
+dnet    +put 9, 2, LGREY, bhost
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #':'
+        jsr putc
+        lda port
+        sta num
+        lda port + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr printnum
+        lda ok_uci
+        bne +
+        !ifdef fakeconn {
+        jmp fakeconn            ; VICE test build: a pretend board
+        }
+        +put 12, 2, YELLOW, t_nouci
+        jmp waitlist
++       ldx #3
+        lda #$07                ; OPEN_TCP
+        jsr cmd3
+        lda port
+        jsr addch
+        lda port + 1
+        jsr addch
+        ldx #0
+-       lda bhost, x
+        beq +
+        stx cp
+        jsr addch
+        ldx cp
+        inx
+        bne -
++       jsr udo
+        jsr statcode
+        beq +
+        +put 12, 2, YELLOW, t_failed
+        +put 13, 2, LGREY, STAT
+waitlist
+        +put 16, 2, DGREY, t_anykey
+-       jsr GETIN
+        beq -
+        jmp boardlist
++       lda RXBUF
+        sta sock
+; dgood: the call is on
+dgood   lda #1
+        sta online
+        sta haveterm
+        sta sreset              ; (the status bar's time from 0)
+        jsr sbreset             ; (no scrollback yet)
+        lda #0                  ; counters
+        sta rxcount
+        sta rxcount + 1
+        sta rxcount + 2
+        sta txcount
+        sta txcount + 1
+        sta txcount + 2
+        sta tstate
+        sta tnseen              ; (telnet: not until the board says so)
+        sta mpok                ; (no Multi-Punter name from before)
+        sta xauto               ; (nor a transfer, nor a file's name)
+        sta gnok
+        sta glen
+        sta zst
+        sta kst
+        lda $a2                 ; start time (jiffies)
+        sta tstart
+        lda $a1
+        sta tstart + 1
+        lda $a0
+        sta tstart + 2
+        jsr freshterm
+        jmp terminal
+
+; ------------------------------------------------------------------ the modem
+dmodem  ldx cfmodem
+        bne +
+        +put 12, 2, YELLOW, t_nomdm
+        +put 13, 2, LGREY, t_nomdm2
+        jmp waitlist
++       lda dbaselo - 1, x      ; zd: the ACIA
+        sta zd
+        lda dbasehi - 1, x
+        sta zd + 1
+        ldx #NSITE - 1          ; modem.asm's register addresses: at it
+-       lda dsitelo, x
+        sta zs
+        lda dsitehi, x
+        sta zs + 1
+        lda zd
+        clc
+        adc dsreg, x
+        ldy #1
+        sta (zs), y
+        iny
+        lda zd + 1
+        sta (zs), y
+        dex
+        bpl -
+        lda #0                  ; the ACIA: reset, its speed (8 bits, one
+        ldy #1                  ; stop bit), the ring empty
+        sta (zd), y
+        sta mrp
+        sta mwp
+        sta mcar
+        ldx cfmbaud
+        lda dbaud, x
+        ldy #3
+        sta (zd), y
+        sei                     ; its NMI to cvnmi (with the KERNAL in:
+        lda #<cvnmi             ; $0318; out: $fffa is already)
+        sta $0318
+        lda #>cvnmi
+        sta $0319
+        lda #$80
+        sta mon
+        cli
+        lda #$09                ; DTR on, its NMI on, RTS on
+        ldy #2
+        sta (zd), y
+        ldx #0                  ; the command: ATDT host[:port]
+-       lda t_atdt, x
+        sta dbuf, x
+        inx
+        cpx #4
+        bne -
+        ldy #0
+-       lda bhost, y
+        beq +
+        sta dbuf, x
+        inx
+        iny
+        bne -
++       lda port                ; (no port: a phone number)
+        ora port + 1
+        beq ++
+        lda #':'
+        sta dbuf, x
+        inx
+        stx dlen
+        lda port
+        sta num
+        lda port + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        jsr numstr
+        ldx dlen
+        ldy #0
+-       lda numtxt, y
+        beq ++
+        sta dbuf, x
+        inx
+        iny
+        bne -
+++      lda #0
+        sta dbuf, x
+        +put 9, 2, LGREY, dbuf
+        +put 16, 2, DGREY, t_dstop
+        lda #<dbuf
+        ldy #>dbuf
+        jsr mputs
+        lda #13
+        jsr mput
+        lda #0
+        sta dlen
+        lda $a1                 ; a minute or so for an answer
+        sta dt0
+; the modem's lines (CR dropped, LF ends one), each shown: CONNECT is the
+; call; NO CARRIER, NO ANSWER, NO DIALTONE, BUSY, ERROR end it; the rest (the
+; command echoed, OK, RING) wait on
+dwait   jsr GETIN
+        cmp #3                  ; RUN/STOP or <-: not now
+        beq +
+        cmp #$5f
+        bne ++
++       jsr mhang
+        jmp boardlist
+++      lda $a1
+        sec
+        sbc dt0
+        cmp #14
+        bcc +
+        lda #<t_noans
+        sta dp
+        lda #>t_noans
+        sta dp + 1
+        jmp dfail
++       ldx mrp
+        cpx mwp
+        beq dwait
+        lda MRING, x
+        inc mrp
+        cmp #13
+        beq dwait
+        cmp #10
+        beq dline
+        ldx dlen
+        cpx #36
+        bcs dwait
+        sta dlbuf, x
+        inc dlen
+        bne dwait
+dline   ldx dlen
+        beq dwait
+        lda #0
+        sta dlbuf, x
+        sta dlen
+        lda #12                 ; shown
+        sta prow
+        lda #0
+        sta pcolm
+        lda #32
+        ldx #40
+        jsr fillrow
+        +put 12, 2, LGREY, dlbuf
+        lda dlbuf
+        cmp #'C'                ; CONNECT
+        bne +
+        jsr mrecv0              ; (the carrier: seen, so its going is a
+        jmp dgood               ; hang-up)
++       cmp #'N'
+        beq +
+        cmp #'B'
+        beq +
+        cmp #'E'
+        beq *+5
+        jmp dwait
++       lda #<dlbuf
+        sta dp
+        lda #>dlbuf
+        sta dp + 1
+dfail   lda dp
+        pha
+        lda dp + 1
+        pha
+        jsr moff
+        lda #12
+        sta prow
+        lda #0
+        sta pcolm
+        lda #32
+        ldx #120
+        jsr fillrow
+        +put 12, 2, YELLOW, t_failed
+        pla
+        sta dp + 1
+        pla
+        sta dp
+        lda #13
+        sta prow
+        lda #2
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        jsr prints
+        jmp waitlist
+
+; mrecv0: the carrier looked at (mrecv, asked for none)
+mrecv0  lda #<dlbuf
+        sta dp
+        lda #>dlbuf
+        sta dp + 1
+        lda #0
+        jmp mrecv
+
+; modem.asm's places the ACIA's addresses go, and which register each is
+dsitelo !byte <mns, <mnd, <mnc, <mps, <mpd, <mrc, <mrs, <mfc
+dsitehi !byte >mns, >mnd, >mnc, >mps, >mpd, >mrc, >mrs, >mfc
+dsreg   !byte 1, 0, 2, 1, 0, 2, 1, 2
+NSITE   = 8
+dbaselo !byte $00, $80          ; $DE00, $DF80
+dbasehi !byte $de, $df
+; its speeds (the control register: the internal clock, 8 bits, one stop;
+; a SwiftLink's crystal runs twice the 6551's usual)
+dbaud   !byte $1f, $1e, $1c, $18 ; 38400, 19200, 9600, 2400
+dt0     !byte 0
+dlen    !byte 0
+dlbuf   !fill 40, 0
+dbuf    !fill 80, 0
+
+t_connt !raw "Connecting", 0
+t_calling !raw "Calling", 0
+t_nouci !raw "No command interface on this machine.", 0
+t_failed !raw "Could not connect:", 0
+t_nomdm !raw "No modem is set up.", 0
+t_nomdm2 !raw "CONFIG, Modem, Interface: its ACIA.", 0
+t_noans !raw "No answer from the modem.", 0
+t_dstop !raw "RUN/STOP stops dialing.", 0
+t_atdt  !raw "ATDT"

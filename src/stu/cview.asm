@@ -221,7 +221,7 @@ cvinit  lda #0
         lda #>cvnmi
         sta $fffb
         rts
-cvnmi   rti
+
 
 ; cvcheck (line 249, until the turbo is seen running): every half second
 cvcheck lda cvready

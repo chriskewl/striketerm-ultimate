@@ -3,7 +3,7 @@ by Chris Kewl - https://chriskewl.com
 
 A BBS terminal for the C64 Ultimate (and Ultimate 64): it calls boards
 straight over the network through the Ultimate's command interface.
-No modem needed.
+No modem needed, though a modem works too (below).
 
 TESTED ON: the C64 Ultimate only, so far. It is written to run on the
 Ultimate 64 (and Elite) and on a stock C64 with an Ultimate II+ too,
@@ -25,6 +25,25 @@ pages, the .xfr the file transfers, and each only works with its own
 build.
 
 NEW IN 0.4
+- Modems: a board can be called by modem instead of the network. The
+  modem is an ACIA (6551): the Ultimate's own modem emulation (Ultimate
+  II+, Ultimate 64, C64U), a SwiftLink or Turbo232, or a WiFi modem on
+  one. In the board editor, Connect picks Network or Modem (RETURN
+  changes it; modem=yes in boardlist.ini). A modem board dials
+  ATDT host:port, the way the Ultimate's modem and WiFi modems take an
+  address; with no port (leave it empty) it dials just the host, for a
+  phone number. RUN/STOP stops the dialing; CONNECT starts the call;
+  NO CARRIER, BUSY, NO ANSWER or ERROR shows why it didn't. Hanging up
+  sends +++ and ATH, and lets DTR go. When the modem's carrier (DCD)
+  goes, the call shows Connection Lost, as a network call does. The file
+  transfers all work over the modem.
+  CONFIG's Modem group: Interface (Off, ACIA at $DE00, ACIA at $DF80:
+  as in the Ultimate's Modem Settings, with NMI; $DF00 is the REU's)
+  and Port Speed (38400, 19200, 9600, 2400: a real ACIA's; the
+  Ultimate's emulation doesn't need it). In st-ultimate.ini:
+  modem=off/de00/df80, portspeed=38400/19200/9600/2400.
+  Ultimate: in its menu (F2), Modem Settings: Modem Interface ACIA /
+  SwiftLink, its mapping DE00/NMI (or DF80/NMI), Hardware Mode SwiftLink.
 - Modules: add-ons in StrikeTerm's modules/ folder, .stm files, each a
   download of its own. StrikeTerm runs the same with none; delete one's
   file and that feature is gone. The start-up screen gives each one a
@@ -104,7 +123,8 @@ NEW IN 0.4
 - The settings are a [config] section in st-ultimate.ini:
   cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
   speed=full/38400/19200/9600/2400/1200/300, colors=pc/c64,
-  after=board/results, autostart=on/off. An ini without one (0.3's)
+  after=board/results, autostart=on/off, modem=off/de00/df80,
+  portspeed=38400/19200/9600/2400. An ini without one (0.3's)
   gives the defaults. (view=C64U from earlier 0.4 builds still reads.)
 - ANSI in the Ultimate view: every character has its own background
   color, not one shared by two characters. Sprites behind the text
@@ -153,7 +173,7 @@ NEW IN 0.4
 - Back is F8 on every page, at the bottom right (<- still works).
 - Scrollback on C64 boards keeps each line's case: lines a board sent
   in upper case/graphics come back that way, even after it switches.
-- Save To (a board's download folder) holds 33 characters.
+- Save To (a board's download folder) holds 32 characters.
 - Start-up needs the command interface, the network and the REU (every
   Ultimate has one; turn it on in the Ultimate menu). No turbo shows as
   [  --  ]: StrikeTerm runs at 1 MHz too.

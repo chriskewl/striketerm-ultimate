@@ -382,7 +382,18 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   and four 4K protocol parts, kept in the REU's bank 1; the core runs at
   $a000 and brings its part to $8000.
 - Board notes and hotkeys
-- Real modems, with the loader and one build for every machine
+- Real modems, with the loader and one build for every machine. Done
+  first (Dec 21): the ACIA (6551) at $DE00 or $DF80, which covers the
+  Ultimate's modem emulation (II+, U64, C64U), SwiftLink / Turbo232 and
+  WiFi modems on one. modem.asm stays in memory (the NMI filling a
+  256-byte ring at $9900, RTS off when it's nearly full; mput, mputp,
+  mrecv, mhang, moff); dial.asm is st-ultimate.ovl's part 11 (index 10:
+  connect moved there, the network's OPEN_TCP and the modem's ATDT). A
+  board's R_MODEM (record byte 125: Save To is 32 now), modem=yes;
+  CONFIG's Modem group (Interface, Port Speed). netread, netsendb,
+  hangup and the transfer core's lread / lflush go to the ring when mon
+  is set. Still to come: the user port (1670 style, UP9600) and the
+  loader.
 - VT102 (with VT52)
 - The module connector (below, "Add-on modules"): optional modules are
   files dropped into `modules/`. StrikeTerm runs the same with none of

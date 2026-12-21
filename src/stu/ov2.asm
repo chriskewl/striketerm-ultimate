@@ -54,7 +54,8 @@ address_ jsr askhang             ; (a call open: hang it up? Yes / No)
         jmp --
 adone   lda ilen
         beq --
-        lda #0                  ; a C64 board, 40 columns
+        lda #0                  ; a C64 board, 40 columns, the network
+        sta bmodem
         sta bcset
         sta btype
         lda #40
@@ -412,6 +413,15 @@ wnocs   lda #<s_wsave
         ldy #>s_wfav
         jsr wadd
         jsr wnl
++       lda wsi                 ; (modem=yes: called by modem)
+        jsr recptr
+        ldy #R_MODEM
+        lda (dp), y
+        beq +
+        lda #<s_wmdm
+        ldy #>s_wmdm
+        jsr wadd
+        jsr wnl
 +       jsr wsend
         bcs wbout
         jsr wstart              ; (its notes and hotkeys, the ones it has:
@@ -546,7 +556,29 @@ cwrite  jsr wstart
         ldy cwbarhi, x
         jsr wadd
         jsr wnl
+        lda #<s_cfmdm
+        ldy #>s_cfmdm
+        jsr wadd
+        ldx cfmodem
+        lda cwmdmlo, x
+        ldy cwmdmhi, x
+        jsr wadd
+        jsr wnl
+        lda #<s_cfmsp
+        ldy #>s_cfmsp
+        jsr wadd
+        ldx cfmbaud
+        lda cwspdlo + 1, x      ; (the baud rates' texts, from 38400)
+        ldy cwspdhi + 1, x
+        jsr wadd
+        jsr wnl
         jmp wsend
+cwmdmlo !byte <s_off, <s_de00, <s_df80
+cwmdmhi !byte >s_off, >s_de00, >s_df80
+s_cfmdm !raw "modem=", 0
+s_cfmsp !raw "portspeed=", 0
+s_de00  !raw "de00", 0
+s_df80  !raw "df80", 0
 
 
 ; wstart: start a WRITE_DATA; wadd: the 0-terminated text at A/Y; wfield:
@@ -643,6 +675,7 @@ s_wcols !raw "columns=", 0
 s_wsave !raw "saveto=", 0
 s_wcset !raw "charset=", 0
 s_wfav  !raw "favorite=yes", 0
+s_wmdm  !raw "modem=yes", 0
 s_utf8  !raw "UTF-8", 0
 s_vt102 !raw "VT102", 0
 s_vt52  !raw "VT52", 0

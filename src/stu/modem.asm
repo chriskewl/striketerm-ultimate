@@ -1,0 +1,175 @@
+; StrikeTerm Ultimate - the modem: an ACIA (6551) at $DE00 or $DF80, the
+; Ultimate's modem emulation (Ultimate II+, Ultimate 64, C64U), a SwiftLink
+; or Turbo232, or a WiFi modem on one. What stays in memory during a call;
+; dialing is st-ultimate.ovl's part 10 (dial.asm), which sets the ACIA up
+; and points the register addresses below (mns ... mfc) at it.
+; by Chris Kewl
+;
+; Bytes in come by NMI into MRING (256); when it's nearly full RTS goes
+; off, so the modem waits, and back on once it's been read. A board's
+; screen is drawn between reads, and that can take a while.
+
+MRING   = $9900                 ; (RXBUF's second page: READ_SOCKET's answers
+                                ; are 242 bytes at most)
+
+mon     !byte 0                 ; $80: a modem call's ACIA in use
+mrp     !byte 0                 ; the ring's read and write places
+mwp     !byte 0
+mcar    !byte 0                 ; 1: the carrier's been seen (DCD), so its
+                                ; going is the board hanging up
+bmodem  !byte 0                 ; the session's board: 1 called by modem
+
+; cvnmi: the NMI: RESTORE (nothing), or the ACIA with a byte in. With the
+; KERNAL in, through $0318 (dial sets it); out, through $fffa (cvinit and
+; the VT area set it)
+cvnmi   bit mon
+        bpl mnret
+        pha
+        txa
+        pha
+        lda $01
+        pha
+        lda #$35                ; (the I/O chips in, whatever was mapped)
+        sta $01
+mns     lda $de01               ; the status (reading it lets the NMI go)
+        and #$08                ; a byte in?
+        beq +
+mnd     lda $de00
+        ldx mwp
+        sta MRING, x
+        inx
+        stx mwp
+        txa
+        sec
+        sbc mrp
+        cmp #224                ; nearly full: RTS off, the modem waits
+        bcc +
+        lda #$01
+mnc     sta $de02
++       pla
+        sta $01
+        pla
+        tax
+        pla
+mnret   rti
+
+; mput: A to the modem, once it can take it; X, Y kept
+mput    pha
+-
+mps     lda $de01
+        and #$10                ; the last byte's gone
+        beq -
+        pla
+mpd     sta $de00
+        rts
+
+; mputp: A bytes from X/Y (low, high) to the modem; the call's count
+mputp   stx mpl + 1
+        sty mpl + 2
+        sta mpn
+        ldx #0
+-       cpx mpn
+        beq +
+mpl     lda $ffff, x
+        jsr mput
+        inc txcount
+        bne ++
+        inc txcount + 1
+        bne ++
+        inc txcount + 2
+++      inx
+        bne -
++       rts
+mpn     !byte 0
+
+; mputs: the 0-terminated text at A/Y to the modem
+mputs   sta mpt + 1
+        sty mpt + 2
+        ldx #0
+mpt     lda $ffff, x
+        beq +
+        jsr mput
+        inx
+        bne mpt
++       rts
+
+; mrecv: up to A bytes from the ring to (dp) + 2, their count at (dp) (a
+; word, as READ_SOCKET answers) and in A; carry set when nothing came and
+; the carrier's gone (online = 0)
+mrecv   clc
+        adc #2
+        sta mpn
+        ldy #2
+-       cpy mpn
+        beq ++
+        ldx mrp
+        cpx mwp
+        beq +
+        lda MRING, x
+        inc mrp
+        sta (dp), y
+        iny
+        bne -
++       lda #$09                ; all read: RTS on again
+mrc     sta $de02
+++      dey
+        dey
+        tya
+        ldy #1
+        pha
+        lda #0
+        sta (dp), y
+        pla
+        dey
+        sta (dp), y
+        bne mrok                ; bytes: fine
+mrs     lda $de01               ; none: still a carrier?
+        and #$20                ; (DCD: 0 when there is)
+        bne +
+        lda #1
+        sta mcar
+        bne mrok
++       lda mcar                ; seen and gone: the board hung up
+        beq mrok
+        lda #0
+        sta online
+        sec
+        rts
+mrok    lda (dp), y
+        clc
+        rts
+
+; mhang: the modem told to hang up (+++ between quiet seconds, ATH), then
+; moff
+mhang   jsr mquiet
+        lda #<t_mplus
+        ldy #>t_mplus
+        jsr mputs
+        jsr mquiet
+        lda #<t_math
+        ldy #>t_math
+        jsr mputs
+; moff: the ACIA let go (DTR off, its NMI off), the NMI vector back;
+; online = 0
+moff    lda mon
+        beq +
+        lda #$02
+mfc     sta $de02
+        lda #$47
+        sta $0318
+        lda #$fe
+        sta $0319
+        lda #0
+        sta mon
++       lda #0
+        sta online
+        rts
+; mquiet: about a second and a quarter
+mquiet  lda $a2
+        clc
+        adc #75
+-       cmp $a2
+        bne -
+        rts
+t_mplus !raw "+++", 0
+t_math  !raw "ATH", 13, 0

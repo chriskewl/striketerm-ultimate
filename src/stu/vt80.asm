@@ -40,12 +40,12 @@ v8reset lda #1                  ; lowercase, as C64 boards start
         sta c8esc
         sta vgfx
         sta vyp
-        lda #<v8rti             ; (RESTORE while the KERNAL is out: back)
+        lda #<cvnmi             ; (RESTORE while the KERNAL is out: back)
         sta $fffa
-        lda #>v8rti
+        lda #>cvnmi
         sta $fffb
         rts
-v8rti   rti
+
 
 !source "c64x80.asm"
 !source "vtchars.asm"
