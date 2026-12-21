@@ -9,6 +9,8 @@
 ;  - its paper is the ink there: it's drawn inverted (paper as ink, ink as
 ;    paper), which looks the same, and both share that ink.
 ;  - the one beside has this ink as its paper: that one is inverted.
+;  - the one beside has the same paper: both are inverted, each one's ink
+;    its own paper, and the cell's ink that paper.
 ;  - else the one with more pixels keeps its ink.
 ; (RetroCampus's keys, a light grey half block, a black letter on light
 ; grey, a half block: each pair now shares black.) High code, at $c600.
@@ -71,7 +73,8 @@ acolors lda acolor
         jmp acdone
 +       lda acink               ; the same ink, or no one beside
         cmp acold
-        beq acdone
+        bne *+5
+        jmp acdone
         lda acnbp
         beq acdone
         lda acpap               ; its paper is the ink there: inverted
@@ -97,6 +100,24 @@ acolors lda acolor
         tax
         lda acold
         jsr bgsetx
+        jmp acdone
++       lda acol                ; the one beside on the same paper: both
+        eor #1                  ; inverted, each one's ink its own paper,
+        tax                     ; the cell's ink that paper (so neither
+        jsr bggetx              ; tints the other)
+        cmp acpap
+        bne +
+        lda acol
+        eor #1
+        tax
+        lda acold
+        jsr bgsetx
+        lda #$ff
+        jsr acflip
+        lda acpap
+        ldx acink
+        stx acpap
+        sta acink
         jmp acdone
 +       lda acnbp               ; else: more pixels keeps its ink
         cmp acnew

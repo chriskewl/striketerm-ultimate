@@ -3443,7 +3443,6 @@ hitail
 !source "config.asm"
 !source "watch.asm"             ; (what the terminal watches for)
 !source "notes.asm"             ; (a board's notes and hotkeys)
-!source "svclock.asm"           ; (the Clock screen saver's box)
 !source "ansi256.asm"           ; (ANSI's 256 colors as its 16)
 !source "acolors.asm"
         }
@@ -3516,6 +3515,7 @@ VTKEEP  = $f800                 ; VT102's code (vt102.asm), under the KERNAL
 vttail
         !pseudopc VTKEEP {
 !source "vt102.asm"
+!source "svclock.asm"           ; (the Clock screen saver's box: VT_CLK)
         }
 vtend
         !if vtend - vttail > $7f0 { !error "VT102 is too big for its keep" }

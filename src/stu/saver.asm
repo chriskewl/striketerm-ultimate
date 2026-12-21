@@ -279,7 +279,8 @@ svpick  ldx #SVBN - 1
         beq svpstu
         cmp #2
         bne +
-        jmp svpclk
+        ldx #VT_CLK             ; (svclock.asm: with VT102's code)
+        jmp vtcall
 +       lda #SVW                ; Rainbow 64: its color by column
         sta svw
         lda #SVH

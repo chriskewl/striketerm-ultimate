@@ -1,5 +1,6 @@
 ; StrikeTerm Ultimate - the Clock screen saver's box (saver.asm's svpick
-; asks for it). Part of the high code ($c600-).
+; asks for it, through vtcall). Kept with VT102's code, under the KERNAL
+; (VTKEEP), for the room.
 ; by Chris Kewl
 
 ; svpclk: the Clock (10 x 2): the time over the date, each centered, from

@@ -1258,6 +1258,7 @@ VT_GFX  = 12
 VT_RESET = 15
 VT_AKEY = 18
 VT_PET  = 21
+VT_CLK  = 24
 vtcall  stx vtj + 1
         php
         sei

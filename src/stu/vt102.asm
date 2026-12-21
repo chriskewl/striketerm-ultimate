@@ -16,6 +16,8 @@
         jmp vakey               ; VT_AKEY: an ANSI board's key (ansi.asm's
                                 ; akey: here for the room)
         jmp vpet                ; VT_PET: byte A from a C64 80 board
+        jmp svpclk              ; VT_CLK: the Clock saver's box (svclock.asm,
+                                ; here for the room)
 
 ; ------------------------------------------------------------------ the state
 vtop    !byte 0                 ; the scroll region: rows vtop-vbot
