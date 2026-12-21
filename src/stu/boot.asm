@@ -234,9 +234,9 @@ boot2_  lda ok_uci
 +       rts
 bdir    !fill 40, 0              ; (the longest: "250 boards (st-ultimate.ini)")
 
-; boot3_: st-ultimate.ovl (ov3st: 0 there, 1 not there, 2 another
+; boot3_: st-ultimate.ovl (partst: 0 there, 1 not there, 2 another
 ; version's), then "Starting...", a second or a key
-boot3_  ldx ov3st
+boot3_  ldx partst
         beq +
         dex
         txa

@@ -19,15 +19,16 @@ if [ -n "$STU_HOME" ]; then
 else
     echo '; (no STU_HOME: a release build)' > "$HERE/src/stu/hint.asm"
 fi
-# ov3: overlay 3 (About, Help), a file of its own: assembled with the
+# ovlparts: st-ultimate.ovl, the parts file (About, Help, CONFIG, the
+# editor, the writer, two fonts, the VT area's code): assembled with the
 # program's labels, which ACME writes as ACME source
-ov3() {
+ovlparts() {
     ( cd "$HERE/src/stu" && cp "$1" stusyms.asm \
-      && acme -f plain -DO3SET=0 -o "$2.a" ov3.asm && acme -f plain -DO3SET=1 -o "$2.h" ov3.asm \
-      && acme -f plain -DO3SET=2 -o "$2.c" ov3.asm && acme -f plain -DO3SET=3 -o "$2.e" ov3.asm \
-      && acme -f plain -DO3SET=4 -o "$2.w" ov3.asm && acme -f plain -DO3SET=5 -o "$2.f" ov3.asm \
-      && acme -f plain -DO3SET=6 -o "$2.g" ov3.asm && acme -f plain -DO3SET=7 -o "$2.v" ov3.asm \
-      && acme -f plain -DO3SET=8 -o "$2.p" ov3.asm \
+      && acme -f plain -DPART=0 -o "$2.a" ovlparts.asm && acme -f plain -DPART=1 -o "$2.h" ovlparts.asm \
+      && acme -f plain -DPART=2 -o "$2.c" ovlparts.asm && acme -f plain -DPART=3 -o "$2.e" ovlparts.asm \
+      && acme -f plain -DPART=4 -o "$2.w" ovlparts.asm && acme -f plain -DPART=5 -o "$2.f" ovlparts.asm \
+      && acme -f plain -DPART=6 -o "$2.g" ovlparts.asm && acme -f plain -DPART=7 -o "$2.v" ovlparts.asm \
+      && acme -f plain -DPART=8 -o "$2.p" ovlparts.asm \
       && cat "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" > "$2"; s=$?
       rm -f stusyms.asm "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p"; exit $s )
 }
@@ -47,7 +48,7 @@ xfr() {
 
 if [ "$1" = "vice" ]; then
     ( cd "$HERE/src/stu" && acme -f cbm -DNOCHECK=1 -l "$B/stu-vice.lbl" -o "$B/stu-vice.prg" stu.asm )
-    ov3 "$B/stu-vice.lbl" "$B/stu-vice.ovl"
+    ovlparts "$B/stu-vice.lbl" "$B/stu-vice.ovl"
     xfr "$B/stu-vice.lbl" "$B/stu-vice.xfr"
     echo "wrote $B/stu-vice.prg and stu-vice.ovl"
     exit 0
@@ -56,7 +57,7 @@ R="$B/release/st-ultimate"
 rm -rf "$B/release"
 mkdir -p "$R"
 ( cd "$HERE/src/stu" && acme -f cbm -l "$B/stu.lbl" -o "$R/st-ultimate.prg" stu.asm )
-ov3 "$B/stu.lbl" "$R/st-ultimate.ovl"
+ovlparts "$B/stu.lbl" "$R/st-ultimate.ovl"
 xfr "$B/stu.lbl" "$R/st-ultimate.xfr" || exit 1
 cp "$HERE/dist/st-ultimate.cfg" "$R/"
 cp "$HERE/dist/st-ultimate.ini" "$R/"

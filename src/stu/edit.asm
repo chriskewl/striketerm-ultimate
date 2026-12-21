@@ -1,5 +1,5 @@
-; edit.asm: the edit screen (F2): part 4 of st-ultimate.ovl (O3SET 3), run
-; at OVL from the REU (ov3load 3; ov3.asm's OVL + 5 deletes board A)
+; edit.asm: the edit screen (F2): part 4 of st-ultimate.ovl (PART 3), run
+; at OVL from the REU (partload 3; ovlparts.asm's OVL + 5 deletes board A)
 ; ------------------------------------------------------------------ the edit screen (F2)
 ; edits the board's record in RECBUF (ebuf); F1 saves it to the file,
 ; F7 twice takes it away, <- goes back without saving. The last line of the

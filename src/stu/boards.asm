@@ -364,7 +364,7 @@ homeis  jsr wclear              ; (the step line blank again)
 fhloc   !byte 0
 fbset   !byte 0                 ; 1: fbpath holds a folder with another
 fbpath  = OVL                   ; version's st-ultimate.ovl (OVL: unused
-                                ; until ov3pre, after this)                 ; 1: found through st-ultimate.loc
+                                ; until partpre, after this)                 ; 1: found through st-ultimate.loc
 
 ; ------------------------------------------------------------------ st-ultimate.loc
 ; StrikeTerm's folder, remembered in the Ultimate's Home Directory (the

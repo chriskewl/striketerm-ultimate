@@ -1194,7 +1194,7 @@ vtimg   cmp vtpart
 ; sprites are there too. (No REU copy: what's there stays)
 ovpart  stx REUC64 + 1
         sty REULEN
-        ldx ov3reu
+        ldx partreu
         beq ovrts
         tax
         lda #8

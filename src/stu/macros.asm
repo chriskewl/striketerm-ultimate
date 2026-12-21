@@ -1,5 +1,5 @@
 ; StrikeTerm Ultimate - the macros: used by the program and by the module
-; file's parts (ov3.asm), which are assembled on their own
+; file's parts (ovlparts.asm), which are assembled on their own
 ; by Chris Kewl
 
 ; put: text .txt at row .r, column .c, color .col

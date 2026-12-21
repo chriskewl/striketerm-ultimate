@@ -188,7 +188,7 @@ sbtname !raw "Cottonwood BBS", 0
         lda #1
         sta cfbar
         jsr boot2_              ; the folder and the boards
-        jsr ov3pre              ; st-ultimate.ovl (into the REU, if any)
+        jsr partpre              ; st-ultimate.ovl (into the REU, if any)
         lda #7                  ; (the VT area's code: the clock's there)
         jsr vtimg
         jsr xpre                ; st-ultimate.xfr (into the REU's bank 1)
@@ -1259,7 +1259,7 @@ blf2    jmp edit
         jsr ask
         bcs ++
         lda #3                  ; (the edit screen's delete: st-ultimate.ovl)
-        jsr ov3load
+        jsr partload
         bcs ++
         lda sel
         jsr bmap
@@ -2913,21 +2913,21 @@ help    lda #1
         !byte $2c
 config  lda #2
         pha
-        jsr ov3load
+        jsr partload
         pla
         bcs +
         jmp OVL                 ; (its first bytes: jmp to its pages)
-+       jmp ov3miss
++       jmp partmiss
 address lda #4                  ; (F5: any address: the writer's part of
-        jsr ov3load             ; st-ultimate.ovl)
+        jsr partload             ; st-ultimate.ovl)
         bcs +
         jmp OVL + 5
-+       jmp ov3miss
++       jmp partmiss
 
 ; wrsave: the settings files written (inisave, st-ultimate.ovl's 5th part);
 ; carry set if they couldn't be
 wrsave  lda #4
-        jsr ov3load
+        jsr partload
         bcs +
         jmp OVL
 +       rts
@@ -2947,53 +2947,53 @@ ovload  cmp ovcur
 ovcur   !byte 0
 ovpg    !byte OV1PG, OV2PG
 
-; ov3load: overlay 3 (A = 0: About) or 4 (1: Help) from st-ultimate.ovl
+; partload: overlay 3 (A = 0: About) or 4 (1: Help) from st-ultimate.ovl
 ; in StrikeTerm's folder to OVL; carry set if it isn't there, or isn't
 ; this build's (its bytes 3-4 are this program's end_of_program). The file
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
-OV3ID   = OVL + 3
-OV3PARTS = 9                    ; About, Help, CONFIG, the edit screen,
+PARTID   = OVL + 3
+OVLPARTS = 9                    ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes (in
                                 ; the REU to $d130: the saver's SVREU above)
 OVLPG   = >(OVLEND - OVL)
-ov3load sta ov3w
+partload sta partw
         clc
         adc #3
         cmp ovcur
-        beq ov3ok
-        lda ov3reu              ; kept in the REU since start-up: from there
+        beq partok
+        lda partreu              ; kept in the REU since start-up: from there
         !if NOCHECK = 1 {       ; (VICE: the test puts stu-vice.ovl's part
-        beq ov3chk              ; at OVL)
+        beq partchk              ; at OVL)
         } else {
-        beq ov3bad
+        beq partbad
         }
         lda #$91
-        jsr ov3dma
+        jsr partdma
         jsr bgall
-ov3chk  lda OV3ID               ; this build's?
+partchk  lda PARTID               ; this build's?
         cmp #<end_of_program
-        bne ov3bad
-        lda OV3ID + 1
+        bne partbad
+        lda PARTID + 1
         cmp #>end_of_program
-        bne ov3bad
-        lda ov3w
+        bne partbad
+        lda partw
         clc
         adc #3
         sta ovcur
-ov3ok   clc
+partok   clc
         rts
-ov3bad  sec
+partbad  sec
         rts
         !if NOCHECK = 0 {
-; ov3rd: OVL's size of the file (or to its end) to OVL, a page at a time
-ov3rd   lda #<OVL
+; partrd: OVL's size of the file (or to its end) to OVL, a page at a time
+partrd   lda #<OVL
         sta dp
         lda #>OVL
         sta dp + 1
         lda #OVLPG
-        sta ov3n
+        sta partn
 -       lda #$04                ; READ_DATA, 256
         jsr dos
         lda #0
@@ -3004,19 +3004,19 @@ ov3rd   lda #<OVL
         lda cnt
         ora cnt + 1
         beq +
-        dec ov3n
+        dec partn
         bne -
 +       rts
         }
-ov3n    !byte 0
-ov3w    !byte 0
-ov3reu  !byte 0                 ; 1: both parts in the REU (bank 0, $8000)
-ov3st   !byte 0                 ; start-up: 0 there, 1 not there, 2 another
+partn    !byte 0
+partw    !byte 0
+partreu  !byte 0                 ; 1: both parts in the REU (bank 0, $8000)
+partst   !byte 0                 ; start-up: 0 there, 1 not there, 2 another
                                 ; version's
 
-; ov3open: OPEN_FILE st-ultimate.ovl to read, in StrikeTerm's folder;
+; partopen: OPEN_FILE st-ultimate.ovl to read, in StrikeTerm's folder;
 ; carry set if it can't be. (OVL no longer holds an overlay)
-ov3open lda #$ff
+partopen lda #$ff
         sta ovcur
         lda ok_uci
         beq ++
@@ -3035,9 +3035,9 @@ ov3open lda #$ff
 ++      sec
         rts
 
-; ov3dma: part ov3w of the file between OVL and the REU (bank 0: About at
+; partdma: part partw of the file between OVL and the REU (bank 0: About at
 ; $8000, Help at $8900, above the boards), command A ($90 keep, $91 fetch)
-ov3dma  pha
+partdma  pha
         lda #<OVL
         sta REUC64
         lda #>OVL
@@ -3046,7 +3046,7 @@ ov3dma  pha
         sta REUADR
         sta REUADR + 2
         sta REUCTL
-        lda ov3w                ; (part w: $8000 + w * OVL's pages)
+        lda partw                ; (part w: $8000 + w * OVL's pages)
         tax
         lda #$80
 -       dex
@@ -3063,41 +3063,41 @@ ov3dma  pha
         sta REUCMD
         rts
 
-; ov3pre (start-up): st-ultimate.ovl looked at (ov3st), and with an REU
+; partpre (start-up): st-ultimate.ovl looked at (partst), and with an REU
 ; both parts kept there, so Help and About open with no file reading
-ov3pre  lda #1
-        sta ov3st
+partpre  lda #1
+        sta partst
         lda #0
-        sta ov3reu
+        sta partreu
         !if NOCHECK = 0 {
-        jsr ov3open
+        jsr partopen
         bcs ++
         lda #0                  ; About first: its stamp
-        sta ov3w
-        jsr ov3rd
-        lda OV3ID
+        sta partw
+        jsr partrd
+        lda PARTID
         cmp #<end_of_program
         bne +
-        lda OV3ID + 1
+        lda PARTID + 1
         cmp #>end_of_program
         bne +
         lda #$90                ; into the REU, and the other parts after
-        jsr ov3dma              ; it (Help, CONFIG)
--       inc ov3w
-        jsr ov3rd
+        jsr partdma              ; it (Help, CONFIG)
+-       inc partw
+        jsr partrd
         lda #$90
-        jsr ov3dma
-        lda ov3w
-        cmp #OV3PARTS - 1
+        jsr partdma
+        lda partw
+        cmp #OVLPARTS - 1
         bne -
         lda #0
-        sta ov3st
-        lda #OV3PARTS - 1 + 3   ; (the last part is at OVL now)
+        sta partst
+        lda #OVLPARTS - 1 + 3   ; (the last part is at OVL now)
         sta ovcur
-        inc ov3reu
+        inc partreu
         jmp +++
 +       lda #2                  ; another version's
-        sta ov3st
+        sta partst
 +++     jsr fclose
         jsr bgall
 ++
@@ -3105,8 +3105,8 @@ ov3pre  lda #1
         rts
 s_ovl   !raw "st-ultimate.ovl", 0
 
-; ov3miss: Help or About without its file: a box saying so, a key, the list
-ov3miss lda #<t_ovt
+; partmiss: Help or About without its file: a box saying so, a key, the list
+partmiss lda #<t_ovt
         ldy #>t_ovt
         jsr dbox
         ldx #P3_OVL
@@ -3539,4 +3539,4 @@ TAILEND = $a000                 ; (up to the bitmap: ansiinit copies the tail
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)
-        !if $8000 + OV3PARTS * (OVLEND - OVL) > SVREU { !error "st-ultimate.ovl's parts run into the saver's copy in the REU (SVREU)" }
+        !if $8000 + OVLPARTS * (OVLEND - OVL) > SVREU { !error "st-ultimate.ovl's parts run into the saver's copy in the REU (SVREU)" }

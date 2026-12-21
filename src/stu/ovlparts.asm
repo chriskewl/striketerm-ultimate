@@ -1,11 +1,11 @@
-; StrikeTerm Ultimate - st-ultimate.ovl, the module file: About (3 pages),
-; Help (2 pages) and the CONFIG page. Assembled on their own, with the
-; main program's labels (stusyms.asm, written by tools/build.sh): O3SET 0
-; About, 1 Help, 2 CONFIG, 3 the edit screen, 4 the writer, 5 and 6 the
-; C64 80 and ANSI fonts, 7 and 8 the VT area's code (VT102 and VT52, C64
-; 80), each run (or kept) at OVL, each OVL's size in the file
-; (the last one shorter); start-up keeps them all in the REU. Each page is a table of objects
-; that one small walker draws: add or move things by editing the tables
+; StrikeTerm Ultimate - st-ultimate.ovl, the parts file: what the main
+; program fetches when it needs it. Each part is assembled on its own, with
+; the main program's labels (stusyms.asm, written by tools/build.sh), PART
+; saying which: 0 About, 1 Help, 2 CONFIG, 3 the edit screen, 4 the writer,
+; 5 and 6 the C64 80 and ANSI fonts, 7 and 8 the VT area's code (VT102 and
+; VT52, C64 80). Each is OVL's size in the file (the last one shorter);
+; start-up keeps them all in the REU. About and Help's pages are tables of
+; objects that one small walker draws: add or move things by editing the tables
 ; by Chris Kewl
 
 ; The parts (each OVL's size, $900, in the file; start-up keeps them in the
@@ -22,41 +22,41 @@
 ;   7     $bf00  VT102, VT52, ANSI's keys,     VTKEEP ($f800, under the KERNAL)
 ;                ESC[J/K, the Clock saver
 ;   8     $c800  C64 80, the Clock saver       VTKEEP
-; (a part's first 5 bytes: its entry and OV3ID, the build it belongs to)
+; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
 
 !source "stusyms.asm"           ; (the main program's labels)
 !source "macros.asm"
 
         * = OVL
-        !if O3SET >= 5 {        ; (the fonts: no code, the stamp at OVL + 3)
+        !if PART >= 5 {        ; (the fonts: no code, the stamp at OVL + 3)
         rts
         nop
         nop
         } else {
-        !if O3SET = 4 {
+        !if PART = 4 {
         jmp inisave             ; (the writer: OVL saves; OVL + 5 is Quick
         } else {                ; Connect)
-        !if O3SET = 3 {
+        !if PART = 3 {
         jmp edit_               ; (the edit screen: OVL; OVL + 5 deletes
         } else {                ; board A)
-        !if O3SET = 2 {
+        !if PART = 2 {
         jmp cfgpage             ; (CONFIG)
         } else {
-        jmp o3pages
+        jmp pgpages
         }
         }
         }
         }
-        !word end_of_program    ; (OV3ID: the build this file belongs to)
+        !word end_of_program    ; (PARTID: the build this file belongs to)
 
-        !if O3SET >= 5 {        ; 5: C64 80's font, 6: ANSI's (afont, at
-        !if O3SET = 5 {         ; OVL + 5, for AFL); 7, 8: the VT area's
+        !if PART >= 5 {        ; 5: C64 80's font, 6: ANSI's (afont, at
+        !if PART = 5 {         ; OVL + 5, for AFL); 7, 8: the VT area's
         !binary "c64font80.bin" ; code (VTKEEP): VT102 and VT52's, C64 80's
         }
-        !if O3SET = 6 {
+        !if PART = 6 {
         !binary "ansifont.bin"
         }
-        !if O3SET = 7 {
+        !if PART = 7 {
         !pseudopc VTKEEP {
 vtimg0
 !source "vt102.asm"
@@ -64,7 +64,7 @@ vtimg1
         }
         !if vtimg1 - vtimg0 > $7f0 { !error "VT102 and VT52 are too big for the VT area" }
         }
-        !if O3SET = 8 {
+        !if PART = 8 {
         !pseudopc VTKEEP {
 vtimg0
 !source "vt80.asm"
@@ -73,16 +73,16 @@ vtimg1
         !if vtimg1 - vtimg0 > $7f0 { !error "C64 80 is too big for the VT area" }
         }
         } else {
-        !if O3SET = 4 {
+        !if PART = 4 {
         jmp address_            ; (OVL + 5: Quick Connect)
 !source "ov2.asm"
         } else {
-        !if O3SET = 3 {
+        !if PART = 3 {
         sta eidx                ; (OVL + 5: delete board A)
         jmp edelete
 !source "edit.asm"
         } else {
-        !if O3SET = 2 {
+        !if PART = 2 {
 !source "cfgpage.asm"
         } else {
 
@@ -97,113 +97,113 @@ O_CALL  = 6                     ; address (draws what changes: the machine)
 O_PTR   = 7                     ; row, column, color, address of a text
 
 ; ------------------------------------------------------------------ pages
-; o3pages: set A's first page, then: + / CRSR right or down the next, - /
+; pgpages: set A's first page, then: + / CRSR right or down the next, - /
 ; CRSR left or up the one before, F8 (or <-) back to the list
-o3pages lda #0
-        sta o3pg
-o3draw  jsr cls
+pgpages lda #0
+        sta pgpg
+pgdraw  jsr cls
         jsr header
-        ldx o3pg
-        lda o3tlo, x            ; the title
+        ldx pgpg
+        lda pgtlo, x            ; the title
         sta dp
-        lda o3thi, x
+        lda pgthi, x
         sta dp + 1
         ldx #1
         lda #WHITE
         jsr bar
-        ldx o3pg                ; its objects
-        lda o3ilo, x
+        ldx pgpg                ; its objects
+        lda pgilo, x
         sta zd
-        lda o3ihi, x
+        lda pgihi, x
         sta zd + 1
-        jsr o3walk
-        lda o3pg                ; "Page n/m", one line above the keys
-        sta o3i
+        jsr pgwalk
+        lda pgpg                ; "Page n/m", one line above the keys
+        sta pgi
         clc
         adc #'1'
-        sta o3pgt + 5
+        sta pgpgt + 5
         lda #O3PAGES
-        sta o3n
+        sta pgn
         clc
         adc #'0'
-        sta o3pgt + 7
-        lda #<o3pgt
+        sta pgpgt + 7
+        lda #<pgpgt
         sta dp
-        lda #>o3pgt
+        lda #>pgpgt
         sta dp + 1
         ldx #23
         lda #LGREY
         jsr bar
         lda #0                  ; the keys: + Next, - Prev, F8 Back
-        sta o3kc
-        ldx o3i
+        sta pgkc
+        ldx pgi
         inx
-        cpx o3n
+        cpx pgn
         beq +
         lda #<t_o3next
         ldy #>t_o3next
-        jsr o3word
+        jsr pgword
         lda #<t_o3plus
         ldy #>t_o3plus
-        jsr o3key
+        jsr pgkey
         lda #14
-        sta o3kc
-+       lda o3i
+        sta pgkc
++       lda pgi
         beq +
         lda #<t_o3prev
         ldy #>t_o3prev
-        jsr o3word
+        jsr pgword
         lda #<t_o3minus
         ldy #>t_o3minus
-        jsr o3key
+        jsr pgkey
 +       lda #33
-        sta o3kc
+        sta pgkc
         lda #<t_backw
         ldy #>t_backw
-        jsr o3word
+        jsr pgword
         lda #<t_f8
         ldy #>t_f8
-        jsr o3key
-o3wait  jsr GETIN
-        beq o3wait
+        jsr pgkey
+pgwait  jsr GETIN
+        beq pgwait
         cmp #'+'
-        beq o3fwd
+        beq pgfwd
         cmp #$1d
-        beq o3fwd
+        beq pgfwd
         cmp #$11
-        beq o3fwd
+        beq pgfwd
         cmp #'-'
-        beq o3back
+        beq pgback
         cmp #$9d
-        beq o3back
+        beq pgback
         cmp #$91
-        beq o3back
+        beq pgback
         cmp #$8c                ; F8 (or <-): back to the list
         beq +
         cmp #$5f
-        bne o3wait
+        bne pgwait
 +       jmp boardlist
-o3fwd   ldx o3i
+pgfwd   ldx pgi
         inx
-        cpx o3n
-        beq o3wait
-        inc o3pg
-        jmp o3draw
-o3back  lda o3i
-        beq o3wait
-        dec o3pg
-        jmp o3draw
+        cpx pgn
+        beq pgwait
+        inc pgpg
+        jmp pgdraw
+pgback  lda pgi
+        beq pgwait
+        dec pgpg
+        jmp pgdraw
 
-; o3word: the word after the next key, A/Y
-o3word  sta o3kw
-        sty o3kw + 1
+; pgword: the word after the next key, A/Y
+pgword  sta pgkw
+        sty pgkw + 1
         rts
-; o3key: on row 24 at o3kc, the cap at A/Y reversed in cyan, then the word
-o3key   sta dp
+; pgkey: on row 24 at pgkc, the cap at A/Y reversed in cyan, then the word
+pgkey   sta dp
         sty dp + 1
         lda #24
         sta prow
-        lda o3kc
+        lda pgkc
         sta pcolm
         lda #CYAN
         sta pcl
@@ -218,103 +218,103 @@ o3key   sta dp
         sta pcolm
         lda #LGREY
         sta pcl
-        lda o3kw
+        lda pgkw
         sta dp
-        lda o3kw + 1
+        lda pgkw + 1
         sta dp + 1
         jmp prints
 
 ; ------------------------------------------------------------------ the walker
-; o3walk: the objects at zd, to O_END
-o3walk  jsr o3nb
+; pgwalk: the objects at zd, to O_END
+pgwalk  jsr pgnb
         bne +
         rts
 +       cmp #O_TEXT
         bne +
-        jsr o3rc
-        jsr o3nb
+        jsr pgrc
+        jsr pgnb
         sta pcl
-        jsr o3str
-        jmp o3walk
+        jsr pgstr
+        jmp pgwalk
 +       cmp #O_KEY
         bne +
-        jsr o3rc
+        jsr pgrc
         lda #CYAN
         sta pcl
         lda #$80
         sta prev
-        jsr o3str
+        jsr pgstr
         lda #0
         sta prev
-        jmp o3walk
+        jmp pgwalk
 +       cmp #O_QR
         bne +
-        jsr o3rc
-        jsr o3qr
-        jmp o3walk
+        jsr pgrc
+        jsr pgqr
+        jmp pgwalk
 +       cmp #O_BOX
         bne +
-        jsr o3rc
-        jsr o3nb
+        jsr pgrc
+        jsr pgnb
         sta bh
-        jsr o3nb
+        jsr pgnb
         sta bw
-        jsr o3nb
+        jsr pgnb
         sta pcl
         jsr box
-        jmp o3walk
+        jmp pgwalk
 +       cmp #O_CHAR
         bne +
-        jsr o3rc
-        jsr o3nb
+        jsr pgrc
+        jsr pgnb
         sta pcl
-        jsr o3nb
+        jsr pgnb
         jsr putc
-        jmp o3walk
+        jmp pgwalk
 +       cmp #O_CALL
         bne +
-        jsr o3nb
-        sta o3jsr + 1
-        jsr o3nb
-        sta o3jsr + 2
+        jsr pgnb
+        sta pgjsr + 1
+        jsr pgnb
+        sta pgjsr + 2
         lda zd                  ; (zd kept: the routine may use it)
         pha
         lda zd + 1
         pha
-o3jsr   jsr $ffff
+pgjsr   jsr $ffff
         pla
         sta zd + 1
         pla
         sta zd
-        jmp o3walk
-+       jsr o3rc                ; O_PTR
-        jsr o3nb
+        jmp pgwalk
++       jsr pgrc                ; O_PTR
+        jsr pgnb
         sta pcl
-        jsr o3nb
+        jsr pgnb
         sta dp
-        jsr o3nb
+        jsr pgnb
         sta dp + 1
         jsr prints
-        jmp o3walk
+        jmp pgwalk
 
-; o3nb: the next byte at zd (Z set if 0)
-o3nb    ldy #0
+; pgnb: the next byte at zd (Z set if 0)
+pgnb    ldy #0
         lda (zd), y
         inc zd
         bne +
         inc zd + 1
 +       tay
         rts
-; o3rc: prow, pcolm from the next two bytes (reversing off)
-o3rc    jsr o3nb
+; pgrc: prow, pcolm from the next two bytes (reversing off)
+pgrc    jsr pgnb
         sta prow
-        jsr o3nb
+        jsr pgnb
         sta pcolm
         lda #0
         sta prev
         rts
-; o3str: the text at zd, and zd past it
-o3str   lda zd
+; pgstr: the text at zd, and zd past it
+pgstr   lda zd
         sta dp
         lda zd + 1
         sta dp + 1
@@ -327,38 +327,38 @@ o3str   lda zd
         inc zd + 1
 +       rts
 
-        !if O3SET = 0 {
-; o3qr: the QR code's 13 rows of 13 from prow/pcolm, white
-o3qr    lda pcolm
-        sta o3qc
+        !if PART = 0 {
+; pgqr: the QR code's 13 rows of 13 from prow/pcolm, white
+pgqr    lda pcolm
+        sta pgqc
         lda #0
-        sta o3q
+        sta pgq
         lda #WHITE
         sta pcl
---      lda o3qc
+--      lda pgqc
         sta pcolm
         lda #13
-        sta o3qn
--       ldx o3q
-        lda o3qrd, x
+        sta pgqn
+-       ldx pgq
+        lda pgqrd, x
         jsr putc
-        inc o3q
-        dec o3qn
+        inc pgq
+        dec pgqn
         bne -
         inc prow
-        lda o3q
+        lda pgq
         cmp #169
         bne --
         rts
         } else {
-o3qr    rts
+pgqr    rts
         }
 
-        !if O3SET = 0 {
+        !if PART = 0 {
 ; ------------------------------------------------------------------ the machine
-; o3hw (About, rows 19-20): the Ultimate's name (start-up asked it) and
+; pghw (About, rows 19-20): the Ultimate's name (start-up asked it) and
 ; the view, a line between them; the network under them
-o3hw    lda #19
+pghw    lda #19
         sta prow
         lda #1
         sta pcolm
@@ -403,33 +403,33 @@ t_o3vc  !raw "Ultimate view", 0
 t_o3vs  !raw "Standard view", 0
         }
 
-o3pg    !byte 0
-o3i     !byte 0
-o3n     !byte 0
-o3kc    !byte 0
-o3kw    !word 0
-o3q     !byte 0
-o3qn    !byte 0
-o3qc    !byte 0
-o3pgt   !raw "Page 1/3", 0
+pgpg    !byte 0
+pgi     !byte 0
+pgn     !byte 0
+pgkc    !byte 0
+pgkw    !word 0
+pgq     !byte 0
+pgqn    !byte 0
+pgqc    !byte 0
+pgpgt   !raw "Page 1/3", 0
 t_o3plus !raw "+", 0
 t_o3minus !raw "-", 0
 t_o3next !raw "Next page", 0
 t_o3prev !raw "Prev page", 0
 
 ; ------------------------------------------------------------------ the pages
-        !if O3SET = 0 {
+        !if PART = 0 {
 O3PAGES = 3
-o3tlo   !byte <t_o3a1, <t_o3a2, <t_o3a3
-o3thi   !byte >t_o3a1, >t_o3a2, >t_o3a3
-o3ilo   !byte <o3about1, <o3about2, <o3about3
-o3ihi   !byte >o3about1, >o3about2, >o3about3
+pgtlo   !byte <t_o3a1, <t_o3a2, <t_o3a3
+pgthi   !byte >t_o3a1, >t_o3a2, >t_o3a3
+pgilo   !byte <pgabout1, <pgabout2, <pgabout3
+pgihi   !byte >pgabout1, >pgabout2, >pgabout3
 t_o3a1  !raw "About", 0
 t_o3a2  !raw "The StrikeTerm Family", 0
 t_o3a3  !raw "Thanks", 0
 
 ; About 1: the QR code (chriskewl.com) and, beside it, what this is
-o3about1
+pgabout1
         !byte O_QR, 3, 0
         !byte O_TEXT, 4, 15, WHITE
         !raw "StrikeTerm", 0
@@ -454,11 +454,11 @@ o3about1
         !byte O_PTR, 18, 12, DGREY
         !word t_ver
         !byte O_CALL
-        !word o3hw
+        !word pghw
         !byte O_END
 
 ; About 2: where StrikeTerm comes from, three boxes joined by a line
-o3about2
+pgabout2
         !byte O_BOX, 3, 0, 5, 40, MGREY
         !byte O_TEXT, 4, 2, WHITE
         !raw "Novaterm", 0
@@ -495,7 +495,7 @@ o3about2
         !byte O_END
 
 ; About 3: thanks, a name in its own color and what they did under it
-o3about3
+pgabout3
         !byte O_TEXT, 3, 2, LBLUE
         !raw "Nick Rossi", 0
         !byte O_TEXT, 4, 4, LGREY
@@ -527,19 +527,19 @@ o3about3
         !byte O_END
 
 ; the QR code
-o3qrd
+pgqrd
 !source "qrcode.asm"
         } else {
 O3PAGES = 2
-o3tlo   !byte <t_o3h, <t_o3h
-o3thi   !byte >t_o3h, >t_o3h
-o3ilo   !byte <o3help1, <o3help2
-o3ihi   !byte >o3help1, >o3help2
+pgtlo   !byte <t_o3h, <t_o3h
+pgthi   !byte >t_o3h, >t_o3h
+pgilo   !byte <pghelp1, <pghelp2
+pgihi   !byte >pghelp1, >pghelp2
 t_o3h   !raw "Help", 0
 
 ; Help 1: keys joined in one cap are pressed together (C= F1); keys with
 ; a gap between them are either one (F1 F7)
-o3help1
+pghelp1
         !byte O_TEXT, 3, 1, WHITE
         !raw "Board list", 0
         !byte O_KEY, 4, 2
@@ -597,7 +597,7 @@ o3help1
         !byte O_END
 
 ; Help 2
-o3help2
+pghelp2
         !byte O_TEXT, 3, 1, WHITE
         !raw "Scrolling back", 0
         !byte O_KEY, 4, 2
@@ -649,8 +649,8 @@ o3help2
         }                       ; (all but the writer)
         }                       ; (all but the fonts)
 
-o3end
-        !if o3end - OVL > OVLEND - OVL { !error "a part of st-ultimate.ovl is too big for OVL" }
-        !if O3SET < 8 {         ; (all but the last padded: each OVL's size)
-        !fill OVLEND - o3end, 0
+pgend
+        !if pgend - OVL > OVLEND - OVL { !error "a part of st-ultimate.ovl is too big for OVL" }
+        !if PART < 8 {         ; (all but the last padded: each OVL's size)
+        !fill OVLEND - pgend, 0
         }
