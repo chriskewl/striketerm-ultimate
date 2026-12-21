@@ -171,10 +171,10 @@ cmoved  jsr cseen               ; (scrolled: everything again)
 ; and the scroll bar when it's longer than the window
 CWTOP   = 3                     ; the window: rows 3-19
 CWIN    = 17
-CVROWS  = 13                    ; the list's rows (settings and lines)
-CFNAME  = 14                    ; settings' names from column 14 (the
-                                ; groups' names at 1, on their first's row)
-CFV2    = 26                    ; values from column 26 (< at 25; 12 at most)
+CVROWS  = 17                    ; the list's rows (groups and lines)
+CFNAME  = 3                     ; settings' names from column 3 (the groups'
+                                ; names at 1, on rows of their own)
+CFV2    = 16                    ; values from column 16 (< at 15)
 
 ; cvis: virtual row A on the screen? carry clear and A the screen's row
 cvis    sec
@@ -232,7 +232,7 @@ cfall   lda #2                  ; (rows 2-20 cleared)
         sta prow
         lda #1
         sta pcolm
-        lda #MGREY
+        lda #WHITE
         sta pcl
         ldx cgx
         lda cgnlo, x
@@ -312,7 +312,7 @@ cfb9    rts
 
 ctop    !byte 0
 cgx     !byte 0
-cgrow   !byte 0, 6, 8, 11       ; the groups' rows
+cgrow   !byte 0, 7, 10, 14      ; the groups' rows
 cgnlo   !byte <t_cgterm, <t_cglist, <t_cgsav, <t_cgxfr
 cgnhi   !byte >t_cgterm, >t_cglist, >t_cgsav, >t_cgxfr
 t_cgterm !raw "Terminal", 0
@@ -521,8 +521,8 @@ cfld    !byte 0
 cfx     !byte 0
 clast   !byte 0
 
-cfrow   !byte 0, 1, 2, 3, 4, 6, 8, 9, 11, 12 ; (the list's rows; cgrow:
-                                ; the groups' names, on their firsts' rows)
+cfrow   !byte 1, 2, 3, 4, 5, 8, 11, 12, 15, 16 ; (the list's rows: cgrow,
+                                ; the groups' names)
 cfcount !byte 3, 2, 2, 7, 2, 2, 3, 5, 2, 2 ; values a field has
 cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 21, 26, 5 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
@@ -549,16 +549,16 @@ t_coff  !raw "Off", 0
 t_con   !raw "On", 0
 t_csteady !raw "Steady", 0
 t_cblink !raw "Blinking", 0
-t_cv64  !raw "Max Speed", 0
-t_cvstd !raw "1 MHz", 0
-t_cvnone !raw "1 MHz", 0
+t_cv64  !raw "Ultimate, Max Speed", 0
+t_cvstd !raw "Standard, 1 MHz", 0
+t_cvnone !raw "Standard (No Turbo)", 0
 t_chcur !raw "The terminal's cursor: Off by default", 0
-t_chview !raw "The turbo at full speed, or 1 MHz.", 0
+t_chview !raw "Ultimate: the turbo at full speed.", 0
 t_cfspd !raw "Baud Rate", 0
 t_cfpal !raw "ANSI Colors", 0
 t_cpc   !raw "PC Colors", 0
 t_cc64  !raw "C64 Colors", 0
-t_cpnone !raw "C64 Colors", 0
+t_cpnone !raw "C64 (Default Palette)", 0
 t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0
 t_chspd !raw "Slower: art plays as on a modem.", 0
 t_sfull !raw "Full", 0
@@ -584,8 +584,8 @@ chsvhi  !byte >t_chstu, >t_chsav, >t_chnone
 t_chnone !raw "No screen saver.", 0
 t_chdel !raw "How long idle before it starts.", 0
 t_cfaft !raw "When Done", 0
-t_cbtb  !raw "Board", 0
-t_cres  !raw "Results", 0
-t_chaft !raw "After a transfer: Board or Results.", 0
+t_cbtb  !raw "Back to Board", 0
+t_cres  !raw "Show Results", 0
+t_chaft !raw "After a good transfer, back to board.", 0
 t_cfauto !raw "Auto-Start", 0
 t_chauto !raw "Starts Zmodem, Kermit, Multi-Punter.", 0
