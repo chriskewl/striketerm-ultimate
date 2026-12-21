@@ -20,6 +20,7 @@ mcar    !byte 0                 ; 1: the carrier's been seen (DCD), so its
 mlt     !byte 0                 ; since this jiffy
 mflt    !byte 0                 ; $80: NO CARRIER looked for (mrecv)
 mmi     !byte 0                 ; how much of it's been seen (held)
+mst     !byte $20               ; the ACIA's status, as the NMI last read it
 mnh     !byte 0                 ; line ends held before it
 mhold   !byte 0, 0, 0, 0
 bmodem  !byte 0                 ; the session's board: 1 called by modem
@@ -36,9 +37,10 @@ cvnmi   bit mon
         pha
         lda #$35                ; (the I/O chips in, whatever was mapped)
         sta $01
-mns     lda $de01               ; the status (reading it lets the NMI go)
-        and #$08                ; a byte in?
-        beq +
+mns     lda $de01               ; the status (reading it lets the NMI go;
+        sta mst                 ; kept: read nowhere else in a call, a read
+        and #$08                ; can eat a byte's NMI, and the next byte
+        beq +                   ; overruns it) a byte in?
 mnd     lda $de00
         ldx mwp
         sta MRING, x
@@ -111,7 +113,7 @@ mrecv   cmp #239                ; (at most 239: room left for what the
         bne +                   ; left out once it is; CONFIG: Hide)
         lda mcar
         beq +
-mfd     lda $de01
+mfd     lda mst
         and #$20
         beq +
         ldx #$80
@@ -197,7 +199,7 @@ mrend   dey
         dey
         sta (dp), y
         bne mrok                ; bytes: fine
-mrs     lda $de01               ; none: still a carrier?
+mrs     lda mst                 ; none: still a carrier?
         and #$20                ; (DCD: 0 when there is)
         bne +
         lda #1
