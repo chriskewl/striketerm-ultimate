@@ -16,7 +16,8 @@ mon     !byte 0                 ; $80: a modem call's ACIA in use
 mrp     !byte 0                 ; the ring's read and write places
 mwp     !byte 0
 mcar    !byte 0                 ; 1: the carrier's been seen (DCD), so its
-                                ; going is the board hanging up
+                                ; going is the board hanging up; 2: gone
+mlt     !byte 0                 ; since this jiffy
 bmodem  !byte 0                 ; the session's board: 1 called by modem
 
 ; cvnmi: the NMI: RESTORE (nothing), or the ACIA with a byte in. With the
@@ -129,8 +130,20 @@ mrs     lda $de01               ; none: still a carrier?
         lda #1
         sta mcar
         bne mrok
-+       lda mcar                ; seen and gone: the board hung up
-        beq mrok
++       lda mcar                ; seen and gone for a second and a half
+        beq mrok                ; (not a moment's flicker while the modem
+        cmp #2                  ; waits): the board hung up
+        beq +
+        lda #2
+        sta mcar
+        lda $a2
+        sta mlt
+        bne mrok
++       lda $a2
+        sec
+        sbc mlt
+        cmp #90
+        bcc mrok
         lda #0
         sta online
         sec
