@@ -70,7 +70,7 @@ svreset lda #0
 svcheck lda online              ; a live call: never, and from 0 after it
         bne svreset
         lda cfsav               ; CONFIG: None
-        cmp #2
+        cmp #3
         beq svnot
         ldx cfdel
         lda svsec + 1
@@ -130,7 +130,12 @@ saver   lda zd                  ; (the screen's caller may hold these)
         eor $d012
         sta svseed
         jsr svpick
-svnext  jsr svplace
+svnext  lda cfsav               ; (the Clock: the time again each hop)
+        cmp #2
+        bne +
+        jsr clkpoll
+        jsr svpick
++       jsr svplace
         lda #SVHOP
         sta svhop
 svwait  jsr $ffe4               ; (the keys: the interrupt scans them)
@@ -272,7 +277,10 @@ svpick  ldx #SVBN - 1
         bpl -
         lda cfsav
         beq svpstu
-        lda #SVW                ; Rainbow 64: its color by column
+        cmp #2
+        bne +
+        jmp svpclk
++       lda #SVW                ; Rainbow 64: its color by column
         sta svw
         lda #SVH
         sta svh
@@ -352,6 +360,71 @@ svcolr  ldy #10                 ; (StrikeTerm's 10 cells: color A)
         dey
         bne -
         rts
+
+; svpclk: the Clock (10 x 2): the time over the date, each centered, from
+; the Ultimate's clock (clock.asm's ctxt: "Sun Dec 20, 6:12 PM"); no clock:
+; the logo
+svpclk  lda clkok
+        bne +
+        jmp svpstu
++       lda #10
+        sta svw
+        lda #2
+        sta svh
+        ldx #0                  ; the date (to the ','): row 1, light grey
+        lda #','
+        ldy #10
+        sty svcrow
+        ldy #LGREY
+        jsr svcen
+        inx                     ; (", ")
+        inx
+        lda #0                  ; the time: row 0, white
+        ldy #0
+        sty svcrow
+        ldy #WHITE
+; svcen: ctxt from X to the character A, centered in row svcrow (0 or
+; 10) of the 10-wide box, color Y; X after it
+svcen   sta svcend
+        sty svccl
+        stx svcx
+        ldy #0                  ; its length
+-       lda ctxt, x
+        cmp svcend
+        beq +
+        cmp #0
+        beq +
+        inx
+        iny
+        cpy #10
+        bne -
++       sty svleft
+        lda #10                 ; from (10 - length) / 2
+        sec
+        sbc svleft
+        lsr
+        clc
+        adc svcrow
+        tay
+        ldx svcx
+-       lda ctxt, x
+        cmp svcend
+        beq +
+        cmp #0
+        beq +
+        jsr asc2scr
+        sta svbc, y
+        lda svccl
+        sta svbk, y
+        inx
+        iny
+        dec svleft
+        bne -
++       rts
+svcend  !byte 0
+svccl   !byte 0
+svcx    !byte 0
+svcrow  !byte 0
 
 ; svtext: the text at A (lo) / X (hi) into svbc from Y on; Y after it
 svtext  sta svtp + 1

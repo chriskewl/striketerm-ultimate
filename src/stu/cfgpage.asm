@@ -67,7 +67,7 @@ ckeys   jsr GETIN
         beq *+5
         jmp cmoved
         ldx csav
-        cpx #2
+        cpx #3
         beq *+5
         jmp cmoved
         inc cfld
@@ -82,7 +82,7 @@ ckeys   jsr GETIN
         beq *+5
         jmp cmoved
         ldx csav
-        cpx #2
+        cpx #3
         beq *+5
         jmp cmoved
         dec cfld
@@ -425,7 +425,7 @@ cvgrey  sta dp
         cpx #CF_DEL             ; (the delay, with no saver: grey)
         bne +
         ldy csav
-        cpy #2
+        cpy #3
         bne +
         sec
         rts
@@ -436,7 +436,7 @@ cvgrey  sta dp
 cgrey   cpx #CF_DEL
         bne +
         ldy csav
-        cpy #2
+        cpy #3
         bne +
         lda #DGREY
 +       rts
@@ -523,15 +523,15 @@ clast   !byte 0
 
 cfrow   !byte 1, 2, 3, 4, 5, 8, 11, 12, 15, 16 ; (the list's rows: cgrow,
                                 ; the groups' names)
-cfcount !byte 3, 2, 2, 7, 2, 2, 3, 5, 2, 2 ; values a field has
-cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 21, 26, 5 ; its first in cvallo / cvalhi
+cfcount !byte 3, 2, 2, 7, 2, 2, 4, 5, 2, 2 ; values a field has
+cfbase  !byte 0, 3, 5, 7, 14, 16, 18, 22, 27, 5 ; its first in cvallo / cvalhi
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
-        !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_cstu, <t_crb64, <t_cnone
+        !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_cstu, <t_crb64, <t_cclock, <t_cnone
         !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30, <t_cbtb, <t_cres
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
-        !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cnone
+        !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cclock, >t_cnone
         !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
 cnamelo !byte <t_cfcur, <t_cfview, <t_cfbar, <t_cfspd, <t_cfpal, <t_cflist, <t_cfsav, <t_cfdel, <t_cfaft, <t_cfauto
 cnamehi !byte >t_cfcur, >t_cfview, >t_cfbar, >t_cfspd, >t_cfpal, >t_cflist, >t_cfsav, >t_cfdel, >t_cfaft, >t_cfauto
@@ -571,6 +571,7 @@ t_cfsav !raw "Style", 0
 t_cfdel !raw "Delay", 0
 t_cstu  !raw "Logo", 0
 t_crb64 !raw "Rainbow 64", 0
+t_cclock !raw "Clock", 0
 t_cnone !raw "None", 0
 t_cd1   !raw "1 Minute", 0
 t_cd2   !raw "2 Minutes", 0
@@ -579,8 +580,9 @@ t_cd10  !raw "10 Minutes", 0
 t_cd30  !raw "30 Minutes", 0
 t_chsav !raw "Rainbow 64 when no call is on.", 0
 t_chstu !raw "The STU logo when no call is on.", 0
-chsvlo  !byte <t_chstu, <t_chsav, <t_chnone
-chsvhi  !byte >t_chstu, >t_chsav, >t_chnone
+t_chclk !raw "The time and date, from the clock.", 0
+chsvlo  !byte <t_chstu, <t_chsav, <t_chclk, <t_chnone
+chsvhi  !byte >t_chstu, >t_chsav, >t_chclk, >t_chnone
 t_chnone !raw "No screen saver.", 0
 t_chdel !raw "How long idle before it starts.", 0
 t_cfaft !raw "When Done", 0

@@ -13,7 +13,7 @@
 ;                                   palette: Ultimate 64 family, C64U) or
 ;                                   the C64's
 ;   list=all | favorites            the board list StrikeTerm starts on
-;   saver=stu | rainbow64 | none    the screen saver (saver.asm)
+;   saver=stu | rainbow64 | clock | none    the screen saver
 ;   delay=1 | 2 | 5 | 10 | 30       minutes idle before it starts
 ;   after=board | results          after a good transfer: back to the
 ;                                   board, or the results page
@@ -31,7 +31,7 @@ cfbar   !byte 0                 ; 0 on, 1 off
 cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
 cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
 cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
-cfsav   !byte 0                 ; 0 STU Logo, 1 Rainbow 64, 2 none
+cfsav   !byte 0                 ; 0 Logo, 1 Rainbow 64, 2 Clock, 3 none
 cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
 cfaft   !byte 0                 ; 0 back to the board, 1 the results
 cfauto  !byte 0                 ; 0 on: Zmodem/Kermit/Multi-Punter start alone
@@ -229,14 +229,17 @@ cfret   rts
         lda ckey2
         cmp #'a'
         bne +
-        ldy #0                  ; saver: stu / rainbow64 / none
+        ldy #0                  ; saver: stu / rainbow64 / clock / none
         lda cval1
         cmp #'r'
         bne ++
-        iny
-++      cmp #'n'
+        ldy #1
+++      cmp #'c'
         bne ++
         ldy #2
+++      cmp #'n'
+        bne ++
+        ldy #3
 ++      sty cfsav
         rts
 +       cmp #'p'
@@ -290,8 +293,9 @@ t_s3    !raw "300", 0
 s_cflist !raw "list=", 0
 s_cfsav !raw "saver=", 0
 s_stu   !raw "stu", 0
-svinilo !byte <s_stu, <s_rb64, <s_none
-svinihi !byte >s_stu, >s_rb64, >s_none
+svinilo !byte <s_stu, <s_rb64, <s_clock, <s_none
+svinihi !byte >s_stu, >s_rb64, >s_clock, >s_none
+s_clock !raw "clock", 0
 s_rb64  !raw "rainbow64", 0
 s_none  !raw "none", 0
 s_cfdel !raw "delay=", 0
