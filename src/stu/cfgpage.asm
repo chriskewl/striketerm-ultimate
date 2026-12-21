@@ -197,13 +197,7 @@ cprv    lda ccur, x
         sec
         sbc #1
 cset    ldy cfld                ; (no turbo: the view stays standard;
-        cpy #CF_BAR             ; no palette: the C64's colors; NTSC: no
-        bne +                   ; status bar)
-        ldy $02a6
-        bne +
-        jmp ckeys
-+       ldy cfld
-        cpy #CF_VIEW
+        cpy #CF_VIEW            ; no palette: the C64's colors)
         bne +
         ldy ok_turbo
         bne +
@@ -506,14 +500,7 @@ cfgv    lda #DGREY
 ; cvalue: dp = field cfx's value's text; carry set when it's grey (no
 ; turbo, no palette, the delay with no saver)
 cvalue  ldx cfx
-        cpx #CF_BAR             ; the status bar, on NTSC
-        bne +
-        lda $02a6
-        bne +
-        lda #<t_cbpal
-        ldy #>t_cbpal
-        bne cvgrey
-+       cpx #CF_VIEW            ; the view, on a machine without the turbo
+        cpx #CF_VIEW            ; the view, on a machine without the turbo
         bne +
         lda ok_turbo
         bne +
@@ -733,7 +720,6 @@ t_cunsv !raw "Unsaved Changes", 0
 t_cfcur !raw "Cursor", 0
 t_cfview !raw "View", 0
 t_cfbar !raw "Status Bar", 0
-t_cbpal !raw "Off  [PAL Only]", 0
 t_coff  !raw "Off", 0
 t_con   !raw "On", 0
 t_csteady !raw "Steady", 0

@@ -442,7 +442,8 @@ irqsv   jsr throt               ; (and the baud rate's allowance,
         lda uifont              ; in the menus: StrikeTerm's font, whatever
         beq nouif               ; a board or C= SHIFT did
         sta $d018
-nouif   lda #ITOP - 6           ; line 29: the info line
+nouif
+irqit   lda #ITOP - 6           ; line 21: the info line (NTSC: lower)
         ldx #8
         jmp irqnext
 irq30   lda svon                ; the saver showing: no info line, no

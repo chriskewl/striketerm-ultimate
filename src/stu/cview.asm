@@ -35,22 +35,20 @@ SYI     = 16                    ; its sprite y: on the C64U its rows on
                                 ; bar's rows 0-8 above, in black
 ITOP    = 27                    ; the line its colors go on (row 9, empty)
 IEND    = 40                    ; under it: the sprites done
-SBLINE  = 262                   ; the bar's first raster line (after
-                                ; ANSI's last background band, 261)
-SBHIDE  = 274                   ; row 9 (empty): the sprites go the band's
-                                ; color, hiding the info line's rows under
-                                ; the bar (they start on row 10)
-SBEND   = 276                   ; the line under the band: 2 lines of it
-                                ; either side of the key caps on the C64U
-                                ; (its sprites show a line lower than
-                                ; VICE's)
-STEXT   = 264                   ; its text (9 lines)
-SY      = STEXT - 256 - 1       ; sprite Y (row 0, a highlight's top,
-                                ; one line above the text) (the video chip compares the
-                                ; line's low 8 bits: 15 is also 271)
+SBLINE  = 264                   ; the bar: 9 lines, its sprites' rows 0-8
+SBEND   = 273                   ; (after ANSI's last background band, 260),
+                                ; the line under it (PAL; NTSC: 261 to 6,
+                                ; its frame's last 9 lines, under 7: sbntsc)
+SY      = SBLINE - 1 - 256      ; sprite Y (a sprite shows from the line
+                                ; after its Y; row 0, a highlight's top, one
+                                ; line above the text) (the video chip
+                                ; compares the line's low 8 bits)
+NTSCUP  = 5                     ; NTSC: the info line this many lines lower
+                                ; (its frame starts at line 30)
 
 ; sbinit: sprite data cleared, the sprites placed and switched on
-sbinit  lda #0
+sbinit  jsr sbntsc
+        lda #0
         tax
 -       sta SPR3, x
         sta SPR3 + $100, x
@@ -77,7 +75,7 @@ sbpos   ldx #7
         tay
         lda bx, x
         sta $d000, y
-        lda #SY
+sbsy    lda #SY
         sta $d001, y
         lda sbcol, x
         sta $d027, x
@@ -100,11 +98,9 @@ tcol    !fill 8, LGREY
 ; sbar (the raster interrupt, line 249): the border opened; the sprite
 ; pointers (ANSI's screen clears its own); the text rebuilt if it changed;
 ; from line 269, the bar's color
-sbar    lda $02a6               ; NTSC: no bar (its frame ends at line 263,
-        beq sbno                ; the bar's at 269: PAL only for now)
-        lda cfbar               ; CONFIG: no bar (the clock still runs)
+sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
         beq +
-sbno    lda #0
+        lda #0
         sta $d015
         jmp stick
 +       lda $d011               ; 24 rows: the bottom border doesn't close
@@ -127,10 +123,10 @@ sbp2    dex
         jsr stick
         lda $d021
         sta sv21
--       lda $d011               ; line 268: past 255, then its low byte
-        bpl -
+-       lda $d011               ; the band's first line (PAL 264, NTSC 261):
+        bpl -                   ; past 255, then its low byte
         lda $d012
-        cmp #<SBLINE
+sbl1    cmp #<SBLINE
         bcc -
         lda sbg                 ; (the turbo set but not running yet,
         ldx ok_turbo            ; the first seconds: no band color, it
@@ -145,16 +141,14 @@ sbp2    dex
         and #$5f                ; idle color is black); bit 7 clear: read
         sta $d011               ; past line 255 it's the raster's, written
                                 ; it would move the next interrupt
--       lda $d012               ; line 274: the sprites the band's color
-        cmp #<SBHIDE            ; (turning them off doesn't stop rows
-        bcc -                   ; already started: the info line's would
-        lda sband               ; show under the bar)
-        !for i, 0, 7 {
-        sta $d027 + i
-        }
--       lda $d012               ; line 276: under the band, the colors
-        cmp #<SBEND             ; back, the sprites black
-        bcc -
+        lda $02a6               ; NTSC: the band runs on past the frame's
+        bne +                   ; end, to line 6, its last shown
+-       lda $d011
+        bmi -
++
+-       lda $d012               ; under the band (PAL 273, NTSC 7): the
+sbl2    cmp #<SBEND             ; colors back, the sprites black (the rows
+        bcc -                   ; under: the info line's, unseen)
         lda #BLACK
         sta $d020
         !for i, 0, 7 {
@@ -162,16 +156,18 @@ sbp2    dex
         }
         lda sv21
         sta $d021
--       lda $d012               ; line 286: the sprites done (21 rows from
-        cmp #<(STEXT + 22)      ; 264); then up to the top border for the
-        bcc -                   ; info line, the next frame's lines 36-44
-        ldx #7
--       txa
+        lda $02a6               ; NTSC: past its last shown line already
+        beq +
+-       lda $d012               ; PAL: the sprites done (21 rows from 264)
+        cmp #<(SBLINE + 21)
+        bcc -
++       ldx #7                  ; then up to the top border for the info
+-       txa                     ; line, the next frame's
         asl
         tay
         lda tx, x
         sta $d000, y
-        lda #SYI
+sbsyi   lda #SYI
         sta $d001, y
         dex
         bpl -
@@ -182,19 +178,42 @@ sbp2    dex
 ; itop: the info line's interrupt (line 34): its color on, then under it
 ; (line 46) the sprites off, for ANSI's backgrounds or nothing
 itop    lda $d012               ; (called a few lines early: the colors
-        cmp #ITOP               ; go on at the start of line 35, straight
+sbit    cmp #ITOP               ; go on at the start of line 35, straight
         bcc itop                ; on, before row 11 on line 36)
         !for i, 0, 7 {
         lda tcol + i
         sta $d027 + i
         }
 -       lda $d012
-        cmp #IEND
+sbie    cmp #IEND
         bcc -
         lda #0
         sta $d015
         rts
 sv21    !byte 0
+
+; sbntsc: an NTSC machine (the KERNAL's $02a6 0): the bar in its frame's
+; last 9 lines (261, 262, then 0-6 after the wrap), the info line NTSCUP
+; lower (its first shown line is 30)
+sbntsc  lda $02a6
+        bne +
+        lda #<261
+        sta sbl1 + 1
+        lda #<261               ; (ANSI's last band lets its sprites go
+        sta sbsy + 1            ; at 261: shown from 262, the text a row
+        lda #1                  ; up in them)
+        sta sbshift
+        lda #7
+        sta sbl2 + 1
+        lda #SYI + NTSCUP
+        sta sbsyi + 1
+        lda #ITOP + NTSCUP
+        sta sbit + 1
+        lda #IEND + NTSCUP
+        sta sbie + 1
+        lda #ITOP - 6 + NTSCUP
+        sta irqit + 1
++       rts
 
 ; sbtop (line 10): 25 rows again, the bitmap back if ANSI's screen shows,
 ; the background back
@@ -744,12 +763,15 @@ interm  !byte 0                 ; 1: the board's screen is showing
 sdraw   lda sbg2                ; (the interrupt paints the bar this color)
         sta sbg
         lda #0                  ; the bar: sprite rows 0-9 from sbuf 0-9
-        ldx #10
-        bne +
+        ldx #10                 ; (NTSC: rows 0-8 from 1-9, the highlights'
+        ldy sbshift             ; top row left out: its frame ends a line
+        bpl +                   ; too soon for it)
 sdrawi  lda #IROW * 3           ; the info line: rows 10-20 from sbuf 0-10
         ldx #11
+        ldy #0
 +       sta sdy0
         stx sdn
+        sty sdx0
         lda #0
         sta ss
 --      lda ss                  ; sprite ss: sd3 / sd2 = its data
@@ -782,7 +804,7 @@ sdrawi  lda #IROW * 3           ; the info line: rows 10-20 from sbuf 0-10
         sta sdb
         lda sdy0
         sta sdy
-        ldx #0
+        ldx sdx0
 -       lda srlo, x             ; sbuf row x
         clc
         adc sdb
@@ -821,6 +843,8 @@ sdcp    lda (sz), y
         jmp --
 +       rts
 sdn     !byte 0
+sdx0    !byte 0
+sbshift !byte 0                 ; 1: NTSC (sdraw)
 sdb     !byte 0
 sdy     !byte 0
 sdr     !byte 0

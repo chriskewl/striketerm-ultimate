@@ -100,8 +100,8 @@ NEW IN 0.4
   View: Ultimate, max speed (the turbo at its top speed: 64 MHz on a
   C64U, 48 on a U64 Elite) or Standard (1 MHz). Without a turbo it
   stays Standard.
-  Status Bar: On or Off. PAL only for now: on an NTSC machine it shows
-  Off [PAL Only], greyed (an NTSC frame ends before the bar's lines).
+  Status Bar: On or Off. PAL and NTSC: a 9-line bar at the bottom of
+  the frame (NTSC's in its last lines, past the wrap to line 0).
   Display Speed: Full, 38400, 19200, 9600, 2400, 1200 or 300. Slower shows
   a board's text at that modem speed, so ANSI art drawn to be watched
   as it arrives plays as it did. Nothing is lost: the rest waits in the
