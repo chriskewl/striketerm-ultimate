@@ -1,0 +1,12 @@
+ANSI Music - a StrikeTerm Ultimate module
+by Chris Kewl - https://chriskewl.com
+
+Plays the tunes some ANSI boards send (ESC[N, ESC[| or ESC[M, then
+GW-BASIC's PLAY language, then Ctrl-N) on the SID, in the background.
+
+Put ansimusic.stm in StrikeTerm's modules/ folder. StrikeTerm lists it on
+its start-up screen; CONFIG's Modules page turns it On or Off. Without it,
+a tune's text is quietly dropped.
+
+It keeps running during calls, so it uses StrikeTerm's module slot (one
+module at a time).

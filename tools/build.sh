@@ -65,5 +65,22 @@ cp "$HERE/dist/boardlist.ini" "$R/"
 cp "$HERE/dist/readme.txt" "$R/readme.txt"
 mkdir -p "$R/downloads"                 # the default folder for downloads
 cp "$HERE/dist/downloads.txt" "$R/downloads/downloads.txt"
+mkdir -p "$R/modules"                   # add-on modules (.stm): downloads of
+cp "$HERE/dist/modules.txt" "$R/modules/modules.txt"   # their own
+# the modules: each src/modules/<name>.asm (not the API or its tables) to
+# build/modules/<name>.stm, and a zip each (modules/<name>.stm)
+M="$B/modules"
+rm -rf "$M"
+mkdir -p "$M"
+for f in "$HERE"/src/modules/*.asm; do
+    n=$(basename "$f" .asm)
+    case "$n" in stmapi|*tab) continue ;; esac
+    ( cd "$HERE/src/modules" && acme -f plain -o "$M/$n.stm" "$n.asm" ) || exit 1
+    mkdir -p "$M/z/modules"
+    cp "$M/$n.stm" "$M/z/modules/"
+    if [ -f "$HERE/src/modules/$n.txt" ]; then cp "$HERE/src/modules/$n.txt" "$M/z/modules/"; fi
+    ( cd "$M/z" && zip -q -r "../stu-$n.zip" modules )
+    rm -rf "$M/z"
+done
 ( cd "$B/release" && rm -f "../striketerm-ultimate-v$VER.zip" && zip -q -r "../striketerm-ultimate-v$VER.zip" st-ultimate )
 echo "wrote $B/striketerm-ultimate-v$VER.zip"

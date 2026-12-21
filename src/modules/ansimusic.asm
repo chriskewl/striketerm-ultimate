@@ -1,47 +1,58 @@
-; StrikeTerm Ultimate - ANSI music on the SID
-; by Chris Kewl
-;
-; ESC[N, ESC[| or ESC[M (no number), then a tune in GW-BASIC's PLAY
-; language, then Ctrl-N ($0e). Played on SID voice 1 in the background,
-; a step each frame from the raster interrupt (mtick).
+; StrikeTerm Ultimate - ANSI music, a module (ansimusic.stm): the tunes
+; some ANSI boards send (ESC[N, ESC[| or ESC[M, then GW-BASIC's PLAY
+; language, then Ctrl-N), played on SID voice 1 in the background, a step
+; each frame from the raster interrupt. Once built into StrikeTerm; a
+; module since 0.4, to try out the module connector.
 ;   A-G (# + sharp, - flat), then a length and dots    a note
 ;   N n    note 0-84 (0: a rest)                        O n  octave 0-6
 ;   < >    octave down / up                             L n  length 1-64
 ;   T n    tempo 32-255 (quarter notes a minute)        P n, R n  a rest
 ;   MN ML MS  normal, legato, staccato (MF MB: taken, nothing changes)
-; Anything else in a tune (a CR, an ESC) means it wasn't one: StrikeTerm
-; drops it and goes on with the text.
+; by Chris Kewl
 
-MBUF    = $8f00                 ; the tune, 255 bytes at most (bank 2,
-                                ; after the background sprites)
+!source "stmapi.asm"
 
-; mstart (acsi): a tune begins
-mstart  jsr mstop
-        lda #5
-        sta astate
+        * = 0
+        !text "STM"
+        !byte STMAPI
+        !byte 1                 ; a slot image
+        !byte 1, 0              ; version 1.0
+        !text "ANSI Music"
+        !fill 16 - 10, 0
+        !text "Plays the tunes ANSI boards send."
+        !fill 38 - 33, 0
+        !word slotend - slot
+        !word 0
+        !fill 8, 0              ; (no settings yet)
+        !fill 128 - *, 0
+
+slot
+        !pseudopc MSLOT {
+        rts                     ; MS_INIT: nothing to set up
+        nop
+        nop
+        jmp mstop               ; MS_STOP
+        jmp mtick               ; MS_TICK
+        jmp mtune               ; MS_TUNE
+        jmp mbyte               ; MS_BYTE
+
+; mtune: a tune begins (StrikeTerm collects it from here)
+mtune   jsr mstop
         lda #0
         sta mlen
         rts
 
-; mcollect (aesc, astate 5): the tune's bytes, till Ctrl-N
-mcollect
-        cmp #$0e
+; mbyte: a byte of the tune (StrikeTerm sends only printable ones and the
+; Ctrl-N that ends it: then it plays)
+mbyte   cmp #$0e
         beq mgo
-        cmp #$20                ; a control character: no tune after all
-        bcc mnot
-        cmp #$7f
-        bcs mnot
         ldx mlen
         cpx #255
         beq +
         sta MBUF, x
         inc mlen
 +       rts
-mnot    ldx #0
-        stx astate
-        jmp anorm               ; (the byte as text)
 mgo     lda #0
-        sta astate
         sta mpos
         sta mtime
         sta mdots
@@ -218,19 +229,12 @@ mrest0  lda mlenv
 mloop   jmp mnext               ; (spaces and the rest: skipped)
 
 ; mplayn: mnote sounding for mtime frames
-mplayn  ldx mnote
-        lda $02a6
-        beq +
-        lda mfpallo, x
+mplayn  jsr mfreq
+        lda mflo
         sta $d400
-        lda mfpalhi, x
+        lda mfhi
         sta $d401
-        jmp ++
-+       lda mfntsclo, x
-        sta $d400
-        lda mfntschi, x
-        sta $d401
-++      lda #$40                ; (a fresh attack each note)
+        lda #$40                ; (a fresh attack each note)
         sta $d404
         lda #$41
         sta $d404
@@ -402,4 +406,54 @@ mdiv    !word 0
 mnum16  !word 0
 mrem    !word 0
 
-!source "musictab.asm"
+
+; mfreq: mnote (0-83, octave 0 C up) as the SID's frequency (mflo/mfhi):
+; octave 5's from the table for this machine's clock, halved for each
+; octave below, doubled for 6 (at most $ffff)
+mfreq   lda mnote
+        ldx #0
+-       cmp #12
+        bcc +
+        sbc #12
+        inx
+        bne -
++       stx moc
+        tax
+        ldy #0                  ; PAL: 0; NTSC: 12 on
+        lda $02a6
+        bne +
+        txa
+        clc
+        adc #12
+        tax
++       lda mf5lo, x
+        sta mflo
+        lda mf5hi, x
+        sta mfhi
+        lda moc
+        cmp #6
+        bcc +
+        asl mflo                ; octave 6: doubled, at most $ffff
+        rol mfhi
+        bcc ++
+        lda #$ff
+        sta mflo
+        sta mfhi
+++      rts
++       eor #$ff                ; 5 - octave halvings
+        sec
+        adc #5
+        tax
+        beq ++
+-       lsr mfhi
+        ror mflo
+        dex
+        bne -
+++      rts
+moc     !byte 0
+mflo    !byte 0
+mfhi    !byte 0
+!source "ansimusictab.asm"
+        }
+slotend
+        !if slotend - slot > $400 { !error "ANSI music is too big for the slot" }

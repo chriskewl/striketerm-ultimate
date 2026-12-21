@@ -276,7 +276,8 @@ boot3_  ldx partst
         ldy #>t_bxfr2
         jsr bmore
 bxdone
-++      lda #23
+++      jsr modpre              ; the modules (modboot.asm)
+        lda #23
         ldx #LGREY
         jsr bcenter0
         !word t_bstart
@@ -389,6 +390,7 @@ xst     !byte 0                 ; st-ultimate.xfr: 0 in, 1 not there, 2
 ; bline: on row bootrow, [tag X] (0 OK, 1 WARN, 2 --, 3 FAILED), then the
 ; text at A/Y; bootrow + 1
 bline   stx btagn
+        jsr bsroom
         pha
         tya
         pha
@@ -429,7 +431,8 @@ bline   stx btagn
         inc bootrow
         rts
 ; bmore: a line more under the text (light grey)
-bmore   pha
+bmore   jsr bsroom
+        pha
         lda bootrow
         sta prow
         lda #9
@@ -440,6 +443,38 @@ bmore   pha
         jsr bprint
         inc bootrow
         rts
+; bsroom: room for a line: past BLAST, the lines (rows 9 to BLAST) move up
+; one and the last row is blank again, as a Linux boot does (the logo and
+; "Starting..." stay). A and Y kept
+BLAST   = 21
+bsroom  ldx bootrow
+        cpx #BLAST + 1
+        bcc ++
+        pha
+        ldx #0                  ; (the top half first: the bottom half's
+-       lda SCREEN + 10 * 40, x ; moves land where it reads)
+        sta SCREEN + 9 * 40, x
+        lda COLRAM + 10 * 40, x
+        sta COLRAM + 9 * 40, x
+        inx
+        cpx #(BLAST - 9) * 40 / 2
+        bne -
+        ldx #0
+-       lda SCREEN + 10 * 40 + 240, x
+        sta SCREEN + 9 * 40 + 240, x
+        lda COLRAM + 10 * 40 + 240, x
+        sta COLRAM + 9 * 40 + 240, x
+        inx
+        cpx #(BLAST - 9) * 40 / 2
+        bne -
+        ldx #39
+        lda #' '
+-       sta SCREEN + BLAST * 40, x
+        dex
+        bpl -
+        dec bootrow
+        pla
+++      rts
 ; bch: the ASCII character A at prow/pcolm
 bch     jsr asc2scr
         jmp putc
@@ -728,3 +763,4 @@ bwhyhi  !byte >t_why0, >t_why1, >t_why2
 t_why0  !raw "(its folder wasn't found)", 0
 t_why1  !raw "(the file isn't there)", 0
 t_why2  !raw "(it has no [board] in it)", 0
+!source "modboot.asm"

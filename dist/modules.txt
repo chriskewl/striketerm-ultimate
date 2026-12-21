@@ -1,0 +1,9 @@
+StrikeTerm Ultimate - modules
+by Chris Kewl
+
+Add-on modules go in this folder: .stm files, each a download of its own
+(see https://chriskewl.com). StrikeTerm lists the ones it finds on its
+start-up screen, and CONFIG's Modules page turns each one On or Off.
+
+StrikeTerm runs the same with none of them. Delete a module's .stm file
+and that feature is simply gone.

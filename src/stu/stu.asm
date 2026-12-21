@@ -45,6 +45,7 @@ FONT_UI = $f000                 ; StrikeTerm's own font
 D018_TERM = $08                 ; screen $c000, font $e000 (+2: $e800)
 D018_UI   = $0c                 ; screen $c000, font $f000
 
+!source "../modules/stmapi.asm" ; (the module API: MSLOT, MBUF, STMSET ...)
 OVL     = $8600                 ; overlays run here (ANSI's background
 OVLEND  = $8f00                 ; sprites' room, BGSPR; up to MBUF)
 OV1KEEP = $d600                 ; overlay 1 kept under the I/O chips,
@@ -3421,7 +3422,7 @@ t_net   !raw "Network: ", 0
 t_backw !raw "Back", 0
 
 !source "boards.asm"
-!source "music.asm"
+!source "modhook.asm"            ; (the resident module: ANSI music, ...)
 !source "saver.asm"
 !source "xfer.asm"
 !source "bgansi.asm"
@@ -3540,3 +3541,4 @@ TAILEND = $a000                 ; (up to the bitmap: ansiinit copies the tail
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)
         !if $8000 + OVLPARTS * (OVLEND - OVL) > SVREU { !error "st-ultimate.ovl's parts run into the saver's copy in the REU (SVREU)" }
+        !if end_of_program > STMSET { !error "the program runs into the module area (STMSET, MSLOT)" }
