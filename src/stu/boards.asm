@@ -1037,8 +1037,8 @@ iniread sta inifn
         clc
         rts
 
-; bnorm: each board's columns as its type gives them for now (C64 40,
-; ANSI 80), and no charset on C64 boards
+; bnorm: each board's columns as its type allows (C64 40 or 80, ANSI 80),
+; and no charset on C64 boards
 bnorm   ldx #0
 -       cpx nboards
         beq ++
@@ -1054,7 +1054,10 @@ bnorm   ldx #0
         jmp +++
 +       ldy #R_CSET
         sta (dp), y
-        ldy #R_COLS
+        ldy #R_COLS             ; (C64: 40 or 80)
+        lda (dp), y
+        cmp #80
+        beq +++
         lda #40
         sta (dp), y
 +++     jsr recput

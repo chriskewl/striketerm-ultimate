@@ -1,7 +1,8 @@
 ; StrikeTerm Ultimate - st-ultimate.ovl, the module file: About (3 pages),
 ; Help (2 pages) and the CONFIG page. Assembled on their own, with the
 ; main program's labels (stusyms.asm, written by tools/build.sh): O3SET 0
-; About, 1 Help, 2 CONFIG, each run at OVL, each OVL's size in the file
+; About, 1 Help, 2 CONFIG, 3 the edit screen, 4 the writer, 5 and 6 the
+; C64 80 and ANSI fonts, each run (or kept) at OVL, each OVL's size in the file
 ; (the last one shorter); start-up keeps them all in the REU. Each page is a table of objects
 ; that one small walker draws: add or move things by editing the tables
 ; by Chris Kewl
@@ -10,6 +11,11 @@
 !source "macros.asm"
 
         * = OVL
+        !if O3SET >= 5 {        ; (the fonts: no code, the stamp at OVL + 3)
+        rts
+        nop
+        nop
+        } else {
         !if O3SET = 4 {
         jmp inisave             ; (the writer: OVL saves; OVL + 5 is Quick
         } else {                ; Connect)
@@ -23,8 +29,16 @@
         }
         }
         }
+        }
         !word end_of_program    ; (OV3ID: the build this file belongs to)
 
+        !if O3SET >= 5 {        ; 5: C64 80's font, 6: ANSI's (afont, at
+        !if O3SET = 5 {         ; OVL + 5, for AFL)
+        !binary "c64font80.bin"
+        } else {
+        !binary "ansifont.bin"
+        }
+        } else {
         !if O3SET = 4 {
         jmp address_            ; (OVL + 5: Quick Connect)
 !source "ov2.asm"
@@ -391,17 +405,17 @@ o3about1
         !word t_ver
         !byte O_TEXT, 6, 15, LGREY
         !raw "by Chris Kewl", 0
-        !byte O_TEXT, 9, 15, LGREY
-        !raw "A BBS terminal for all", 0
         !byte O_TEXT, 10, 15, LGREY
-        !raw "C64 variants, including", 0
+        !raw "A BBS terminal for all", 0
         !byte O_TEXT, 11, 15, LGREY
+        !raw "C64 variants, including", 0
+        !byte O_TEXT, 12, 15, LGREY
         !raw "the Ultimates!", 0
-        !byte O_TEXT, 14, 15, MGREY
+        !byte O_TEXT, 15, 15, MGREY
         !raw "Info and updates:", 0
-        !byte O_TEXT, 15, 15, CYAN
+        !byte O_TEXT, 16, 15, CYAN
         !raw "chriskewl.com", 0
-        !byte O_TEXT, 18, 1, DGREY
+        !byte O_TEXT, 19, 1, DGREY
         !raw "Test build", 0
         !byte O_PTR, 18, 12, DGREY
         !word t_ver
@@ -453,24 +467,26 @@ o3about3
         !byte O_TEXT, 4, 4, LGREY
         !raw "Novaterm, where it all started,", 0
         !byte O_TEXT, 5, 4, LGREY
-        !raw "and for making it free", 0
-        !byte O_TEXT, 7, 2, CYAN
+        !raw "and for making it free;", 0
+        !byte O_TEXT, 6, 4, LGREY
+        !raw "software assets used with permission", 0
+        !byte O_TEXT, 8, 2, CYAN
         !raw "Errol Smith", 0
-        !byte O_TEXT, 8, 4, LGREY
+        !byte O_TEXT, 9, 4, LGREY
         !raw "Finishing Novaterm 10", 0
-        !byte O_TEXT, 10, 2, PURPLE
+        !byte O_TEXT, 11, 2, PURPLE
         !raw "Alwyz", 0
-        !byte O_TEXT, 11, 4, LGREY
+        !byte O_TEXT, 12, 4, LGREY
         !raw "Striketerm 2013 and 2014", 0
-        !byte O_TEXT, 13, 2, LGREEN
+        !byte O_TEXT, 14, 2, LGREEN
         !raw "Gideon Zweijtzer", 0
-        !byte O_TEXT, 14, 4, LGREY
-        !raw "The Ultimate 64, the C64U and", 0
         !byte O_TEXT, 15, 4, LGREY
+        !raw "The Ultimate 64, the C64U and", 0
+        !byte O_TEXT, 16, 4, LGREY
         !raw "the command interface", 0
-        !byte O_TEXT, 17, 2, LRED
+        !byte O_TEXT, 18, 2, LRED
         !raw "SIDAmp", 0
-        !byte O_TEXT, 18, 4, LGREY
+        !byte O_TEXT, 19, 4, LGREY
         !raw "The look and feel of the menus", 0
         !byte O_TEXT, 20, 2, WHITE
         !raw "...and you, for calling!", 0
@@ -597,9 +613,10 @@ o3help2
         }                       ; (the pages: About and Help)
         }                       ; (all but the edit screen)
         }                       ; (all but the writer)
+        }                       ; (all but the fonts)
 
 o3end
         !if o3end - OVL > OVLEND - OVL { !error "a part of st-ultimate.ovl is too big for OVL" }
-        !if O3SET < 4 {         ; (all but the last padded: each OVL's size)
+        !if O3SET < 6 {         ; (all but the last padded: each OVL's size)
         !fill OVLEND - o3end, 0
         }

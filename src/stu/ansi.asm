@@ -140,15 +140,15 @@ atermfresh
         lda #1
         sta amode
         sta acurv
-        lda btype               ; VT102 (type 2): UTF-8, its state new
-        cmp #2
+        jsr afont               ; (C64 80 or ANSI's font in AFL)
+        lda btype               ; VT102 (type 2): UTF-8; its state new
+        cmp #2                  ; (and C64 80's)
         lda #0
         rol
         sta vtmode
-        beq +
         ldx #VT_RESET
         jsr vtcall
-+       lda bcset               ; CP437 or UTF-8
+        lda bcset               ; CP437 or UTF-8
         ora vtmode
         sta ucset
         lda #0
@@ -1212,7 +1212,38 @@ akey    ldx #VT_AKEY            ; (vt102.asm's vakey: the KERNAL out)
         jmp vtcall
 
 ; ------------------------------------------------------------------ state
-amode   !byte 0                 ; 1: the session's board is ANSI
+amode   !byte 0                 ; 1: the session's board is ANSI (or C64 80)
+p80     !byte 0                 ; 1: a C64 board in 80 columns (vt102.asm)
+afcur   !byte 0                 ; the font in AFL: 0 ANSI's, 1 C64 80's
+
+; afont: the font the session needs (p80) into AFL, out of
+; st-ultimate.ovl (part 5 C64 80's, part 6 ANSI's) when it isn't there
+afont   lda p80
+        cmp afcur
+        beq ++
+        pha
+        eor #1                  ; (C64 80: part 5; ANSI: 6)
+        clc
+        adc #5
+        jsr ov3load
+        pla
+        bcs ++                  ; (no file: the font that's there)
+        sta afcur
+        ldx #8
+        ldy #0
+afrd    lda OVL + 5, y
+afwr    sta AFL, y
+        iny
+        bne afrd
+        inc afrd + 2
+        inc afwr + 2
+        dex
+        bne afrd
+        lda #>(OVL + 5)
+        sta afrd + 2
+        lda #>AFL
+        sta afwr + 2
+++      rts
 ucset   !byte 0                 ; 1: it sends UTF-8
 vtmode  !byte 0                 ; 1: the session's board is VT102
 vgfx    !byte 0                 ; 1: DEC's line drawing (ESC ( 0)
@@ -1226,6 +1257,7 @@ VT_KEY  = 9
 VT_GFX  = 12
 VT_RESET = 15
 VT_AKEY = 18
+VT_PET  = 21
 vtcall  stx vtj + 1
         php
         sei

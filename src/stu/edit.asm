@@ -164,7 +164,8 @@ ekeys   jsr GETIN
 +       ldx efld
         lda ekind, x
         cmp #2
-        bcc etext
+        bcs *+5
+        jmp etext
         lda ekey                ; type / columns: RETURN, space, CRSR
         cmp #$0d                ; left or right changes it
         beq +
@@ -179,7 +180,13 @@ ekeys   jsr GETIN
         lda ekind, x
         cmp #2
         beq +
-        jmp ekeys               ; (columns: set by the type)
+        lda ebuf + R_TYPE       ; columns: 40 or 80 on a C64 board (ANSI's
+        bne ++++                ; are 80)
+        lda ebuf + R_COLS
+        eor #40 XOR 80          ; (40 <-> 80)
+        sta ebuf + R_COLS
+        jmp eshow
+++++    jmp ekeys
 +       lda ebuf + R_TYPE       ; C64 -> ANSI -> ANSI UTF-8 -> VT102 -> C64
         beq ++
         cmp #2
@@ -343,9 +350,14 @@ efield  ldx efx
         ldx efx
         cpx efld
         bne +
-        lda ekind, x            ; (the hint: on the type only)
-        cmp #2
+        lda ekind, x            ; (the hint: on the type, and a C64
+        cmp #2                  ; board's columns)
+        beq ++++
+        cmp #3
         bne +
+        lda ebuf + R_TYPE
+        bne +
+++++
         lda pcolm
         clc
         adc plen
@@ -582,7 +594,7 @@ t_hlname !raw "What the list calls it.", 0
 t_hlhost !raw "Its address, as bbs.example.com.", 0
 t_hlport !raw "Telnet's is 23; C64 boards often 6400.", 0
 t_hltype !raw "C64 PETSCII, ANSI PC, VT102 UNIX.", 0
-t_hlcols !raw "Set by the type, for now.", 0
+t_hlcols !raw "C64: 40, or 80 for C128 boards.", 0
 t_hlsave !raw "Where its downloads go.", 0
 t_dfdef !raw "downloads/ (default)", 0
 t_delask !raw "Press F7 again to take it away.", 0

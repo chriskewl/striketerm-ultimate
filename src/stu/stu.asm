@@ -1975,10 +1975,17 @@ waitlist
 
 ; freshterm: a new screen for the session's board: ANSI's or the C64's
 freshterm
-        lda btype
-        beq +
+        ldx #0                  ; (C64 80: a C64 board in 80 columns, on
+        lda btype               ; the ANSI screen)
+        bne +
+        lda bcols
+        cmp #80
+        bne ++
+        inx
++       stx p80
         jmp atermfresh
-+       jmp termfresh
+++      stx p80
+        jmp termfresh
 
 ; ------------------------------------------------------------------ the terminal
 ; termfresh: a new board screen, cleared, in lower/upper case (what C64
@@ -2079,6 +2086,8 @@ tnocbm  txa
         pla
         ldx amode
         beq +
+        ldx p80                 ; (C64 80: PETSCII as it is)
+        bne +
         jsr akey                ; ANSI: as ASCII
         jmp tsent
 +       jsr netsend
@@ -2349,7 +2358,11 @@ tout0   cmp #0
         beq +
         ldx amode
         beq tout64
-        jmp ansiout
+        ldx p80
+        beq +
+        ldx #VT_PET
+        jmp vtcall
++       jmp ansiout
 tout64  jsr sbpet               ; (what scrolls away: scrollback)
         jsr CHROUT
         lda #0                  ; as C64 terminals do after every byte: no
@@ -2724,10 +2737,9 @@ sesspage
         sta pcolm
         lda #LGREY
         sta pcl
-        ldx #40
+        ldx bcols
         lda btype
         beq +
-        ldx #80
         clc
         adc bcset               ; (kind: 1 ANSI, 2 ANSI UTF-8)
 +       jsr kindline
@@ -2936,7 +2948,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 OV3ID   = OVL + 3
-OV3PARTS = 5                    ; About, Help, CONFIG, the edit screen,
+OV3PARTS = 7                    ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect)
 OVLPG   = >(OVLEND - OVL)
 ov3load sta ov3w

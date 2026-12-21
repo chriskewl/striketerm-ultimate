@@ -25,6 +25,19 @@ pages, the .xfr the file transfers, and each only works with its own
 build.
 
 NEW IN 0.4
+- C64 80: C64 boards in 80 columns, for C128 boards that run in 80-column
+  mode (and Synchronet's 80-column PETSCII port). In the board editor,
+  RETURN on a C64 board's Columns picks 40 or 80 (columns=80 in
+  boardlist.ini). It's the C128's 80-column screen: PETSCII on the ANSI
+  screen, in Novaterm's 80-column font (its graphics and both cases), in
+  the C128's 80-column colors (orange shows as dark purple, brown as dark
+  yellow, dark grey as dark cyan, as on a real 128). Reverse, the cursor
+  keys, DEL and INST, upper and lower case, and the C128's tab, line feed
+  and bell work. The C128's underline, flash and ESC codes are left out
+  (SyncTERM leaves them out too, and boards written for it don't send
+  them): they're dropped, not printed. Keys go to the board as PETSCII.
+  Upper and lower case switch for what comes next; what's already on the
+  screen stays as it was.
 - VT102 boards, for UNIX and Linux shells: a fourth Type in the board
   editor (C64, ANSI, ANSI UTF-8, VT102). On top of ANSI it has scrolling
   regions (ESC[r, so full-screen programs like vi, less, top and nano
@@ -94,7 +107,8 @@ NEW IN 0.4
   cap are pressed together (C= F1); keys with a gap are either one (F1 F7).
 - About (F6): three pages: a QR code for chriskewl.com, the Ultimate's
   name (from its firmware), the view and the network address; the
-  StrikeTerm family; thanks. On Help and About, + and - (or the cursor
+  StrikeTerm family; thanks (Novaterm's software assets used with
+  permission). On Help and About, + and - (or the cursor
   keys) change pages.
 - Favorites: * on the board list puts a heart on a board, or takes it
   away; favorites stay where they are in the list. F4 shows only your
@@ -186,7 +200,7 @@ NEW IN 0.2
 - F2 on the board list edits a board: Name, Host, Port, Type (C64,
   ANSI, ANSI UTF-8 or VT102 from 0.4), Columns, Save To, Notes, Hotkey 1-4. CRSR up/down
   moves between fields; RETURN changes Type; Columns follow it (C64 40,
-  ANSI 80 for now). Save To left empty means the downloads folder next to
+  ANSI 80; from 0.4 RETURN makes a C64 board 40 or 80). Save To left empty means the downloads folder next to
   the program. F1 saves, F7 twice deletes, F8 goes back.
   "+ Add a board" at the end of the list makes a new one.
 - Notes (63 characters): anything you want to remember about a board,
