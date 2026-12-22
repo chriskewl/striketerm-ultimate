@@ -43,8 +43,11 @@ SY      = SBLINE - 1 - 256      ; sprite Y (a sprite shows from the line
                                 ; after its Y; row 0, a highlight's top, one
                                 ; line above the text) (the video chip
                                 ; compares the line's low 8 bits)
-NTSCUP  = 5                     ; NTSC: the info line this many lines lower
-                                ; (its frame starts at line 30)
+NTSCUP  = 12                    ; NTSC: the info line this many lines lower:
+                                ; its text on lines 42-50, under the NTSC
+                                ; VIC-II's vertical blanking (13-40), so
+                                ; composite and S-Video show it too (the
+                                ; C64U's HDMI shows from line 30)
 
 ; sbinit: sprite data cleared, the sprites placed and switched on
 sbinit  jsr sbntsc
