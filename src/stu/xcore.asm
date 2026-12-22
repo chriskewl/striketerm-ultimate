@@ -680,8 +680,8 @@ ppage   lda $a2                 ; Time counts from here till a file
         bne -
         rts
 plrow   !byte 4, 5, 7, 11, 12, 13, 14, 16
-pllo    !byte <t_lfile, <t_lsize, <t_ldone, <t_lblk, <t_lerr, <t_lspd, <t_ltime, <t_lfiles
-plhi    !byte >t_lfile, >t_lsize, >t_ldone, >t_lblk, >t_lerr, >t_lspd, >t_ltime, >t_lfiles
+pllo    !byte <t_lfile, <t_lsize, <t_ldone, <t_lblk, <t_lerr, <t_lspd, <t_ltime, <t_xfiles
+plhi    !byte >t_lfile, >t_lsize, >t_ldone, >t_lblk, >t_lerr, >t_lspd, >t_ltime, >t_xfiles
 
 ; ptitle: dp = "Download: Zmodem" (in XTEMP)
 ptitle  ldx #0
@@ -1351,8 +1351,8 @@ dpage   php
         jsr pmmss
         lda #'.'
         jsr pch
-        lda #<t_xdone
-        ldy #>t_xdone
+        lda #<t_ldone
+        ldy #>t_ldone
         ldx #LGREEN
 ++      sta dp
         sty dp + 1
@@ -1416,17 +1416,18 @@ dpage   php
         jsr pstr
         inc dx
         jmp -
-+++     lda xdir                ; downloads: where they went
++++     lda nres                ; under the files: where downloads went,
+        clc                     ; then the errors (bad blocks, sent again)
+        adc #6
+        sta prow
+        lda #MGREY
+        sta pcl
+        lda xdir
         bne +
         lda nres
         beq +
-        clc
-        adc #6
-        sta prow
         lda #2
         sta pcolm
-        lda #MGREY
-        sta pcl
         lda #<t_dsaved
         ldy #>t_dsaved
         jsr pstr
@@ -1435,7 +1436,19 @@ dpage   php
         jsr pstr
         lda #'.'
         jsr pch
-+       rts
+        inc prow
++       lda #2
+        sta pcolm
+        lda #<t_derr
+        ldy #>t_derr
+        jsr pstr
+        lda errs
+        sta num
+        lda errs + 1
+        sta num + 1
+        lda #0
+        sta num + 2
+        jmp printc
 dx      !byte 0
 
 ; clr5: rows X to X + 4 cleared
@@ -1494,9 +1507,9 @@ kdraw   jsr cls
         cmp #2
         bne *+5
         jmp kdfold
-        lda #<t_kfiles          ; "Files": only to look
+        lda #<t_xfiles          ; "Files": only to look
         sta dp
-        lda #>t_kfiles
+        lda #>t_xfiles
         sta dp + 1
         ldx #1
         lda #WHITE
@@ -2643,7 +2656,6 @@ t_xboard !raw "Board", 0
 t_xfiles !raw "Files", 0
 t_xbtn  !raw "  Start  ", 0
 t_hstart !raw "RETURN starts the transfer.", 0
-t_kfiles !raw "Files", 0
 t_kopen !raw "Open", 0
 t_kvhelp !raw "RETURN opens a folder.", 0
 t_kpfold !raw "Pick Folder", 0
@@ -2652,9 +2664,8 @@ t_dname !raw "download.prg", 0
 t_tdir  !raw "Direction", 0
 t_tpro  !raw "Protocol", 0
 t_tfold !raw "Folder", 0
-t_tfile !raw "File", 0
-tnamelo !byte <t_tdir, <t_tpro, <t_tfold, <t_tfile
-tnamehi !byte >t_tdir, >t_tpro, >t_tfold, >t_tfile
+tnamelo !byte <t_tdir, <t_tpro, <t_tfold, <t_lfile
+tnamehi !byte >t_tdir, >t_tpro, >t_tfold, >t_lfile
 t_xdown !raw "Download", 0
 t_xup   !raw "Upload", 0
 t_xnamed !raw "Named by the board", 0
@@ -2662,14 +2673,14 @@ t_xnone !raw "None picked", 0
 t_xmarked !raw " files marked", 0
 t_hdir  !raw "Download from the board, or upload.", 0
 t_hfold !raw "RETURN picks the folder.", 0
-t_hpick !raw "RETURN: pick the file(s) to send.", 0
+t_hpick !raw "RETURN: pick what to send.", 0
 t_xhname !raw "RETURN: the name to save it as.", 0
 t_xhnm2 !raw "Name up to 16, then .prg, .seq or .usr", 0
 t_hnamed !raw "Batch: the board names the files.", 0
 thelplo !byte <t_hdir, 0, <t_hfold
 thelphi !byte >t_hdir, 0, >t_hfold
 t_xpickf !raw "Pick a file first (File: RETURN).", 0
-t_xnamef !raw "Give it a name first (File: RETURN).", 0
+t_xnamef !raw "Name it first (File: RETURN).", 0
 t_xfold !raw "That folder can't be used.", 0
 
 t_pn0   !raw "Punter", 0
@@ -2704,9 +2715,9 @@ t_lsize !raw "Size", 0
 t_ldone !raw "Done", 0
 t_lblk  !raw "Blocks", 0
 t_lerr  !raw "Errors", 0
+t_derr  !raw "Errors: ", 0
 t_lspd  !raw "Speed", 0
 t_ltime !raw "Time", 0
-t_lfiles !raw "Files", 0
 t_bytes !raw " bytes", 0
 t_bps   !raw " bytes a second", 0
 t_xabout !raw ", about ", 0
@@ -2716,12 +2727,11 @@ t_xof    !raw " of ", 0
 t_dok   !raw "Done: ", 0
 t_dfiles !raw " file(s), ", 0
 t_din   !raw " bytes in ", 0
-t_xdone !raw "Done", 0
 t_xfail !raw "Failed", 0
 t_ok    !raw "OK", 0
 t_xfailed !raw "FAILED", 0
 t_dsaved !raw "Saved in ", 0
-t_df0   !raw "It didn't work: the board gave up.", 0
+t_df0   !raw "The board gave up.", 0
 t_df1   !raw "Cancelled.", 0
 t_df2   !raw "The line went.", 0
 dfaillo !byte <t_df0, <t_df1, <t_df2
