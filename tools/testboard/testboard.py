@@ -37,6 +37,8 @@ import zlib
 
 VERSION = "1.1"
 IDLE = 600                      # seconds with no key: hang up
+START = 120                     # seconds to set up the other side (hub tests are slow)
+RZT = "300"                     # lrzsz receivers: tenths of a second a try (default 100)
 UPMAX = 4 * 1024 * 1024         # bytes one upload session may write
 LOG_LOCK = threading.Lock()
 
@@ -473,7 +475,7 @@ class Punter:
     def send_file(self, data, ptype):
         """One file, Punter C1. ptype: 'P' or 'S'."""
         # Phase A: the file type (1 PRG, 2 SEQ, as CCGMS and others send it)
-        if not self.hs(GOO, GOO, tries=60):
+        if not self.hs(GOO, GOO, tries=START):
             raise PunterError("the other side never said GOO")
         self.send_block(p_block(0, 0xffff, bytes([1 if ptype == "P" else 2])))
         self.end_off()
@@ -515,7 +517,7 @@ class Punter:
 
     def recv_file(self):
         """One file, Punter C1: (type 'P'/'S', data)."""
-        self.word(30.0)                           # the sender's GOO
+        self.word(float(START))                   # the sender's GOO
         if not self.hs(GOO, ACK, tries=30):
             raise PunterError("the sender never started")
         tblk = self.recv_block(8)
@@ -799,12 +801,12 @@ class Session:
                 got = Punter(self.line).recv_multi()
             else:
                 argv = {
-                    "Xmodem": ["rx", "-b", "-vv", "upload.bin"],
-                    "Xmodem-CRC": ["rx", "-b", "-c", "-vv", "upload.bin"],
-                    "Xmodem-1K": ["rx", "-b", "-c", "-vv", "upload.bin"],
-                    "Ymodem": ["rb", "-b", "-E", "-vv"],
-                    "Zmodem": ["rz", "-b", "-E", "-R", "-vv"],
-                    "Kermit": ["gkermit", "-X", "-i", "-r", "-w"],
+                    "Xmodem": ["rx", "-b", "-t", RZT, "-vv", "upload.bin"],
+                    "Xmodem-CRC": ["rx", "-b", "-c", "-t", RZT, "-vv", "upload.bin"],
+                    "Xmodem-1K": ["rx", "-b", "-c", "-t", RZT, "-vv", "upload.bin"],
+                    "Ymodem": ["rb", "-b", "-E", "-t", RZT, "-vv"],
+                    "Zmodem": ["rz", "-b", "-E", "-R", "-t", RZT, "-vv"],
+                    "Kermit": ["gkermit", "-X", "-i", "-b", "15", "-r", "-w"],
                 }[pname]
                 rc, msg = run_external(self.line, argv, updir, upload_dir=updir)
                 for fn in sorted(os.listdir(updir)):
