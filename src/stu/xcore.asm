@@ -1278,7 +1278,18 @@ presult php
 
 ; ------------------------------------------------------------------ the done page
 ; dpage: carry from the protocol (set: failed)
-dpage   php
+dpage   bcc dpg0                ; cancelled only after every file came
+        ldx xabort              ; through (the goodbye cut short): done
+        dex
+        bne dpgf
+        lda nbad
+        bne dpgf
+        lda nres
+        bne dpg0 - 1            ; (the clc below)
+dpgf    sec
+        !byte $24               ; (bit zp: skips the clc)
+        clc
+dpg0    php
         ldx #3                  ; the progress page's rows 3-21, cleared
         jsr clr5
         ldx #8
@@ -2296,7 +2307,13 @@ lgetl   lda xlpos
         lda llen
         bne lgetl
         jsr ptick
-        lda $91                 ; RUN/STOP
+        lda $91                 ; RUN/STOP: still down a jiffy later (one
+        cmp #$7f                ; stray reading of the flag isn't a press)
+        bne +
+        lda $a2
+-       cmp $a2
+        beq -
+        lda $91
         cmp #$7f
         bne +
         lda #1
@@ -2671,7 +2688,7 @@ t_xup   !raw "Upload", 0
 t_xnamed !raw "Named by the board", 0
 t_xnone !raw "None picked", 0
 t_xmarked !raw " files marked", 0
-t_hdir  !raw "Download from the board, or upload.", 0
+t_hdir  !raw "Download or upload.", 0
 t_hfold !raw "RETURN picks the folder.", 0
 t_hpick !raw "RETURN: pick what to send.", 0
 t_xhname !raw "RETURN: the name to save it as.", 0
@@ -2696,8 +2713,8 @@ pnamehi !byte >t_pn0, >t_pn1, >t_pn2, >t_pn3, >t_pn4, >t_pn5, >t_pn6, >t_pn7
 t_ph0   !raw "Punter: C64 boards, one file.", 0
 t_ph1   !raw "Multi-Punter: C64 boards, many files.", 0
 t_ph2   !raw "Xmodem: one file, no name or size.", 0
-t_ph3   !raw "Xmodem-CRC: Xmodem, better checked.", 0
-t_ph4   !raw "Xmodem-1K: Xmodem in 1K blocks.", 0
+t_ph3   !raw "Xmodem-CRC: better checked.", 0
+t_ph4   !raw "Xmodem-1K: 1K blocks.", 0
 t_ph5   !raw "Ymodem: names and sizes, many files.", 0
 t_ph6   !raw "Zmodem: one file or many.", 0
 t_ph7   !raw "Kermit: slow but sure, many files.", 0
