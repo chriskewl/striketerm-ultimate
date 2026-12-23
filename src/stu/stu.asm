@@ -546,8 +546,8 @@ ucmd    lda UCTL
         lda #$04                ; not idle: abort what was going on
         sta UCTL
 -       lda UCTL
-        and #$30
-        bne -
+        and #$34                ; until idle and the abort handled (ABORT_P):
+        bne -                   ; one handled later ends the next command
 +       ldx #0
 -       lda CMDBUF, x
         sta UCMD
