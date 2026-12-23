@@ -609,7 +609,10 @@ xwaitc  lda #60
         dec xtries
         bne -
         beq ++
-+       cmp #'C'
++       pha                     ; (the copies sent while we weren't ready
+        jsr xpurge              ; yet: thrown away, or each would read as
+        pla                     ; "again" and send that block twice)
+        cmp #'C'
         bne +
         lda #1
         sta xcrc
@@ -624,6 +627,12 @@ xwaitc  lda #60
 +       cmp #K_CAN
         bne -
 ++      sec
+        rts
+
+; xpurge: whatever the board has sent and we haven't read, gone
+xpurge  ldx #0
+        jsr lget
+        bcc xpurge
         rts
 
 ; y0send: block 0: XNAME, NUL, its size in decimal (128, CRC)

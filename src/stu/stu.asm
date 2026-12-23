@@ -535,7 +535,9 @@ bandcol !byte BLACK
 ; ------------------------------------------------------------------ command interface
 ; (the routines of chriskewl/c64u-2600's loader)
 ; ucmd: send cmdlen bytes of CMDBUF, push, wait for the answer
-ucmd    lda UCTL
+ucmd    lda $a1                 ; (the answer's deadline: from now)
+        sta ut0
+        lda UCTL
         and #$08
         beq +
         lda #$08                ; clear an old error
@@ -564,8 +566,14 @@ unext   lda UCTL
         and #$30
         beq +                   ; idle: the answer was dropped, none to come
         cmp #$20                ; Data Last (nothing more)
-        bne unext
+        beq +
+        lda $a1                 ; nothing from the Ultimate for ~34 s
+        sec
+        sbc ut0                 ; (8 x 4.3): given up on, so a firmware that
+        cmp #8                  ; never answers can't hang STU (the next
+        bcc unext               ; command aborts this one)
 +       rts
+ut0     !byte 0
 
 ; uread: this answer's data to (dp), status text to STAT; cnt += bytes
 uread   ldy #0
@@ -593,7 +601,9 @@ uread   ldy #0
         sta STAT, x
         rts
 
-uack    lda UCTL
+uack    lda $a1                 ; (a packet came: a new deadline)
+        sta ut0
+        lda UCTL
         and #$30
         pha
         lda #$02
