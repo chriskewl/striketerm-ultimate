@@ -562,6 +562,7 @@ uwait   lda UCTL
 unext   lda UCTL
         bmi +                   ; data available
         and #$30
+        beq +                   ; idle: the answer was dropped, none to come
         cmp #$20                ; Data Last (nothing more)
         bne unext
 +       rts
