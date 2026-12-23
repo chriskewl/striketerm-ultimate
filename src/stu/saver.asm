@@ -16,7 +16,7 @@
 ; is never touched (the saver shows on bank 3's text screen).
 
 SVREU   = $f000                 ; the REU, bank 0: the screen, then its colors
-                                ; (above st-ultimate.ovl's parts and CONFIG's keep)
+                                ; (above stu.ovl's parts and CONFIG's keep)
 SVHOP   = 250                   ; frames between hops (5 s PAL, 4 NTSC)
 
 svon    !byte 0                 ; 1: the saver is showing

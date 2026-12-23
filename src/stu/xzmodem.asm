@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate - file transfers: Zmodem (part 3 of st-ultimate.xfr,
+; StrikeTerm Ultimate - file transfers: Zmodem (part 3 of stu.xfr,
 ; run at $8000)
 ; by Chris Kewl
 ;

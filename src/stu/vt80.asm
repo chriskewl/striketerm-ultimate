@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate - the VT area's code for C64 80 boards (st-ultimate
+; StrikeTerm Ultimate - the VT area's code for C64 80 boards (stu
 ; .ovl's part 8, at VTKEEP while one is called): the same entries as
 ; vt102.asm's (VT_*), only C64 80's, the reset and the clock used
 ; by Chris Kewl

@@ -3,7 +3,7 @@
 ; characters put in and taken out, the cursor keys' two modes, DEL for
 ; the DEL key, ESC D / E / M / 7 / 8 / c, the terminal's answer to ESC[c,
 ; and DEC's line drawing (ESC ( 0); and VT52. Run under the KERNAL
-; (VTKEEP): st-ultimate.ovl's part 7, loaded there for every board but
+; (VTKEEP): stu.ovl's part 7, loaded there for every board but
 ; C64 80 ones (part 8, vt80.asm: the same entries). vtcall switches the
 ; KERNAL out, no interrupts, and back; each entry is 3 bytes on from the
 ; last (VT_*).

@@ -1,5 +1,5 @@
 ; StrikeTerm Ultimate - file transfers: Xmodem, Xmodem-CRC, Xmodem-1K and
-; Ymodem (part 2 of st-ultimate.xfr, run at $8000)
+; Ymodem (part 2 of stu.xfr, run at $8000)
 ; by Chris Kewl
 ;
 ; Xmodem: SOH, block number, its complement, 128 bytes, a checksum (or

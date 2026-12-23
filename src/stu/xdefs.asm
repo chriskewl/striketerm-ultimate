@@ -1,7 +1,7 @@
 ; StrikeTerm Ultimate - file transfers: what the core and the protocols share
 ; by Chris Kewl
 ;
-; st-ultimate.xfr holds the core (8K: the transfer pages, the line, the
+; stu.xfr holds the core (8K: the transfer pages, the line, the
 ; files) and four protocol parts (4K each). Start-up keeps them in the
 ; REU's bank 1 from $4000. The session page's F7 (xfer, in xfer.asm) keeps
 ; $8000-$97ff, $9c00-$9fff and $a000-$bfff in bank 1 meanwhile and runs

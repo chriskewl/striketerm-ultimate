@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate - the call: part 10 of st-ultimate.ovl (PART 10), run
+; StrikeTerm Ultimate - the call: part 10 of stu.ovl (PART 10), run
 ; at OVL from the REU (stu.asm's connect). A board is called over the
 ; Ultimate's network (OPEN_TCP), or by modem: the ACIA (6551) CONFIG's
 ; Modem group names, told ATDT host:port (or a phone number, with no port).

@@ -1,7 +1,7 @@
 ; StrikeTerm Ultimate - the modem: an ACIA (6551) at $DE00 or $DF80, the
 ; Ultimate's modem emulation (Ultimate II+, Ultimate 64, C64U), a SwiftLink
 ; or Turbo232, or a WiFi modem on one. What stays in memory during a call;
-; dialing is st-ultimate.ovl's part 10 (dial.asm), which sets the ACIA up
+; dialing is stu.ovl's part 10 (dial.asm), which sets the ACIA up
 ; and points the register addresses below (mns ... mfc) at it.
 ; by Chris Kewl
 ;

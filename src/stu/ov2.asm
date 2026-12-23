@@ -185,7 +185,7 @@ t_dial  !raw "Connect", 0
 ; ------------------------------------------------------------------ the settings file's writer
 ; (esaved brings overlay 2 out first)
 ; inisave: the boards to boardlist.ini in inidir, or (wsset 1: CONFIG's
-; F1, or quitting) the settings to st-ultimate.ini; carry set on an
+; F1, or quitting) the settings to stu.ini; carry set on an
 ; error (STAT has it)
 inisave lda wsset
         beq wsboard
@@ -293,7 +293,7 @@ wsopen  sta inifn
 ++      jmp wtext
 +       rts
 s_hbrd  !raw "; StrikeTerm Ultimate boards - by Chris Kewl", $0a
-        !raw "; (the settings: st-ultimate.ini; see readme.txt)", $0a, 0
+        !raw "; (the settings: stu.ini; see readme.txt)", $0a, 0
 s_hset  !raw "; StrikeTerm Ultimate settings - by Chris Kewl", $0a
         !raw "; (the boards: boardlist.ini; see readme.txt)", $0a, 0
 stat2   !fill 64, 0

@@ -25,7 +25,7 @@
 ;               board switches between them with CHR$(14) / CHR$(142))
 ;   $F000       StrikeTerm's font: mixed case plus the menu graphics
 ;
-; Assemble: acme -f cbm -o st-ultimate.prg stu.asm
+; Assemble: acme -f cbm -o stu.prg stu.asm
 
         !cpu 6502
 
@@ -190,10 +190,10 @@ sbtname !raw "Cottonwood BBS", 0
         lda #1
         sta cfbar
         jsr boot2_              ; the folder and the boards
-        jsr partpre              ; st-ultimate.ovl (into the REU, if any)
+        jsr partpre              ; stu.ovl (into the REU, if any)
         lda #7                  ; (the VT area's code: the clock's there)
         jsr vtimg
-        jsr xpre                ; st-ultimate.xfr (into the REU's bank 1)
+        jsr xpre                ; stu.xfr (into the REU's bank 1)
         jsr boot3_              ; its line, a second, the board list
         lda bootbar
         sta cfbar
@@ -240,7 +240,7 @@ turboon lda ok_turbo
 +       rts
 oldturbo !byte $ff
 
-; loadboards: the boards from st-ultimate.ini (the built-in ones
+; loadboards: the boards from stu.ini (the built-in ones
 ; if there is none, or no command interface)
 loadboards
         !ifdef INITEST {        ; (a test build: a settings file parsed
@@ -1249,7 +1249,7 @@ blf2    jmp edit
         ldy #>t_qdel
         jsr ask
         bcs ++
-        lda #3                  ; (the edit screen's delete: st-ultimate.ovl)
+        lda #3                  ; (the edit screen's delete: stu.ovl)
         jsr partload
         bcs ++
         lda sel
@@ -1878,7 +1878,7 @@ haveterm !byte 0
 sock    !byte 0
 
 ; ------------------------------------------------------------------ connect
-; connect: the call: st-ultimate.ovl's part 10 (dial.asm: the network or
+; connect: the call: stu.ovl's part 10 (dial.asm: the network or
 ; the modem), at OVL
 connect lda #10
         jsr partload
@@ -2834,10 +2834,10 @@ t_plist !raw " Board list ", 0
 ; screen) or the KERNAL (2: setup needed, About) and brought out to OVL
 ; when it's wanted. OVL is ANSI's background sprites: not shown then, and
 ; drawn again when the board's screen is (bgall)
-edit    lda #3                  ; (the edit screen: st-ultimate.ovl's 4th)
+edit    lda #3                  ; (the edit screen: stu.ovl's 4th)
         !byte $2c
 about   lda #0                  ; F6: About, F5: Help, F7: CONFIG (the
-        !byte $2c               ; parts of st-ultimate.ovl, in the REU)
+        !byte $2c               ; parts of stu.ovl, in the REU)
 help    lda #1
         jmp ovpart2             ; (not a skip into CONFIG: its jsr is 3 bytes)
 config  jsr cfkeep               ; (cfgmods.asm at CFMODS: cfkeep)
@@ -2848,7 +2848,7 @@ ovpart2 pha
         bcs +
         jmp OVL                 ; (its first bytes: jmp to its pages)
 +       jmp partmiss
-; cfkeep: CONFIG's modules code (st-ultimate.ovl's 10th part, cfgmods.asm)
+; cfkeep: CONFIG's modules code (stu.ovl's 10th part, cfgmods.asm)
 ; at CFMODS, what's there (the board screen's keep) to the REU first (bank
 ; 0, $e800); cfrest puts it back, cfexit too and goes to the board list
 CFKREU  = >($8000 + 9 * (OVLEND - OVL))
@@ -2885,12 +2885,12 @@ cfdma   stx REUADR + 1
 cfr9    rts
 cfin    !byte 0
 address lda #4                  ; (F5: any address: the writer's part of
-        jsr partload             ; st-ultimate.ovl)
+        jsr partload             ; stu.ovl)
         bcs +
         jmp OVL + 5
 +       jmp partmiss
 
-; wrsave: the settings files written (inisave, st-ultimate.ovl's 5th part);
+; wrsave: the settings files written (inisave, stu.ovl's 5th part);
 ; carry set if they couldn't be
 wrsave  lda #4
         jsr partload
@@ -2913,7 +2913,7 @@ ovload  cmp ovcur
 ovcur   !byte 0
 ovpg    !byte OV1PG, OV2PG
 
-; partload: overlay 3 (A = 0: About) or 4 (1: Help) from st-ultimate.ovl
+; partload: overlay 3 (A = 0: About) or 4 (1: Help) from stu.ovl
 ; in StrikeTerm's folder to OVL; carry set if it isn't there, or isn't
 ; this build's (its bytes 3-4 are this program's end_of_program). The file
 ; is About, padded to OVL's size, then Help; it is assembled with this
@@ -2981,7 +2981,7 @@ partreu  !byte 0                 ; 1: both parts in the REU (bank 0, $8000)
 partst   !byte 0                 ; start-up: 0 there, 1 not there, 2 another
                                 ; version's
 
-; partopen: OPEN_FILE st-ultimate.ovl to read, in StrikeTerm's folder;
+; partopen: OPEN_FILE stu.ovl to read, in StrikeTerm's folder;
 ; carry set if it can't be. (OVL no longer holds an overlay)
 partopen lda #$ff
         sta ovcur
@@ -3030,7 +3030,7 @@ partdma  pha
         sta REUCMD
         rts
 
-; partpre (start-up): st-ultimate.ovl looked at (partst), and with an REU
+; partpre (start-up): stu.ovl looked at (partst), and with an REU
 ; both parts kept there, so Help and About open with no file reading
 partpre  lda #1
         sta partst
@@ -3070,7 +3070,7 @@ partpre  lda #1
 ++
         }
         rts
-s_ovl   !raw "st-ultimate.ovl", 0
+s_ovl   !raw "stu.ovl", 0
 
 ; partmiss: Help or About without its file: a box saying so, a key, the list
 partmiss lda #<t_ovt
@@ -3125,9 +3125,9 @@ p3tab   !byte 18, 2                     ; (row, column, the texts)
         !word t_ov1, t_ov2, t_ov3
         !byte 18, 2
         !word t_nofav, t_nofav1, t_nofav2
-t_ov1   !raw "st-ultimate.ovl isn't there", 0
+t_ov1   !raw "stu.ovl isn't there", 0
 t_ov2   !raw "(or is another version's). It", 0
-t_ov3   !raw "goes next to st-ultimate.prg.", 0
+t_ov3   !raw "goes next to stu.prg.", 0
 ovkeep  !byte >OV1KEEP, >OV2KEEP
 
 ; ------------------------------------------------------------------ quit (F8)
@@ -3221,7 +3221,7 @@ blsave  lda ok_uci
         ldx #22
         lda #LBLUE
         jsr bar
-        jsr wrsave              ; (the writer: st-ultimate.ovl)
+        jsr wrsave              ; (the writer: stu.ovl)
         bcc +++
         ldx #18
         jsr clrin
@@ -3428,7 +3428,7 @@ BIKEEP  = $d000
 bitail
         !pseudopc BIRUN {
 ; ------------------------------------------------------------------ built-in boards
-; used when there is no st-ultimate.ini: name, host (ASCII,
+; used when there is no stu.ini: name, host (ASCII,
 ; 0-terminated), port (word), type (0 C64, 1 ANSI), columns. From the
 ; Telnet BBS Guide, December 2026.
 builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12
@@ -3481,11 +3481,11 @@ hdtail
 hdend
 ; and the overlays (see ovload)
 OV1PG   = 0                     ; (overlay 1, the edit screen: now in
-                                ; st-ultimate.ovl)
+                                ; stu.ovl)
 OV2PG   = 0                     ; (overlay 2, the writer: now in
-                                ; st-ultimate.ovl too)
+                                ; stu.ovl too)
 VTKEEP  = $f800                 ; the VT area, under the KERNAL: VT102 and
-                                ; VT52's code or C64 80's (st-ultimate.ovl's
+                                ; VT52's code or C64 80's (stu.ovl's
                                 ; parts 7 and 8: vt102.asm, vt80.asm)
 ; and the start-up screen, copied to BOOTRUN by ansiinit
 BOOTRUN = $b000
@@ -3504,5 +3504,5 @@ TAILEND = $a000                 ; (up to the bitmap: ansiinit copies the tail
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)
-        !if $8000 + OVLPARTS * (OVLEND - OVL) > $e800 { !error "st-ultimate.ovl's parts run into CONFIG's keep in the REU ($e800; the saver's copy, SVREU, above it)" }
+        !if $8000 + OVLPARTS * (OVLEND - OVL) > $e800 { !error "stu.ovl's parts run into CONFIG's keep in the REU ($e800; the saver's copy, SVREU, above it)" }
         !if end_of_program > STMSET { !error "the program runs into the module area (STMSET, MSLOT)" }

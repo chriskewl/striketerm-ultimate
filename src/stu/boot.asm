@@ -8,7 +8,7 @@
 ; who and when, then a line for each check and each file, [  OK  ] green,
 ; [ WARN ] yellow, [  --  ] grey, [FAILED] red. boot1_ the machine (carry
 ; set: something needed is missing, "Press Any Key to Check Again"),
-; boot2_ the folder and the boards, boot3_ st-ultimate.ovl, then a second
+; boot2_ the folder and the boards, boot3_ stu.ovl, then a second
 ; (or a key) and the board list
 boot1_  jsr cls
         jsr blogo
@@ -232,9 +232,9 @@ boot2_  lda ok_uci
         ldy bwhyhi, x
         jmp bmore
 +       rts
-bdir    !fill 40, 0              ; (the longest: "250 boards (st-ultimate.ini)")
+bdir    !fill 40, 0              ; (the longest: "250 boards (stu.ini)")
 
-; boot3_: st-ultimate.ovl (partst: 0 there, 1 not there, 2 another
+; boot3_: stu.ovl (partst: 0 there, 1 not there, 2 another
 ; version's), then "Starting...", a second or a key
 boot3_  ldx partst
         beq +
@@ -253,7 +253,7 @@ boot3_  ldx partst
 +       lda #<t_bovl
         ldy #>t_bovl
         jsr bline
-++      ldx xst                 ; st-ultimate.xfr: 0 there, 1 not there,
+++      ldx xst                 ; stu.xfr: 0 there, 1 not there,
         bne +                   ; 2 another version's, 3 the REU too small
         lda #<t_bxfr
         ldy #>t_bxfr
@@ -297,7 +297,7 @@ bxfrlo  !byte <t_bnoxfr, <t_bxfrv, <t_bxfrs
 bxfrhi  !byte >t_bnoxfr, >t_bxfrv, >t_bxfrs
 bxfrtag !byte 2, 1, 2
 
-; xpre: st-ultimate.xfr's parts into the REU's bank 1 (xok), a part at a
+; xpre: stu.xfr's parts into the REU's bank 1 (xok), a part at a
 ; time through $8000; xst says how it went
 xpre    lda #1
         sta xst
@@ -384,7 +384,7 @@ xpclose jsr fclose
 xpend   rts
 xpn     !byte 0
 xpg     !byte 0
-xst     !byte 0                 ; st-ultimate.xfr: 0 in, 1 not there, 2
+xst     !byte 0                 ; stu.xfr: 0 in, 1 not there, 2
                                 ; another version's, 3 the REU too small
 
 ; bline: on row bootrow, [tag X] (0 OK, 1 WARN, 2 --, 3 FAILED), then the
@@ -747,16 +747,16 @@ t_bfolder !raw "Folder: ", 0
 t_bboards !raw " boards (boardlist.ini)", 0
 t_bbuilt !raw " built-in boards", 0
 t_bnoini !raw "No boardlist.ini, so:", 0
-t_bovl  !raw "Help, About (st-ultimate.ovl)", 0
-t_bnoovl !raw "No st-ultimate.ovl:", 0
-t_bovlv !raw "st-ultimate.ovl: other version,", 0
+t_bovl  !raw "Help, About (stu.ovl)", 0
+t_bnoovl !raw "No stu.ovl:", 0
+t_bovlv !raw "stu.ovl: other version,", 0
 t_bovl2 !raw "no Help or About", 0
-t_bxfr  !raw "Transfers (st-ultimate.xfr)", 0
-t_bnoxfr !raw "No transfers (st-ultimate.xfr)", 0
-t_bxfrv !raw "st-ultimate.xfr: other version,", 0
+t_bxfr  !raw "Transfers (stu.xfr)", 0
+t_bnoxfr !raw "No transfers (stu.xfr)", 0
+t_bxfrv !raw "stu.xfr: other version,", 0
 t_bxfr2 !raw "no transfers", 0
 t_bxfrs !raw "No transfers (the REU's too small)", 0
-s_xfr   !raw "st-ultimate.xfr", 0
+s_xfr   !raw "stu.xfr", 0
 t_bstart !raw "Starting...", 0
 bwhylo  !byte <t_why0, <t_why1, <t_why2
 bwhyhi  !byte >t_why0, >t_why1, >t_why2
@@ -792,7 +792,7 @@ fonts   lda #$31                ; character ROM at $d000 (I/O off; BASIC
         sta $01
         rts
 
-; cfflow, cfnoc (config.asm's reading of st-ultimate.ini, only at start-up,
+; cfflow, cfnoc (config.asm's reading of stu.ini, only at start-up,
 ; out of room there):
 ; flowcontrol= rtscts / none, nocarrier= hide / show
 cfflow  lda #'n'

@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate - st-ultimate.ovl, the parts file: what the main
+; StrikeTerm Ultimate - stu.ovl, the parts file: what the main
 ; program fetches when it needs it. Each part is assembled on its own, with
 ; the main program's labels (stusyms.asm, written by tools/build.sh), PART
 ; saying which: 0 About, 1 Help, 2 CONFIG, 3 the edit screen, 4 the writer,
@@ -661,7 +661,7 @@ pghelp2
         !byte O_TEXT, 13, 12, LGREY
         !raw "Board list", 0
         !byte O_TEXT, 15, 1, MGREY
-        !raw "Files go in st-ultimate/downloads.", 0
+        !raw "Files go in stu/downloads.", 0
         !byte O_TEXT, 16, 1, MGREY
         !raw "More: chriskewl.com", 0
         !byte O_END
@@ -675,7 +675,7 @@ pghelp2
         }                       ; (all but the call)
 
 pgend
-        !if pgend - OVL > OVLEND - OVL { !error "a part of st-ultimate.ovl is too big for OVL" }
+        !if pgend - OVL > OVLEND - OVL { !error "a part of stu.ovl is too big for OVL" }
         !if PART < 10 {        ; (all but the last padded: each OVL's size)
         !fill OVLEND - pgend, 0
         }

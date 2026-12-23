@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate - file transfers: Kermit (part 4 of st-ultimate.xfr,
+; StrikeTerm Ultimate - file transfers: Kermit (part 4 of stu.xfr,
 ; run at $8000)
 ; by Chris Kewl
 ;

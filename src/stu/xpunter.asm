@@ -1,5 +1,5 @@
 ; StrikeTerm Ultimate - file transfers: Punter (C1) and Multi-Punter
-; (part 1 of st-ultimate.xfr, run at $8000)
+; (part 1 of stu.xfr, run at $8000)
 ; by Chris Kewl
 ;
 ; Steve Punter's C1 protocol, as the C64 terminals and boards run it (see

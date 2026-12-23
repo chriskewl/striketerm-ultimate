@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate - CONFIG's Modules group (st-ultimate.ovl's part 9,
+; StrikeTerm Ultimate - CONFIG's Modules group (stu.ovl's part 9,
 ; run at CFMODS while CONFIG is open: the board screen's keep, which
 ; config saves in the REU first and cfexit puts back). Each module start-up
 ; found (modboot.asm's list, in the REU): its row (name, On / Off, the

@@ -11,16 +11,16 @@ but those haven't been tried yet: if you do, please tell me how it went
 (chriskewl.com).
 
 INSTALL
-Copy the st-ultimate folder to your C64U's SD card or USB stick.
-Run st-ultimate.prg from that folder: the C64U applies
-st-ultimate.cfg (REU on, command interface on, C64U turbo
+Copy the stu folder to your C64U's SD card or USB stick.
+Run stu.prg from that folder: the C64U applies
+stu.cfg (REU on, command interface on, C64U turbo
 registers) while it runs. Your own settings come back when you switch off.
 
 The network must be set up in the C64U's menu (F2) first.
 
 UPDATING: keep your own boardlist.ini (your boards) and
-st-ultimate.ini (your settings) when you copy a new build over the folder. Copy st-ultimate.ovl and
-st-ultimate.xfr with the .prg: the .ovl holds the Help, About and CONFIG
+stu.ini (your settings) when you copy a new build over the folder. Copy stu.ovl and
+stu.xfr with the .prg: the .ovl holds the Help, About and CONFIG
 pages, the .xfr the file transfers, and each only works with its own
 build.
 
@@ -45,7 +45,7 @@ NEW IN 0.4
   Flow Control (RTS/CTS: the modem waits while STU catches up, or
   None, for a modem that ignores RTS) and NO CARRIER (Hide: the
   modem's own NO CARRIER at a call's end isn't printed on the board's
-  screen, the Connection Lost box says it; or Show). In st-ultimate.ini:
+  screen, the Connection Lost box says it; or Show). In stu.ini:
   modem=off/de00/df80, portspeed=38400/19200/9600/2400,
   flowcontrol=rtscts/none, nocarrier=show (hide when it's left out).
   Ultimate: in its menu (F2), Modem Settings: Modem Interface ACIA /
@@ -124,10 +124,10 @@ NEW IN 0.4
   CRSR up/down picks a setting (its name in a cyan bar, its value in
   pink between < >); RETURN, space or CRSR right changes it
   (CRSR left goes back one). F8 goes back using them for now (until you
-  quit); F1 also saves them to st-ultimate.ini, so they stay. Unsaved
+  quit); F1 also saves them to stu.ini, so they stay. Unsaved
   changes show as a red * before F7 Config (and "Unsaved Changes" in
   CONFIG's bar); quitting asks whether to save them first.
-- The settings are a [config] section in st-ultimate.ini:
+- The settings are a [config] section in stu.ini:
   cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
   speed=full/38400/19200/9600/2400/1200/300, colors=pc/c64,
   after=board/results, autostart=on/off, modem=off/de00/df80,
@@ -155,7 +155,7 @@ NEW IN 0.4
   then a line for each check and file: [  OK  ], [ WARN ], [  --  ]
   (optional, not there) or [FAILED]. If something StrikeTerm needs is
   missing (the command interface, the network, the REU), it says how to
-  fix it and checks again when you press a key. st-ultimate.ovl is read
+  fix it and checks again when you press a key. stu.ovl is read
   once here and kept in the REU, so Help, About and CONFIG open at once.
 - Help (F5 on the board list): two pages of keys. Keys joined in one
   cap are pressed together (C= F1); keys with a gap are either one (F1 F7).
@@ -219,9 +219,9 @@ NEW IN 0.4
   screen. DEL on a board deletes it (Yes/No first).
 - ANSI boards: CTRL + A-Z sends codes 1-26 (Ctrl-C, Ctrl-X and so on),
   as a PC does.
-- The program is st-ultimate.prg, with st-ultimate.ovl (Help and
-  About), st-ultimate.xfr (transfers), st-ultimate.cfg, boardlist.ini
-  (the boards) and st-ultimate.ini (the settings), in the st-ultimate folder
+- The program is stu.prg, with stu.ovl (Help and
+  About), stu.xfr (transfers), stu.cfg, boardlist.ini
+  (the boards) and stu.ini (the settings), in the stu folder
   (C64-friendly names).
 
 NEW IN 0.3
@@ -249,7 +249,7 @@ NEW IN 0.2
 - RetroCampus: ANSI on 8088 (CP437), Linux on 8086 (UTF-8), PETSCII on
   6510. On its port 23 menu, 6 is CP437 and 8 is UTF-8.
 - Your boards: boardlist.ini, read at start-up, written when you
-  save a board or a favorite. Your settings: st-ultimate.ini, written
+  save a board or a favorite. Your settings: stu.ini, written
   only when you save CONFIG (F1) or say Yes on quitting. Both are plain
   text: you can edit them on a PC too.
 - F2 on the board list edits a board: Name, Host, Port, Type (C64,

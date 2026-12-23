@@ -1,7 +1,7 @@
 ; StrikeTerm Ultimate - CONFIG (F7 on the board list)
 ; by Chris Kewl
 ;
-; Settings for every board, kept in st-ultimate.ini as a [config]
+; Settings for every board, kept in stu.ini as a [config]
 ; section:
 ;   cursor=off | steady | blink     the terminal's cursor (off: the default)
 ;   view=ultimate | standard        the turbo at its top speed (64 MHz on a

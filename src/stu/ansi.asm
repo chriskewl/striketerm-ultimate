@@ -1167,7 +1167,7 @@ p80     !byte 0                 ; 1: a C64 board in 80 columns (vt102.asm)
 afcur   !byte 0                 ; the font in AFL: 0 ANSI's, 1 C64 80's
 
 ; afont: the font the session needs (p80) into AFL, and the VT area's
-; code (VTKEEP) it needs, out of st-ultimate.ovl when they aren't there:
+; code (VTKEEP) it needs, out of stu.ovl when they aren't there:
 ; part 5 C64 80's font, 6 ANSI's; part 7 VT102 and VT52's code, 8 C64 80's
 afont   lda p80
         cmp afcur
@@ -1188,7 +1188,7 @@ vtimg   cmp vtpart
         sta vtpart
         ldx #>VTKEEP
         ldy #$f0                ; (to $fff0: the vectors stay)
-; ovpart: part A of st-ultimate.ovl (as start-up kept it in the REU) from
+; ovpart: part A of stu.ovl (as start-up kept it in the REU) from
 ; its 6th byte straight to page X, Y the length's low byte ($800: 0;
 ; $7f0: $f0). Not through OVL: fetching there redraws ANSI's bands, whose
 ; sprites are there too. (No REU copy: what's there stays)

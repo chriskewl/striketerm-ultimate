@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate - file transfers: the core (part 0 of st-ultimate.xfr)
+; StrikeTerm Ultimate - file transfers: the core (part 0 of stu.xfr)
 ; by Chris Kewl
 ;
 ; Runs at $a000 (XCORE), called from the session page's F7 (xfer). The

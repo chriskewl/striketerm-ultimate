@@ -1,9 +1,9 @@
-; StrikeTerm Ultimate - the CONFIG page: part 3 of st-ultimate.ovl (run at
+; StrikeTerm Ultimate - the CONFIG page: part 3 of stu.ovl (run at
 ; OVL from the REU). The settings themselves, capply, the ini's [config]
 ; reading (cfkey) and writing (cwrite) stay in config.asm (resident)
 ; by Chris Kewl
 
-; cfgmods.asm's entries (st-ultimate.ovl's 10th part, at CFMODS)
+; cfgmods.asm's entries (stu.ovl's 10th part, at CFMODS)
 MD_INIT = CFMODS
 MD_ROW  = CFMODS + 3
 MD_TOG  = CFMODS + 6
@@ -538,7 +538,7 @@ csave   jsr cuse
         lda #1                  ; modules.ini, if a module changed
         jsr MD_SAVE
         jsr cfrest              ; (the board screen's keep back: stu.asm)
-        inc wsset               ; (esaved: the settings file, st-ultimate.ini)
+        inc wsset               ; (esaved: the settings file, stu.ini)
         jmp esaved              ; (the edit screen's: saving, or its error)
 
 ; cmodk: a module's row: CRSR right its button (if it has a page), left

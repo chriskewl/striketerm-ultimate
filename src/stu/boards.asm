@@ -1,5 +1,5 @@
 ; StrikeTerm Ultimate - the boards: records, the settings file
-; (st-ultimate.ini), finding StrikeTerm's folder, the edit screen
+; (stu.ini), finding StrikeTerm's folder, the edit screen
 ; by Chris Kewl
 
 ; ------------------------------------------------------------------ records
@@ -9,7 +9,7 @@ MAXB    = MAXBR                 ; every Ultimate has one), MAXBR in its
                                 ; a time to RECBUF ($7700-$77ff)
         !if <BOARDS != 0 { !error "BOARDS must start a page (recptr adds only to its high byte)" }
 MAXBR   = 128                   ; with an REU: 256 each, bank 0 below $8000
-                                ; (st-ultimate.ovl's parts are at $8000)
+                                ; (stu.ovl's parts are at $8000)
 RECBUF  = BOARDS                ; (the REU's record comes out here)
 R_NAME  = 0                     ; 24: 23 + 0
 R_HOST  = 24                    ; 64: 63 + 0
@@ -261,8 +261,8 @@ fclose  lda #$03
 ; ------------------------------------------------------------------ StrikeTerm's folder
 ; findhome: inidir = StrikeTerm's folder. First the folder the menu
 ; started it from (COPY_UI_PATH, $15; firmware without it answers with an
-; error and nothing moves): there if st-ultimate.ini or our own
-; st-ultimate.ovl is; else its st-ultimate folder, else a search of the
+; error and nothing moves): there if stu.ini or our own
+; stu.ovl is; else its stu folder, else a search of the
 ; drives (3 folders deep) for that folder; if none, where it started (the
 ; ini is made there on the first save)
 findhome
@@ -319,7 +319,7 @@ s_hint  +hintraw
         bcs +
         jmp homeis
 +
-        jsr locload             ; where it was last (st-ultimate.loc)?
+        jsr locload             ; where it was last (stu.loc)?
         bcs +
         inc fhloc
         jmp homeis
@@ -364,10 +364,10 @@ homeis  jsr wclear              ; (the step line blank again)
 +       rts
 fhloc   !byte 0
 fbset   !byte 0                 ; 1: fbpath holds a folder with another
-fbpath  = OVL                   ; version's st-ultimate.ovl (OVL: unused
-                                ; until partpre, after this)                 ; 1: found through st-ultimate.loc
+fbpath  = OVL                   ; version's stu.ovl (OVL: unused
+                                ; until partpre, after this)                 ; 1: found through stu.loc
 
-; ------------------------------------------------------------------ st-ultimate.loc
+; ------------------------------------------------------------------ stu.loc
 ; StrikeTerm's folder, remembered in the Ultimate's Home Directory (the
 ; menu's setting; COPY_HOME_PATH, $17), so it isn't searched for each start
 ; (until $15 tells it: issue 1185)
@@ -377,7 +377,7 @@ lochome lda #$17
         jsr dos
         jmp dosok
 
-; locload: the folder st-ultimate.loc names, if it has our own .ovl;
+; locload: the folder stu.loc names, if it has our own .ovl;
 ; carry clear and that the current folder if so
 locload jsr lochome
         bcs ++
@@ -425,7 +425,7 @@ locload jsr lochome
 +       sec
 ++      rts
 
-; locsave: inidir into st-ultimate.loc in the Home Directory (if any)
+; locsave: inidir into stu.loc in the Home Directory (if any)
 locsave jsr lochome
         bcs +
         lda #$02                ; OPEN_FILE, write, create always
@@ -455,7 +455,7 @@ locsave jsr lochome
 +       rts
 locn    !byte 0
 locp    !fill 96, 0
-s_loc   !raw "st-ultimate.loc", 0
+s_loc   !raw "stu.loc", 0
 
 ; cdhome: CHANGE_DIR inidir; carry clear if it worked
 cdhome  lda #<inidir
@@ -464,7 +464,7 @@ cdhome  lda #<inidir
         sta zs + 1
         jmp cdstr
 
-; walk: (c64u-2600's search) look for the st-ultimate folder on
+; walk: (c64u-2600's search) look for the stu folder on
 ; the drives, 3 folders deep; carry clear with it the current folder
 MAXD    = 4                     ; / , drive, 2 folders
 NAMEL   = 32
@@ -477,7 +477,7 @@ wvisit  jsr wshow                ; (on the start-up screen: where)
         jmp wback
         lda depth
         beq +                   ; (/ holds drives)
-        lda #<s_folder          ; an st-ultimate folder, with our own .ovl
+        lda #<s_folder          ; an stu folder, with our own .ovl
         sta zs
         lda #>s_folder
         sta zs + 1
@@ -616,7 +616,7 @@ cdto    lda #<s_root
 pi      !byte 0
 
 ; dirlist: the folders in the current folder -> this depth's list (nlist);
-; hasovl: st-ultimate.ovl is among its files
+; hasovl: stu.ovl is among its files
 dirlist lda #0
         sta dlcnt
         sta hasovl
@@ -643,7 +643,7 @@ dlnext  lda #<entry
         lda entry
         and #$10                ; a folder?
         bne dlfold
-        jsr isovl               ; (a file: is it st-ultimate.ovl?)
+        jsr isovl               ; (a file: is it stu.ovl?)
         jmp +
 dlfold
         lda entry + 1           ; not . or ..
@@ -689,7 +689,7 @@ dlcnt   !byte 0
 nlist   !byte 0
 hasovl  !byte 0
 
-; isovl: entry (after its attribute byte, cnt long) is st-ultimate.ovl,
+; isovl: entry (after its attribute byte, cnt long) is stu.ovl,
 ; any case: hasovl = 1
 isovl   lda cnt
         cmp #16
@@ -800,7 +800,7 @@ skipn   !byte 3
         !raw "Flash"
         !byte 0
 
-; ovlmine: st-ultimate.ovl here, and this build's (its stamp); carry clear
+; ovlmine: stu.ovl here, and this build's (its stamp); carry clear
 ovlmine jsr ovlopen
         bcs ++
         lda #$04                ; READ_DATA: its first 5 bytes
@@ -909,20 +909,20 @@ startp  !fill 96, 0
 inidir  !fill 96, 0
 
 ; ------------------------------------------------------------------ the settings file
-; iniopen: OPEN_FILE st-ultimate.ini to read, here; carry clear if
+; iniopen: OPEN_FILE stu.ini to read, here; carry clear if
 ; it opened
 iniopen lda #$02
         jsr dos
         lda #$01                ; read
         jsr addch
-        lda inifn               ; (st-ultimate.ini, or boardlist.ini)
+        lda inifn               ; (stu.ini, or boardlist.ini)
         sta zs
         lda inifn + 1
         sta zs + 1
         jsr addstr
         jmp dosok
 inifn   !word s_ini
-; ovlopen: st-ultimate.ovl, to read (is it here?)
+; ovlopen: stu.ovl, to read (is it here?)
 ovlopen lda #$02
         jsr dos
         lda #$01
@@ -933,7 +933,7 @@ ovlopen lda #$02
         sta zs + 1
         jsr addstr
         jmp dosok
-; iniopenw: st-ultimate.tmp, new, to write (the .ini is only
+; iniopenw: stu.tmp, new, to write (the .ini is only
 ; replaced once all of it is written)
 iniopenw
         lda #$02
@@ -947,7 +947,7 @@ iniopenw
         jsr addstr
         jmp dosok
 
-; iniload: the boards from st-ultimate.ini in inidir; the built-in
+; iniload: the boards from stu.ini in inidir; the built-in
 ; ones if there is no file. inifile = 1 when it was read
 iniload lda #0
         sta inifile
@@ -961,7 +961,7 @@ iniload lda #0
         lda #<s_bini            ; opened, but held no boards)
         ldx #>s_bini
         jsr iniread             ; the boards: boardlist.ini
-        lda #<s_ini             ; the settings: st-ultimate.ini
+        lda #<s_ini             ; the settings: stu.ini
         ldx #>s_ini
         jsr iniread
         lda #<s_ini             ; (the name back for the start-up checks)
@@ -1413,11 +1413,11 @@ lower   cmp #'A'
 +       rts
 
 ; the settings file's names (resident: iniopen reads it at start-up)
-s_ini   !raw "st-ultimate.ini", 0
+s_ini   !raw "stu.ini", 0
 s_bini  !raw "boardlist.ini", 0
-s_initmp !raw "st-ultimate.tmp", 0
+s_initmp !raw "stu.tmp", 0
 s_board !raw "board]"
-s_folder !raw "st-ultimate", 0
+s_folder !raw "stu", 0
 s_root  !raw "/", 0
 
 eclr    lda #19                 ; (the lines for help and messages, 19-21)
@@ -1433,7 +1433,7 @@ esaved  lda ok_uci              ; to the file
         beq +
         jsr eclr
         +put 20, 2, LGREY, t_saving
-        jsr wrsave              ; (the writer: st-ultimate.ovl)
+        jsr wrsave              ; (the writer: stu.ovl)
         bcc +
         jsr eclr
         +put 19, 2, YELLOW, t_savefail

@@ -2,7 +2,7 @@
 ; by Chris Kewl
 ;
 ; The session page's F7 (xfer): $8000-$97ff, $9c00-$9fff and $a000-$bfff
-; kept in the REU's bank 1, the transfer core (st-ultimate.xfr's first
+; kept in the REU's bank 1, the transfer core (stu.xfr's first
 ; part, kept in bank 1 from $4000 since start-up) run at $a000, everything
 ; put back after. xpart brings a protocol part to $8000 for the core.
 

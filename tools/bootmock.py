@@ -75,9 +75,9 @@ def c64u_fixed():
                  ('ok', 'Network: 192.168.0.177'),
                  ('ok', 'Turbo: Ultimate view'),
                  ('ok', 'REU: 16 MB'),
-                 ('ok', 'Folder: /Usb0/st-ultimate'),
-                 ('ok', '12 boards (st-ultimate.ini)'),
-                 ('ok', 'Help, About (st-ultimate.ovl)')], 'Starting...')
+                 ('ok', 'Folder: /Usb0/stu'),
+                 ('ok', '12 boards (stu.ini)'),
+                 ('ok', 'Help, About (stu.ovl)')], 'Starting...')
 
 
 def u2plus():
@@ -86,9 +86,9 @@ def u2plus():
                  ('ok', 'Network: 192.168.0.177'),
                  ('no', 'Turbo: none, Standard view'),
                  ('warn', 'No REU: 20 boards, no scroll'),
-                 ('ok', 'Folder: /Usb0/st-ultimate'),
-                 ('ok', '12 boards (st-ultimate.ini)'),
-                 ('fail', 'No st-ultimate.ovl: no Help,'),
+                 ('ok', 'Folder: /Usb0/stu'),
+                 ('ok', '12 boards (stu.ini)'),
+                 ('fail', 'No stu.ovl: no Help,'),
                  ('more', 'About')], 'Starting...')
 
 

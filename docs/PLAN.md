@@ -371,14 +371,14 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
 
 ## 0.5: what's in it (decided Dec 18, 2026)
 
-- CONFIG in st-ultimate.ovl, and the REU required for now (done, tested
+- CONFIG in stu.ovl, and the REU required for now (done, tested
   on the C64U). A stop on the way: the loader below lifts the REU rule
   again before 0.5 ships, with fewer features on machines without one.
 - Rainbow 64 screen saver, with Screen Saver and Saver Delay in CONFIG
 - File transfers: Punter, Multi-Punter, Xmodem (CRC, 1K), Ymodem batch,
   Zmodem, Kermit (all in, Dec 19: every one passes both ways in the
   emulator against tools/testboard; next, the C64U against the STU Test
-  Board). st-ultimate.xfr: an 8K core (the pages, the line, the files)
+  Board). stu.xfr: an 8K core (the pages, the line, the files)
   and four 4K protocol parts, kept in the REU's bank 1; the core runs at
   $a000 and brings its part to $8000.
 - Board notes and hotkeys
@@ -387,7 +387,7 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
   Ultimate's modem emulation (II+, U64, C64U), SwiftLink / Turbo232 and
   WiFi modems on one. modem.asm stays in memory (the NMI filling a
   256-byte ring at $9900, RTS off when it's nearly full; mput, mputp,
-  mrecv, mhang, moff); dial.asm is st-ultimate.ovl's part 11 (index 10:
+  mrecv, mhang, moff); dial.asm is stu.ovl's part 11 (index 10:
   connect moved there, the network's OPEN_TCP and the modem's ATDT). A
   board's R_MODEM (record byte 125: Save To is 32 now), modem=yes;
   CONFIG's Modem group (Interface, Port Speed). netread, netsendb,
@@ -478,7 +478,7 @@ For 0.5, from StrikeTerm 2014 and new:
   with no Ultimate at all), VT102/VT52, buffer memory besides the REU
   (GeoRAM and others), macros.
 - One build for every machine (Chris): no separate stock version.
-  st-ultimate.prg becomes a small loader: it shows the start-up screen,
+  stu.prg becomes a small loader: it shows the start-up screen,
   checks the hardware (Ultimate command interface, network, REU, turbo,
   a modem), then loads the modules that hold the program and runs it.
   Its own memory is free after that. The pieces:

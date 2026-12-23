@@ -7,7 +7,7 @@ sys.path.insert(0, '/home/claude/sidamp-src/tools')
 import fullc64
 
 ROOT = '/tmp/uci'                      # the Ultimate's filesystem
-HOME = '/USB1/1-DEV/st-ultimate/'      # where the program is run from
+HOME = '/USB1/1-DEV/stu/'      # where the program is run from
 
 
 class UCI:

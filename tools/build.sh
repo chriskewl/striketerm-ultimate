@@ -19,7 +19,7 @@ if [ -n "$STU_HOME" ]; then
 else
     echo '; (no STU_HOME: a release build)' > "$HERE/src/stu/hint.asm"
 fi
-# ovlparts: st-ultimate.ovl, the parts file (About, Help, CONFIG, the
+# ovlparts: stu.ovl, the parts file (About, Help, CONFIG, the
 # editor, the writer, two fonts, the VT area's code): assembled with the
 # program's labels, which ACME writes as ACME source
 ovlparts() {
@@ -32,7 +32,7 @@ ovlparts() {
       && cat "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" "$2.m" "$2.d" > "$2"; s=$?
       rm -f stusyms.asm "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" "$2.m" "$2.d"; exit $s )
 }
-# xfr: st-ultimate.xfr, the file transfers: the core, then the protocol
+# xfr: stu.xfr, the file transfers: the core, then the protocol
 # parts, $1800 each; assembled with the main build's labels (and the
 # protocols with the core's too)
 xfr() {
@@ -53,14 +53,14 @@ if [ "$1" = "vice" ]; then
     echo "wrote $B/stu-vice.prg and stu-vice.ovl"
     exit 0
 fi
-R="$B/release/st-ultimate"
+R="$B/release/stu"
 rm -rf "$B/release"
 mkdir -p "$R"
-( cd "$HERE/src/stu" && acme -f cbm -l "$B/stu.lbl" -o "$R/st-ultimate.prg" stu.asm )
-ovlparts "$B/stu.lbl" "$R/st-ultimate.ovl"
-xfr "$B/stu.lbl" "$R/st-ultimate.xfr" || exit 1
-cp "$HERE/dist/st-ultimate.cfg" "$R/"
-cp "$HERE/dist/st-ultimate.ini" "$R/"
+( cd "$HERE/src/stu" && acme -f cbm -l "$B/stu.lbl" -o "$R/stu.prg" stu.asm )
+ovlparts "$B/stu.lbl" "$R/stu.ovl"
+xfr "$B/stu.lbl" "$R/stu.xfr" || exit 1
+cp "$HERE/dist/stu.cfg" "$R/"
+cp "$HERE/dist/stu.ini" "$R/"
 cp "$HERE/dist/boardlist.ini" "$R/"
 cp "$HERE/dist/readme.txt" "$R/readme.txt"
 mkdir -p "$R/downloads"                 # the default folder for downloads
@@ -82,5 +82,5 @@ for f in "$HERE"/src/modules/*.asm; do
     ( cd "$M/z" && zip -q -r "../stu-$n.zip" modules )
     rm -rf "$M/z"
 done
-( cd "$B/release" && rm -f "../striketerm-ultimate-v$VER.zip" && zip -q -r "../striketerm-ultimate-v$VER.zip" st-ultimate )
+( cd "$B/release" && rm -f "../striketerm-ultimate-v$VER.zip" && zip -q -r "../striketerm-ultimate-v$VER.zip" stu )
 echo "wrote $B/striketerm-ultimate-v$VER.zip"

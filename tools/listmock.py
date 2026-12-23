@@ -122,7 +122,7 @@ def help2():
             s.put(r, 12, t, LGREY)
             r += 1
         r += 1
-    s.put(r, 1, 'Files go in st-ultimate/downloads.', MGREY)
+    s.put(r, 1, 'Files go in stu/downloads.', MGREY)
     s.put(r + 1, 1, 'More: chriskewl.com', MGREY)
     sbar(s, 23, [('Page 2/2', 'PLAIN')])
     key(s, 24, 0, '-', 'Prev page')
