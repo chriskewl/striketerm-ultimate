@@ -1,0 +1,268 @@
+; StrikeTerm Ultimate - side border test 2: what do side bars cost?
+; by Chris Kewl
+;
+; As sidetest.asm, but the program runs on between the lines: a timer
+; interrupt a line (CIA 1's timer A, 63 microseconds: PAL), set going on the
+; beam once a frame. Main program: a counter; every 50 frames its count goes
+; to $c010-$c012.
+; $c000 MODE 1 bars, 0 no bars (to compare), 2 sweep P   $c001 P: when $d016 is written
+; $c020 / $c021: the timer's least and most, as read in the interrupt
+        * = $0801
+        !byte $0b, $08, $0a, $00, $9e, $32, $30, $36, $31, $00, $00, $00
+        * = $080d
+        jmp start
+MODE    = $c000
+P       = $c001
+OUT     = $c010
+VMIN    = $c020
+VMAX    = $c021
+SLIDE   = $c100
+ln      = $f0
+c0      = $f1
+c1      = $f2
+c2      = $f3
+fr      = $f4
+start   sei
+        lda #$7f
+        sta $dc0d
+        sta $dd0d
+        lda $dc0d
+        lda $dd0d
+        lda #$35
+        sta $01
+        lda #1
+        sta MODE
+        lda #118
+        sta P
+        lda #$ff
+        sta VMIN
+        lda #0
+        sta VMAX
+        sta $d021
+        sta c0
+        sta c1
+        sta c2
+        sta fr
+        sta $3fff
+        lda #6
+        sta $d020
+        ldx #0
+-       lda #$ea
+        sta SLIDE, x
+        inx
+        cpx #40
+        bne -
+        lda #$60
+        sta SLIDE + 40
+        ldx #0
+-       txa
+        and #$3f
+        sta $0400, x
+        sta $0500, x
+        sta $0600, x
+        sta $06e8, x
+        lda #14
+        sta $d800, x
+        sta $d900, x
+        sta $da00, x
+        sta $dae8, x
+        inx
+        bne -
+        lda #$1b
+        sta $d011
+        lda #$14
+        sta $d018
+        lda #$c8
+        sta $d016
+        lda $d031
+        cmp #$ff
+        beq +
+        lda #$8f
+        sta $d031
++       lda #0
+        sta $d017
+        sta $d01b
+        sta $d01c
+        sta $d01d
+        lda #<501
+        sta $d000
+        lda #<347
+        sta $d004
+        lda #$05
+        sta $d010
+        lda #62
+        sta $dc04
+        lda #0
+        sta $dc05
+        lda #<irq
+        sta $fffe
+        lda #>irq
+        sta $ffff
+        lda #48
+        sta $d012
+        lda #1
+        sta $d01a
+        sta $d019
+        cli
+main    inc c0
+        bne main
+        inc c1
+        bne main
+        inc c2
+        jmp main
+
+irq     pha
+        txa
+        pha
+        lda $dc0d               ; the timer's? (and on the 1 MHz beat)
+        bmi +
+        jmp raster
++
+        lda $dc04               ; how late it is
+        cmp VMIN
+        bcs +
+        sta VMIN
++       cmp VMAX
+        bcc +
+        sta VMAX
++       cmp #32                 ; (just before it starts over: 1 for 63)
+        bcs +
+        adc #62
++       asl                     ; half microseconds left
+        ldx ln
+        sec
+        sbc ptab, x
+        pha
+        ldx ln                  ; the next line's data and y
+        lda tab + $200, x
+        sta $07f8
+        lda tab + $300, x
+        sta $07fa
+        lda tab + $800, x
+        sta $d001
+        sta $d005
+        pla
+        bmi now
+        lsr
+        tax
+        bcc +
+        jsr SLIDE + 29
++       cpx #0
+        beq now
+        tya
+        pha
+--      ldy #11
+-       dey
+        bne -
+        dex
+        bne --
+        pla
+        tay
+now     lda #$c0
+        sta $d016
+        lda #$c8
+        ldx #37                 ; 3 us: past the right bar
+-       dex
+        bne -
+        sta $d016
+        ldx ln
+        inx
+        lda tab, x              ; the next line's colors
+        sta $d027
+        lda tab + $100, x
+        sta $d029
+        stx ln
+        cpx #201
+        bcc +
+        lda #0                  ; the last line: the timer off
+        sta $dc0e
+        sta $d015
+        lda #$7f
+        sta $dc0d
+        lda $dc0d
++       pla
+        tax
+        pla
+        rti
+
+raster  lda $d019               ; (neither: a false one, the CPU back before
+        and #1                  ; the 1 MHz chips let go of the line)
+        bne +
+        jmp rdone
++       sta $d019
+        inc fr
+        lda fr
+        cmp #50
+        bne +
+        lda #0
+        sta fr
+        lda c0
+        sta OUT
+        lda c1
+        sta OUT + 1
+        lda c2
+        sta OUT + 2
+        lda #0
+        sta c0
+        sta c1
+        sta c2
++       lda MODE
+        bne +
+        jmp rdone
++
+        tya
+        pha
+        ldx #0                  ; P a line (mode 2: one more every 8 lines)
+        lda P
+        sta pp
+--      ldy #8
+-       lda pp
+        sta ptab, x
+        inx
+        dey
+        bne -
+        lda MODE
+        lsr
+        bcs +
+        inc pp
++       cpx #208
+        bne --
+        lda tab + $800
+        sta $d001
+        sta $d005
+        lda tab + $200
+        sta $07f8
+        lda tab + $300
+        sta $07fa
+        lda #5
+        sta $d015
+        lda #1
+        sta ln
+        lda #50
+-       cmp $d012
+        bne -
+        bit $dc04
+        ldx #48                 ; the timer: from 48 us into a line
+--      ldy #11
+-       dey
+        bne -
+        dex
+        bne --
+        lda #$11
+        sta $dc0e
+        lda $dc0d
+        lda #$81
+        sta $dc0d
+        pla
+        tay
+rdone   pla
+        tax
+        pla
+        rti
+pp      !byte 0
+        * = $0f00
+ptab    !fill 208, 0
+        * = $1000
+tab     !binary "sidetab.bin"
+        * = $2000
+        !binary "sidespr.bin"
