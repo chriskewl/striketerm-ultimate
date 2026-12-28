@@ -544,8 +544,13 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
 2. The user port driver (UP9600; plain user port modems at lower speeds
    later, if wanted), beside modem.asm's ACIA, chosen by CONFIG's Interface.
    To measure: 9600 baud against the bars' interrupts at 1 MHz.
+   tools/modemtest: a test program that tells a UP9600 from a normal user
+   port modem (works in VICE; Chris has two modems to try it on).
 3. Without an REU: no scrollback or whole-call save, parts read from disk as
    they're needed, fewer boards. The hardest: the board list, kept screens and
    the transfers' memory swaps all live in the REU now. Open: Chris to say
    whether 0.5 has this or asks for an REU on a plain C64.
+4. Release packages (GUI Standard v1.1, from the next release on):
+   softiec.zip, iec.zip, .d81, .d64 and .crt, each explained on the release
+   page and in a README.txt; one that isn't ready is named, with why.
 
