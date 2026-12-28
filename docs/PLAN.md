@@ -534,4 +534,6 @@ build, MD5 937ab40dd503391fa8d50df02d7964a6: the pop-up boxes' corners; the
 dist/boardlist.ini and the built-in boards once Joe (wordbbs) says it's fine:
 asked on issue 1, Dec 28. Called with STU that day: fine.
 
-On hold: everything on screen waits for the new GUI standard (Chris, Dec 27).
+0.5 is the GUI release (Chris, Dec 28): everything on screen moves to the GUI
+Standard v1.0 (mailbox/shared/gui-standard: STANDARD.md, ck.fnt, GUI Demo).
+Mockups first (tools/guimock.py, docs/mockups/gui-*.png), then building.
