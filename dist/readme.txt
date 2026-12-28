@@ -1,4 +1,4 @@
-StrikeTerm Ultimate v0.4 (test build)
+StrikeTerm Ultimate v0.45
 by Chris Kewl - https://chriskewl.com
 
 A BBS terminal for the C64 Ultimate (and Ultimate 64): it calls boards
@@ -12,20 +12,56 @@ but those haven't been tried yet: if you do, please tell me how it went
 
 INSTALL
 Copy the stu folder to your C64U's SD card or USB stick.
-Run stu.prg from that folder: the C64U applies
-stu.cfg (REU on, command interface on, turbo registers
-on) while it runs. In the menu, Turbo Control is "C64U Turbo Registers"
-on a C64 Ultimate and "U64 Turbo Registers" on an Ultimate 64. Your own settings come back when you switch off.
+Run stu.prg from that folder: the C64U applies stu.cfg (REU on, command
+interface on, turbo registers on) while it runs. In the menu, Turbo
+Control is "C64U Turbo Registers" on a C64 Ultimate and "U64 Turbo
+Registers" on an Ultimate 64. Your own settings come back when you switch
+off.
 
 The network must be set up in the C64U's menu (F2) first.
 
-UPDATING: keep your own boardlist.ini (your boards) and
-stu.ini (your settings) when you copy a new build over the folder. Copy stu.reu, stu.ovl and
-stu.xfr with the .prg: the .ovl holds the Help, About and CONFIG
-pages, the .xfr the file transfers, and each only works with its own
-build.
+UPDATING: keep your own boardlist.ini (your boards) and stu.ini (your
+settings) when you copy a new build over the folder. Copy stu.reu,
+stu.ovl and stu.xfr with the .prg: the .reu is the program, the .ovl
+holds its pages, the .xfr the file transfers, and each only works with
+its own build.
+FROM 0.4: the folder and files are now stu (they were st-ultimate), and
+the boards have a file of their own. Your 0.4 boards aren't read from
+st-ultimate.ini: copy its [board] parts into boardlist.ini.
 
-NEW IN 0.4
+NEW IN 0.45
+- Bars for TVs that hide the borders. Older TVs cover the picture's edges
+  with their frame, and STU's bars with it. CONFIG's Bar Position puts
+  them where you can read them:
+    Top and Bottom      in the top and bottom borders, as before
+    Sides, Horizontal   in the side borders, short words, one under
+                        the other: the call on the left, the keys on
+                        the right
+    Sides, Vertical     the same, turned: the left one reads from the
+                        bottom up, the right one from the top down
+    First and Last Row  over the board's own first and last rows.
+                        CTRL+F1 hides them and brings them back; what the
+                        board has there is kept, and always put back
+    Off
+  Border Gap is how far they are from the text: None, Half (the default)
+  or Full. Bars at Start is for First and Last Row: Show or Hide them
+  when a call starts. Bar Demo shows each one on your own screen, as a
+  call would: CRSR up/down for the place, CRSR left/right for the gap,
+  RETURN to use it (then F1 in CONFIG to save it).
+  The sides need the Ultimate view (the turbo); without it they show as
+  Top and Bottom. STU's own screens keep their bar at the bottom.
+  With NTSC over composite or S-Video, some of the top bar may not show
+  at Half or Full: try None, or the sides.
+  In stu.ini: statusbar=on/horizontal/vertical/rows/off,
+  bargap=none/half/full, barstart=hide.
+- Ports go up to 65535: a higher one is refused (it was saved as some
+  other number). A port typed in a board's address (bbs.example.com:6400)
+  goes to its Port, and works in boardlist.ini too.
+- File transfers: Punter, Multi-Punter, Xmodem, Xmodem-CRC, Xmodem-1K,
+  Ymodem, Zmodem and Kermit, both ways (see FILE TRANSFERS).
+- A screen saver, notes and hotkeys for each board (see below).
+- stu.prg is now a small loader: it finds the folder, checks the machine
+  and says what's missing, then starts the program (stu.reu).
 - Modems: a board can be called by modem instead of the network. The
   modem is an ACIA (6551): the Ultimate's own modem emulation (Ultimate
   II+, Ultimate 64, C64U), a SwiftLink or Turbo232, or a WiFi modem on
@@ -96,6 +132,8 @@ NEW IN 0.4
   ESC G turn VT52's graphics on and off, and ESC Z gets the VT52's answer
   (ESC / Z). The cursor keys send ESC A to ESC D, and DEL sends 127. Set
   the shell's TERM to vt52.
+
+NEW IN 0.4
 - CONFIG (F7 on the board list), for every board, in four groups
   (Terminal, Board List, Screen Saver, Transfers; a scroll bar shows when
   they're more than the screen holds):
@@ -103,8 +141,8 @@ NEW IN 0.4
   View: Ultimate, max speed (the turbo at its top speed: 64 MHz on a
   C64U, 48 on a U64 Elite) or Standard (1 MHz). Without a turbo it
   stays Standard.
-  Status Bar: On or Off. PAL and NTSC: a 9-line bar at the bottom of
-  the frame (NTSC's in its last lines, past the wrap to line 0).
+  Bar Position, Border Gap, Bars at Start, Bar Demo: where the bars go
+  (see NEW IN 0.45).
   Display Speed: Full, 38400, 19200, 9600, 2400, 1200 or 300. Slower shows
   a board's text at that modem speed, so ANSI art drawn to be watched
   as it arrives plays as it did. Nothing is lost: the rest waits in the
@@ -129,7 +167,7 @@ NEW IN 0.4
   changes show as a red * before F7 Config (and "Unsaved Changes" in
   CONFIG's bar); quitting asks whether to save them first.
 - The settings are a [config] section in stu.ini:
-  cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off,
+  cursor=off/steady/blink, view=ultimate/standard, statusbar=on/off (and more: NEW IN 0.45),
   speed=full/38400/19200/9600/2400/1200/300, colors=pc/c64,
   after=board/results, autostart=on/off, modem=off/de00/df80,
   portspeed=38400/19200/9600/2400, flowcontrol=rtscts/none,

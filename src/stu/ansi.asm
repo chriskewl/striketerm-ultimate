@@ -13,8 +13,8 @@ AFL     = $7800                 ; the font (high nibbles), $7800-$7fff;
                                 ; right-hand characters shifted as drawn
 
 ; ansiinit (start-up): out of the program's tail (where the boards go next):
-; the high code to $c600 first, then the font to AFL (the high code's
-; copy may lie where the font goes)
+; the high code to $c600 first, then what goes under the I/O chips and the
+; start-up screen (ANSI's font comes from stu.ovl: afont)
 ansiinit
         lda #<hitail
         sta zs
@@ -34,10 +34,12 @@ ansiinit
         inc zd + 1
         dex
         bne -
-        lda #<hdtail            ; the settings file's header, the built-in
-        ldx #>hdtail            ; boards and the overlays, under the I/O
-        ldy #>HDKEEP            ; chips and the KERNAL; before the font's
-        jsr bicopy              ; copy, which lands on part of them
+        lda #>(hdend - hdtail + 255) ; the side bars' drawing and the
+        sta bicnt               ; built-in boards, under the I/O chips;
+        lda #<hdtail            ; before the font's copy, which lands on
+        ldx #>hdtail            ; part of them
+        ldy #>HDKEEP
+        jsr bicopyn
         lda #<bitail
         ldx #>bitail
         ldy #>BIKEEP
@@ -48,25 +50,6 @@ ansiinit
         ldx #>bttail
         ldy #>BOOTRUN
         jsr bicopyn
-        lda #<(ansifl + $700)   ; the font to AFL, last page first (the
-        sta zs                  ; copy may overlap where it came from)
-        lda #>(ansifl + $700)
-        sta zs + 1
-        lda #<(AFL + $700)
-        sta zd
-        lda #>(AFL + $700)
-        sta zd + 1
-        ldx #8
---      ldy #$ff
--       lda (zs), y
-        sta (zd), y
-        dey
-        cpy #$ff
-        bne -
-        dec zs + 1
-        dec zd + 1
-        dex
-        bne --
         rts
 
 ; bicopy: 3 pages from A/X to page Y, all RAM showing (under I/O and ROM);
@@ -398,7 +381,8 @@ aclear  jsr sbsnap              ; (the screen to the scrollback)
         }
         inx
         bne -
-        jmp bgclr               ; (the papers too)
+        inc sdirty              ; (some of the side bars' sprites are past
+        jmp bgclr               ; the bitmap: drawn again) (the papers too)
 
 ; aerase: columns X to Y (both in) of the cursor's row, spaces
 aerase  stx aex
@@ -427,6 +411,8 @@ ashow   lda curon            ; off unless CONFIG turns it on (later)
         beq +
         lda acur
         bne +
+        jsr rwcov               ; (its row under a bar: not now)
+        bcs +
         lda amode
         beq cshow64
         lda acurv
@@ -1164,7 +1150,7 @@ akey    ldx #VT_AKEY            ; (vt102.asm's vakey: the KERNAL out)
 ; ------------------------------------------------------------------ state
 amode   !byte 0                 ; 1: the session's board is ANSI (or C64 80)
 p80     !byte 0                 ; 1: a C64 board in 80 columns (vt102.asm)
-afcur   !byte 0                 ; the font in AFL: 0 ANSI's, 1 C64 80's
+afcur   !byte 255               ; the font in AFL: 0 ANSI's, 1 C64 80's
 
 ; afont: the font the session needs (p80) into AFL, and the VT area's
 ; code (VTKEEP) it needs, out of stu.ovl when they aren't there:
@@ -1258,7 +1244,10 @@ vtjn    jmp VTKEEP
         sta vt01
         lda #$35
         sta $01
-        pla
+        lda bmsd                ; (the side borders: interrupts let in,
+        beq +                   ; through irqfe)
+        cli
++       pla
 vtj     jsr VTKEEP
         sta vta
         lda #0
@@ -1310,9 +1299,6 @@ abrlo   !for r, 0, 24 { !byte <(ABMP + r * 320) }
 abrhi   !for r, 0, 24 { !byte >(ABMP + r * 320) }
 amrlo   !for r, 0, 24 { !byte <(AMAT + r * 40) }
 amrhi   !for r, 0, 24 { !byte >(AMAT + r * 40) }
-
-; (the font itself: ansifl, at the program's very end, stu.asm)
-;  ; 256 x 8, left-hand (high nibbles)
 
 !if NOCHECK = 1 {
 ; ftest: (VICE test build) 40 numbered lines, to scroll

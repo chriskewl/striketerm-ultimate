@@ -7,7 +7,7 @@
 #                              pretend board instead of the network, for VICE)
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-VER=0.4
+VER=0.45
 B="$HERE/build"
 mkdir -p "$B"
 # the build's date and time for the start-up screen (American style), so a
@@ -28,9 +28,9 @@ ovlparts() {
       && acme -f plain -DPART=2 -o "$2.c" ovlparts.asm && acme -f plain -DPART=3 -o "$2.e" ovlparts.asm \
       && acme -f plain -DPART=4 -o "$2.w" ovlparts.asm && acme -f plain -DPART=5 -o "$2.f" ovlparts.asm \
       && acme -f plain -DPART=6 -o "$2.g" ovlparts.asm && acme -f plain -DPART=7 -o "$2.v" ovlparts.asm \
-      && acme -f plain -DPART=8 -o "$2.p" ovlparts.asm && acme -f plain -DPART=9 -o "$2.m" ovlparts.asm && acme -f plain -DPART=10 -o "$2.d" ovlparts.asm \
-      && cat "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" "$2.m" "$2.d" > "$2"; s=$?
-      rm -f stusyms.asm "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" "$2.m" "$2.d"; exit $s )
+      && acme -f plain -DPART=8 -o "$2.p" ovlparts.asm && acme -f plain -DPART=9 -o "$2.m" ovlparts.asm && acme -f plain -DPART=10 -o "$2.d" ovlparts.asm && acme -f plain -DPART=11 -o "$2.s" ovlparts.asm \
+      && cat "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" "$2.m" "$2.d" "$2.s" > "$2"; s=$?
+      rm -f stusyms.asm "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" "$2.m" "$2.d" "$2.s"; exit $s )
 }
 # xfr: stu.xfr, the file transfers: the core, then the protocol
 # parts, $1800 each; assembled with the main build's labels (and the

@@ -72,46 +72,9 @@ capwrite
         jmp capoff              ; (a write failed: the capture ends)
 ++      rts
 
-; capline (the session page): row 12, the capture's state; F3 on row 23
-capline +put 11, 2, MGREY, t_capt
-        lda #11
-        sta prow
-        lda #13
-        sta pcolm
-        lda #GREEN
-        sta pcl
-        lda #<t_capon
-        sta dp
-        lda #>t_capon
-        sta dp + 1
-        lda capt
-        bne +
-        lda #LGREY
-        sta pcl
-        lda #<t_capoff
-        sta dp
-        lda #>t_capoff
-        sta dp + 1
-        lda capfail
-        beq +
-        lda #LRED
-        sta pcl
-        lda #<t_capno
-        sta dp
-        lda #>t_capno
-        sta dp + 1
-+       jsr prints
-        +fkey 24, 15, t_f7, t_capk, 1
-        rts
-
 capt    !byte 0                 ; 1: capturing
 capfail !byte 0
 capx    !byte 0
 s_dl    !raw "downloads", 0
 s_capf  !raw "capture.ans", 0
-t_capt  !raw "Capture", 0
-t_capon !raw "On: downloads/capture.ans", 0
-t_capoff !raw "Off", 0
-t_capno !raw "Couldn't open capture.ans", 0
-t_capk  !raw "Capture", 0
 

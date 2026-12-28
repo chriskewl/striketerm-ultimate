@@ -1,4 +1,4 @@
-; StrikeTerm Ultimate v0.4 (test build)
+; StrikeTerm Ultimate v0.45
 ; by Chris Kewl - https://chriskewl.com
 ;
 ; A BBS terminal for the C64 Ultimate. This test build:
@@ -125,7 +125,7 @@ start   sei
 
         lda cfbar               ; (no status bar on the start-up screen:
         sta bootbar             ; its setting kept, for the file to change)
-        lda #1
+        lda #B_OFF
         sta cfbar
 recheck jsr checks              ; the start-up screen (overlay 2): the
         lda ok_reu              ; machine first (the REU's size for it)
@@ -184,7 +184,7 @@ sbtname !raw "Cottonwood BBS", 0
         jsr loadboards
         lda cfbar
         sta bootbar
-        lda #1
+        lda #B_OFF
         sta cfbar
         jsr boot2_              ; the folder and the boards
         jsr partpre              ; stu.ovl (into the REU, if any)
@@ -373,7 +373,10 @@ irqon   lda #<irq
         lda $dc0d               ; status bar shook. Keys and clock are done
         rts                     ; by the raster interrupt instead (line 10)
 
-irq     lda $d019
+irq     lda slon                ; the side borders: an interrupt a line
+        beq irqr
+        jmp slirq
+irqr    lda $d019
         and #$01
         bne +
         lda $dc0d               ; the KERNAL's timer IRQ (keys, clock)?
@@ -403,7 +406,7 @@ irqcia  cli                     ; acknowledged and opened up, so the border
 irqsv   jsr throt               ; (and the baud rate's allowance,
         jsr mtick               ; and ANSI music)
         jsr cvcheck             ; (the turbo running yet?)
-        lda #10
+        lda #14                 ; (NTSC: the band ends at 8 at the latest)
         ldx #1
         jmp irqnext
 +       dex
@@ -417,8 +420,11 @@ irqsv   jsr throt               ; (and the baud rate's allowance,
         beq nouif               ; a board or C= SHIFT did
         sta $d018
 nouif
-irqit   lda #ITOP - 6           ; line 21: the info line (NTSC: lower)
-        ldx #8
+irqit   lda #ITOP - 6           ; line 21: the info line (sbgeo: its place)
+        ldx bmsd
+        beq +
+        lda #43                 ; (or the side bars' set-up)
++       ldx #8
         jmp irqnext
 irq30   lda svon                ; the saver showing: no info line, no
         beq irqtop              ; sprites, StrikeTerm's font all the way
@@ -427,7 +433,11 @@ irq30   lda svon                ; the saver showing: no info line, no
         lda #D018_UI
         sta $d018
         jmp irq251
-irqtop  jsr itop                ; (back at line 46)
+irqtop  lda bmsd
+        beq +
+        jsr slset
+        jmp irq251
++       jsr itop                ; (back at line 46)
         jsr bgon                ; ANSI's background sprites: band 0, and
         beq irqnobg             ; an interrupt for each band after it
         jsr bgtop
@@ -451,7 +461,10 @@ irqnobg lda split
 +       lda splitd              ; below the box: the board's font again
         sta $d018
 irq251  lda #249
-        ldx #0
+        ldx bgused              ; (sooner after ANSI's backgrounds: sbar)
+        beq +
+        lda #240
++       ldx #0
         jmp irqnext
 ; scrollback (PETSCII): the top row's case, then a switch at each row
 ; where the kept lines' case changes (sbcase). At turbo speed the font
@@ -507,7 +520,8 @@ irqband txa                     ; band 1-4 (phase 4-7)
         jsr bgswitch
         ldx bgi
         cpx #4
-        beq irq251
+        bne *+5
+        jmp irq251
         lda bgline1 + 1, x      ; the next band's: 3 lines before it
         sec
         sbc #2
@@ -711,6 +725,7 @@ plen    !byte 0
 ; cls: menu screen: all spaces, StrikeTerm's font, black
 cls     lda #0                  ; (the bar: StrikeTerm's, not the call's
         sta interm              ; keys)
+        jsr bmcalc
         inc sdirty
         jsr palc64              ; (the C64's colors back)
         lda #0
@@ -1349,16 +1364,20 @@ lrboard lda #1                  ; name
         pla
         sta pcl
 +
-        lda #25                 ; port
-        sta pcolm
-        lda lrow
+        lda lrow                ; port
         jsr bmapr
         ldy #R_PORT
         lda (dp), y
         sta num
+        cmp #<10000
         iny
         lda (dp), y
         sta num + 1
+        sbc #>10000
+        lda #25                 ; (five digits: from 24, clear of the type)
+        sbc #0
+        eor #1                  ; (24 <-> 25)
+        sta pcolm
         lda #0
         sta num + 2
         jsr printnum
@@ -1758,6 +1777,11 @@ connect lda #10
 
 ; freshterm: a new screen for the session's board: ANSI's or the C64's
 freshterm
+        lda cfbst               ; (CONFIG's Bars at Start)
+        eor #1
+        sta rwon
+        lda #0
+        sta rwdr
         ldx #0                  ; (C64 80: a C64 board in 80 columns, on
         lda btype               ; the ANSI screen)
         bne +
@@ -1804,6 +1828,8 @@ termfresh
         jmp ashow
 
 terminal
+        lda #$ff                ; (OVL is ANSI's sprites now, not a part)
+        sta ovcur
         lda #1                  ; (the bar: the call's keys)
         sta interm
         inc sdirty
@@ -1813,6 +1839,7 @@ terminal
         lda #RED
 +       sta bandcol
 tloop   jsr ablink              ; (a blinking cursor, if CONFIG says)
+        jsr rwsync              ; (the bars on the first and last rows)
         jsr bgsync              ; (ANSI's papers to the sprites)
         lda online
         beq tkey
@@ -1825,6 +1852,7 @@ tloop   jsr ablink              ; (a blinking cursor, if CONFIG says)
 tnread  jsr netread             ; board -> screen
 tshow   lda rxlen
         beq +
+        jsr rwhide
         jsr ahide
         jsr showrx
         jsr ashow
@@ -1834,7 +1862,8 @@ tshow   lda rxlen
 tsnoat  lda online
         bne tkey
         jmp lost                ; the board hung up
-tkey    jsr GETIN
+tkey    jsr rwkey
+        jsr GETIN
         beq tloop
         tax                     ; C= F1 / F3 / F5 / F7: StrikeTerm's (with
         lda $028d               ; C= held the KERNAL gives the shifted
@@ -2283,6 +2312,7 @@ savet   lda tsaved
         beq +
         rts
 +       inc tsaved
+        jsr rwhide              ; the bars off its rows
         jsr ahide               ; the cursor off the board's screen
         lda amode               ; ANSI: its screen stays in bank 2
         beq +
@@ -2494,137 +2524,21 @@ backterm
 +       jsr restt
         jmp terminal
 
-sesspage
-        jsr cls
-        jsr header
-        lda #<t_sess
-        sta dp
-        lda #>t_sess
-        sta dp + 1
-        ldx #1
-        lda #WHITE
-        jsr bar
-        lda #3                  ; the box: rows 3-13
-        sta prow
-        lda #0
-        sta pcolm
-        lda #40
-        sta bw
+; the session page, drawn by stu.ovl's part 11 (sesspage.asm)
+sesspage ldx #<OVL
+        beq +
+sesstime ldx #<(OVL + 5)
+        bne +
+capline ldx #<(OVL + 8)
+        bne +
+bufline ldx #<(OVL + 11)
++       stx sespj + 1
         lda #11
-        sta bh
-        lda #MGREY
-        sta pcl
-        jsr box
-        +put 4, 2, MGREY, t_board
-        +put 4, 13, LGREY, bname
-        +put 5, 2, MGREY, t_host
-        +put 5, 13, LGREY, bhost
-        +put 6, 2, MGREY, t_port
-        lda #6
-        sta prow
-        lda #13
-        sta pcolm
-        lda port
-        sta num
-        lda port + 1
-        sta num + 1
-        lda #0
-        sta num + 2
-        jsr printnum
-        +put 7, 2, MGREY, t_screen
-        lda #7                  ; the screen this build gives it
-        sta prow
-        lda #13
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        ldx bcols
-        lda btype
-        beq +
-        cmp #2                  ; (kind: 1 ANSI, 2 ANSI UTF-8, 3 VT102,
-        bcc ++                  ; 4 VT52)
-        adc #0
-        bne +
-++      adc bcset
-+       jsr kindline
-        +put 9, 2, MGREY, t_recv
-        lda #9
-        sta prow
-        lda #13
-        sta pcolm
-        lda rxcount
-        sta num
-        lda rxcount + 1
-        sta num + 1
-        lda rxcount + 2
-        sta num + 2
-        jsr printnum
-        +put 10, 2, MGREY, t_sent
-        lda #10
-        sta prow
-        lda #13
-        sta pcolm
-        lda txcount
-        sta num
-        lda txcount + 1
-        sta num + 1
-        lda txcount + 2
-        sta num + 2
-        jsr printnum
-        +put 8, 2, MGREY, t_time
-        lda #<t_online          ; the call's state, on the keys' bar:
-        sta dp                  ; green online, red offline
-        lda #>t_online
-        sta dp + 1
-        lda #GREEN
-        ldx online
-        bne +
-        lda #<t_offline
-        sta dp
-        lda #>t_offline
-        sta dp + 1
-        lda #LRED
-+       ldx #22
-        jsr bar
-        +fkey 23, 0, t_f1, t_board2, 1   ; columns 0, 15, 32: F1 F3 F5 on 23,
-        lda online                       ; F6 F7 F8 on 24
-        beq +
-        +fkey 24, 0, t_f6, t_hangup, 1
-        jmp ++
-+       +fkey 24, 0, t_f6, t_hangup, 0   ; (offline: nothing to hang up)
-++      lda online              ; F3: transfers, while online with the parts
-        beq +
-        lda xok
-        beq +
-        +fkey 23, 15, t_f3, t_xfer, 1
-        jmp ++
-+       +fkey 23, 15, t_f3, t_xfer, 0
-++      +fkey 24, 32, t_f8, t_list, 1
-        +fkey 23, 32, t_f5, t_bsave, 1   ; (F7 Capture: capline)
-        jsr bufline
-        jsr sessnk              ; (notes and hotkeys: notes.asm)
-        jmp capline             ; (capture: capture.asm)
-
-; sesstime: time online, hh:mm:ss, row 3 (only while online)
-sesstime
-        lda #8                  ; the time online (the status clock:
-        sta prow                ; stopped when the call ended)
-        lda #13
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        lda shr
-        jsr two
-        lda #':'
-        jsr asc2scr
-        jsr putc
-        lda smin
-        jsr two
-        lda #':'
-        jsr asc2scr
-        jsr putc
-        lda ssec
-        jmp two
+        jsr partload
+        bcs +
+sespj   jmp OVL
++       rts
+        !if <OVL { !error "sesspage's beq" }
 secs    !byte 0
 mins    !byte 0
 hrs     !byte 0
@@ -2720,15 +2634,17 @@ ovpart2 pha
 +       jmp partmiss
 ; cfkeep: CONFIG's modules code (stu.ovl's 10th part, cfgmods.asm)
 ; at CFMODS, what's there (the board screen's keep) to the REU first (bank
-; 0, $e800); cfrest puts it back, cfexit too and goes to the board list
+; 1, $a800: after the modules' list); cfrest puts it back, cfexit too and goes to the board list
 CFKREU  = >($8000 + 9 * (OVLEND - OVL))
 cfkeep  lda cfin
         bne cfr9
         inc cfin
-        ldx #$e8
+        ldx #$a8
         lda #$90
         jsr cfdma0
         ldx #CFKREU
+        ldy #0
+        sty REUADR + 2
         ldy #5
         lda #$91
         bne cfdma
@@ -2737,16 +2653,17 @@ cfexit  jsr cfrest
 cfrest  lda cfin
         beq cfr9
         dec cfin
-        ldx #$e8
+        ldx #$a8
         lda #$91
-cfdma0  ldy #0
+cfdma0  ldy #1
+        sty REUADR + 2
+        dey
 cfdma   stx REUADR + 1
         sty REUADR
         ldx #0
         stx REUC64
         stx REULEN
         stx REUCTL
-        stx REUADR + 2
         ldx #>CFMODS
         stx REUC64 + 1
         ldx #8
@@ -2789,11 +2706,12 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 11                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 12                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
-                                ; CONFIG's Modules page (in the REU to $da00:
-                                ; the saver's SVREU above)
+                                ; CONFIG's Modules page, the call (dial),
+                                ; the session page (in the REU to $ec00: the
+                                ; saver's SVREU above)
 OVLPG   = >(OVLEND - OVL)
 partload sta partw
         clc
@@ -3050,7 +2968,7 @@ quit    lda online          ; a call open: Yes / No first
 ; ------------------------------------------------------------------ text (ASCII)
 t_name1 !raw "StrikeTerm", 0
 t_name2 !raw "Ultimate", 0
-t_ver   !raw "v0.40", 0
+t_ver   !raw "v0.45", 0
 t_blist !raw "Board List", 0
 t_hname !raw "Name", 0
 t_hport !raw "Port", 0
@@ -3183,20 +3101,6 @@ t_return !raw "RETURN", 0
 t_crsr  !raw "CRSR", 0
 t_fieldw !raw "Field", 0
 t_anykey !raw "Press any key for the board list", 0
-t_sess  !raw "Session", 0
-t_online !raw " Online ", 0
-t_offline !raw " Offline ", 0
-t_board !raw "Board", 0
-t_host  !raw "Host", 0
-t_port  !raw "Port", 0
-t_screen !raw "Screen", 0
-t_recv  !raw "Received", 0
-t_sent  !raw "Sent", 0
-t_time  !raw "Time", 0
-t_board2 !raw "Board", 0
-t_hangup !raw "Hang Up", 0
-t_xfer  !raw "Transfer", 0
-t_list  !raw "List", 0
 t_lostt !raw " Connection Lost ", 0
 t_hungup !raw "The board hung up.", 0
 t_tchk1 !raw "Turbo found:     d031:", 0
@@ -3259,6 +3163,7 @@ t_backw !raw "Back", 0
 !source "saver.asm"
 !source "xfer.asm"
 !source "bgansi.asm"
+!source "bars.asm"
 !source "capture.asm"
 !source "palette.asm"
 !source "ansi.asm"
@@ -3275,10 +3180,6 @@ rowhi   !for r, 0, 24 { !byte >(SCREEN + r * 40) }
 
 end_of_program
         !if end_of_program > BOARDS { !error "program runs into the boards" }
-; the ANSI font last: ansiinit copies it to AFL before the boards are
-; loaded over it
-        !if * > AFL { !error "the font must start below AFL (copied last page first)" }
-ansifl  !binary "ansifont.bin"  ; 256 x 8, left-hand (high nibbles)
 ; then the high code: run at $c600-$cfff, copied there by ansiinit
 HICODE  = $c600
 hitail
@@ -3343,10 +3244,11 @@ b12     !raw "Clutch BBS", 0, "clutchbbs.com", 0
 biend
 BILEN   = biend - bitail
         !if BILEN > $300 { !error "the built-in boards are over 3 pages" }
-; and the settings file's header, read in place there when it's written
-HDKEEP  = $d300
-hdtail
+HDKEEP  = $d700                 ; (the side bars' sprites under it: $d2c0)
+BARSU   = HDKEEP
+hdtail                          ; the side bars' drawing (under the I/O chips)
         !pseudopc HDKEEP {
+!source "barsu.asm"
         }
 hdend
 ; and the overlays (see ovload)
@@ -3366,13 +3268,12 @@ bttail
 btend
 BOOTPG  = >(btend - bttail + 255)
         !if btend - bttail > $f00 { !error "the start-up screen is over $f00 (ANSI's bitmap ends at $bf40)" }
-TAILEND = $a000                 ; (up to the bitmap: ansiinit copies the tail
-                                ; away before anything uses $9800-$9fff)
+TAILEND = $9800                 ; (the loader's buffers: it brings no more in)
         !if btend > TAILEND { !error "the program's tail is past TAILEND" }
-        !if hdend - hdtail > $300 { !error "the header is over 3 pages" }
+        !if hdend - hdtail > $900 { !error "the side bars' drawing is over 9 pages" }
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)
-        !if $8000 + OVLPARTS * (OVLEND - OVL) > $e800 { !error "stu.ovl's parts run into CONFIG's keep in the REU ($e800; the saver's copy, SVREU, above it)" }
+        !if $8000 + OVLPARTS * (OVLEND - OVL) > SVREU { !error "stu.ovl's parts run into the saver's copy in the REU (SVREU)" }
         !if end_of_program > STMSET { !error "the program runs into the module area (STMSET, MSLOT)" }

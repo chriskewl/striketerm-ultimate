@@ -28,6 +28,7 @@ address_ jsr askhang             ; (a call open: hang it up? Yes / No)
         lda #0
         sta ilen
 --      jsr showinput
+adkeys
 -       jsr GETIN
         beq -
         cmp #$0d
@@ -67,50 +68,15 @@ adone   lda ilen
         sta port
         lda #0
         sta port + 1
-        ldx #0
--       lda ibuf, x
-        beq ++
-        cmp #':'
-        beq +
-        inx
-        bne -
-+       lda #0
-        sta ibuf, x             ; host ends here
-        sta port
-        sta port + 1
-        inx
--       lda ibuf, x             ; decimal port
-        beq ++
-        sec
-        sbc #$30
-        cmp #10
-        bcs ++
-        pha
-        lda port                ; port = port * 10 + digit
-        sta tmp
-        lda port + 1
-        sta tmp + 1
-        asl port
-        rol port + 1
-        asl port
-        rol port + 1
-        lda port
-        clc
-        adc tmp
-        sta port
-        lda port + 1
-        adc tmp + 1
-        sta port + 1
-        asl port
-        rol port + 1
-        pla
-        clc
-        adc port
-        sta port
-        bcc +
-        inc port + 1
-+       inx
-        bne -
+        lda #<ibuf
+        sta dp
+        lda #>ibuf
+        sta dp + 1
+        jsr hostport
+        bcc ++
+        jsr showinput
+        +put 12, 2, YELLOW, t_porthi
+        jmp adkeys
 ++      ldx #0
 -       lda ibuf, x
         sta bhost, x
@@ -130,15 +96,10 @@ adone   lda ilen
         jmp connect
 
 showinput
+        lda #12                 ; (the message about a port gone)
+        jsr +
         lda #10
-        sta prow
-        lda #2
-        sta pcolm
-        lda #WHITE
-        sta pcl
-        lda #32
-        ldx #37
-        jsr fillrow
+        jsr +
         ldx ilen
         lda #0
         sta ibuf, x
@@ -149,6 +110,14 @@ showinput
         sta pcolm
         lda #$a0                ; cursor
         jmp putc
++       sta prow
+        lda #2
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        lda #32
+        ldx #37
+        jmp fillrow
 
 ; pet2asc: the key in A as ASCII for a host name (0: not allowed)
 pet2asc cmp #$41
@@ -491,6 +460,21 @@ cwrite  jsr wstart
         ldy cwbarhi, x
         jsr wadd
         jsr wnl
+        lda #<s_cfgap
+        ldy #>s_cfgap
+        jsr wadd
+        ldx cfgap
+        lda cwgaplo, x
+        ldy cwgaphi, x
+        jsr wadd
+        jsr wnl
+        ldx cfbst               ; (barstart: only when hidden)
+        beq +
+        lda #<s_cfbst
+        ldy #>s_cfbst
+        jsr wadd
+        jsr wnl
++
         lda #<s_cfspd
         ldy #>s_cfspd
         jsr wadd
@@ -551,11 +535,18 @@ cwrite  jsr wstart
         lda #<s_cfauto
         ldy #>s_cfauto
         jsr wadd
+        lda #<s_on
+        ldy #>s_on
         ldx cfauto
-        lda cwbarlo, x          ; (on / off)
-        ldy cwbarhi, x
-        jsr wadd
+        beq +
+        lda #<s_off
+        ldy #>s_off
++       jsr wadd
         jsr wnl
+        jsr wsend               ; (a command holds 255 bytes at most)
+        bcc +
+        rts
++       jsr wstart
         lda #<s_cfmdm
         ldy #>s_cfmdm
         jsr wadd

@@ -50,8 +50,11 @@ NTSCUP  = 12                    ; NTSC: the info line this many lines lower:
                                 ; C64U's HDMI shows from line 30)
 
 ; sbinit: sprite data cleared, the sprites placed and switched on
-sbinit  jsr sbntsc
+sbinit  lda $02a6               ; (NTSC at 1 MHz: its own places)
+        bne +
         lda #0
+        jsr sbgeo
++       lda #0
         tax
 -       sta SPR3, x
         sta SPR3 + $100, x
@@ -98,21 +101,43 @@ tx      !byte 32, 56, 80, 104, 216, 248, <288, <312
 txh     !byte $c0
 tcol    !fill 8, LGREY
 
-; sbar (the raster interrupt, line 249): the border opened; the sprite
-; pointers (ANSI's screen clears its own); the text rebuilt if it changed;
-; from line 269, the bar's color
-sbar    lda cfbar               ; CONFIG: no bar (the clock still runs)
+; sbar (the raster interrupt, line 249; 240 after ANSI's backgrounds): the
+; border opened; the sprite pointers (ANSI's screen clears its own); the
+; text rebuilt if it changed; at the band's line, the bar's color
+sbar    lda bmode               ; no bar there (the clock still runs)
         beq +
         lda #0
         sta $d015
+        sta bgused
         jmp stick
++       lda bgused              ; ANSI's backgrounds: their stretch down off
+        beq +                   ; as line 242 starts (its last row is one
+        lda #242                ; color a character), so they end with the
+        ldx #0                  ; text, at 250. Near cycle 15 of a line it
+        jsr wl9                 ; would go wrong, 243 is too late
+        lda #0
+        sta $d017
+        lda #249
+        ldx #0
+        jsr wl9
 +       lda $d011               ; 24 rows: the bottom border doesn't close
         and #$77
         sta $d011
-        jsr bgbar               ; (ANSI's background sprites: done first)
+        lda bgused              ; (ANSI's background sprites: done first)
+        beq +
+        lda #0
+        sta bgused
+        lda #251
+        ldx #0
+        jsr wl9
++       lda #0                  ; (always: ANSI's backgrounds may have been
+        sta $d01c               ; on under other bars the frame before)
+        sta $d01d
+        sta $d017
+        sta $d01b
         jsr sbpos               ; the bar's places, y and colors (the info
-        lda #$ff                ; line moved them to the top)                ; the sprites on (off again under the bar,
-        sta $d015               ; or they'd show in the open top border)
+        lda #$ff                ; line moved them to the top): the sprites on
+        sta $d015
         ldx #7
 -       txa
         clc
@@ -126,11 +151,9 @@ sbp2    dex
         jsr stick
         lda $d021
         sta sv21
--       lda $d011               ; the band's first line (PAL 264, NTSC 261):
-        bpl -                   ; past 255, then its low byte
-        lda $d012
-sbl1    cmp #<SBLINE
-        bcc -
+        lda sbl1                ; the band's first line
+        ldx sbl1h
+        jsr wl9
         lda sbg                 ; (the turbo set but not running yet,
         ldx ok_turbo            ; the first seconds: no band color, it
         beq +                   ; would shimmer at 1 MHz; the text only)
@@ -144,14 +167,16 @@ sbl1    cmp #<SBLINE
         and #$5f                ; idle color is black); bit 7 clear: read
         sta $d011               ; past line 255 it's the raster's, written
                                 ; it would move the next interrupt
+-       lda $d011               ; (past 255, where the band ends, first)
+        bpl -
         lda $02a6               ; NTSC: the band runs on past the frame's
-        bne +                   ; end, to line 6, its last shown
+        bne +                   ; end
 -       lda $d011
         bmi -
 +
--       lda $d012               ; under the band (PAL 273, NTSC 7): the
-sbl2    cmp #<SBEND             ; colors back, the sprites black (the rows
-        bcc -                   ; under: the info line's, unseen)
+-       lda $d012               ; under the band: the colors back, the
+sbl2    cmp #<SBEND             ; sprites black (the rows under: the info
+        bcc -                   ; line's, unseen)
         lda #BLACK
         sta $d020
         !for i, 0, 7 {
@@ -161,8 +186,8 @@ sbl2    cmp #<SBEND             ; colors back, the sprites black (the rows
         sta $d021
         lda $02a6               ; NTSC: past its last shown line already
         beq +
--       lda $d012               ; PAL: the sprites done (21 rows from 264)
-        cmp #<(SBLINE + 21)
+-       lda $d012               ; PAL: the sprites done
+sbl3    cmp #<(SBLINE + 21)
         bcc -
 +       ldx #7                  ; then up to the top border for the info
 -       txa                     ; line, the next frame's
@@ -177,12 +202,14 @@ sbsyi   lda #SYI
         lda txh
         sta $d010
         rts
+sbl1    !byte <SBLINE
+sbl1h   !byte 1
 
-; itop: the info line's interrupt (line 34): its color on, then under it
-; (line 46) the sprites off, for ANSI's backgrounds or nothing
+; itop: the info line's interrupt: its color on, then under it the sprites
+; off, for ANSI's backgrounds or nothing
 itop    lda $d012               ; (called a few lines early: the colors
-sbit    cmp #ITOP               ; go on at the start of line 35, straight
-        bcc itop                ; on, before row 11 on line 36)
+sbit    cmp #ITOP               ; go on at the start of its first line)
+        bcc itop
         !for i, 0, 7 {
         lda tcol + i
         sta $d027 + i
@@ -194,29 +221,6 @@ sbie    cmp #IEND
         sta $d015
         rts
 sv21    !byte 0
-
-; sbntsc: an NTSC machine (the KERNAL's $02a6 0): the bar in its frame's
-; last 9 lines (261, 262, then 0-6 after the wrap), the info line NTSCUP
-; lower (its first shown line is 30)
-sbntsc  lda $02a6
-        bne +
-        lda #<261
-        sta sbl1 + 1
-        lda #<261               ; (ANSI's last band lets its sprites go
-        sta sbsy + 1            ; at 261: shown from 262, the text a row
-        lda #1                  ; up in them)
-        sta sbshift
-        lda #7
-        sta sbl2 + 1
-        lda #SYI + NTSCUP
-        sta sbsyi + 1
-        lda #ITOP + NTSCUP
-        sta sbit + 1
-        lda #IEND + NTSCUP
-        sta sbie + 1
-        lda #ITOP - 6 + NTSCUP
-        sta irqit + 1
-+       rts
 
 ; sbtop (line 10): 25 rows again, the bitmap back if ANSI's screen shows,
 ; the background back
@@ -244,6 +248,16 @@ cvinit  lda #0
         sta $fffa
         lda #>cvnmi
         sta $fffb
+        lda #$4c                ; an interrupt with the KERNAL out: irqfe
+        sta irqj                ; (bars.asm), by a jump in zero page, as the
+        lda #<irqfe             ; vector's high byte is the open border's
+        sta irqj + 1            ; idle byte: 0, or it shows as lines
+        lda #>irqfe
+        sta irqj + 2
+        lda #irqj
+        sta $fffe
+        lda #0
+        sta $ffff
         rts
 
 
@@ -323,7 +337,11 @@ stick   lda sreset              ; a new call: from 0
         bcc ++
         lda #0
         sta sfr
-        inc idirty              ; (the time: on the info line)
+        inc tickf               ; (the time: on the side bars, the rows,
+        ldx bmode               ; or the info line)
+        bne +++
+        inc idirty
++++
         inc ssec
         lda ssec
         cmp #60
@@ -345,10 +363,17 @@ sfps    !byte 60, 50
 ; drawing at 1 MHz takes a few hundredths of a second: not in the
 ; interrupt)
 GETIN   jsr clkpoll             ; (the clock and the network: clock.asm)
-        lda idirty
-        beq +
+        jsr bmcalc              ; (the bars that can be shown now)
+        lda bmode
+        beq gibar
+        lda bmsd
+        beq +                   ; (the rows: rwsync draws them)
+        jsr sdgo
+        jmp +
+gibar   lda idirty
+        beq *+5
         jsr ibuild
-+       lda sdirty
+        lda sdirty
         beq +
         jsr sbuild
 +       jsr svcheck             ; (the screen saver: saver.asm)
@@ -624,10 +649,14 @@ cbit    !byte $80, $40, $20, $10, $08, $04, $02, $01
 ; Nothing when there's no call
 ibuild  lda #0
         sta idirty
-        lda #2                  ; (text on rows 2-10, highlights 0-10: 2
-        sta srow0               ; rows either side of the capitals)
-        lda #11
-        sta chiph
+        ldx #2                  ; (text on rows 2-10, highlights 0-10: 2
+        ldy #11                 ; rows either side of the capitals; with
+        lda bmgv                ; the Border Gap as the bar's, 9)
+        beq +
+        dex
+        ldy #9
++       stx srow0
+        sty chiph
         jsr sbclr
         lda haveterm
         ora online
@@ -673,13 +702,8 @@ ibuild  lda #0
         lda #<t_rec
         ldy #>t_rec
         jsr chip
-+       ldx btype               ; the mode: sprite 5
-        beq +
-        lda #1
-        clc
-        adc bcset
-        tax
-+       lda imcol, x
++       jsr imode               ; the mode: sprite 5
+        lda imcol, x
         sta tcol + 5
         lda imx, x
         sta cxx
@@ -690,19 +714,7 @@ ibuild  lda #0
         lda #LGREY              ; the time: sprites 6-7, flush right
         sta tcol + 6
         sta tcol + 7
-        lda shr
-        ldx #0
-        jsr stwo
-        lda #':'
-        sta stime + 2
-        lda smin
-        ldx #3
-        jsr stwo
-        lda #':'
-        sta stime + 5
-        lda ssec
-        ldx #6
-        jsr stwo
+        jsr mktime
         lda #<stime
         ldy #>stime
         jsr sbright

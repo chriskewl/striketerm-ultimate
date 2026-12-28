@@ -221,8 +221,7 @@ rpart   sty rofh
         ldy rl + 1
         jsr rrec
         lda rcmd
-        sta REUCMD
-        rts
+        jmp rgop                ; (bars.asm: in pieces, with the side bars)
 rlen320 jsr rlen
         lda #<320
         sta REULEN
@@ -414,7 +413,8 @@ scrollb lda scount
         ora scount + 1
         bne +
         jmp tloop               ; (nothing kept yet)
-+       jsr ahide
++       jsr rwhide
+        jsr ahide
         lda $d018               ; (the board's case, back after)
         sta sblived
         lda #$90                ; the screen as it is, lines smax on
@@ -693,7 +693,7 @@ rqop    lda rqlen
         sta REULEN + 1
         sta REUCTL
         lda rqcmd
-        sta REUCMD
+        jsr rgop
         lda rqsrc               ; on by rqm
         clc
         adc rqm
@@ -764,45 +764,6 @@ rawn    !byte 0, 0, 0           ; how many kept (until rfull)
 rfull   !byte 0                 ; 1: full, the oldest at rawp
 rb0     !byte 0                 ; the half's first bank, and its banks
 rbn     !byte 0
-
-; bufline (the session page): row 12, what's kept
-bufline +put 12, 2, MGREY, t_buf
-        lda #12
-        sta prow
-        lda #13
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        lda rbn
-        bne +
-        lda #<t_bufnone         ; (no REU)
-        sta dp
-        lda #>t_bufnone
-        sta dp + 1
-        jmp prints
-+       lda rawn
-        sta num
-        lda rawn + 1
-        sta num + 1
-        lda rawn + 2
-        sta num + 2
-        lda rfull
-        beq +
-        lda #0                  ; full: the half's size
-        sta num
-        sta num + 1
-        lda rbn
-        sta num + 2
-+       jsr printnum
-        lda pcolm
-        clc
-        adc plen
-        sta pcolm
-        lda #<t_bytes2
-        sta dp
-        lda #>t_bytes2
-        sta dp + 1
-        jmp prints
 
 ; bufsave: F5 on the session page: everything kept, oldest first, to
 ; downloads/<board>-MMDD-HHMM.ans (.seq for PETSCII boards, C64 80's too)
@@ -986,9 +947,6 @@ fname   !fill 32, 0
 ; the end
 fnpos   !byte 0, 5, 6, 8, 9, 0, 11, 12, 14, 15, $ff
 t_extseq !raw ".seq", 0, ".ans", 0
-t_buf   !raw "Buffer", 0
-t_bufnone !raw "No REU", 0
-t_bytes2 !raw " bytes", 0
 t_bufempty !raw "Nothing kept yet.", 0
 t_saving2 !raw "Saving...           ", 0
 t_saved2 !raw "Saved in downloads/:", 0

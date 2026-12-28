@@ -12,6 +12,7 @@ MD_RUN  = CFMODS + 12
 MD_TIP  = CFMODS + 15
 MD_SAVE = CFMODS + 18
 MD_HELP = CFMODS + $24          ; (after the module services)
+MD_BACK = CFMODS + $27
 
 ; ------------------------------------------------------------------ the screen
 cfgpage ldx #CFN - 1             ; a copy to change: <- leaves it as it was
@@ -142,7 +143,17 @@ csame   dex
         cpx #CFN
         bcc +
         jmp cmodk
-+       cmp #$0d                ; RETURN, space, CRSR right: the next
++       cpx #CF_DEMO            ; Bar Demo: RETURN its page
+        bne ++
+        cmp #$0d
+        beq +
+        jmp ckeys
++       jsr cuse
+        lda cfld
+        ldy ctop
+        jsr MD_BACK
+        jmp bardemo
+++      cmp #$0d                ; RETURN, space, CRSR right: the next
         beq cnext               ; value; CRSR left: the one before
         cmp #' '
         beq cnext
@@ -370,9 +381,9 @@ cflast  !byte 0                 ; the last field
 cvmax   !byte 0                 ; the list's rows less the window's
 ccol    !byte 0                 ; a module's row: 0 On / Off, 1 its button
 cgx     !byte 0
-cgrow   !byte 0, 5, 9, 15, 19, 22, 26 ; the groups' rows
-CUROWS  = 4                     ; (the Ultimate's, its blank line: 5-8)
-CMROW   = 27                    ; (the modules' first)
+cgrow   !byte 0, 8, 12, 18, 22, 25, 29 ; the groups' rows
+CUROWS  = 4                     ; (the Ultimate's, its blank line: 8-11)
+CMROW   = 30                    ; (the modules' first)
 cgnlo   !byte <t_cgterm, <t_cgult, <t_cgmdm, <t_cgxfr, <t_cglist, <t_cgsav, <t_cgmods
 cgnhi   !byte >t_cgterm, >t_cgult, >t_cgmdm, >t_cgxfr, >t_cglist, >t_cgsav, >t_cgmods
 t_cgterm !raw "Terminal", 0
@@ -628,6 +639,9 @@ cuse    ldx #CFN - 1
 
 ccur    !byte 0                 ; the copy being changed (cursor, view,
 cbar    !byte 0
+cgap    !byte 0
+cbst    !byte 0
+        !byte 0
 cspd    !byte 0
 cview2  !byte 0                 ; bar: in the fields' order)
 cpal    !byte 0
@@ -645,23 +659,27 @@ cuh     !byte 0                 ; 0, or CUROWS: no Ultimate group
 cfx     !byte 0
 clast   !byte 0
 
-cfrow   !byte 1, 2, 3, 6, 7, 10, 11, 12, 13, 16, 17, 20, 23, 24 ; (the list's rows:
+cfrow   !byte 1, 2, 3, 4, 5, 6, 9, 10, 13, 14, 15, 16, 19, 20, 23, 26, 27 ; (the list's rows:
                                 ; cgrow, the groups' names)
-cfcount !byte 3, 2, 7, 2, 2, 3, 4, 2, 2, 2, 2, 2, 4, 5 ; values a field has
-cfbase  !byte 0, 5, 7, 3, 14, 29, 8, 32, 34, 27, 5, 16, 18, 22 ; its first in cvallo
+cfcount !byte 3, 5, 3, 2, 1, 7, 2, 2, 3, 4, 2, 2, 2, 2, 2, 4, 5 ; values a field has
+cfbase  !byte 0, 36, 41, 45, 44, 7, 3, 14, 29, 8, 32, 34, 27, 5, 16, 18, 22 ; its first in cvallo
                                 ; / cvalhi (port speed: the baud rates')
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
         !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_cstu, <t_crb64, <t_cclock, <t_cnone
         !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30, <t_cbtb, <t_cres
         !byte <t_coff, <t_cde00, <t_cdf80, <t_crts, <t_cnone, <t_chide, <t_cshow
+        !byte <t_cbtop, <t_cbsh, <t_cbsv, <t_cbrow, <t_coff
+        !byte <t_cnone, <t_cghalf, <t_sfull, <t_cbdem, <t_cshow, <t_chide
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
         !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cclock, >t_cnone
         !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
         !byte >t_coff, >t_cde00, >t_cdf80, >t_crts, >t_cnone, >t_chide, >t_cshow
-cnamelo !byte <t_cfcur, <t_cfbar, <t_cfspd, <t_cfview, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfmfl, <t_cfnoc, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel
-cnamehi !byte >t_cfcur, >t_cfbar, >t_cfspd, >t_cfview, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfmfl, >t_cfnoc, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel
+        !byte >t_cbtop, >t_cbsh, >t_cbsv, >t_cbrow, >t_coff
+        !byte >t_cnone, >t_cghalf, >t_sfull, >t_cbdem, >t_cshow, >t_chide
+cnamelo !byte <t_cfcur, <t_cfbar, <t_cfgap, <t_cfbst, <t_cfdem, <t_cfspd, <t_cfview, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfmfl, <t_cfnoc, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel
+cnamehi !byte >t_cfcur, >t_cfbar, >t_cfgap, >t_cfbst, >t_cfdem, >t_cfspd, >t_cfview, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfmfl, >t_cfnoc, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel
 
 cfcaps  !byte 23, 0, 3
         !word t_f1, t_save
@@ -678,7 +696,6 @@ t_cfall !raw "Terminal Defaults", 0
 t_cunsv !raw "Unsaved Changes", 0
 t_cfcur !raw "Cursor", 0
 t_cfview !raw "View", 0
-t_cfbar !raw "Status Bar", 0
 t_coff  !raw "Off", 0
 t_con   !raw "On", 0
 t_csteady !raw "Steady", 0

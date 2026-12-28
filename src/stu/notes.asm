@@ -29,35 +29,6 @@ bxget   lda bsidx
 +       sec
         rts
 
-; sessnk (sesspage): the notes (rows 15-17, 36 a line) and the hotkeys
-; (18-20, two a row: row 21 is the band's)
-sessnk  jsr bxget
-        bcs +
-        lda BXNOTE
-        bne ++
-+       +put 15, 2, MGREY, t_snotes
-        +put 16, 2, DGREY, t_snone
-        jsr bxget
-        bcc snkeys
-        rts                     ; (no record: no hotkeys either)
-++      +put 15, 2, MGREY, t_snotes
-        lda BXNOTE + 36         ; (the first line, then the rest)
-        pha
-        lda #0
-        sta BXNOTE + 36
-        +put 16, 2, LGREY, BXNOTE
-        pla
-        sta BXNOTE + 36
-        beq snkeys
-        +put 17, 2, LGREY, BXNOTE + 36
-snkeys  +put 18, 2, MGREY, t_skeys
-        +put 18, 13, DGREY, t_skhint
-        +fkey 19, 2, t_hk1, BXKEYS, 1
-        +fkey 19, 21, t_hk2, BXKEYS + 16, 1
-        +fkey 20, 2, t_hk3, BXKEYS + 32, 1
-        +fkey 20, 21, t_hk4, BXKEYS + 48, 1
-        rts
-
 ; hotkey (the Session page's keys): A '1'-'4' sends that hotkey's text and
 ; RETURN to the board (PETSCII to C64 boards); carry clear when it did
 hotkey  sec
@@ -116,11 +87,3 @@ hkpet   pha
         ora #$80
 +++     rts
 
-t_snotes !raw "Notes", 0
-t_snone !raw "None: F2 on the board list adds them.", 0
-t_skeys !raw "Hotkeys", 0
-t_skhint !raw "1-4 sends one, with RETURN.", 0
-t_hk1   !raw "1", 0
-t_hk2   !raw "2", 0
-t_hk3   !raw "3", 0
-t_hk4   !raw "4", 0

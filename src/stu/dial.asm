@@ -14,6 +14,15 @@ dial    jsr cls
         ldx #1
         lda #WHITE
         jsr bar
+        lda #<bhost             ; (a port in the address, from a list
+        sta dp                  ; written by hand or by an older build)
+        lda #>bhost
+        sta dp + 1
+        jsr hostport
+        bcc +
+        +put 12, 2, YELLOW, t_porthi
+        jmp waitlist
++
         +put 6, 2, LGREY, t_calling
         +put 8, 2, WHITE, bname
         lda online              ; a call already open: hang it up first

@@ -34,6 +34,12 @@ MDHDR   = MDTAB + $a0           ; count at $f0); a module's first 72 bytes
         jmp msrev
         jmp mdhelp              ; MD_HELP: setting X's tooltip (Y: csav,
                                 ; the saver's style: a line each)
+        ; MD_BACK: CONFIG comes back at field A, top Y (Bar Demo)
+        sta mdfld
+        sty mdtop
+        lda #1
+        sta mdback
+        rts
 
 ; mdinit: the list from the REU (fresh, or as it was after a page)
 mdinit  lda mdback
@@ -509,13 +515,12 @@ mdhelp  lda chelplo, x
         lda chsvhi, y
         sta $fc
 +       jmp mstip
-chelplo !byte <t_chcur, <t_chbar, <t_chspd, <t_chview, <t_chpal, <t_chmdm, <t_chmsp, <t_chmfl, <t_chnoc, <t_chaft, <t_chauto, <t_chlist, <t_chsav, <t_chdel
-chelphi !byte >t_chcur, >t_chbar, >t_chspd, >t_chview, >t_chpal, >t_chmdm, >t_chmsp, >t_chmfl, >t_chnoc, >t_chaft, >t_chauto, >t_chlist, >t_chsav, >t_chdel
+chelplo !byte <t_chcur, <t_chbar, <t_chgap, <t_chbst, <t_chdem, <t_chspd, <t_chview, <t_chpal, <t_chmdm, <t_chmsp, <t_chmfl, <t_chnoc, <t_chaft, <t_chauto, <t_chlist, <t_chsav, <t_chdel
+chelphi !byte >t_chcur, >t_chbar, >t_chgap, >t_chbst, >t_chdem, >t_chspd, >t_chview, >t_chpal, >t_chmdm, >t_chmsp, >t_chmfl, >t_chnoc, >t_chaft, >t_chauto, >t_chlist, >t_chsav, >t_chdel
 t_chcur !raw "The terminal's cursor.", 0
 t_chview !raw "Ultimate: the turbo at full speed.", 0
 t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0
 t_chspd !raw "Slower: art plays as on a modem.", 0
-t_chbar !raw "The board and time, at the bottom.", 0
 t_chlist !raw "The list shown at start.", 0
 t_chsav !raw "Rainbow 64 when no call is on.", 0
 t_chstu !raw "The STU logo when no call is on.", 0

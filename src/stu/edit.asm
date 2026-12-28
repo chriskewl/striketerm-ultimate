@@ -466,14 +466,14 @@ ehelp   jsr eclr
 
 esave   lda ebuf + R_NAME       ; a name and a host are needed
         bne +
-        jsr eclr
-        +put 20, 2, YELLOW, t_needname
-        jmp ekeys
+        lda #<t_needname
+        ldx #>t_needname
+        bne emsg
 +       lda ebuf + R_HOST
         bne +
-        jsr eclr
-        +put 20, 2, YELLOW, t_needhost
-        jmp ekeys
+        lda #<t_needhost
+        ldx #>t_needhost
+        bne emsg
 +       lda #<eport             ; the port from its text (none: telnet's)
         sta zs
         lda #0
@@ -485,8 +485,33 @@ esave   lda ebuf + R_NAME       ; a name and a host are needed
         sec
         sbc #$30
         jsr port10
+        bcs eporthi
         iny
         bne -
++       lda #<(ebuf + R_HOST)   ; (typed in the address: from there)
+        sta dp
+        lda #>(ebuf + R_HOST)
+        sta dp + 1
+        jsr hostport
+        bcc +
+eporthi lda #<t_porthi
+        ldx #>t_porthi
+emsg    pha                     ; a message under the fields: A/X
+        txa
+        pha
+        jsr eclr
+        lda #20
+        sta prow
+        lda #2
+        sta pcolm
+        lda #YELLOW
+        sta pcl
+        pla
+        sta dp + 1
+        pla
+        sta dp
+        jsr prints
+        jmp ekeys
 +       lda port
         ora port + 1
         bne +

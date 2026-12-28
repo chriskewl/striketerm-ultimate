@@ -20,5 +20,7 @@ cp      = $02                   ; (one byte) temp
 zs      = $10                   ; source pointer
 zd      = $12                   ; destination pointer
 
+irqj    = $0b                   ; a jump, 3 bytes (cview.asm's cvinit)
+
 HAND    = $0340                 ; the loader to the program: 'S', then
                                 ; StrikeTerm's folder (95 and a 0)

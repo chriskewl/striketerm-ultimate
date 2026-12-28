@@ -10,10 +10,12 @@ More about Chris Kewl's projects: https://chriskewl.com
 
 ## Status
 
-**v0.4** (pre-release, tested on the C64 Ultimate only): PETSCII and ANSI
-(CP437 and UTF-8) boards over the C64U's network, a start-up screen,
-the board list with favorites and Quick Connect, CONFIG, scrollback,
-capture and the call's buffer saved to a file, Help and About. See
+**v0.45** (pre-release, tested on the C64 Ultimate only): PETSCII (40 and
+80 columns), ANSI (CP437 and UTF-8), VT102 and VT52 boards over the C64U's
+network or a modem, file transfers (Punter to Zmodem and Kermit), bars in
+any border or on the screen for TVs that hide them, the board list with
+favorites and Quick Connect, CONFIG, scrollback, capture, modules, a
+screen saver, Help and About. See
 `dist/readme.txt` for everything in it. StrikeTerm Ultimate is new code
 in machine language (`src/stu/`), using StrikeTerm 2014 as the spec for
 how it looks and works; see `docs/PLAN.md`. The 2014 code and modules
@@ -22,7 +24,7 @@ here are for reference.
 Build it (needs ACME and zip):
 
 ```
-tools/build.sh          # build/striketerm-ultimate-v0.4.zip, the folder for the C64U
+tools/build.sh          # build/striketerm-ultimate-v0.45.zip, the folder for the C64U
 tools/build.sh vice     # build/stu-vice.prg and .ovl: no machine check, a pretend board, for VICE
 ```
 

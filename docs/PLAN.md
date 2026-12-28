@@ -515,7 +515,8 @@ five-file Zmodem download byte for byte) and in the emulator
   recognized stu.ovl in a folder (it compared 15 letters).
 - Deploy four files now: stu.prg, stu.reu, stu.ovl, stu.xfr.
 
-Next: the side bars (docs/BARS.md) in the room this freed; the network and
+Done after that (0.45): the bars for old TVs (docs/BARS.md); the session page is
+in stu.ovl now (part 11), and ANSI's font only there. Next: the network and
 modem code as parts loaded per board; stu.mem for an Ultimate with its REU
 off, picked by the loader.
 

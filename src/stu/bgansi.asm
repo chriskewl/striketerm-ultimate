@@ -207,6 +207,7 @@ bgband  ldx bgb
         ldx #0                  ; X: column, bgs: sprite, bgk: 0-11
         stx bgs
         stx bgk
+        ldx bgcol0
 -       jsr bgget
         beq +
         sta atmp                ; (bgh index: sprite * 16 + color)
@@ -420,8 +421,13 @@ bgblocks
         lsr
         lsr
         lsr
-        cmp #25
+        cmp #25                 ; (past the last row: its colors on, the
+        bcc ++                  ; stretch goes off there and they end with
+        lda bgj                 ; it; the last line empty)
+        cmp #20
         bcs bgzero
+        lda #24
+++
         cmp bglr
         beq +                   ; (the same row: the same 3 bytes)
         sta bglr
@@ -465,8 +471,9 @@ bgzero  ldy bgj
         inc ab + 1
 +       inc bgs
         lda bgs
-        cmp #7
-        bne --
+        cmp bgns
+        beq *+5
+        jmp --
         rts
 
 ; bgline: sprite bgs's 12 codes for the row at zd -> bgl (3 bytes)
@@ -475,6 +482,7 @@ bgline  lda bgs                 ; first column: sprite * 12
         adc bgs
         asl
         asl
+        adc bgcol0
         tax
         lda #12
         sta bgk
@@ -539,6 +547,14 @@ bgfix   stx bgx
 ; bgneed: A (a paper at column X of row bgx) back if a band of the row
 ; can't show it with its sprites, else 0
 bgneed  beq +
+        sta bgn9
+        cpx #78                 ; the last color cell's paper would run on
+        bcc ++                  ; into an open side border: left black
+        lda bmsd
+        beq ++
+        lda #0
+        rts
+++      lda bgn9
         sta bgn
         ldy bgx
         lda bgb0, y
@@ -554,6 +570,8 @@ bgneed  beq +
         rts
 ; bgin: carry set if band A has paper bgn for column X
 bgin    tay
+        cpx bgcol0              ; (left of the first sprite: never)
+        bcc bginr
         lda bgn
         cmp bgpm0, y
         beq ++
@@ -561,6 +579,8 @@ bgin    tay
         beq ++
         txa                     ; the sprite: column / 12
         stx bgxx
+        sec
+        sbc bgcol0
         ldx #0
 -       cmp #12
         bcc +
@@ -576,7 +596,7 @@ bgin    tay
         cmp bgpo, y
         beq ++
         clc
-        rts
+bginr   rts
 ++      sec
         rts
 
@@ -657,7 +677,7 @@ bgptrs  lda bg7, x
         clc
         adc #1
         inx
-        cpx #7
+        cpx bgns
         bne -
         rts
 
@@ -668,31 +688,20 @@ bgcols  lda bgpm0, x
         sta $d026
         lda bg7, x
         tax
-        !for i, 0, 6 {
+        !for i, 0, 5 {
         lda bgpo + i, x
         sta $d027 + i
         }
-        rts
-
-; bgbar (sbar, line 249 on): once band 4's sprites are done (line 261),
-; the status bar's set-up back (its pointers come next, in sbar)
-bgbar   lda bgused
-        beq +
-        lda #0
-        sta bgused
--       lda $d011               ; line 261: past 255, then its low byte
-        bpl -
-        lda $d012
-        cmp #<261
-        bcc -
-        lda #0
-        sta $d01c
-        sta $d01d
-        sta $d017
-        sta $d01b
-+       rts                     ; (sbar then puts the bar's sprites back)
+        lda bmsd                ; (the seventh: the right side bar's then)
+        bne +
+        lda bgpo + 6, x
+        sta $d02d
++       rts
 
 bgwant  !byte 0                 ; 1: the sprites carry the papers
+bgcol0  !byte 0                 ; the first character with a sprite (8:
+bgns    !byte 7                 ; 6 of them, with the side bars)
+bgn9    !byte 0
 bgused  !byte 0                 ; 1: this frame's sprites were the bands
 bgdirty !fill 5, 0
 bgb     !byte 0

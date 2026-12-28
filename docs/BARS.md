@@ -2,7 +2,8 @@
 
 By Chris Kewl. Where StrikeTerm Ultimate's status bar and buttons can go when
 a TV's bezel covers the top and bottom borders. Tests done on a C64U
-(C64U-Gold, firmware 1.2.1, 64 MHz) on Dec 27, 2026. None of it is in STU yet.
+(C64U-Gold, firmware 1.2.1, 64 MHz) on Dec 27, 2026. In STU since 0.45: see
+"In STU" below.
 
 ## Design
 
@@ -52,6 +53,37 @@ time in light grey with no highlight. Build with today's colors.
 - Each line of a bar has one color. A blank line keeps the color above it:
   the next line's color is set while the right bar's far edge is still being
   drawn, which cut into it at Half and Full.
+
+## In STU (0.45, Dec 27, 2026)
+
+CONFIG (Terminal): Bar Position, Border Gap, Bars at Start, Bar Demo.
+src/stu/bars.asm has the interrupts and the row bars, barsu.asm the side bars'
+drawing (run from RAM under the I/O chips), bardemo.asm the demo, cview.asm the
+top and bottom bars. What was settled on the way:
+- The program goes on between lines, as sidetest3. The line is read from $d012
+  each time, so a missed one costs only itself. A build with SLCOUNT=1 counts
+  them ($03f0-$03f4): none missed in 1.36 million lines (PETSCII and ANSI
+  calls on the network, clearing, scrolling, scrollback; PAL).
+- REU transfers go in pieces of 40 bytes between two lines' moments (rgop).
+- The code under the KERNAL runs with interrupts on while the sides are open
+  (irqfe). The vector's high byte is $ffff, the open border's idle byte, so it
+  jumps from zero page.
+- The timer's start is measured by the timer, not a loop, so it should hold at
+  48 MHz too (src/test/calib.asm measured it at 64).
+- 9 sprites a side, 189 lines. ANSI's bank has room for 17 blocks: the left bar
+  keeps to its middle 7. Vertical names are cut to what's left of 147 lines;
+  horizontal ones go over 5 lines at most.
+- The time is redrawn alone each second, while the picture isn't at it.
+- The sides are for the board's screen with the turbo on. STU's own screens,
+  and 1 MHz, have the top and bottom bars; at 1 MHz where they were in 0.4.
+- First and last rows: both are kept in the REU and put back before anything the
+  board sends is printed, so scrolling and scrollback see the board's own rows.
+- Checked on the Gold: network and modem calls, transfers, the dialog and
+  scrollback, C64 (40 and 80 columns) and ANSI boards in PAL; Bar Demo and an
+  ANSI board in NTSC.
+- Not tried: the U64 Elite (48 MHz), an Ultimate II+, a real TV.
+- The VICE test build (build.sh vice) no longer fits: its pretend board is too
+  much with this. The emulator (tools/stu_emu.py) runs the real one.
 
 ## Art
 
@@ -152,12 +184,3 @@ the whole bar visible, else where the line is today.
 - Sprite 0 smears in the right border (SIDAmp: its data is fetched there); 2,
   6 and 7 don't. Look again when the bars move.
 - The hub's screenshots ran during every test and did no harm.
-- REU transfers, UCI (network, disk) and a real call: not tried. A REU
-  transfer stops the CPU, so a long one while the picture is drawn would
-  miss lines.
-- ANSI boards: STU's backgrounds use sprites 0-6. Side bars need two, so one
-  must go; its columns fall back to the color cells. Not built.
-- First and last row bars: a mockup only. No code yet, so saving and
-  restoring the rows, and text that arrives meanwhile, are open.
-- Room: the loader (Dec 27) freed about 1.7K in the main program, enough to
-  start on this.

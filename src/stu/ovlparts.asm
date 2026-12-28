@@ -25,12 +25,17 @@
 ;   9     $d100  CONFIG's modules code          CFMODS ($9000, while CONFIG's open)
 ;   10    $da00  the call (dial.asm: the         OVL
 ;                network, the modem)
+;   11    $e300  the session page               OVL
+; (part 8 has CONFIG's Bar Demo too, at OVL + $400)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
 
 !source "stusyms.asm"           ; (the main program's labels)
 !source "macros.asm"
 
         * = OVL
+        !if PART = 11 {
+        jmp sespag_             ; (the session page)
+        } else {
         !if PART = 10 {
         jmp dial                ; (the call: the network or the modem)
         } else {
@@ -60,8 +65,15 @@
         }
         }
         }
+        }
         !word end_of_program    ; (PARTID: the build this file belongs to)
 
+        !if PART = 11 {
+        jmp sestim_             ; (OVL + 5, 8, 11: the parts of it)
+        jmp caplin_
+        jmp buflin_
+!source "sesspage.asm"
+        } else {
         !if PART = 10 {
 !source "dial.asm"
         } else {
@@ -87,6 +99,9 @@ vtimg0
 vtimg1
         }
         !if vtimg1 - vtimg0 > $7f0 { !error "C64 80 is too big for the VT area" }
+        !if * > OVL + $400 { !error "C64 80 runs into Bar Demo" }
+        !fill OVL + $400 - *, 0
+!source "bardemo.asm"
         }
         !if PART = 9 {          ; 9: CONFIG's Modules group's code (and
         !pseudopc CFMODS {      ; the module pages' services), at CFMODS
@@ -647,7 +662,7 @@ pghelp2
         !byte O_KEY, 10, 2
         !raw "F3", 0
         !byte O_TEXT, 10, 12, LGREY
-        !raw "Capture on or off", 0
+        !raw "File transfers", 0
         !byte O_KEY, 11, 2
         !raw "F5", 0
         !byte O_TEXT, 11, 12, LGREY
@@ -657,12 +672,22 @@ pghelp2
         !byte O_TEXT, 12, 12, LGREY
         !raw "Hang up", 0
         !byte O_KEY, 13, 2
-        !raw "F8", 0
+        !raw "F7", 0
         !byte O_TEXT, 13, 12, LGREY
+        !raw "Capture on or off", 0
+        !byte O_KEY, 14, 2
+        !raw "F8", 0
+        !byte O_TEXT, 14, 12, LGREY
         !raw "Board list", 0
-        !byte O_TEXT, 15, 1, MGREY
+        !byte O_TEXT, 16, 1, WHITE
+        !raw "Bars on the first and last rows", 0
+        !byte O_KEY, 17, 2
+        !raw "CTRL F1", 0
+        !byte O_TEXT, 17, 12, LGREY
+        !raw "Show or hide them", 0
+        !byte O_TEXT, 19, 1, MGREY
         !raw "Files go in stu/downloads.", 0
-        !byte O_TEXT, 16, 1, MGREY
+        !byte O_TEXT, 20, 1, MGREY
         !raw "More: chriskewl.com", 0
         !byte O_END
 
@@ -673,9 +698,10 @@ pghelp2
         }                       ; (all but the writer)
         }                       ; (all but the fonts)
         }                       ; (all but the call)
+        }                       ; (all but the session page)
 
 pgend
         !if pgend - OVL > OVLEND - OVL { !error "a part of stu.ovl is too big for OVL" }
-        !if PART < 10 {        ; (all but the last padded: each OVL's size)
+        !if PART < 11 {        ; (all but the last padded: each OVL's size)
         !fill OVLEND - pgend, 0
         }

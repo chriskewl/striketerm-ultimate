@@ -6,7 +6,13 @@
 ;   cursor=off | steady | blink     the terminal's cursor (off: the default)
 ;   view=ultimate | standard        the turbo at its top speed (64 MHz on a
 ;                                   C64U, 48 on a U64 Elite), or 1 MHz
-;   statusbar=on | off              the sprite bar in the bottom border
+;   statusbar=on | horizontal | vertical | rows | off   where the bars are:
+;                                   the top and bottom borders, the side
+;                                   ones (read across, or turned), or the
+;                                   screen's first and last rows
+;   bargap=none | half | full       how far border bars are from the text
+;   barstart=show | hide            the first and last rows' bars, as a call
+;                                   starts (CTRL + F1 after that)
 ;   speed=full | 38400 ... 300      how fast a board's text is shown, so art
 ;                                   drawn for a modem plays as it did
 ;   colors=pc | c64                 ANSI boards in the PC's 16 colors (the
@@ -24,19 +30,24 @@
 ;   nocarrier=hide | show            the modem's NO CARRIER at a call's end
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
-CFN     = 14                    ; fields
-CF_BAR  = 1                     ; (PAL only: grey, Off, on NTSC)
-CF_SPD  = 2                     ; (the speeds: CRSR right goes up)
-CF_MBAUD = 6
-CF_VIEW = 3                     ; (the Ultimate's: grey without its turbo,
-CF_PAL  = 4                     ; its palette)
-CF_SAV  = 12                    ; the saver, its delay (the delay grey and
-CF_DEL  = 13                    ; skipped with no saver)
+CFN     = 17                    ; fields
+CF_BAR  = 1
+CF_DEMO = 4                     ; (Bar Demo: a page, no value)
+CF_SPD  = 5                     ; (the speeds: CRSR right goes up)
+CF_MBAUD = 9
+CF_VIEW = 6                     ; (the Ultimate's: grey without its turbo,
+CF_PAL  = 7                     ; its palette)
+CF_SAV  = 15                    ; the saver, its delay (the delay grey and
+CF_DEL  = 16                    ; skipped with no saver)
 CFROW0  = 2                     ; (cfgpage's cfrow: 2, 4 ... 20; tooltip 21)
 CFVAL   = 15                    ; values from column 15
 
 cfcur   !byte 0                 ; 0 off, 1 steady, 2 blinking
-cfbar   !byte 0                 ; 0 on, 1 off
+cfbar   !byte 0                 ; 0 top and bottom, 1 the sides (across), 2
+                                ; (turned), 3 first and last rows, 4 off
+cfgap   !byte 1                 ; Border Gap: 0 none, 1 half, 2 full
+cfbst   !byte 0                 ; the rows' bars at start: 0 shown, 1 not
+        !byte 0                 ; (Bar Demo)
 cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
 cfview  !byte 0                 ; 0 C64U, 1 standard
 cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
@@ -231,6 +242,9 @@ cfret   rts
 +       cmp #'f'                ; flowcontrol: rtscts / none
         bne +
         jmp cfflow              ; (stu.asm's: nocarrier too)
++       cmp #'b'                ; bargap, barstart
+        bne +
+        jmp cfbars
 +       cmp #'n'                ; nocarrier: hide / show
         bne +
         jmp cfnoc
@@ -300,15 +314,16 @@ cpsp    !raw "3196"
         bne -
 ++      sty cfspd               ; (anything else: full)
         rts
-cfsbar  ldy #0
-        lda cval1
-        cmp #'o'
-        bne ++
-        lda cval2
-        cmp #'f'
-        bne ++
-        iny
-++      sty cfbar
+cfsbar  ldy #B_OFF              ; by a letter: On, Horizontal, Vertical,
+-       lda cbarc, y            ; Rows, oFf
+        cmp cval1
+        beq +
+        cmp cval2
+        beq +
+        dey
+        bpl -
+        iny                     ; (anything else: on)
++       sty cfbar
         rts
 ckey1   !byte 0
 ckey2   !byte 0
@@ -321,8 +336,7 @@ cwcurlo !byte <s_off, <s_steady, <s_blink
 cwcurhi !byte >s_off, >s_steady, >s_blink
 cwviewlo !byte <s_c64u, <s_std
 cwviewhi !byte >s_c64u, >s_std
-cwbarlo !byte <s_on, <s_off
-cwbarhi !byte >s_on, >s_off
+cbarc   !raw "nhvrf"            ; statusbar= in the ini
 cwspdlo !byte <s_full, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
 cwspdhi !byte >s_full, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
 

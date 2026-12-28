@@ -807,3 +807,23 @@ cfnoc   lda #'s'
 +       tya
         sta cfcur, x
         rts
+; cfbars: bargap= none / half / full, barstart= show / hide: by the value
+cfbars  ldy #0
+        lda cval1
+        cmp #'n'
+        beq ++
+        iny
+        iny
+        cmp #'f'
+        beq ++
+        dey
+        cmp #'h'
+        bne +
+        lda cval2
+        cmp #'a'
+        bne +++
+++      sty cfgap
+        rts
++       dey
++++     sty cfbst
+        rts

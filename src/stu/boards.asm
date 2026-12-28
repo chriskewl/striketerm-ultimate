@@ -662,7 +662,7 @@ keys    !raw "name", 0
         !byte KEYMAX, 0, R_KEY4
         !byte 0
 
-; vnum: the decimal number at lbuf + vpos -> port
+; vnum: the decimal number at lbuf + vpos -> port (over 65535: telnet's)
 vnum    lda #0
         sta port
         sta port + 1
@@ -673,13 +673,33 @@ vnum    lda #0
         cmp #10
         bcs +
         jsr port10
+        bcs ++
         inx
         bne -
 +       rts
+++      lda #23
+        sta port
+        lda #0
+        sta port + 1
+        rts
 
-; port10: port = port * 10 + A
-port10  pha
+; port10: port = port * 10 + A; carry set (and port left alone) when that
+; is over 65535
+port10  sta p10d
+        lda port + 1            ; (6553 and 5 are the last to fit)
+        cmp #>6553
+        bcc ++
+        bne +
         lda port
+        cmp #<6553
+        bcc ++
+        bne +
+        lda p10d
+        cmp #6
+        bcc ++
++       sec
+        rts
+++      lda port
         sta tmp
         lda port + 1
         sta tmp + 1
@@ -696,13 +716,59 @@ port10  pha
         sta port + 1
         asl port
         rol port + 1
-        pla
+        lda p10d
         clc
         adc port
         sta port
         bcc +
         inc port + 1
+        clc
 +       rts
+
+; hostport: a port typed in the address (host:6400) taken out of it: dp =
+; the address; it ends at the colon and port is set. No colon, or not just
+; digits after it: both left as they are. Carry set: the port is over 65535
+; (the address left as it was)
+hostport
+        ldy #0
+-       lda (dp), y
+        beq hpno
+        iny
+        cmp #':'
+        bne -
+        sty hpos
+-       lda (dp), y             ; digits to the end?
+        beq +
+        iny
+        sec
+        sbc #$30
+        cmp #10
+        bcc -
+hpno    clc
+        rts
++       cpy hpos                ; (nothing after it: just the colon goes)
+        beq ++
+        ldy hpos
+        lda #0
+        sta port
+        sta port + 1
+-       lda (dp), y
+        beq ++
+        sec
+        sbc #$30
+        jsr port10
+        bcs +
+        iny
+        bne -
+++      ldy hpos
+        dey
+        lda #0
+        sta (dp), y
+        clc
++       rts
+hpos    !byte 0
+p10d    !byte 0
+t_porthi !raw "Ports go up to 65535.", 0
 
 ; lower: A in lower case (ASCII)
 lower   cmp #'A'
