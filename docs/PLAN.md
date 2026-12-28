@@ -523,4 +523,8 @@ off, picked by the loader.
 Done (Dec 27): stu.cfg has both names of the turbo setting, for the C64U and
 the Ultimate 64 (C64U 2600 tested the same two lines on both).
 
+Released: v0.45, Dec 28, 2026 (pre-release), by the publish job
+(.github/workflows/publish-release.yml: pushing release/publish.txt publishes;
+only after Chris's own yes). Fixes from here on go into 0.5 (Chris).
+
 On hold: everything on screen waits for the new GUI standard (Chris, Dec 27).
