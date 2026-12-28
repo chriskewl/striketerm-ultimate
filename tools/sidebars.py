@@ -70,12 +70,13 @@ def wrap(name,lines=5):      # a board's name over lines of BW, broken with a -
     out.append(cur); return out[:lines]
 def pill(a,y,t,c):           # a highlight all the bar's width
     ImageDraw.Draw(a).rectangle((0,y,BW-1,y+8),fill=c); text(a,(BW-width(t))//2,y+1,t,BLACK)
-def col_status(name=NAME):   # horizontal reading, BW x 200, one color a line
+MODE=('PET',LBL)
+def col_status():   # horizontal reading, BW x 200, one color a line
     a=Image.new('RGB',(BW,200)); y=6
     pill(a,y,'On',GRN); y+=13
-    for l in wrap(name): ctext(a,0,BW,y,l,LG); y+=10
+    for l in wrap(NAME): ctext(a,0,BW,y,l,LG); y+=10
     y+=8; ctext(a,0,BW,y,'Time',GREY); y+=10; ctext(a,0,BW,y,'0:12',GREY); y+=22
-    pill(a,y,'PET',LBL); y+=14; pill(a,y,'REC',RED); return a
+    pill(a,y,*MODE); y+=14; pill(a,y,'REC',RED); return a
 def col_keys():
     a=Image.new('RGB',(BW,200)); y=6
     for k,l in KEYS: pill(a,y,k,CY); ctext(a,0,BW,y+11,fit(l),CY); y+=48

@@ -19,7 +19,7 @@ Decided by Chris:
 - The mockups (docs/mockups/bars-*.png) are approved.
 
 Turned down or passed over: buttons and status together on one side; bars
-moved closer to the text (NTSC's top one is still hidden).
+moved closer to the text on their own (now Border Gap).
 
 - The show/hide key is CTRL+F1 (SIDAmp's pick: the KERNAL gives no code for
   it, so nothing goes to the board. Read $CB = 4 with bit 2 of $028D, once a
@@ -27,9 +27,9 @@ moved closer to the text (NTSC's top one is still hidden).
   the bars showing.
 - On ANSI boards one background sprite is given up while side bars are on.
 
-- Border Gap: how far the side bars are from the text, an option. As GUI
-  Demo's: None, Half or Full (3, 7 or 11 pixels). Half is GUI Demo's default
-  for now. All three work in both readings (below).
+- Border Gap: how far every bar is from the text: None, Half or Full (3, 7 or
+  11 pixels or lines). Half is the default (Chris, Dec 27, final). One setting
+  for all the borders a program uses, top and bottom too. As GUI Demo's.
 
 Not decided:
 - Long board names. The mockups break one by hand over lines (horizontal);
@@ -102,6 +102,46 @@ with the design, both readings, None / Half / Full, PAL and NTSC: none wrong.
 (sidetest3: SPACE None, F5 Half, F7 Full.) Line 51, the first, stays closed on
 the left, and nothing is drawn there. Not seen on a real CRT, where Full is
 the likeliest to be cut off: that's what the Bar Demo is for.
+
+## Top and bottom bars at the Border Gap
+
+tools/gen_foursides.py makes the test: build/foursides-c64.prg and
+foursides-ansi.prg (F1 None, F3 Half, F5 Full, F7 side bars on or off; the
+fixed part is src/test/foursides.inc.asm). STU's own bars, 9 lines each, and
+the 25 rows where they always are. Measured in the hub's screenshots from
+C64U-Gold, Dec 27: exact in all 24 (both boards, three gaps, with and without
+the side bars, PAL and NTSC), and steady.
+
+| lines left outside the bar | None | Half | Full |
+|---|---|---|---|
+| NTSC, top and bottom | 8 | 4 | 0 (just fits) |
+| PAL, top | 23 | 19 | 15 |
+| PAL, bottom | 25 | 21 | 17 |
+
+ANSI's background sprites (bands of 42 lines, the last one 219-260) are no
+obstacle. Switch their stretch down ($d017) off for the last text row, right
+after line 242's border moment: the row has one color a character, so its
+sprite rows can all be the same, and they run out at line 250 instead of 260.
+- Not near cycle 15 of a line: the sprites' row counters go wrong and they run
+  on under the bar. After line 243 is a line too late; after 241 works too.
+- Leave the last band's bottom sprite row empty.
+
+With the side borders open, the last cell's paper of an ANSI row (bitmap mode)
+runs on into the border. So the 6 background sprites that are left cover
+characters 8-79, the cells there have black paper, and the first 8 characters
+use the color cells' papers.
+
+The order down the frame, for all four sides: the top bar's 8 sprites at y 28
+(done by line 49, whatever the gap); backgrounds at y 50; side bars at y 57, 9
+sprites a side (done by 246); the bottom bar at y 250 + gap. In PAL switch the
+sprites off after the bottom bar (y wraps: 1 and 5 match again at the top).
+In NTSC be ready for line 22 again in time.
+
+Not known: NTSC over composite or S-Video. cview.asm puts the info line at
+42-50 because an NTSC VIC-II blanks up to line 40. If the C64U does the same
+there, None loses the top bar's first 2 lines, Half 6 and Full all 9. The
+hub's pictures can't show that. The rule, if so: the largest gap that keeps
+the whole bar visible, else where the line is today.
 
 ## Limits, and what isn't tested
 
