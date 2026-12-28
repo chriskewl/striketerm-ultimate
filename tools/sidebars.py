@@ -3,7 +3,7 @@ tests' sprites. by Chris Kewl
 
 python3 tools/sidebars.py writes docs/mockups/bars-*.png and, in src/test,
 sidespr.bin / sidetab.bin (PAL) and sidesprn.bin / sidetabn.bin (NTSC: the
-bars 7 lines lower). Needs Pillow. The letters are the status bar's own font
+same for now; the bars could sit elsewhere there). Needs Pillow. The letters are the status bar's own font
 (tools/barfont.py); the vertical reading's are the same ones, turned.
 """
 import os
@@ -15,7 +15,7 @@ TST = os.path.join(ROOT, 'src', 'test')
 src=open(os.path.join(HERE,'barfont.py')).read()
 ns={}; exec(src[src.index('G = {'):src.index('\n}\n',src.index('G = {'))+3],ns); G=ns['G']
 # NTSC VIC-II visible area: x 55 left / 53 right of the 320, 10 lines over / 25 under the 200
-W,H,PX,PY=428,235,55,10
+W,H,PX,PY=428,240,55,20      # (NTSC, as the C64U shows it: 20 lines over the text and 20 under)
 BLACK=(0,0,0);GRN=(88,141,67);LG=(154,210,132);GREY=(149,149,149);DG=(98,98,98);YEL=(184,199,111);CY=(103,182,189);RED=(154,103,89);WH=(255,255,255);BLUE=(53,40,121)
 s=Image.open(os.path.join(OUT,'c64-40-online.png')).convert('RGB')
 s=s.resize((384,256),Image.NEAREST).crop((32,28,352,228))
@@ -100,7 +100,7 @@ def cols(kind):              # left and right, 24 wide: against the text's side
     a,b=Image.new('RGB',(24,200)),Image.new('RGB',(24,200)); a.paste(l,(24-l.width,0)); b.paste(r,(0,0)); return a,b
 def sides(kind,im=None,gap=7):
     im=im or base(); l,r=cols(kind); m=lambda a:a.convert('L').point(lambda v:255 if v else 0)
-    im.paste(l,(PX-gap-24,PY+7),m(l)); im.paste(r,(PX+320+gap,PY+7),m(r)); return im
+    im.paste(l,(PX-gap-24,PY),m(l)); im.paste(r,(PX+320+gap,PY),m(r)); return im
 def rows():
     im=base(); d=ImageDraw.Draw(im)
     d.rectangle((PX,PY,PX+319,PY+7),fill=BLACK); d.rectangle((PX,PY+192,PX+319,PY+199),fill=BLACK)
@@ -152,4 +152,4 @@ if __name__=='__main__':
             tv(sides(k,gap=px),f'Sides, {n} Reading, Border Gap: {g}',f'bars-sides-{n.lower()}-{g.lower()}.png')
     tv(rows(),'Show/Hide key: bars on the first and last rows','bars-first-last-row.png')
     tv(demo(),'CONFIG: Bar Demo (Sides, Horizontal picked)','bars-demo.png')
-    sprites(0,'',0x80); sprites(7,'n',0xa8)
+    sprites(0,'',0x80); sprites(0,'n',0xa8)

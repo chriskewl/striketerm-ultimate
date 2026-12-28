@@ -10,9 +10,10 @@ Decided by Chris:
 - Sides: status always on the left, buttons always on the right.
 - Two readings. Horizontal: short words, left to right, stacked. Vertical:
   the left bar reads bottom to top, the right one top to bottom.
-- Side bars are centered top to bottom on the visible screen, not on the
-  200 lines of text. NTSC shows about 10 lines above the text and 25 below,
-  so its bars go 7 lines lower; PAL's borders are about even.
+- Side bars are centered top to bottom. The C64U shows the text centered in
+  both PAL (35 lines above, 37 below) and NTSC (20 and 20), so centered on
+  the 200 lines of text is centered on the screen. (NTSC's were 7 lines lower
+  for a while, from the old VIC-II's numbers; on the C64U that was wrong.)
 - Bars on the first and last text rows, shown and hidden with a key.
 - CONFIG gets a demo that shows each choice live.
 - The mockups (docs/mockups/bars-*.png) are approved.
