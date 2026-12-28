@@ -548,6 +548,7 @@ imode   ldx btype
 rwon    !byte 0                 ; 1: wanted (CTRL + F1)
 rwdr    !byte 0                 ; 1: on the screen
 rwheld  !byte 0
+rwkc    !byte CYAN              ; the keys' color (Bar Demo: PURPLE)
 rwr     !byte 0                 ; row, column, color, 1 reversed
 rwx     !byte 0
 rwc     !byte 0
@@ -712,7 +713,7 @@ rwdraw  lda #0
         ldy #>stime
         jsr rwtextz
         lda #24                 ; row 24: the keys
-        ldx #CYAN
+        ldx rwkc
         jsr rwline
         ldx #0
         lda online

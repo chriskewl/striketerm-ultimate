@@ -46,20 +46,28 @@ bdemo   ldx #BDKEEPN - 1        ; an open call's own things kept
         inx
         bne -
 +       jsr bdframe
-        +put 3, 16, WHITE, t_cfdem
-        +put 5, 2, LGREY, t_bd1
-        +put 17, 5, WHITE, t_bd2
-        +put 18, 2, LGREY, t_bd3
-        +fkeyw 23, 2, t_crsr, t_bdsel, 1, 5
-        +fkeyw 23, 15, t_return, t_bdacc, 1, 7
-        +fkeyw 23, 31, t_kf8o, t_bdback, 1, 3
+        +put 2, 16, WHITE, t_cfdem
+        +put 4, 2, LGREY, t_bd1
+        +put 16, 5, WHITE, t_bd2
+        +put 17, 2, LGREY, t_bd3
+        +fkeyw 22, 2, t_return, t_bdacc, 1, 7
+        +fkeyw 22, 24, t_kf8o, t_bdback, 1, 3
+        +put 21, 6, LGREY, t_bdsel
+        lda #CYAN
+        sta pcl
+        lda #2
+        ldx #$9e                ; (up and down)
+        ldy #G_DOWN
+        jsr bdcaps
+        lda #PURPLE             ; (the rows' own keys: not the buttons'
+        sta rwkc                ; color, as they're only a picture here)
         lda #1                  ; (as on the board's screen)
         sta interm
 bdshow  lda #0
         sta bdi
 -       lda bdi                 ; the five places, this one highlighted
         clc
-        adc #8
+        adc #7
         sta prow
         lda #11
         sta pcolm
@@ -81,10 +89,11 @@ bdshow  lda #0
         lda bdi
         cmp #5
         bne -
-        +put 14, 11, MGREY, t_cfgap
+        lda #13                 ; the gap: dark where there's none
+        sta prow
         lda #LGREY
-        sta pcl
-        lda #22
+        jsr bdif
+        lda #23
         sta pcolm
         ldx cfgap
         lda bdglo, x
@@ -92,8 +101,32 @@ bdshow  lda #0
         lda bdghi, x
         sta dp + 1
         jsr prints
+        lda #MGREY
+        jsr bdif
+        lda #11
+        sta pcolm
+        lda #<t_bdgap
+        sta dp
+        lda #>t_bdgap
+        sta dp + 1
+        jsr prints
+        lda #21                 ; and its keys
+        sta prow
+        lda #CYAN
+        jsr bdif
+        lda #24
+        ldx #$9f                ; (left and right)
+        ldy #G_RIGHT
+        jsr bdcaps
+        lda #LGREY
+        jsr bdif
+        lda #<t_bdgapk
+        sta dp
+        lda #>t_bdgapk
+        sta dp + 1
+        jsr prints
         +rev $80                ; what this one is, as CONFIG's tooltips
-        lda #21
+        lda #19
         sta prow
         lda #2
         sta pcolm
@@ -149,7 +182,10 @@ bdkey   jsr rwsync
         dex
         bpl bdgap
         ldx #2
-bdgap   stx cfgap
+bdgap   lda cfbar               ; (none there)
+        cmp #B_ROWS
+        bcs bdkey
+        stx cfgap
         jmp bdshow
 bdset   txa
         pha
@@ -179,7 +215,9 @@ bdset   txa
         cmp bdold + 1
         beq ++
 +       inc cfdirty             ; (CONFIG: Unsaved Changes)
-++      lda #0
+++      lda #CYAN
+        sta rwkc
+        lda #0
         sta interm
         jsr bmcalc
         pla
@@ -210,7 +248,11 @@ bdset   txa
 ; The sides and the top and bottom are PETSCII's; its corners are capitals in
 ; this set, so they're made here, in four of the font's codes nothing uses
 bdframe ldx #7
--       lda bdc0, x
+-       lda bddn, x             ; (and two arrows, reversed: PETSCII has
+        sta FONT_UI + G_DOWN * 8, x ; only up and left)
+        lda bdrt, x
+        sta FONT_UI + G_RIGHT * 8, x
+        lda bdc0, x
         sta FONT_UI + G_CORN * 8, x
         lda bdc1, x
         sta FONT_UI + G_CORN * 8 + 8, x
@@ -284,6 +326,29 @@ bdc1    !byte $ff, $ff, $03, $03, $03, $03, $03, $03
 bdc0b   !byte $c0, $c0, $c0, $c0, $c0, $c0, $ff, $ff
 bdc1b   !byte $03, $03, $03, $03, $03, $03, $ff, $ff
 
+; bdcaps: the arrow caps X and Y (screen codes) at column A, then on to the
+; word's; bdif: color A, or dark grey where there's no gap
+bdcaps  sta pcolm
+        tya
+        pha
+        txa
+        jsr putc
+        inc pcolm
+        pla
+        jsr putc
+        inc pcolm
+        rts
+bdif    ldx cfbar
+        cpx #B_ROWS
+        bcc +
+        lda #DGREY
++       sta pcl
+        rts
+G_DOWN  = $f8
+G_RIGHT = $f9
+bddn    !byte $e7, $e7, $e7, $e7, $81, $c3, $e7, $ff
+bdrt    !byte $ff, $f7, $f3, $01, $01, $f3, $f7, $ff
+
 BDKEEPN = 32
 bdi     !byte 0
 bdkn    !fill BDKEEPN, 0
@@ -300,6 +365,8 @@ t_bd1   !raw "The bars as a call shows them, with:", 0
 t_bd2   !raw "Can you read all of the bars?", 0
 t_bd3   !raw "If your TV hides some, try the next.", 0
 t_bdsel !raw "Select", 0
+t_bdgap !raw "Border Gap:", 0
+t_bdgapk !raw "Gap", 0
 t_bdacc !raw "Accept", 0
 t_bdback !raw "Back", 0
 bdold   !byte 0, 0
