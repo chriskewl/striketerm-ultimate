@@ -3229,8 +3229,8 @@ bitail
 ; used when there is no stu.ini: name, host (ASCII,
 ; 0-terminated), port (word), type (0 C64, 1 ANSI), columns. From the
 ; Telnet BBS Guide, December 2026.
-builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12
-NBUILT  = 12
+builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13
+NBUILT  = 13
 b1      !raw "Cottonwood BBS", 0, "cottonwoodbbs.dyndns.org", 0
         !word 6502
         !byte 0, 40, 0
@@ -3267,6 +3267,9 @@ b11     !raw "RetroCampus Linux", 0, "bbs.retrocampus.com", 0
 b12     !raw "Clutch BBS", 0, "clutchbbs.com", 0
         !word 23                ; Mystic: DOS ANSI, 80 columns
         !byte 1, 80, 0
+b13     !raw "WORD BBS", 0, "wordbbs.hopto.org", 0
+        !word 64128
+        !byte 0, 40, 0
         }
 biend
 BILEN   = biend - bitail

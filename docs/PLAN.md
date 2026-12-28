@@ -530,9 +530,8 @@ The release's zip was replaced the same morning, by Chris on GitHub (the 4:15 AM
 build, MD5 937ab40dd503391fa8d50df02d7964a6: the pop-up boxes' corners; the
 3:38 AM one was c8da5688...). The v0.45 tag is still the first build's commit.
 
-0.5's board list: WORD BBS (wordbbs.hopto.org:64128, C64, 40 columns) goes into
-dist/boardlist.ini and the built-in boards once Joe (wordbbs) says it's fine:
-asked on issue 1, Dec 28. Called with STU that day: fine.
+0.5's board list: WORD BBS (wordbbs.hopto.org:64128, C64, 40 columns) is in
+dist/boardlist.ini. Joe (wordbbs) said yes on issue 1, Dec 28.
 
 0.5 is the GUI release (Chris, Dec 28): everything on screen moves to the GUI
 Standard v1.0 (mailbox/shared/gui-standard: STANDARD.md, ck.fnt, GUI Demo).
