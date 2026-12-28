@@ -47,7 +47,8 @@ NEW IN 0.45
   or Full. Bars at Start is for First and Last Row: Show or Hide them
   when a call starts. Bar Demo shows each one on your own screen, as a
   call would: CRSR up/down for the place, CRSR left/right for the gap,
-  RETURN to use it (then F1 in CONFIG to save it). The thin frame is the
+  RETURN to accept it (then F1 in CONFIG to save it), F8 to go
+  back with nothing changed. The thin frame is the
   edge of the screen: all outside it is border.
   The sides need the Ultimate view (the turbo); without it they show as
   Top and Bottom. STU's own screens keep their bar at the bottom.

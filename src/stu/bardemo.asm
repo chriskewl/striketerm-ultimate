@@ -25,6 +25,10 @@ bdemo   ldx #BDKEEPN - 1        ; an open call's own things kept
         sta bdkt, x
         dex
         bpl -
+        lda cfbar               ; (Back: as they were)
+        sta bdold
+        lda cfgap
+        sta bdold + 1
         jsr cls
         lda #0
         sta amode
@@ -46,8 +50,9 @@ bdemo   ldx #BDKEEPN - 1        ; an open call's own things kept
         +put 5, 2, LGREY, t_bd1
         +put 17, 5, WHITE, t_bd2
         +put 18, 2, LGREY, t_bd3
-        +fkeyw 21, 4, t_crsr, t_bdtry, 1, 5
-        +fkeyw 21, 24, t_return, t_bdkeep, 1, 7
+        +fkeyw 23, 2, t_crsr, t_bdsel, 1, 5
+        +fkeyw 23, 15, t_return, t_bdacc, 1, 7
+        +fkeyw 23, 31, t_kf8o, t_bdback, 1, 3
         lda #1                  ; (as on the board's screen)
         sta interm
 bdshow  lda #0
@@ -87,21 +92,32 @@ bdshow  lda #0
         lda bdghi, x
         sta dp + 1
         jsr prints
-        lda #15                 ; the sides, without the turbo
+        +rev $80                ; what this one is, as CONFIG's tooltips
+        lda #21
         sta prow
-        lda #1
+        lda #2
         sta pcolm
-        lda #32
-        ldx #38
+        lda #MGREY
+        sta pcl
+        lda #$a0
+        ldx #36
         jsr fillrow
+        lda #3
+        sta pcolm
         ldx cfbar
         beq +
         cpx #B_ROWS
         bcs +
-        lda cview
+        lda cview               ; (the sides, without the turbo)
         bne +
-        +put 15, 1, YELLOW, t_bdnot
-+       lda #1
+        ldx #5
++       lda bdtlo, x
+        sta dp
+        lda bdthi, x
+        sta dp + 1
+        jsr prints
+        +rev 0
+        lda #1
         sta idirty
 bdkey   jsr rwsync
         jsr GETIN
@@ -142,17 +158,28 @@ bdset   txa
         sta cfbar
         jsr bmcalc              ; (now, or rwsync puts the rows' bars back)
         jmp bdshow
-+       cmp #$0d                ; RETURN, F8, <-, RUN/STOP: back, with it
-        beq +
-        cmp #$8c
++       cmp #$0d                ; RETURN: this one
+        beq ++
+        cmp #$8c                ; F8, <-, RUN/STOP: back, nothing changed
         beq +
         cmp #$5f
         beq +
         cmp #$03
         bne bdkey
 +       jsr rwhide
-        inc cfdirty             ; (CONFIG: Unsaved Changes)
-        lda #0
+        lda bdold
+        sta cfbar
+        lda bdold + 1
+        sta cfgap
+++      jsr rwhide
+        lda cfbar
+        cmp bdold
+        bne +
+        lda cfgap
+        cmp bdold + 1
+        beq ++
++       inc cfdirty             ; (CONFIG: Unsaved Changes)
+++      lda #0
         sta interm
         jsr bmcalc
         pla
@@ -272,6 +299,9 @@ t_bdname !raw "The Example BBS", 0
 t_bd1   !raw "The bars as a call shows them, with:", 0
 t_bd2   !raw "Can you read all of the bars?", 0
 t_bd3   !raw "If your TV hides some, try the next.", 0
-t_bdtry !raw "Try Another", 0
-t_bdkeep !raw "Use It", 0
-t_bdnot !raw "The sides need View: Ultimate (turbo).", 0
+t_bdsel !raw "Select", 0
+t_bdacc !raw "Accept", 0
+t_bdback !raw "Back", 0
+bdold   !byte 0, 0
+bdtlo   !byte <t_bdt0, <t_bdt1, <t_bdt2, <t_bdt3, <t_bdt4, <t_bdt5
+bdthi   !byte >t_bdt0, >t_bdt1, >t_bdt2, >t_bdt3, >t_bdt4, >t_bdt5

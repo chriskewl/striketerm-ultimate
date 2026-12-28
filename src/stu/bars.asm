@@ -888,6 +888,13 @@ t_chbar !raw "If your TV hides them: Bar Demo.", 0
 t_chgap !raw "From the text to the border's bars.", 0
 t_chbst !raw "First and Last Row: CTRL+F1 shows.", 0
 t_chdem !raw "RETURN: see each, as on a call.", 0
+; Bar Demo's line for each place (the last: the sides, no turbo)
+t_bdt0  !raw "In the top and bottom borders.", 0
+t_bdt1  !raw "In the side borders, read across.", 0
+t_bdt2  !raw "In the side borders, turned.", 0
+t_bdt3  !raw "On the screen. CTRL+F1 hides them.", 0
+t_bdt4  !raw "No bars. C=F1 opens the menu.", 0
+t_bdt5  !raw "Needs the turbo (View: Ultimate).", 0
 
 ; and stu.ini's (the writer's part is full too)
 s_cfgap !raw "bargap=", 0
