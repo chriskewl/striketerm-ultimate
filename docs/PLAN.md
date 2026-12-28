@@ -526,6 +526,9 @@ the Ultimate 64 (C64U 2600 tested the same two lines on both).
 Released: v0.45, Dec 28, 2026 (pre-release), by the publish job
 (.github/workflows/publish-release.yml: pushing release/publish.txt publishes;
 only after Chris's own yes). Fixes from here on go into 0.5 (Chris).
+The release's zip was replaced the same morning, by Chris on GitHub (the 4:15 AM
+build, MD5 937ab40dd503391fa8d50df02d7964a6: the pop-up boxes' corners; the
+3:38 AM one was c8da5688...). The v0.45 tag is still the first build's commit.
 
 0.5's board list: WORD BBS (wordbbs.hopto.org:64128, C64, 40 columns) goes into
 dist/boardlist.ini and the built-in boards once Joe (wordbbs) says it's fine:
