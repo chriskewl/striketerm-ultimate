@@ -1,0 +1,7 @@
+tag: v0.45
+title: StrikeTerm Ultimate v0.45
+commit: 746fd4ba5042d6526e5941afdc25f7062b7d67e4
+notes: release/v0.45/notes.md
+zip: release/v0.45/striketerm-ultimate-v0.45.zip
+md5: c8da5688907b87788ecbae8422d5aa8f
+prerelease: yes
