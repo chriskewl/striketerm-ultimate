@@ -143,6 +143,7 @@ bdset   txa
         jsr rwhide
         pla
         sta cfbar
+        jsr bmcalc              ; (now, or rwsync puts the rows' bars back)
         jmp bdshow
 +       cmp #$0d                ; RETURN, F8, <-, RUN/STOP: back, with it
         beq +
