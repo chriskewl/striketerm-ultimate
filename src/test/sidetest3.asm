@@ -5,7 +5,8 @@
 ; interrupt a line (CIA 1's timer A, 63 microseconds; NTSC 65), set going on the
 ; beam once a frame. Main program: a counter; every 50 frames its count goes
 ; to $c010-$c012.
-; F1 horizontal reading, F3 vertical ($c002 LOOK 0 / 1).
+; F1 horizontal reading, F3 vertical ($c002 LOOK 0 / 1). F5: Border Gap Half,
+; F7 Full, SPACE None ($c005 GAP 0 - 2).
 ; $c000 MODE 1 bars, 0 no bars (to compare), 2 sweep P   $c001 P: when $d016 is written
 ; (the timer's value: under it) $c003 HALF 1: half a microsecond later
 ; $c004 1: an NMI every 1.04 ms, as a modem at 9600 baud; $c013: how many
@@ -19,6 +20,7 @@ P       = $c001
 LOOK    = $c002
 HALF    = $c003
 NMION   = $c004
+GAP     = $c005                 ; Border Gap: 0 None, 1 Half, 2 Full
 NCNT    = $c012 + 1             ; NMIs (16 bits)
 OUT     = $c010
 VMIN    = $c020
@@ -48,6 +50,9 @@ start   sei
         lda #0
         sta HALF
         sta NMION
+        lda #1
+        sta GAP
+        lda #0
         sta NCNT
         sta NCNT + 1
         lda $dc0d
@@ -247,9 +252,35 @@ nmiset  sta $dd0d
         beq look
         inx
         cmp #$df
+        beq look
+        cmp #$bf                ; F5: Half
+        beq gap1
+        cmp #$f7                ; F7: Full
+        beq gap2
+        lda #$7f                ; SPACE: None
+        sta $dc00
+        lda $dc01
+        cmp #$ef
         bne nolook
+        ldx #0
+        beq gapx
+gap2    inx
+gap1
+gapx    stx GAP
+        jmp nolook
 look    stx LOOK
-nolook  lda LOOK
+nolook  ldx GAP                 ; how far out: 3, 7 or 11
+        lda #<344
+        clc
+        adc gaps, x
+        sta $d004               ; (355 at most: bit 8 stays set)
+        ldx pal
+        lda leftx, x
+        ldx GAP
+        sec
+        sbc gaps, x
+        sta $d000
+        lda LOOK
         beq +
         lda #4
 +       clc
@@ -325,7 +356,8 @@ nmiwas  !byte 0
 pp      !byte 0
 pal     !byte 0
 ptimes  !byte 60, 58            ; NTSC, PAL (the latch less 4)
-leftx   !byte <509, <501        ; (512 and 504 x positions a line)
+gaps    !byte 3, 7, 11
+leftx   !byte <511 + 1, <504    ; (512 and 504 x positions a line)
 latch   !byte 64, 62            ; a line less 1
 wrapv   !byte 62                ; (this machine's latch; the carry's clear)
 tabs    !byte >tabn, >tab

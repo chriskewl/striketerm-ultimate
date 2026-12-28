@@ -51,35 +51,56 @@ def tv(im,title,fn):
     o=Image.new('RGB',(W*3,H*4+50),(24,24,24)); o.paste(big,(0,50)); ImageDraw.Draw(o).text((14,9),title,font=F,fill=(235,235,235))
     o.save(os.path.join(OUT,fn))
 NAME='The Example 64 BBS'
-def col_status(name=NAME):   # horizontal reading, 24 x 200, one color a line
-    a=Image.new('RGB',(24,200)); y=6
-    chip(a,0,y,'On',GRN,24); y+=13
-    for l in ('The','Exam-','ple','64','BBS'): ctext(a,0,24,y,l,LG); y+=10
-    y+=8; ctext(a,0,24,y,'Time',GREY); y+=10; ctext(a,0,24,y,'0:12',WH); y+=22
-    chip(a,0,y,'PET',CY,24); y+=14; chip(a,0,y,'REC',RED,24); return a
+LBL=(108,94,181)
+BW=21                        # a bar's width: so Border Gap Full (11) fits in 32
+GAPS=(('None',3),('Half',7),('Full',11))
+def fit(t):                  # straight l's when it's too wide ("Scroll": 23, 21)
+    return t if width(t)<=BW else t.replace('l','|')
+G['|']=['#']*7
+def wrap(name,lines=5):      # a board's name over lines of BW, broken with a -
+    out=[];cur=''
+    for w in name.split():
+        if cur and width(cur+' '+w)<=BW: cur+=' '+w; continue
+        if cur: out.append(cur)
+        while width(w)>BW:
+            n=max(k for k in range(1,len(w)) if width(w[:k]+'-')<=BW)
+            if len(w)-n==1: n-=1
+            out.append(w[:n]+'-'); w=w[n:]
+        cur=w
+    out.append(cur); return out[:lines]
+def pill(a,y,t,c):           # a highlight all the bar's width
+    ImageDraw.Draw(a).rectangle((0,y,BW-1,y+8),fill=c); text(a,(BW-width(t))//2,y+1,t,BLACK)
+def col_status(name=NAME):   # horizontal reading, BW x 200, one color a line
+    a=Image.new('RGB',(BW,200)); y=6
+    pill(a,y,'On',GRN); y+=13
+    for l in wrap(name): ctext(a,0,BW,y,l,LG); y+=10
+    y+=8; ctext(a,0,BW,y,'Time',GREY); y+=10; ctext(a,0,BW,y,'0:12',GREY); y+=22
+    pill(a,y,'PET',LBL); y+=14; pill(a,y,'REC',RED); return a
 def col_keys():
-    a=Image.new('RGB',(24,200)); y=6
-    for k,l in KEYS: chip(a,0,y,k,GREY,24); ctext(a,0,24,y+11,l,LG if 0 else WH); y+=48
+    a=Image.new('RGB',(BW,200)); y=6
+    for k,l in KEYS: pill(a,y,k,CY); ctext(a,0,BW,y+11,fit(l),CY); y+=48
     return a
 def even(items,gap):         # chips and words spread along 200, centered
-    a=Image.new('RGB',(200,24)); tot=sum(w for w,_ in items)+gap*(len(items)-1); x=(200-tot)//2
+    a=Image.new('RGB',(200,9)); tot=sum(w for w,_ in items)+gap*(len(items)-1); x=(200-tot)//2
     for w,f in items: f(a,x); x+=w+gap
     return a
 def strip_status():
-    c=lambda t,k:(width(t)+4,lambda a,x:chip(a,x,8,t,k))
-    return even([c(NAME,GRN),c('REC',RED),c('PET',CY),c('0:12:40',GREY)],7)
+    c=lambda t,k:(width(t)+4,lambda a,x:chip(a,x,0,t,k))
+    return even([c(NAME,GRN),c('REC',RED),c('PET',LBL),(width('0:12:40'),lambda a,x:text(a,x,1,'0:12:40',GREY))],7)
 def strip_keys():
     def one(k,l):
-        def f(a,x): chip(a,x,8,k,GREY); text(a,x+width(k)+6,9,l,WH)
+        def f(a,x): chip(a,x,0,k,CY); text(a,x+width(k)+6,1,l,CY)
         return (width(k)+6+width(l),f)
     return even([one(k,l) for k,l in KEYS],4)
 def center(a):
-    x0,y0,x1,y1=a.getbbox(); o=Image.new('RGB',a.size); o.paste(a.crop((0,y0,24,y1)),(0,(200-(y1-y0))//2)); return o
-def cols(kind):
-    if kind=='h': return center(col_status()),center(col_keys())
-    return strip_status().rotate(90,expand=True),strip_keys().rotate(-90,expand=True)
-def sides(kind,im=None):
-    im=im or base(); l,r=cols(kind); im.paste(l,(PX-27,PY+7)); im.paste(r,(PX+323,PY+7)); return im
+    x0,y0,x1,y1=a.getbbox(); o=Image.new('RGB',a.size); o.paste(a.crop((0,y0,a.width,y1)),(0,(200-(y1-y0))//2)); return o
+def cols(kind):              # left and right, 24 wide: against the text's side
+    if kind=='h': l,r=center(col_status()),center(col_keys())
+    else: l,r=strip_status().rotate(90,expand=True),strip_keys().rotate(-90,expand=True)
+    a,b=Image.new('RGB',(24,200)),Image.new('RGB',(24,200)); a.paste(l,(24-l.width,0)); b.paste(r,(0,0)); return a,b
+def sides(kind,im=None,gap=7):
+    im=im or base(); l,r=cols(kind); m=lambda a:a.convert('L').point(lambda v:255 if v else 0)
+    im.paste(l,(PX-gap-24,PY+7),m(l)); im.paste(r,(PX+320+gap,PY+7),m(r)); return im
 def rows():
     im=base(); d=ImageDraw.Draw(im)
     d.rectangle((PX,PY,PX+319,PY+7),fill=BLACK); d.rectangle((PX,PY+192,PX+319,PY+199),fill=BLACK)
@@ -114,7 +135,8 @@ def sprites(SH,SFX,BASE):
                 for x in range(24):
                     p=im.getpixel((x,y)) if y<200 else (0,0,0)
                     if p!=(0,0,0): v|=1<<(23-x); c=min(range(1,16),key=lambda i:sum((a-b)**2 for a,b in zip(PAL[i],p)))
-                rows_.append(v.to_bytes(3,'big'));cs.append(c)
+                rows_.append(v.to_bytes(3,'big'));cs.append(c or cs[-1]) # (blank: the color above, as
+                # the next line's is set while the right bar's far edge is still drawn)
             for i in range(10): spr+=b''.join(rows_[i*21:i*21+21])+b'\0'
             cc.append(bytes(cs)+bytes(256-211))
         tab+=cc[0]+cc[1]                # colors, left and right, by line
@@ -125,8 +147,9 @@ def sprites(SH,SFX,BASE):
     open(os.path.join(TST,'sidetab'+SFX+'.bin'),'wb').write(tab)
 
 if __name__=='__main__':
-    tv(sides('h'),'Sides, Horizontal Reading: status left, buttons right','bars-sides-horizontal.png')
-    tv(sides('v'),'Sides, Vertical Reading: left reads up, right reads down','bars-sides-vertical.png')
+    for k,n in ('h','Horizontal'),('v','Vertical'):
+        for g,px in GAPS:
+            tv(sides(k,gap=px),f'Sides, {n} Reading, Border Gap: {g}',f'bars-sides-{n.lower()}-{g.lower()}.png')
     tv(rows(),'Show/Hide key: bars on the first and last rows','bars-first-last-row.png')
     tv(demo(),'CONFIG: Bar Demo (Sides, Horizontal picked)','bars-demo.png')
     sprites(0,'',0x80); sprites(7,'n',0xa8)

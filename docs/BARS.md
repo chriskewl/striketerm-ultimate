@@ -26,14 +26,11 @@ moved closer to the text (NTSC's top one is still hidden).
   the bars showing.
 - On ANSI boards one background sprite is given up while side bars are on.
 
+- Border Gap: how far the side bars are from the text, an option. As GUI
+  Demo's: None, Half or Full (3, 7 or 11 pixels). Half is GUI Demo's default
+  for now. All three work in both readings (below).
+
 Not decided:
-- Border Gap: how far the side bars are from the text. Chris wants it as an
-  option (GUI Demo has None / Half / Full: 3, 7 and 11 pixels, Half the
-  default for now). Our horizontal bars are 24 pixels wide, and 32 pixels of
-  border show in the hub's pictures: Half just fits (ends at 31), Full would
-  need bars of 21 or less. The vertical strip is 9 pixels in the middle of
-  its sprite, so it's at about 10 already; it would move closer for None and
-  Half. The names and steps should match GUI Demo's.
 - Long board names. The mockups break one by hand over lines (horizontal);
   the vertical bar has room for about 100 pixels of name, then it must be cut.
 
@@ -46,7 +43,14 @@ time in light grey with no highlight. Build with today's colors.
   Vertical has the name itself on the green highlight, and no "On".
 - Buttons: the key on a grey highlight, its word in white: C=F1 Menu,
   C=F3 Xfer, C=F5 Scroll, C=F7 End.
-- A bar is 24 pixels wide, 3 from the text. Each line of it has one color.
+- A bar is 21 pixels wide at most (horizontal; the vertical strip is 9), so
+  Full still fits in the 32 pixels of border the hub's pictures show. All of
+  the words fit: highlights have one pixel left and right, and "Scroll" has
+  straight l's. "Board" (F8 Board list, after a call) is 23 and doesn't.
+- Both readings sit against the text's side, so the gap is the same in both.
+- Each line of a bar has one color. A blank line keeps the color above it:
+  the next line's color is set while the right bar's far edge is still being
+  drawn, which cut into it at Half and Full.
 
 ## Art
 
@@ -73,8 +77,8 @@ Tests in src/test; F1 horizontal, F3 vertical:
 |-------------------------|----------|----------|
 | timer A latch (line -1) | 62       | 64       |
 | write when the timer is under | 58 | 60       |
-| left sprite's x         | 501      | 509      |
-| right sprite's x        | 347      | 347      |
+| left sprite's x         | 504 - gap | 512 - gap |
+| right sprite's x        | 344 + gap | 344 + gap |
 | lines open              | 200 of 200 | 200 of 200 |
 | CPU time taken          | about 10-17% | about 20% |
 | lines missed, modem NMI on | 11 of 2000 | 27 of 3200 |
@@ -91,6 +95,12 @@ it's only a gap in the letters.
 
 If the frame's interrupt comes after line 50, skip that frame: waiting for
 line 50 then blocks everything, frame after frame.
+
+Border Gap, checked on the Gold (Dec 27): every pixel of both bars compared
+with the design, both readings, None / Half / Full, PAL and NTSC: none wrong.
+(sidetest3: SPACE None, F5 Half, F7 Full.) Line 51, the first, stays closed on
+the left, and nothing is drawn there. Not seen on a real CRT, where Full is
+the likeliest to be cut off: that's what the Bar Demo is for.
 
 ## Limits, and what isn't tested
 
