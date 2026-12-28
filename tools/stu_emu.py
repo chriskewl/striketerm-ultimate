@@ -18,7 +18,7 @@ class UCI:
         self.stat = []
         self.state = 0                 # 0 idle, $20 data last
         self.err = 0
-        self.path = HOME
+        self.path = os.environ.get('UISTART', HOME)
         self.f = None
         self.log = []
 
@@ -45,7 +45,7 @@ class UCI:
                     self.state = 0x30 if q else 0x20
                 else:
                     self.state = 0; self.data = []; self.stat = []
-            if v & 4: self.state = 0; self.data = []; self.stat = []
+            if v & 4: self.state = 0; self.data = []; self.stat = []; self.queue = []
             if v & 8: self.err = 0
 
     def answer(self, data=b'', st='00,OK'):
@@ -60,6 +60,12 @@ class UCI:
     def run(self):
         c = self.cmd; self.cmd = []
         t, op, args = c[0], c[1], bytes(c[2:])
+        # the Ultimate's buffer: this command over the last one's leftovers
+        old = getattr(self, 'cbuf', b'')
+        self.cbuf = bytes(c) + old[len(c):]
+        if op == 0x08:                 # FILE_STAT doesn't end the name: it reads
+            tail = self.cbuf[2:]       # on into what the last command left
+            args = tail.split(b'\0', 1)[0]
         self.log.append((t, op, args[:40]))
         if t == 1:                     # DOS
             if op == 0x11:             # CHANGE_DIR
@@ -70,6 +76,15 @@ class UCI:
                 if q == '//': q = '/'
                 if os.path.isdir(ROOT + q): self.path = q; self.answer()
                 else: self.answer(st='84,DIRECTORY NOT FOUND')
+            elif op == 0x15:           # COPY_UI_PATH: the menu's folder (UIPATH)
+                u = os.environ.get('UIPATH')
+                if u and os.environ.get('UIMOVE'): self.path = u; self.answer()
+                elif u: self.answer(u.encode())          # issue 1185: the path, no move
+                else: self.answer(st='21,UNKNOWN COMMAND')
+            elif op == 0x17:           # COPY_HOME_PATH (HOMEDIR): there, and its path
+                u = os.environ.get('HOMEDIR')
+                if u and os.path.isdir(ROOT + u): self.path = u; self.answer(u.encode())
+                else: self.answer(st='83,NO HOME')
             elif op == 0x12:           # GET_PATH
                 self.answer(self.path.encode())
             elif op == 0x02:           # OPEN_FILE
@@ -150,6 +165,8 @@ class UCI:
             elif op == 0x10:           # READ_SOCKET: sock, max
                 so = getattr(self, 'socks', {}).get(args[0])
                 n = args[1] | args[2] << 8
+                if os.environ.get('RANDCHUNK'):
+                    import random; n = random.randint(1, n)
                 try:
                     d = so.recv(n) if so else b''
                     if not d: self.answer(b'\0\0', '01,CONNECTION CLOSED BY HOST')

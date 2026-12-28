@@ -19,7 +19,7 @@ registers) while it runs. Your own settings come back when you switch off.
 The network must be set up in the C64U's menu (F2) first.
 
 UPDATING: keep your own boardlist.ini (your boards) and
-stu.ini (your settings) when you copy a new build over the folder. Copy stu.ovl and
+stu.ini (your settings) when you copy a new build over the folder. Copy stu.reu, stu.ovl and
 stu.xfr with the .prg: the .ovl holds the Help, About and CONFIG
 pages, the .xfr the file transfers, and each only works with its own
 build.
@@ -219,7 +219,7 @@ NEW IN 0.4
   screen. DEL on a board deletes it (Yes/No first).
 - ANSI boards: CTRL + A-Z sends codes 1-26 (Ctrl-C, Ctrl-X and so on),
   as a PC does.
-- The program is stu.prg, with stu.ovl (Help and
+- You start stu.prg, which loads stu.reu (the program), with stu.ovl (Help and
   About), stu.xfr (transfers), stu.cfg, boardlist.ini
   (the boards) and stu.ini (the settings), in the stu folder
   (C64-friendly names).

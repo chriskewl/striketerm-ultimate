@@ -20,14 +20,19 @@ Decided by Chris:
 Turned down or passed over: buttons and status together on one side; bars
 moved closer to the text (NTSC's top one is still hidden).
 
+- The show/hide key is CTRL+F1 (SIDAmp's pick: the KERNAL gives no code for
+  it, so nothing goes to the board. Read $CB = 4 with bit 2 of $028D, once a
+  press). Also: Show Bars in the C=+F1 menu, and a setting that starts with
+  the bars showing.
+- On ANSI boards one background sprite is given up while side bars are on.
+
 Not decided:
-- The key. Proposed by the SIDAmp chat: CTRL+F1 (the KERNAL gives no code for
-  it: read $CB = 4 with bit 2 of $028D, once a press). Also proposed: Show
-  Bars in the C=+F1 menu, and a setting that starts with the bars showing.
 - Long board names. The mockups break one by hand over lines (horizontal);
   the vertical bar has room for about 100 pixels of name, then it must be cut.
 
-Items, in the mockups' order (colors as in STU's bars of today):
+Items, in the mockups' order. The mockups' colors are not all STU's: today's
+bars have the keys and their words in cyan, PET light blue, ANSI cyan, and the
+time in light grey with no highlight. Build with today's colors.
 - Status: On (green, a highlight; red when the call ends), the board's name
   (light green), the time (grey and white; H:MM in horizontal, H:MM:SS in
   vertical), PET / ANSI / UTF8 (cyan), REC (red, only while capturing).
@@ -89,9 +94,8 @@ line 50 then blocks everything, frame after frame.
   transfer stops the CPU, so a long one while the picture is drawn would
   miss lines.
 - ANSI boards: STU's backgrounds use sprites 0-6. Side bars need two, so one
-  must go; its columns fall back to the color cells. Chris hasn't objected,
-  not built.
+  must go; its columns fall back to the color cells. Not built.
 - First and last row bars: a mockup only. No code yet, so saving and
   restoring the rows, and text that arrives meanwhile, are open.
-- Room: STU's main program has about 60 bytes left on the Gold. This needs
-  the loader's split first, or a part of its own.
+- Room: the loader (Dec 27) freed about 1.7K in the main program, enough to
+  start on this.

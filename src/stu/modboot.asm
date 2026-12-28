@@ -570,3 +570,4 @@ t_mbnone !raw "No modules (modules/)", 0
 t_mbbad !raw ": not a module", 0
 t_mbnew !raw ": needs a newer STU", 0
 t_mbtaken !raw ": slot taken", 0
+entry   !fill 72, 0             ; (a folder's entry: its attributes, the name)

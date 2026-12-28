@@ -497,3 +497,28 @@ For 0.5, from StrikeTerm 2014 and new:
 
 CRTs and other old TVs hide the borders behind their bezels, and the bars
 with them. Settled before the loader; the whole story: docs/BARS.md.
+
+## The loader (Dec 27, 2026)
+
+Step 1 done, tested on the Gold (start-up, a PETSCII and an ANSI call, a
+five-file Zmodem download byte for byte) and in the emulator
+(tools/loadertest.py: each way it can fail):
+
+- stu.prg is a small loader (loader.asm, 2.8K). It runs at $c000, checks the
+  command interface, finds StrikeTerm's folder (home.asm), loads stu.reu to
+  $0801, checks it's this build's ($0810: end_of_program) and starts it, with
+  the folder at HAND ($0340).
+- stu.reu is the program that was stu.prg. The folder search is gone from it:
+  end_of_program $6bf7 (was $728c), the same with or without STU_HOME.
+- Shared by both: hw.asm, uci.asm, dosfn.asm.
+- Fixed on the way: since the rename to stu.*, the drives' search never
+  recognized stu.ovl in a folder (it compared 15 letters).
+- Deploy four files now: stu.prg, stu.reu, stu.ovl, stu.xfr.
+
+Next: the side bars (docs/BARS.md) in the room this freed; the network and
+modem code as parts loaded per board; stu.mem for an Ultimate with its REU
+off, picked by the loader.
+
+To fix once C64U 2600 has tested it: stu.cfg turns the turbo on only on a
+C64U. An Ultimate 64 calls the same choice "U64 Turbo Registers"; both lines
+are needed (the server chat's note, Dec 27).

@@ -25,17 +25,13 @@
 ;               board switches between them with CHR$(14) / CHR$(142))
 ;   $F000       StrikeTerm's font: mixed case plus the menu graphics
 ;
-; Assemble: acme -f cbm -o stu.prg stu.asm
+; Assemble: acme -f cbm -o stu.reu stu.asm (stu.prg is the loader: loader.asm)
 
         !cpu 6502
 
         !ifndef NOCHECK { NOCHECK = 0 }   ; 1: skip the machine check (VICE)
 
-; ------------------------------------------------------------------ hardware
-UCTL    = $df1c                 ; command interface: control / status
-UCMD    = $df1d                 ; command bytes; reads $c9 when present
-UDAT    = $df1e                 ; response data
-USTA    = $df1f                 ; status text
+!source "hw.asm"                ; (hardware, buffers, zero page: the loader's too)
 
 SCREEN  = $c000
 COLRAM  = $d800
@@ -52,11 +48,6 @@ OV1KEEP = $d600                 ; overlay 1 kept under the I/O chips,
 OV2KEEP = $f800                 ; 2 under the KERNAL
 SAVESCR = $9000
 SAVECOL = $9400
-RXBUF   = $9800                 ; 512
-CMDBUF  = $9a00                 ; 256
-STAT    = $9b00                 ; 64
-TXB     = $9b40                 ; bytes to send (64)
-
 CHROUT  = $ffd2
 
 ; KERNAL screen editor state kept per session
@@ -78,24 +69,18 @@ LGREEN= 13
 LBLUE = 14
 LGREY = 15
 
-; zero page ($fb-$fe are free for programs; $02 too)
-dp      = $fb                   ; data pointer (command replies, text)
-sp      = $fd                   ; screen pointer
-cp      = $02                   ; (one byte) temp
-; BASIC never runs, so its zero page is ours too
-zs      = $10                   ; source pointer
-zd      = $12                   ; destination pointer
+; zero page: hw.asm has dp, sp, cp, zs, zd
 ab      = $14                   ; ANSI: bitmap pointer
 fp      = $16                   ; ANSI: font pointer
 
 ; ------------------------------------------------------------------ start
 !source "macros.asm"
 !source "xdefs.asm"
-!source "hint.asm"                ; (tools/build.sh: a test build's folder, STU_HOME)
         * = $0801
         !byte $0b, $08, $0a, $00, $9e, $32, $30, $36, $31, $00, $00, $00
         * = $080d
         jmp start
+        !word end_of_program    ; (the build: the loader checks it, $0810)
 
 start   sei
         cld
@@ -106,6 +91,18 @@ start   sei
         jsr ansiinit            ; ANSI's font, right-hand copy (and the
                                 ; start-up code to BOOTRUN: fonts is there)
         jsr fonts               ; fonts -> $e000-$ffff (RAM under ROM)
+        ldx #95                 ; StrikeTerm's folder, from the loader
+        lda HAND                ; (stu.prg; without it: none)
+        cmp #'S'
+        beq +
+        lda #0
+        sta HAND + 1
++       sta HAND
+-       lda HAND + 1, x
+        sta inidir, x
+        dex
+        bpl -
+        stx HAND                ; ($ff: used)
         lda $dd02               ; VIC bank 3
         ora #$03
         sta $dd02
@@ -275,8 +272,7 @@ initest !binary "/tmp/test.ini"
         lda ok_uci              ; (the start-up screen says how it went)
         bne +
         jmp builtin
-+       jsr findhome
-        jmp iniload
++       jmp iniload
 bootbar !byte 0
 bootrow !byte 0                 ; (the start-up screen's next line)
 hwname  !fill 24, 0             ; the Ultimate's name (start-up: hwident)
@@ -534,133 +530,7 @@ bandcol !byte BLACK
 
 ; ------------------------------------------------------------------ command interface
 ; (the routines of chriskewl/c64u-2600's loader)
-; ucmd: send cmdlen bytes of CMDBUF, push, wait for the answer
-ucmd    lda $a1                 ; (the answer's deadline: from now)
-        sta ut0
-        lda UCTL
-        and #$08
-        beq +
-        lda #$08                ; clear an old error
-        sta UCTL
-+       lda UCTL
-        and #$30
-        beq +
-        lda #$04                ; not idle: abort what was going on
-        sta UCTL
--       lda UCTL
-        and #$34                ; until idle and the abort handled (ABORT_P):
-        bne -                   ; one handled later ends the next command
-+       ldx #0
--       lda CMDBUF, x
-        sta UCMD
-        inx
-        cpx cmdlen
-        bne -
-        lda #$01                ; push
-        sta UCTL
-uwait   lda UCTL
-        and #$01                ; command still pending
-        bne uwait
-unext   lda UCTL
-        bmi +                   ; data available
-        and #$30
-        beq +                   ; idle: the answer was dropped, none to come
-        cmp #$20                ; Data Last (nothing more)
-        beq +
-        lda $a1                 ; nothing from the Ultimate for ~34 s
-        sec
-        sbc ut0                 ; (8 x 4.3): given up on, so a firmware that
-        cmp #8                  ; never answers can't hang STU (the next
-        bcc unext               ; command aborts this one)
-+       rts
-ut0     !byte 0
-
-; uread: this answer's data to (dp), status text to STAT; cnt += bytes
-uread   ldy #0
--       lda UCTL
-        bpl +
-        lda UDAT
-        sta (dp), y
-        inc dp
-        bne ++
-        inc dp + 1
-++      inc cnt
-        bne -
-        inc cnt + 1
-        jmp -
-+       ldx #0
--       bit UCTL
-        bvc +
-        lda USTA
-        cpx #62
-        bcs -
-        sta STAT, x
-        inx
-        bne -
-+       lda #0
-        sta STAT, x
-        rts
-
-uack    lda $a1                 ; (a packet came: a new deadline)
-        sta ut0
-        lda UCTL
-        and #$30
-        pha
-        lda #$02
-        sta UCTL
-        pla
-        rts
-
-; udo: send the command, read every packet of the answer to RXBUF
-udo     lda #<RXBUF
-        sta dp
-        lda #>RXBUF
-        sta dp + 1
-; udodp: the same, the answer to (dp)
-udodp   lda #0
-        sta cnt
-        sta cnt + 1
-        jsr ucmd
---      jsr uread
-        jsr uack
-        cmp #$30
-        bne +
-        jsr unext
-        jmp --
-+       rts
-
-; statcode: A = the status's first two digits as a number (0 = OK)
-statcode
-        lda STAT
-        sec
-        sbc #$30
-        asl
-        sta cp
-        asl
-        asl
-        clc
-        adc cp                  ; * 10
-        sta cp
-        lda STAT + 1
-        sec
-        sbc #$30
-        clc
-        adc cp
-        rts
-
-cmd3    sta CMDBUF + 1          ; start a command: target X, command A
-        stx CMDBUF
-        lda #2
-        sta cmdlen
-        rts
-
-addch   ldx cmdlen
-        sta CMDBUF, x
-        inc cmdlen
-        rts
-
-cnt     !word 0
-cmdlen  !byte 0
+!source "uci.asm"               ; (the command interface: the loader has it too)
 
 ; ------------------------------------------------------------------ machine check
 checks  lda #0
