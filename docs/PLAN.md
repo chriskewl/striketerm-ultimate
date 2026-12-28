@@ -527,4 +527,8 @@ Released: v0.45, Dec 28, 2026 (pre-release), by the publish job
 (.github/workflows/publish-release.yml: pushing release/publish.txt publishes;
 only after Chris's own yes). Fixes from here on go into 0.5 (Chris).
 
+0.5's board list: WORD BBS (wordbbs.hopto.org:64128, C64, 40 columns) goes into
+dist/boardlist.ini and the built-in boards once Joe (wordbbs) says it's fine:
+asked on issue 1, Dec 28. Called with STU that day: fine.
+
 On hold: everything on screen waits for the new GUI standard (Chris, Dec 27).
