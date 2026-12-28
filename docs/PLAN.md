@@ -519,6 +519,7 @@ Next: the side bars (docs/BARS.md) in the room this freed; the network and
 modem code as parts loaded per board; stu.mem for an Ultimate with its REU
 off, picked by the loader.
 
-To fix once C64U 2600 has tested it: stu.cfg turns the turbo on only on a
-C64U. An Ultimate 64 calls the same choice "U64 Turbo Registers"; both lines
-are needed (the server chat's note, Dec 27).
+Done (Dec 27): stu.cfg has both names of the turbo setting, for the C64U and
+the Ultimate 64 (C64U 2600 tested the same two lines on both).
+
+On hold: everything on screen waits for the new GUI standard (Chris, Dec 27).

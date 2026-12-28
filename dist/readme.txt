@@ -13,8 +13,9 @@ but those haven't been tried yet: if you do, please tell me how it went
 INSTALL
 Copy the stu folder to your C64U's SD card or USB stick.
 Run stu.prg from that folder: the C64U applies
-stu.cfg (REU on, command interface on, C64U turbo
-registers) while it runs. Your own settings come back when you switch off.
+stu.cfg (REU on, command interface on, turbo registers
+on) while it runs. In the menu, Turbo Control is "C64U Turbo Registers"
+on a C64 Ultimate and "U64 Turbo Registers" on an Ultimate 64. Your own settings come back when you switch off.
 
 The network must be set up in the C64U's menu (F2) first.
 

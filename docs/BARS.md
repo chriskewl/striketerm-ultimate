@@ -27,6 +27,13 @@ moved closer to the text (NTSC's top one is still hidden).
 - On ANSI boards one background sprite is given up while side bars are on.
 
 Not decided:
+- Border Gap: how far the side bars are from the text. Chris wants it as an
+  option (GUI Demo has None / Half / Full: 3, 7 and 11 pixels, Half the
+  default for now). Our horizontal bars are 24 pixels wide, and 32 pixels of
+  border show in the hub's pictures: Half just fits (ends at 31), Full would
+  need bars of 21 or less. The vertical strip is 9 pixels in the middle of
+  its sprite, so it's at about 10 already; it would move closer for None and
+  Half. The names and steps should match GUI Demo's.
 - Long board names. The mockups break one by hand over lines (horizontal);
   the vertical bar has room for about 100 pixels of name, then it must be cut.
 
@@ -89,6 +96,10 @@ line 50 then blocks everything, frame after frame.
 
 - 1 MHz: not tried; it would take nearly all of the CPU. Turbo only, for now.
 - U64 Elite (48 MHz) and the II+: not tried. The loops count 64 MHz cycles.
+  SIDAmp's version of this (GUI Demo: src/border.s) works on an Ultimate
+  64-II, PAL and NTSC, at 16 to 64 MHz with the same timing; not at 12 or less.
+- Sprite 0 smears in the right border (SIDAmp: its data is fetched there); 2,
+  6 and 7 don't. Look again when the bars move.
 - The hub's screenshots ran during every test and did no harm.
 - REU transfers, UCI (network, disk) and a real call: not tried. A REU
   transfer stops the CPU, so a long one while the picture is drawn would
