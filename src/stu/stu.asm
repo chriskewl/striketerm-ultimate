@@ -412,7 +412,7 @@ irqsv   jsr svframe             ; (the saver's count)
         ldx #1
         jmp irqnext
 +       dex
-        bne +
+        bne irqp2               ; (by name: it has + labels of its own)
 irqp1   jsr $ffea               ; line 14: the clock (UDTIM)
         jsr sbtop               ; the bottom border closed again
         lda #BLACK              ; (vertical blank): border back
@@ -457,7 +457,7 @@ irqnobg lda split
         lda #SPLIT1
         ldx #2
         jmp irqnext
-+       dex
+irqp2   dex
         bne +
         lda #D018_UI            ; the box rows: StrikeTerm's font
         sta $d018
