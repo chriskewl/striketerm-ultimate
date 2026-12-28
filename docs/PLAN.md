@@ -536,3 +536,16 @@ dist/boardlist.ini. Joe (wordbbs) said yes on issue 1, Dec 28.
 0.5 is the GUI release (Chris, Dec 28): everything on screen moves to the GUI
 Standard v1.0 (mailbox/shared/gui-standard: STANDARD.md, ck.fnt, GUI Demo).
 Mockups first (tools/guimock.py, docs/mockups/gui-*.png), then building.
+
+Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
+1. Files without the command interface: the same routines through the KERNAL
+   to a disk drive (8-30): loading the parts, stu.ini, boardlist.ini,
+   downloads. No network, no clock from the Ultimate: those go quiet.
+2. The user port driver (UP9600; plain user port modems at lower speeds
+   later, if wanted), beside modem.asm's ACIA, chosen by CONFIG's Interface.
+   To measure: 9600 baud against the bars' interrupts at 1 MHz.
+3. Without an REU: no scrollback or whole-call save, parts read from disk as
+   they're needed, fewer boards. The hardest: the board list, kept screens and
+   the transfers' memory swaps all live in the REU now. Open: Chris to say
+   whether 0.5 has this or asks for an REU on a plain C64.
+
