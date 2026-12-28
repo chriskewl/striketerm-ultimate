@@ -518,3 +518,6 @@ Side border tests on the Gold (PAL, firmware 1.2.1, 64 MHz):
 - To do: NTSC (65 cycles a line), the modem's NMI and the REST calls cutting
   in, ANSI: its backgrounds use sprites 0-6 and the side bars need two, so
   one background sprite must go (its columns fall back to the color cells).
+- Side bars are centered on the visible screen, not on the board's 200 lines:
+  NTSC shows about 10 lines above them and 25 below, so its bars go 7 lines
+  lower; PAL's are about even and stay.
