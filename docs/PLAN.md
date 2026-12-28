@@ -496,28 +496,4 @@ For 0.5, from StrikeTerm 2014 and new:
 ## Bars on old TVs (Dec 27, 2026)
 
 CRTs and other old TVs hide the borders behind their bezels, and the bars
-with them. Chris's plan, before the loader:
-
-- Sides: the status always on the left, the buttons always on the right,
-  two ways: horizontal reading (short words, stacked), or vertical reading
-  (the left reads bottom to top, the right top to bottom).
-- Bars on the first and last text rows, shown and hidden with a key (which
-  key is open: SIDAmp was asked; PETSCII boards use C=).
-- A demo in CONFIG that shows each choice live, so people see what their
-  TV cuts off.
-- Mockups: docs/mockups/bars-*.png.
-
-Side border tests on the Gold (PAL, firmware 1.2.1, 64 MHz):
-
-- src/test/sidetest.asm (waits on the beam): $d016 to 38 columns about 56
-  microseconds into a line opens both side borders; the window is about a
-  microsecond. One sprite a side, used ten times down, its color per line.
-- src/test/sidetest2.asm (a timer interrupt a line, 63 microseconds): all 200
-  lines open, 12 screenshots in a row identical. Cost: the main program keeps
-  89.6% of its speed. P $76 (at $77 the next line's colors come too early).
-- To do: NTSC (65 cycles a line), the modem's NMI and the REST calls cutting
-  in, ANSI: its backgrounds use sprites 0-6 and the side bars need two, so
-  one background sprite must go (its columns fall back to the color cells).
-- Side bars are centered on the visible screen, not on the board's 200 lines:
-  NTSC shows about 10 lines above them and 25 below, so its bars go 7 lines
-  lower; PAL's are about even and stay.
+with them. Settled before the loader; the whole story: docs/BARS.md.

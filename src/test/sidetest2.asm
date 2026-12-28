@@ -2,9 +2,10 @@
 ; by Chris Kewl
 ;
 ; As sidetest.asm, but the program runs on between the lines: a timer
-; interrupt a line (CIA 1's timer A, 63 microseconds: PAL), set going on the
+; interrupt a line (CIA 1's timer A, 63 microseconds; NTSC 65), set going on the
 ; beam once a frame. Main program: a counter; every 50 frames its count goes
 ; to $c010-$c012.
+; F1 horizontal reading, F3 vertical ($c002 LOOK 0 / 1).
 ; $c000 MODE 1 bars, 0 no bars (to compare), 2 sweep P   $c001 P: when $d016 is written
 ; $c020 / $c021: the timer's least and most, as read in the interrupt
         * = $0801
@@ -13,6 +14,7 @@
         jmp start
 MODE    = $c000
 P       = $c001
+LOOK    = $c002
 OUT     = $c010
 VMIN    = $c020
 VMAX    = $c021
@@ -23,6 +25,8 @@ c1      = $f2
 c2      = $f3
 fr      = $f4
 start   sei
+        lda $02a6               ; the KERNAL's: 0 NTSC, 1 PAL
+        sta pal
         lda #$7f
         sta $dc0d
         sta $dd0d
@@ -32,8 +36,11 @@ start   sei
         sta $01
         lda #1
         sta MODE
-        lda #118
+        ldx pal
+        lda ptimes, x
         sta P
+        lda #0
+        sta LOOK
         lda #$ff
         sta VMIN
         lda #0
@@ -84,21 +91,23 @@ start   sei
         sta $d01b
         sta $d01c
         sta $d01d
-        lda #<501
+        ldx pal                 ; (x 21 is its right end)
+        lda leftx, x
         sta $d000
         lda #<347
         sta $d004
         lda #$05
         sta $d010
-        lda #62
+        lda latch, x
         sta $dc04
+        sta wrapv
         lda #0
         sta $dc05
         lda #<irq
         sta $fffe
         lda #>irq
         sta $ffff
-        lda #48
+        lda #30                 ; (well before line 50: the set-up takes a few lines)
         sta $d012
         lda #1
         sta $d01a
@@ -127,16 +136,16 @@ irq     pha
         sta VMAX
 +       cmp #32                 ; (just before it starts over: 1 for 63)
         bcs +
-        adc #62
+        adc wrapv
 +       asl                     ; half microseconds left
         ldx ln
         sec
         sbc ptab, x
         pha
         ldx ln                  ; the next line's data and y
-        lda tab + $200, x
+lptr    lda tab + $200, x
         sta $07f8
-        lda tab + $300, x
+rptr    lda tab + $300, x
         sta $07fa
         lda tab + $800, x
         sta $d001
@@ -167,9 +176,9 @@ now     lda #$c0
         sta $d016
         ldx ln
         inx
-        lda tab, x              ; the next line's colors
+lcol    lda tab, x              ; the next line's colors
         sta $d027
-        lda tab + $100, x
+rcol    lda tab + $100, x
         sta $d029
         stx ln
         cpx #201
@@ -190,7 +199,11 @@ raster  lda $d019               ; (neither: a false one, the CPU back before
         bne +
         jmp rdone
 +       sta $d019
-        inc fr
+        lda $d012               ; come late (an interrupt held up): not this
+        cmp #44                 ; frame, or it would wait a whole one for
+        bcc +                   ; line 50 and never catch up
+        jmp rdone
++       inc fr
         lda fr
         cmp #50
         bne +
@@ -212,6 +225,31 @@ raster  lda $d019               ; (neither: a false one, the CPU back before
 +
         tya
         pha
+        lda #$fe                ; F1: horizontal reading, F3: vertical
+        sta $dc00
+        lda $dc01
+        ldx #0
+        cmp #$ef
+        beq look
+        inx
+        cmp #$df
+        bne nolook
+look    stx LOOK
+nolook  lda LOOK
+        beq +
+        lda #4
++       clc
+        ldx pal
+        adc tabs, x
+        sta lcol + 2
+        adc #1
+        sta rcol + 2
+        adc #1
+        sta lptr + 2
+        sta lp0 + 2
+        adc #1
+        sta rptr + 2
+        sta rp0 + 2
         ldx #0                  ; P a line (mode 2: one more every 8 lines)
         lda P
         sta pp
@@ -230,9 +268,9 @@ raster  lda $d019               ; (neither: a false one, the CPU back before
         lda tab + $800
         sta $d001
         sta $d005
-        lda tab + $200
+lp0     lda tab + $200
         sta $07f8
-        lda tab + $300
+rp0     lda tab + $300
         sta $07fa
         lda #5
         sta $d015
@@ -260,9 +298,18 @@ rdone   pla
         pla
         rti
 pp      !byte 0
+pal     !byte 0
+ptimes  !byte 120, 118          ; NTSC, PAL
+leftx   !byte <509, <501        ; (512 and 504 x positions a line)
+latch   !byte 64, 62            ; a line less 1
+wrapv   !byte 62                ; (this machine's latch; the carry's clear)
+tabs    !byte >tabn, >tab
         * = $0f00
 ptab    !fill 208, 0
         * = $1000
 tab     !binary "sidetab.bin"
         * = $2000
         !binary "sidespr.bin"
+        !binary "sidesprn.bin"
+        * = $4000
+tabn    !binary "sidetabn.bin"

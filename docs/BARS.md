@@ -1,0 +1,97 @@
+# Bars that old TVs don't hide
+
+By Chris Kewl. Where StrikeTerm Ultimate's status bar and buttons can go when
+a TV's bezel covers the top and bottom borders. Tests done on a C64U
+(C64U-Gold, firmware 1.2.1, 64 MHz) on Dec 27, 2026. None of it is in STU yet.
+
+## Design
+
+Decided by Chris:
+- Sides: status always on the left, buttons always on the right.
+- Two readings. Horizontal: short words, left to right, stacked. Vertical:
+  the left bar reads bottom to top, the right one top to bottom.
+- Side bars are centered top to bottom on the visible screen, not on the
+  200 lines of text. NTSC shows about 10 lines above the text and 25 below,
+  so its bars go 7 lines lower; PAL's borders are about even.
+- Bars on the first and last text rows, shown and hidden with a key.
+- CONFIG gets a demo that shows each choice live.
+- The mockups (docs/mockups/bars-*.png) are approved.
+
+Turned down or passed over: buttons and status together on one side; bars
+moved closer to the text (NTSC's top one is still hidden).
+
+Not decided:
+- The key. Proposed by the SIDAmp chat: CTRL+F1 (the KERNAL gives no code for
+  it: read $CB = 4 with bit 2 of $028D, once a press). Also proposed: Show
+  Bars in the C=+F1 menu, and a setting that starts with the bars showing.
+- Long board names. The mockups break one by hand over lines (horizontal);
+  the vertical bar has room for about 100 pixels of name, then it must be cut.
+
+Items, in the mockups' order (colors as in STU's bars of today):
+- Status: On (green, a highlight; red when the call ends), the board's name
+  (light green), the time (grey and white; H:MM in horizontal, H:MM:SS in
+  vertical), PET / ANSI / UTF8 (cyan), REC (red, only while capturing).
+  Vertical has the name itself on the green highlight, and no "On".
+- Buttons: the key on a grey highlight, its word in white: C=F1 Menu,
+  C=F3 Xfer, C=F5 Scroll, C=F7 End.
+- A bar is 24 pixels wide, 3 from the text. Each line of it has one color.
+
+## Art
+
+tools/sidebars.py draws the mockups and writes the tests' sprites and tables
+(src/test/sidespr*.bin, sidetab*.bin; *n: NTSC). The font is the status
+bar's, tools/barfont.py. Vertical letters are the same ones, turned.
+
+## The side borders
+
+$d016 set to 38 columns in the microsecond between the two right edges
+(x 335 and 344), and back to 40 after it, keeps both side borders open for
+that line. It has to happen on every line. One sprite a side, used ten times
+down the picture (y and pointer changed as it goes), color set per line.
+
+Tests in src/test; F1 horizontal, F3 vertical:
+- sidetest.asm: waits on the beam for the whole picture. PAL only. Its first
+  five lines stay closed.
+- sidetest2.asm: a CIA 1 timer interrupt a line. PAL and NTSC.
+- sidetest3.asm: the one to build on. The interrupt reads the timer until the
+  right moment, so an NMI in between doesn't put it off. Can also run a
+  pretend modem (an NMI every 1.04 ms).
+
+|                         | PAL      | NTSC     |
+|-------------------------|----------|----------|
+| timer A latch (line -1) | 62       | 64       |
+| write when the timer is under | 58 | 60       |
+| left sprite's x         | 501      | 509      |
+| right sprite's x        | 347      | 347      |
+| lines open              | 200 of 200 | 200 of 200 |
+| CPU time taken          | about 10-17% | about 20% |
+| lines missed, modem NMI on | 11 of 2000 | 27 of 3200 |
+
+The 10% is sidetest2's first version; the later ones start their set-up at
+line 30 and idle to line 50, which could be used.
+
+Needs: 2 sprites; CIA 1's timer A; about 5 bytes of tables a line and 20
+sprite blocks (1.25K) for one reading; the I/O chips mapped in. The turbo
+with badline timing off.
+
+A missed line shows the border color for one frame. With a black border
+it's only a gap in the letters.
+
+If the frame's interrupt comes after line 50, skip that frame: waiting for
+line 50 then blocks everything, frame after frame.
+
+## Limits, and what isn't tested
+
+- 1 MHz: not tried; it would take nearly all of the CPU. Turbo only, for now.
+- U64 Elite (48 MHz) and the II+: not tried. The loops count 64 MHz cycles.
+- The hub's screenshots ran during every test and did no harm.
+- REU transfers, UCI (network, disk) and a real call: not tried. A REU
+  transfer stops the CPU, so a long one while the picture is drawn would
+  miss lines.
+- ANSI boards: STU's backgrounds use sprites 0-6. Side bars need two, so one
+  must go; its columns fall back to the color cells. Chris hasn't objected,
+  not built.
+- First and last row bars: a mockup only. No code yet, so saving and
+  restoring the rows, and text that arrives meanwhile, are open.
+- Room: STU's main program has about 60 bytes left on the Gold. This needs
+  the loader's split first, or a part of its own.
