@@ -41,14 +41,11 @@ bdemo   ldx #BDKEEPN - 1        ; an open call's own things kept
         beq +
         inx
         bne -
-+       ldx #0                  ; rows 1-23, so the edges can be seen
-        jsr bdedge
-        ldx #24
-        jsr bdedge
++       jsr bdframe
         +put 3, 16, WHITE, t_cfdem
-        +put 5, 1, LGREY, t_bd1
+        +put 5, 2, LGREY, t_bd1
         +put 17, 5, WHITE, t_bd2
-        +put 18, 3, LGREY, t_bd3
+        +put 18, 2, LGREY, t_bd3
         +fkeyw 21, 4, t_crsr, t_bdtry, 1, 5
         +fkeyw 21, 24, t_return, t_bdkeep, 1, 7
         lda #1                  ; (as on the board's screen)
@@ -182,15 +179,83 @@ bdset   txa
         bpl -
         rts
 
-; bdedge: row X: a line of blocks, so the screen's edge shows
-bdedge  stx prow
-        lda #0
-        sta pcolm
-        lda #DGREY
-        sta pcl
-        lda #G_CHECK
-        ldx #40
-        jmp fillrow
+; bdframe: a line on the screen's very edge, so where the border starts shows.
+; The sides and the top and bottom are PETSCII's; its corners are capitals in
+; this set, so they're made here, in four of the font's codes nothing uses
+bdframe ldx #7
+-       lda bdc0, x
+        sta FONT_UI + G_CORN * 8, x
+        lda bdc1, x
+        sta FONT_UI + G_CORN * 8 + 8, x
+        lda bdc0b, x
+        sta FONT_UI + G_CORN * 8 + 16, x
+        lda bdc1b, x
+        sta FONT_UI + G_CORN * 8 + 24, x
+        dex
+        bpl -
+        ldx #0
+        ldy #G_CORN
+        lda #$77
+        jsr bdedge
+        ldx #24
+        ldy #G_CORN + 2
+        lda #$6f
+        jsr bdedge
+        ldx #23
+-       lda rowlo, x
+        sta sp
+        lda rowhi, x
+        sta sp + 1
+        ldy #0
+        lda #$74                ; (left)
+        sta (sp), y
+        ldy #39
+        lda #$6a                ; (right)
+        jsr bdput
+        ldy #0
+        jsr bdcol
+        dex
+        bne -
+        rts
+; bdedge: row X: A across it, Y and Y + 1 its corners
+bdedge  sty bdi
+        pha
+        lda rowlo, x
+        sta sp
+        lda rowhi, x
+        sta sp + 1
+        ldy #39
+-       pla
+        pha
+        jsr bdput
+        dey
+        bpl -
+        pla
+        ldy #0
+        lda bdi
+        sta (sp), y
+        ldy #39
+        clc
+        adc #1
+        sta (sp), y
+        rts
+; bdput: A at sp + Y, in the frame's color (bdcol: only the color)
+bdput   sta (sp), y
+bdcol   lda sp + 1
+        pha
+        clc
+        adc #>(COLRAM - SCREEN)
+        sta sp + 1
+        lda #LBLUE
+        sta (sp), y
+        pla
+        sta sp + 1
+        rts
+G_CORN  = $70
+bdc0    !byte $ff, $ff, $c0, $c0, $c0, $c0, $c0, $c0
+bdc1    !byte $ff, $ff, $03, $03, $03, $03, $03, $03
+bdc0b   !byte $c0, $c0, $c0, $c0, $c0, $c0, $ff, $ff
+bdc1b   !byte $03, $03, $03, $03, $03, $03, $ff, $ff
 
 BDKEEPN = 32
 bdi     !byte 0
