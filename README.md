@@ -31,7 +31,7 @@ tools/build.sh vice     # build/stu-vice.prg and .ovl: no machine check, a prete
 | Path | What it is |
 |---|---|
 | `src/striketerm.bas` | Main program source, in BASIC (petcat text format). Starts as the StrikeTerm 2014 tester listing |
-| `modules/` | Every file from the StrikeTerm 2014 final release disk, extracted as `.prg` files with readable names |
+| `modules/` | Every file from the StrikeTerm 2014 final release disk, extracted as `.prg` files with readable names. One is changed: `term.standard.prg` has Joe's (wordbbs) fix, so full 25-row screens no longer roll with the status bar off (issue 1); the original is on the disk image in `reference/` |
 | `modules/manifest.csv` | Maps each `.prg` to its exact name on the C64 disk, its load address and size |
 | `reference/st2014final.d64` | The StrikeTerm 2014 final release disk, untouched |
 | `reference/st2014-tester.d64` | The StrikeTerm 2014 tester disk, untouched |
