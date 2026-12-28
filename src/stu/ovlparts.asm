@@ -26,7 +26,7 @@
 ;   10    $da00  the call (dial.asm: the         OVL
 ;                network, the modem)
 ;   11    $e300  the session page               OVL
-; (part 8 has CONFIG's Bar Demo too, at OVL + $400)
+; (part 8 has the Status Bar Editor too, at OVL + $400)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
 
 !source "stusyms.asm"           ; (the main program's labels)
@@ -99,9 +99,9 @@ vtimg0
 vtimg1
         }
         !if vtimg1 - vtimg0 > $7f0 { !error "C64 80 is too big for the VT area" }
-        !if * > OVL + $400 { !error "C64 80 runs into Bar Demo" }
+        !if * > OVL + $400 { !error "C64 80 runs into the Status Bar Editor" }
         !fill OVL + $400 - *, 0
-!source "bardemo.asm"
+!source "baredit.asm"
         }
         !if PART = 9 {          ; 9: CONFIG's Modules group's code (and
         !pseudopc CFMODS {      ; the module pages' services), at CFMODS
@@ -680,14 +680,18 @@ pghelp2
         !byte O_TEXT, 14, 12, LGREY
         !raw "Board list", 0
         !byte O_TEXT, 16, 1, WHITE
-        !raw "Bars on the first and last rows", 0
+        !raw "The bars, in a call", 0
         !byte O_KEY, 17, 2
         !raw "CTRL F1", 0
         !byte O_TEXT, 17, 12, LGREY
         !raw "Show or hide them", 0
-        !byte O_TEXT, 19, 1, MGREY
-        !raw "Files go in stu/downloads.", 0
+        !byte O_KEY, 18, 2
+        !raw "CTRL F3", 0
+        !byte O_TEXT, 18, 12, LGREY
+        !raw "Status Bar Editor", 0
         !byte O_TEXT, 20, 1, MGREY
+        !raw "Files go in stu/downloads.", 0
+        !byte O_TEXT, 21, 1, MGREY
         !raw "More: chriskewl.com", 0
         !byte O_END
 

@@ -5,10 +5,10 @@ A BBS terminal for the C64 Ultimate (and Ultimate 64): it calls boards
 straight over the network through the Ultimate's command interface.
 No modem needed, though a modem works too (below).
 
-TESTED ON: the C64 Ultimate only, so far. It is written to run on the
-Ultimate 64 (and Elite) and on a stock C64 with an Ultimate II+ too,
-but those haven't been tried yet: if you do, please tell me how it went
-(chriskewl.com).
+TESTED ON: the C64 Ultimate and the Ultimate 64 Elite II. It is written
+to run on the first Ultimate 64 (and Elite) and on a stock C64 with an
+Ultimate II+ too, but those haven't been tried yet: if you do, please
+tell me how it went (chriskewl.com).
 
 INSTALL
 Copy the stu folder to your C64U's SD card or USB stick.
@@ -31,29 +31,34 @@ st-ultimate.ini: copy its [board] parts into boardlist.ini.
 
 NEW IN 0.45
 - Bars for TVs that hide the borders. Older TVs cover the picture's edges
-  with their frame, and STU's bars with it. CONFIG's Bar Position puts
-  them where you can read them:
+  with their frame, and STU's bars with it. The Status Bar Editor puts
+  them where you can read them. Open it from CONFIG (Status Bar, RETURN)
+  or during a call with CTRL+F3; the call stays on, and what the board
+  sends meanwhile waits:
     Top and Bottom      in the top and bottom borders, as before
     Sides, Horizontal   in the side borders, short words, one under
                         the other: the call on the left, the keys on
                         the right
     Sides, Vertical     the same, turned: the left one reads from the
                         bottom up, the right one from the top down
-    First and Last Row  over the board's own first and last rows.
-                        CTRL+F1 hides them and brings them back; what the
-                        board has there is kept, and always put back
+    First and Last Row  over the board's own first and last rows; what
+                        the board has there is kept, and always put back
     Off
-  Border Gap is how far they are from the text: None, Half (the default)
-  or Full. Bars at Start is for First and Last Row: Show or Hide them
-  when a call starts. Bar Demo shows each one on your own screen, as a
-  call would: CRSR up/down for the place, CRSR left/right for the gap,
-  RETURN to accept it (then F1 in CONFIG to save it), F8 to go
-  back with nothing changed. The thin frame is the
-  edge of the screen: all outside it is border.
-  The sides need the Ultimate view (the turbo); without it they show as
-  Top and Bottom. STU's own screens keep their bar at the bottom.
-  With NTSC over composite or S-Video, some of the top bar may not show
-  at Half or Full: try None, or the sides.
+  It shows each one on your own screen, as a call would: CRSR up/down
+  for the place, CRSR left/right for the Border Gap (how far the bars are
+  from the text: None, Half or Full), RETURN to accept it, F8 to go back
+  with nothing changed. The thin frame is the edge of the screen: all
+  outside it is border. What you accept is used until you quit. To keep
+  it, save in CONFIG (F1), or say Yes when quitting asks.
+  The sides need the turbo: without it, or with View on Standard, the
+  editor shows them in dark grey and skips them, and bars set to the
+  sides show at the top and bottom.
+- CTRL+F1 during a call turns the bars off, wherever they are, and brings
+  them back. With the bars set to Off, it shows the last ones you had.
+  CONFIG's Bars at Start: Show, or Hide them until CTRL+F1.
+- STU's own screens keep their bar at the bottom. With NTSC over
+  composite or S-Video, some of the top bar may not show at Half or
+  Full: try None, or the sides.
   In stu.ini: statusbar=on/horizontal/vertical/rows/off,
   bargap=none/half/full, barstart=hide.
 - Ports go up to 65535: a higher one is refused (it was saved as some
@@ -143,8 +148,8 @@ NEW IN 0.4
   View: Ultimate, max speed (the turbo at its top speed: 64 MHz on a
   C64U, 48 on a U64 Elite) or Standard (1 MHz). Without a turbo it
   stays Standard.
-  Bar Position, Border Gap, Bars at Start, Bar Demo: where the bars go
-  (see NEW IN 0.45).
+  Status Bar (its editor), Bars at Start: where the bars go (see NEW IN
+  0.45).
   Display Speed: Full, 38400, 19200, 9600, 2400, 1200 or 300. Slower shows
   a board's text at that modem speed, so ANSI art drawn to be watched
   as it arrives plays as it did. Nothing is lost: the rest waits in the

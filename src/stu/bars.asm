@@ -1,7 +1,6 @@
-; StrikeTerm Ultimate - where the bars go (CONFIG's Bar Position and Border
-; Gap): the top and bottom borders, the side borders (read across, or
-; turned), or the screen's own first and last rows, shown and hidden with
-; CTRL + F1. For TVs whose bezel hides the top and bottom. docs/BARS.md has
+; StrikeTerm Ultimate - where the bars go (the Status Bar Editor): the top and bottom borders, the side borders (read across, or
+; turned), or the screen's own first and last rows. CTRL + F1 on the board's
+; screen shows and hides them, CTRL + F3 opens the editor. For TVs whose bezel hides the top and bottom. docs/BARS.md has
 ; the timing and how it was measured.
 ; by Chris Kewl
 ;
@@ -21,32 +20,34 @@ SDCOLS  = 48                    ; their colors: one for each 4 lines
 
 bmode   !byte B_OFF             ; the bars in force (cfbar, where it can be)
 bmsd    !byte 0                 ; 1: the side borders'
-bmgv    !byte 255               ; the places in force: 0 the 1 MHz view's,
-                                ; 1-3 Border Gap None, Half, Full
+bmgv    !byte 255               ; the Border Gap in force
+barlast !byte B_TOP             ; Off: the ones before it (CTRL + F1's)
 slon    !byte 0                 ; 1: an interrupt a line (the side borders)
 tickf   !byte 0                 ; a second went by (sides, rows)
 
 ; bmcalc (GETIN, cls): the bars that can be shown now; what changes when
 ; they do
-bmcalc  lda #0
-        ldx cview
-        beq +
-        lda cfgap
-        clc
-        adc #1
-+       cmp bmgv
+bmcalc  lda cfgap
+        cmp bmgv
         beq +
         jsr sbgeo
 +       ldx cfbar
-        beq bmset
-        cpx #B_OFF
-        beq bmset
-        lda interm              ; (only on the board's screen)
-        beq bm0
+        lda interm
+        beq bmown
+        lda rwon                ; the board's screen: none (CTRL + F1), or
+        bne +                   ; with Off, the last ones there were
+        ldx #B_OFF
+        bne bmset
++       cpx #B_OFF
+        bne +
+        ldx barlast
++       lda cview               ; (the sides: only with the turbo)
+        bne bmset
         cpx #B_ROWS
         beq bmset
-        lda cview               ; (the sides: only with the turbo)
-        bne bmset
+        bne bm0
+bmown   cpx #B_OFF              ; StrikeTerm's own screens: the borders'
+        beq bmset
 bm0     ldx #B_TOP
 bmset   cpx bmode
         bne +
@@ -89,16 +90,10 @@ bmset   cpx bmode
         jmp sbuild
 +       rts
 
-; sbgeo: the top and bottom bars' places: set A (0: as they were at 1 MHz;
-; 1-3: Border Gap)
+; sbgeo: the top and bottom bars' places: Border Gap A
 sbgeo   sta bmgv
         tax
-        lda $02a6
-        bne +
-        cpx #0                  ; (NTSC at 1 MHz: a set of its own)
-        bne +
-        ldx #4
-+       php
+        php
         sei
         lda sgl1, x
         sta sbl1
@@ -106,13 +101,9 @@ sbgeo   sta bmgv
         sta sbl1h
         lda sgy, x
         sta sbsy + 1
-        lda sgsh, x
-        sta sbshift
         lda sgl2, x
         ldy $02a6               ; NTSC: 263 lines, not 312: the band's end
         bne +                   ; is past the frame's, 7 lower by its count
-        cpx #4
-        beq +
         sec
         sbc #7
 +       sta sbl2 + 1
@@ -124,7 +115,7 @@ sbgeo   sta bmgv
         lda sgit, x
         sta sbit + 1
         sec
-        sbc #6
+        sbc #5
         sta irqit + 1
         lda sgie, x
         sta sbie + 1
@@ -132,15 +123,15 @@ sbgeo   sta bmgv
         inc sdirty
         inc idirty
         rts
-;                1 MHz None Half Full 1 MHz NTSC
-sgl1    !byte <264, 254, <258, <262, <261 ; the bottom band's first line
-sgl1h   !byte 1, 0, 1, 1, 1     ; (past 255)
-sgy     !byte 7, 253, 1, 5, 5   ; its sprites' y
-sgsh    !byte 0, 0, 0, 0, 1
-sgl2    !byte <273, <263, <267, <271, 7 ; the line under it
-sgyi    !byte 16, 28, 24, 20, 28 ; the info line's sprites' y
-sgit    !byte 27, 39, 35, 31, 39 ; its first line
-sgie    !byte 40, 49, 45, 41, 52 ; its sprites done
+;                None Half Full
+sgl1    !byte 254, <258, <262   ; the bottom band's first line
+sgl1h   !byte 0, 1, 1           ; (past 255)
+sgy     !byte 253, 1, 5         ; its sprites' y
+sgl2    !byte <263, <267, <271  ; the line under it
+sgyi    !byte 28, 24, 20        ; the info line's sprites' y
+sgit    !byte 38, 34, 30        ; the line before its first (1 MHz: over
+                                ; a line to set 8 colors; that row is empty)
+sgie    !byte 49, 45, 41        ; its sprites done
 
 ; wl9: wait for line A (X: 1 past 255)
 wl9     sta wl9v
@@ -545,10 +536,10 @@ imode   ldx btype
 ; The rows under the bars are kept in the REU and put back before the
 ; board prints, so what it sends lands where it should; the bars go back
 ; on after.
-rwon    !byte 0                 ; 1: wanted (CTRL + F1)
+rwon    !byte 0                 ; 1: the bars wanted, any of them (CTRL + F1)
 rwdr    !byte 0                 ; 1: on the screen
 rwheld  !byte 0
-rwkc    !byte CYAN              ; the keys' color (Bar Demo: PURPLE)
+rwkc    !byte CYAN              ; the keys' color (the editor: PURPLE)
 rwr     !byte 0                 ; row, column, color, 1 reversed
 rwx     !byte 0
 rwc     !byte 0
@@ -557,36 +548,52 @@ rwy     !byte 0
 rwn     !byte 0
 rwsav   !fill 3, 0
 
-; rwkey (the terminal): CTRL + F1, once a press. The KERNAL gives no code
-; for it, so nothing goes to the board
-rwkey   lda $cb
-        cmp #4
-        bne +
-        lda $028d
+; rwscan (the interrupt, after the keys): CTRL + F1 or F3 on the board's
+; screen, once a press, noted, so a short one counts while the board draws
+; (at 1 MHz that takes a while). The KERNAL gives no codes for them, so
+; nothing goes to the board
+rwscan  lda $028d
         and #4
-        beq +
-        lda rwheld
-        bne ++
+        beq rwk0
+        lda $cb
+        sec
+        sbc #3                  ; 1 F1, 2 F3
+        beq rwk0
+        cmp #3
+        bcs rwk0
+        ldx rwheld
+        bne rwk9
         inc rwheld
-        lda bmode
-        cmp #B_ROWS
-        bne ++
-rwtog   lda rwon
+        ldx interm
+        beq rwk9
+        sta rwpend
+        rts
+rwk0    lda #0
+        sta rwheld
+rwk9    rts
+rwpend  !byte 0
+
+; rwkey (the terminal): CTRL + F1: the bars off, or on again (wherever they
+; are); CTRL + F3: carry set (the editor)
+rwkey   lda rwpend
+        beq rwk1
+        ldx #0
+        stx rwpend
+        cmp #2
+        bcs rwk2
+        lda rwon
         eor #1
         sta rwon
-        bne ++
+        bne rwk1
         jsr rwhide
-        jmp ashow
-+       lda #0
-        sta rwheld
-++      rts
+        jsr ashow
+rwk1    clc
+rwk2    rts
 
 ; rwsync (the terminal): the bars on, if they should be, and up to date
 rwsync  lda bmode
         cmp #B_ROWS
         bne ++
-        lda rwon
-        beq ++
         lda rwdr
         bne +
         lda smax + 1            ; (no room in the REU: no bars)
@@ -692,7 +699,12 @@ rwdraw  lda #0
         ldy #>t_rec
         jsr rwtextz
 +       lda #28
-        jsr rwfil
+        ldx amode               ; (the editor, on an ANSI call: a longer
+        bne +                   ; word in 40 columns)
+        ldx btype
+        beq +
+        lda #27
++       jsr rwfil
         jsr imode
         lda imcol, x
         sta rwc
@@ -874,28 +886,27 @@ rwc64   cmp #$41                ; the C64's letters, in the case the screen
         rts
 rwch9   !byte 0
 
-; ------------------------------------------------------------------ CONFIG's texts for them (its parts are full), and Bar Demo's
-t_cfbar !raw "Bar Position", 0
-t_cfgap !raw "Border Gap", 0
+; ------------------------------------------------------------------ CONFIG's texts for them (its parts are full), and the editor's
+t_cfbar !raw "Status Bar", 0
+t_cbedit !raw "Edit", 0
 t_cfbst !raw "Bars at Start", 0
-t_cfdem !raw "Bar Demo", 0
 t_cbtop !raw "Top and Bottom", 0
 t_cbsh  !raw "Sides, Horizontal", 0
 t_cbsv  !raw "Sides, Vertical", 0
 t_cbrow !raw "First and Last Row", 0
 t_cghalf !raw "Half", 0
-t_cbdem !raw "Try Them", 0
-t_chbar !raw "If your TV hides them: Bar Demo.", 0
-t_chgap !raw "From the text to the border's bars.", 0
-t_chbst !raw "First and Last Row: CTRL+F1 shows.", 0
-t_chdem !raw "RETURN: see each, as on a call.", 0
-; Bar Demo's line for each place (the last: the sides, no turbo)
+t_chbar !raw "RETURN: where they go, and the gap.", 0
+t_chbst !raw "Hide: CTRL+F1 shows them in a call.", 0
+; the editor's (its part is full)
+t_bd1   !raw "The bars as a call shows them, with:", 0
+t_bd2   !raw "Can you read all of the bars?", 0
+t_bd3   !raw "If your TV hides some, try the next.", 0
+; the editor's line for each place
 t_bdt0  !raw "In the top and bottom borders.", 0
 t_bdt1  !raw "In the side borders, read across.", 0
 t_bdt2  !raw "In the side borders, turned.", 0
 t_bdt3  !raw "On the screen. CTRL+F1 hides them.", 0
 t_bdt4  !raw "No bars. C=F1 opens the menu.", 0
-t_bdt5  !raw "Needs the turbo (View: Ultimate).", 0
 
 ; and stu.ini's (the writer's part is full too)
 s_cfgap !raw "bargap=", 0
@@ -909,11 +920,22 @@ cwgaphi !byte >s_none, >s_half, >s_full
 cwbarlo !byte <s_on, <s_horiz, <s_vert, <s_rows, <s_off
 cwbarhi !byte >s_on, >s_horiz, >s_vert, >s_rows, >s_off
 
-; bardemo (CONFIG's Bar Demo, RETURN): its page, in stu.ovl's part 8
-; past C64 80's code; then CONFIG again, where it was
-bardemo lda #8
+; the Status Bar Editor (baredit.asm): stu.ovl's part 8, past C64 80's code. barcfg:
+; from CONFIG, and back where it was; sbedit: from the board's screen
+; (CTRL + F3), which is kept meanwhile
+barcfg  jsr baredit
+        jmp config
+sbedit  lda #$0b                ; black while switching
+        sta $d011
+        jsr savet
+        jsr baredit
+        lda #$0b
+        sta $d011
+        jsr restt
+        jmp terminal
+baredit lda #8
         jsr partload
         bcs +
-        jsr BDEMO
-+       jmp config
+        jmp BDEMO
++       rts
 BDEMO   = OVL + $400

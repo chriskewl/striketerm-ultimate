@@ -10,7 +10,7 @@ More about Chris Kewl's projects: https://chriskewl.com
 
 ## Status
 
-**v0.45** (pre-release, tested on the C64 Ultimate only): PETSCII (40 and
+**v0.45** (pre-release, tested on the C64 Ultimate and the Ultimate 64 Elite II): PETSCII (40 and
 80 columns), ANSI (CP437 and UTF-8), VT102 and VT52 boards over the C64U's
 network or a modem, file transfers (Punter to Zmodem and Kermit), bars in
 any border or on the screen for TVs that hide them, the board list with

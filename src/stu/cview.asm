@@ -50,11 +50,7 @@ NTSCUP  = 12                    ; NTSC: the info line this many lines lower:
                                 ; C64U's HDMI shows from line 30)
 
 ; sbinit: sprite data cleared, the sprites placed and switched on
-sbinit  lda $02a6               ; (NTSC at 1 MHz: its own places)
-        bne +
-        lda #0
-        jsr sbgeo
-+       lda #0
+sbinit  lda #0
         tax
 -       sta SPR3, x
         sta SPR3 + $100, x
@@ -107,6 +103,7 @@ tcol    !fill 8, LGREY
 sbar    lda bmode               ; no bar there (the clock still runs)
         beq +
         lda #0
+        sta sbset
         sta $d015
         sta bgused
         jmp stick
@@ -123,6 +120,8 @@ sbar    lda bmode               ; no bar there (the clock still runs)
 +       lda $d011               ; 24 rows: the bottom border doesn't close
         and #$77
         sta $d011
+        lda sbset               ; (set up ahead: 1 MHz)
+        bne sbs1
         lda bgused              ; (ANSI's background sprites: done first)
         beq +
         lda #0
@@ -130,7 +129,18 @@ sbar    lda bmode               ; no bar there (the clock still runs)
         lda #251
         ldx #0
         jsr wl9
-+       lda #0                  ; (always: ANSI's backgrounds may have been
++       jsr sbsetup
+sbs1    lda #0
+        sta sbset
+        jmp sbgo
+; sbpre (the raster interrupt, the info line done): without the turbo the
+; bar's set-up takes 10 lines, too long at the picture's end; its sprites
+; are idle until then, so it's done here
+sbpre   lda cview
+        ora bmode
+        bne sbpr
+        inc sbset
+sbsetup lda #0                  ; (always: ANSI's backgrounds may have been
         sta $d01c               ; on under other bars the frame before)
         sta $d01d
         sta $d017
@@ -148,8 +158,9 @@ sbar    lda bmode               ; no bar there (the clock still runs)
         sta $83f8, x            ; (bank 2's, ANSI's colors, $8000)
 sbp2    dex
         bpl -
-        jsr stick
-        lda $d021
+sbpr    rts
+sbset   !byte 0                 ; 1: set up ahead
+sbgo    lda $d021
         sta sv21
         lda sbl1                ; the band's first line
         ldx sbl1h
@@ -167,8 +178,12 @@ sbp2    dex
         and #$5f                ; idle color is black); bit 7 clear: read
         sta $d011               ; past line 255 it's the raster's, written
                                 ; it would move the next interrupt
--       lda $d011               ; (past 255, where the band ends, first)
+        lda sbl1h               ; (past 255, where the band ends, first)
+        bne +
+-       lda $d011
         bpl -
++       jsr stick               ; (now: at 1 MHz it'd be late before None,
+                                ; and past NTSC's last line before that)
         lda $02a6               ; NTSC: the band runs on past the frame's
         bne +                   ; end
 -       lda $d011
@@ -649,13 +664,9 @@ cbit    !byte $80, $40, $20, $10, $08, $04, $02, $01
 ; Nothing when there's no call
 ibuild  lda #0
         sta idirty
-        ldx #2                  ; (text on rows 2-10, highlights 0-10: 2
-        ldy #11                 ; rows either side of the capitals; with
-        lda bmgv                ; the Border Gap as the bar's, 9)
-        beq +
-        dex
+        ldx #1                  ; (as the bar's: 9 rows)
         ldy #9
-+       stx srow0
+        stx srow0
         sty chiph
         jsr sbclr
         lda haveterm
@@ -777,10 +788,14 @@ interm  !byte 0                 ; 1: the board's screen is showing
 ; sdrawi: the info line's, 12-20
 sdraw   lda sbg2                ; (the interrupt paints the bar this color)
         sta sbg
-        lda #0                  ; the bar: sprite rows 0-9 from sbuf 0-9
-        ldx #10                 ; (NTSC: rows 0-8 from 1-9, the highlights'
-        ldy sbshift             ; top row left out: its frame ends a line
-        bpl +                   ; too soon for it)
+        lda #0                  ; the bar: sprite rows 0-8 from sbuf 0-8
+        ldx #23                 ; and row 9 empty (itop; the side bars leave
+-       sta sbuf + 9 * 24, x    ; theirs there)
+        dex
+        bpl -
+        ldx #10
+        ldy #0
+        beq +
 sdrawi  lda #IROW * 3           ; the info line: rows 10-20 from sbuf 0-10
         ldx #11
         ldy #0
@@ -859,7 +874,6 @@ sdcp    lda (sz), y
 +       rts
 sdn     !byte 0
 sdx0    !byte 0
-sbshift !byte 0                 ; 1: NTSC (sdraw)
 sdb     !byte 0
 sdy     !byte 0
 sdr     !byte 0

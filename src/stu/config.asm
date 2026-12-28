@@ -11,8 +11,8 @@
 ;                                   ones (read across, or turned), or the
 ;                                   screen's first and last rows
 ;   bargap=none | half | full       how far border bars are from the text
-;   barstart=show | hide            the first and last rows' bars, as a call
-;                                   starts (CTRL + F1 after that)
+;   barstart=show | hide            the bars, as a call starts (CTRL + F1
+;                                   after that)
 ;   speed=full | 38400 ... 300      how fast a board's text is shown, so art
 ;                                   drawn for a modem plays as it did
 ;   colors=pc | c64                 ANSI boards in the PC's 16 colors (the
@@ -30,24 +30,24 @@
 ;   nocarrier=hide | show            the modem's NO CARRIER at a call's end
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
-CFN     = 17                    ; fields
-CF_BAR  = 1
-CF_DEMO = 4                     ; (Bar Demo: a page, no value)
-CF_SPD  = 5                     ; (the speeds: CRSR right goes up)
-CF_MBAUD = 9
-CF_VIEW = 6                     ; (the Ultimate's: grey without its turbo,
-CF_PAL  = 7                     ; its palette)
-CF_SAV  = 15                    ; the saver, its delay (the delay grey and
-CF_DEL  = 16                    ; skipped with no saver)
+CFN     = 15                    ; fields
+CF_BAR  = 1                     ; (the Status Bar Editor: a page, no value)
+CF_SPD  = 3                     ; (the speeds: CRSR right goes up)
+CF_MBAUD = 7
+CF_VIEW = 4                     ; (the Ultimate's: grey without its turbo,
+CF_PAL  = 5                     ; its palette)
+CF_SAV  = 13                    ; the saver, its delay (the delay grey and
+CF_DEL  = 14                    ; skipped with no saver)
 CFROW0  = 2                     ; (cfgpage's cfrow: 2, 4 ... 20; tooltip 21)
 CFVAL   = 15                    ; values from column 15
 
-cfcur   !byte 0                 ; 0 off, 1 steady, 2 blinking
 cfbar   !byte 0                 ; 0 top and bottom, 1 the sides (across), 2
                                 ; (turned), 3 first and last rows, 4 off
-cfgap   !byte 1                 ; Border Gap: 0 none, 1 half, 2 full
-cfbst   !byte 0                 ; the rows' bars at start: 0 shown, 1 not
-        !byte 0                 ; (Bar Demo)
+cfgap   !byte 1                 ; Border Gap: 0 none, 1 half, 2 full (these
+                                ; two: the editor's; below, CONFIG's list)
+cfcur   !byte 0                 ; 0 off, 1 steady, 2 blinking
+        !byte 0                 ; (Status Bar: the editor)
+cfbst   !byte 0                 ; the bars as a call starts: 0 shown, 1 not
 cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
 cfview  !byte 0                 ; 0 C64U, 1 standard
 cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's

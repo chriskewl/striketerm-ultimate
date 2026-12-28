@@ -16,7 +16,7 @@ Decided by Chris:
   the 200 lines of text is centered on the screen. (NTSC's were 7 lines lower
   for a while, from the old VIC-II's numbers; on the C64U that was wrong.)
 - Bars on the first and last text rows, shown and hidden with a key.
-- CONFIG gets a demo that shows each choice live.
+- CONFIG gets a demo that shows each choice live (now the Status Bar Editor).
 - The mockups (docs/mockups/bars-*.png) are approved.
 
 Turned down or passed over: buttons and status together on one side; bars
@@ -56,9 +56,11 @@ time in light grey with no highlight. Build with today's colors.
 
 ## In STU (0.45, Dec 27, 2026)
 
-CONFIG (Terminal): Bar Position, Border Gap, Bars at Start, Bar Demo.
+CONFIG (Terminal): Status Bar <Edit> (the Status Bar Editor: the place and
+the Border Gap), Bars at Start. In a call: CTRL+F1 the bars off and on, any
+place; CTRL+F3 the editor (the call kept, its own name and time shown).
 src/stu/bars.asm has the interrupts and the row bars, barsu.asm the side bars'
-drawing (run from RAM under the I/O chips), bardemo.asm the demo, cview.asm the
+drawing (run from RAM under the I/O chips), baredit.asm the editor, cview.asm the
 top and bottom bars. What was settled on the way:
 - The program goes on between lines, as sidetest3. The line is read from $d012
   each time, so a missed one costs only itself. A build with SLCOUNT=1 counts
@@ -75,13 +77,26 @@ top and bottom bars. What was settled on the way:
   horizontal ones go over 5 lines at most.
 - The time is redrawn alone each second, while the picture isn't at it.
 - The sides are for the board's screen with the turbo on. STU's own screens,
-  and 1 MHz, have the top and bottom bars; at 1 MHz where they were in 0.4.
+  and 1 MHz, have the top and bottom bars. The editor follows the turbo (cview)
+  as it runs: without it the sides are dark and skipped.
+- Border Gap works at 1 MHz too (Dec 28): the bottom bar's sprites are set up
+  right after the info line is done (sbpre), when they're idle, not at the
+  picture's end, where it took 10 lines. The border is opened by an interrupt
+  at 248 (249 with the turbo): at 249 it came a line too late, and the bars
+  were gone at 1 MHz in the first 0.45 test builds. The keys are read with
+  interrupts open. NTSC at Full has no line to spare: the top bar's set-up
+  follows the bottom bar without an interrupt between. Exact on the Gold in
+  PAL and NTSC, all three gaps, against the turbo's.
+- CTRL+F1 and F3 are noted by the interrupt (rwscan): at 1 MHz a short press
+  was missed while the board was drawing.
+- Ultimate 64 Elite II (Dec 28): the editor in all places, PETSCII and ANSI
+  calls, a Zmodem download: fine.
 - First and last rows: both are kept in the REU and put back before anything the
   board sends is printed, so scrolling and scrollback see the board's own rows.
 - Checked on the Gold: network and modem calls, transfers, the dialog and
   scrollback, C64 (40 and 80 columns) and ANSI boards in PAL; Bar Demo and an
   ANSI board in NTSC.
-- Not tried: the U64 Elite (48 MHz), an Ultimate II+, a real TV.
+- Not tried: the first U64 Elite (48 MHz), an Ultimate II+, a real TV.
 - The VICE test build (build.sh vice) no longer fits: its pretend board is too
   much with this. The emulator (tools/stu_emu.py) runs the real one.
 
@@ -133,7 +148,7 @@ Border Gap, checked on the Gold (Dec 27): every pixel of both bars compared
 with the design, both readings, None / Half / Full, PAL and NTSC: none wrong.
 (sidetest3: SPACE None, F5 Half, F7 Full.) Line 51, the first, stays closed on
 the left, and nothing is drawn there. Not seen on a real CRT, where Full is
-the likeliest to be cut off: that's what the Bar Demo is for.
+the likeliest to be cut off: that's what the Status Bar Editor is for.
 
 ## Top and bottom bars at the Border Gap
 

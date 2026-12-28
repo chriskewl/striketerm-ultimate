@@ -143,7 +143,7 @@ csame   dex
         cpx #CFN
         bcc +
         jmp cmodk
-+       cpx #CF_DEMO            ; Bar Demo: RETURN its page
++       cpx #CF_BAR             ; Status Bar: RETURN its editor
         bne ++
         cmp #$0d
         beq +
@@ -152,7 +152,7 @@ csame   dex
         lda cfld
         ldy ctop
         jsr MD_BACK
-        jmp bardemo
+        jmp barcfg
 ++      cmp #$0d                ; RETURN, space, CRSR right: the next
         beq cnext               ; value; CRSR left: the one before
         cmp #' '
@@ -381,9 +381,9 @@ cflast  !byte 0                 ; the last field
 cvmax   !byte 0                 ; the list's rows less the window's
 ccol    !byte 0                 ; a module's row: 0 On / Off, 1 its button
 cgx     !byte 0
-cgrow   !byte 0, 8, 12, 18, 22, 25, 29 ; the groups' rows
-CUROWS  = 4                     ; (the Ultimate's, its blank line: 8-11)
-CMROW   = 30                    ; (the modules' first)
+cgrow   !byte 0, 6, 10, 16, 20, 23, 27 ; the groups' rows
+CUROWS  = 4                     ; (the Ultimate's, its blank line: 6-9)
+CMROW   = 28                    ; (the modules' first)
 cgnlo   !byte <t_cgterm, <t_cgult, <t_cgmdm, <t_cgxfr, <t_cglist, <t_cgsav, <t_cgmods
 cgnhi   !byte >t_cgterm, >t_cgult, >t_cgmdm, >t_cgxfr, >t_cglist, >t_cgsav, >t_cgmods
 t_cgterm !raw "Terminal", 0
@@ -469,17 +469,30 @@ cfval   jsr cvalue              ; the value (carry set: grey, can't change)
         sta prev
         lda #'<' | $80
         jsr putc
-        jsr prints
-        lda plen
-        clc
-        adc #CFV2
-        sta pcolm
+        jsr cfend
         lda #'>' | $80
         jsr putc
         lda #0
         sta prev
         rts
-cfnv    lda #WHITE
+cfend   jsr prints
+        lda plen
+        clc
+        adc #CFV2
+        sta pcolm
+        rts
+cfnv    cpx #CF_BAR             ; (the editor: < > always, it's a button)
+        bne +
+        lda #CFV2 - 1
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        lda #'<'
+        jsr putc
+        jsr cfend
+        lda #'>'
+        jmp putc
++       lda #WHITE
         !byte $2c
 cfgv    lda #DGREY
         sta pcl
@@ -638,10 +651,8 @@ cuse    ldx #CFN - 1
 ; cwrite (inisave): the [config] section
 
 ccur    !byte 0                 ; the copy being changed (cursor, view,
-cbar    !byte 0
-cgap    !byte 0
-cbst    !byte 0
         !byte 0
+cbst    !byte 0
 cspd    !byte 0
 cview2  !byte 0                 ; bar: in the fields' order)
 cpal    !byte 0
@@ -659,27 +670,25 @@ cuh     !byte 0                 ; 0, or CUROWS: no Ultimate group
 cfx     !byte 0
 clast   !byte 0
 
-cfrow   !byte 1, 2, 3, 4, 5, 6, 9, 10, 13, 14, 15, 16, 19, 20, 23, 26, 27 ; (the list's rows:
+cfrow   !byte 1, 2, 3, 4, 7, 8, 11, 12, 13, 14, 17, 18, 21, 24, 25 ; (the list's rows:
                                 ; cgrow, the groups' names)
-cfcount !byte 3, 5, 3, 2, 1, 7, 2, 2, 3, 4, 2, 2, 2, 2, 2, 4, 5 ; values a field has
-cfbase  !byte 0, 36, 41, 45, 44, 7, 3, 14, 29, 8, 32, 34, 27, 5, 16, 18, 22 ; its first in cvallo
+cfcount !byte 3, 1, 2, 7, 2, 2, 3, 4, 2, 2, 2, 2, 2, 4, 5 ; values a field has
+cfbase  !byte 0, 36, 37, 7, 3, 14, 29, 8, 32, 34, 27, 5, 16, 18, 22 ; its first in cvallo
                                 ; / cvalhi (port speed: the baud rates')
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
         !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_cstu, <t_crb64, <t_cclock, <t_cnone
         !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30, <t_cbtb, <t_cres
         !byte <t_coff, <t_cde00, <t_cdf80, <t_crts, <t_cnone, <t_chide, <t_cshow
-        !byte <t_cbtop, <t_cbsh, <t_cbsv, <t_cbrow, <t_coff
-        !byte <t_cnone, <t_cghalf, <t_sfull, <t_cbdem, <t_cshow, <t_chide
+        !byte <t_cbedit, <t_cshow, <t_chide
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
         !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cclock, >t_cnone
         !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
         !byte >t_coff, >t_cde00, >t_cdf80, >t_crts, >t_cnone, >t_chide, >t_cshow
-        !byte >t_cbtop, >t_cbsh, >t_cbsv, >t_cbrow, >t_coff
-        !byte >t_cnone, >t_cghalf, >t_sfull, >t_cbdem, >t_cshow, >t_chide
-cnamelo !byte <t_cfcur, <t_cfbar, <t_cfgap, <t_cfbst, <t_cfdem, <t_cfspd, <t_cfview, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfmfl, <t_cfnoc, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel
-cnamehi !byte >t_cfcur, >t_cfbar, >t_cfgap, >t_cfbst, >t_cfdem, >t_cfspd, >t_cfview, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfmfl, >t_cfnoc, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel
+        !byte >t_cbedit, >t_cshow, >t_chide
+cnamelo !byte <t_cfcur, <t_cfbar, <t_cfbst, <t_cfspd, <t_cfview, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfmfl, <t_cfnoc, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel
+cnamehi !byte >t_cfcur, >t_cfbar, >t_cfbst, >t_cfspd, >t_cfview, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfmfl, >t_cfnoc, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel
 
 cfcaps  !byte 23, 0, 3
         !word t_f1, t_save

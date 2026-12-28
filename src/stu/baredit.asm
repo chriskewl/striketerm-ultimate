@@ -1,52 +1,41 @@
-; StrikeTerm Ultimate - Bar Demo (CONFIG): each Bar Position and Border Gap
-; as a call shows it, with this TV's bezel around it. At OVL + $400, in
-; stu.ovl's part 8
+; StrikeTerm Ultimate - the Status Bar Editor: each place for the bars and
+; each Border Gap, as a call shows it, with this TV's bezel around it. From
+; CONFIG, or CTRL + F3 on the board's screen (then it shows that call). Only
+; the places this machine can do now: the sides need the turbo. RETURN
+; keeps the choice in use (saved from CONFIG, or on quitting). At OVL + $400,
+; in stu.ovl's part 8
 ; by Chris Kewl
 
-bdemo   ldx #BDKEEPN - 1        ; an open call's own things kept
--       lda bname, x
-        sta bdkn, x
-        dex
-        bpl -
-        lda online
-        pha
-        lda haveterm
-        pha
-        lda btype
-        pha
-        lda amode
-        pha
-        lda rwon
-        pha
-        lda capt
-        pha
-        ldx #3
--       lda sfr, x
-        sta bdkt, x
-        dex
-        bpl -
-        lda cfbar               ; (Back: as they were)
+bdemo   lda cfbar               ; (Back: as they were)
         sta bdold
         lda cfgap
         sta bdold + 1
-        jsr cls
-        lda #0
-        sta amode
-        sta btype
-        sta capt
-        sta rwdr
-        ldx #1
-        stx online
-        stx haveterm
-        stx rwon
-        ldx #0
+        lda rwon
+        sta bdold + 2
+        lda haveterm
+        ora online
+        sta bdreal
+        bne ++                  ; (the call that's open)
+        sta btype               ; none: one to look at
+        tax
 -       lda t_bdname, x
         sta bname, x
         beq +
         inx
         bne -
-+       jsr bdframe
-        +put 2, 16, WHITE, t_cfdem
++       inx
+        stx sreset
+        lda #1
+        sta online
+        sta haveterm
+++      lda amode               ; (ANSI's screen stays in its bank)
+        pha
+        jsr cls
+        lda #0
+        sta amode
+        sta rwdr
+        jsr bdframe
+        +put 2, 11, WHITE, t_bdt
         +put 4, 2, LGREY, t_bd1
         +put 16, 5, WHITE, t_bd2
         +put 17, 2, LGREY, t_bd3
@@ -63,7 +52,25 @@ bdemo   ldx #BDKEEPN - 1        ; an open call's own things kept
         sta rwkc                ; color, as they're only a picture here)
         lda #1                  ; (as on the board's screen)
         sta interm
-bdshow  lda #0
+        inc sdirty
+        lda #$1b
+        sta $d011
+        ldx cfbar
+bdnew   stx cfbar               ; place X, its bars on
+        lda #0
+        cpx #B_OFF
+        rol
+        eor #1
+        sta rwon
+        jsr bmcalc              ; (now, or rwsync puts the rows' bars back)
+bdshow  lda cview               ; the turbo: the sides or not
+        sta bdcv
+        ldx cfbar               ; the one shown
+        jsr bdcan
+        bcc +
+        ldx #B_TOP
++       stx bdsel
+        lda #0
         sta bdi
 -       lda bdi                 ; the five places, this one highlighted
         clc
@@ -71,9 +78,12 @@ bdshow  lda #0
         sta prow
         lda #11
         sta pcolm
-        lda #LGREY
         ldx bdi
-        cpx cfbar
+        jsr bdcan
+        lda #DGREY
+        bcs +
+        lda #LGREY
+        cpx bdsel
         bne +
         lda #$80
         sta prev
@@ -85,7 +95,24 @@ bdshow  lda #0
         sta dp + 1
         jsr prints
         +rev 0
-        inc bdi
+        ldx bdi                 ; the sides: why they can't be picked
+        dex
+        cpx #2
+        bcs ++
+        lda pcolm
+        adc plen
+        sta pcolm
+        ldx #DGREY
+        lda bdcv
+        beq +
+        ldx #BLACK              ; (or nothing)
++       stx pcl
+        lda #<t_bdturbo
+        sta dp
+        lda #>t_bdturbo
+        sta dp + 1
+        jsr prints
+++      inc bdi
         lda bdi
         cmp #5
         bne -
@@ -137,14 +164,8 @@ bdshow  lda #0
         jsr fillrow
         lda #3
         sta pcolm
-        ldx cfbar
-        beq +
-        cpx #B_ROWS
-        bcs +
-        lda cview               ; (the sides, without the turbo)
-        bne +
-        ldx #5
-+       lda bdtlo, x
+        ldx bdsel
+        lda bdtlo, x
         sta dp
         lda bdthi, x
         sta dp + 1
@@ -153,22 +174,29 @@ bdshow  lda #0
         lda #1
         sta idirty
 bdkey   jsr rwsync
+        lda cview               ; the turbo came or went
+        cmp bdcv
+        bne bdshow_
         jsr GETIN
         beq bdkey
-        ldx cfbar
+        ldx bdsel
         cmp #$11                ; CRSR down / up: the next place
         bne +
-        inx
+-       inx
         cpx #5
-        bcc bdset
+        bcc *+4
         ldx #0
-        beq bdset
+        jsr bdcan
+        bcs -
+        bcc bdset
 +       cmp #$91
         bne +
-        dex
-        bpl bdset
+-       dex
+        bpl *+4
         ldx #4
-        bne bdset
+        jsr bdcan
+        bcs -
+        bcc bdset
 +       ldx cfgap
         cmp #$1d                ; CRSR right / left: the gap
         bne +
@@ -186,14 +214,13 @@ bdgap   lda cfbar               ; (none there)
         cmp #B_ROWS
         bcs bdkey
         stx cfgap
-        jmp bdshow
+bdshow_ jmp bdshow
 bdset   txa
         pha
         jsr rwhide
         pla
-        sta cfbar
-        jsr bmcalc              ; (now, or rwsync puts the rows' bars back)
-        jmp bdshow
+        tax
+        jmp bdnew
 +       cmp #$0d                ; RETURN: this one
         beq ++
         cmp #$8c                ; F8, <-, RUN/STOP: back, nothing changed
@@ -207,42 +234,35 @@ bdset   txa
         sta cfbar
         lda bdold + 1
         sta cfgap
+        lda bdold + 2
+        sta rwon
+        jmp bdout
 ++      jsr rwhide
-        lda cfbar
-        cmp bdold
-        bne +
         lda cfgap
         cmp bdold + 1
-        beq ++
-+       inc cfdirty             ; (CONFIG: Unsaved Changes)
-++      lda #CYAN
+        bne +
+        ldx cfbar
+        cpx bdold
+        beq bdout
+        cpx #B_OFF              ; Off: CTRL + F1 brings these back
+        bne +
+        lda bdold
+        sta barlast
++       lda #1                  ; (CONFIG: Unsaved Changes)
+        sta cfdirty
+bdout   lda #CYAN
         sta rwkc
         lda #0
         sta interm
+        sta rwpend
         jsr bmcalc
         pla
-        sta capt
-        pla
-        sta rwon
-        pla
         sta amode
-        pla
-        sta btype
-        pla
+        lda bdreal
+        bne +
+        sta online              ; (the pretend call)
         sta haveterm
-        pla
-        sta online
-        ldx #BDKEEPN - 1
--       lda bdkn, x
-        sta bname, x
-        dex
-        bpl -
-        ldx #3
--       lda bdkt, x
-        sta sfr, x
-        dex
-        bpl -
-        rts
++       rts
 
 ; bdframe: a line on the screen's very edge, so where the border starts shows.
 ; The sides and the top and bottom are PETSCII's; its corners are capitals in
@@ -320,6 +340,17 @@ bdcol   lda sp + 1
         pla
         sta sp + 1
         rts
+; bdcan: carry clear if place X can be had now (X kept)
+bdcan   lda cview
+        bne +
+        cpx #B_SIDEH
+        bcc ++
+        cpx #B_ROWS             ; (1, 2: carry clear here)
+        bcs +
+        sec
+        rts
++       clc
+++      rts
 G_CORN  = $70
 bdc0    !byte $ff, $ff, $c0, $c0, $c0, $c0, $c0, $c0
 bdc1    !byte $ff, $ff, $03, $03, $03, $03, $03, $03
@@ -349,26 +380,25 @@ G_RIGHT = $f9
 bddn    !byte $e7, $e7, $e7, $e7, $81, $c3, $e7, $ff
 bdrt    !byte $ff, $f7, $f3, $01, $01, $f3, $f7, $ff
 
-BDKEEPN = 32
 bdi     !byte 0
-bdkn    !fill BDKEEPN, 0
-bdkt    !fill 4, 0
 bdlo    !byte <t_cbtop, <t_cbsh, <t_cbsv, <t_cbrow, <t_bdoff
 bdhi    !byte >t_cbtop, >t_cbsh, >t_cbsv, >t_cbrow, >t_bdoff
 bdglo   !byte <t_bdnone, <t_cghalf, <t_bdfull
 bdghi   !byte >t_bdnone, >t_cghalf, >t_bdfull
+t_bdt   !raw "Status Bar Editor", 0
+t_bdturbo !raw " (Turbo)", 0
 t_bdoff !raw "Off", 0
 t_bdnone !raw "None", 0
 t_bdfull !raw "Full", 0
 t_bdname !raw "The Example BBS", 0
-t_bd1   !raw "The bars as a call shows them, with:", 0
-t_bd2   !raw "Can you read all of the bars?", 0
-t_bd3   !raw "If your TV hides some, try the next.", 0
 t_bdsel !raw "Select", 0
 t_bdgap !raw "Border Gap:", 0
 t_bdgapk !raw "Gap", 0
 t_bdacc !raw "Accept", 0
 t_bdback !raw "Back", 0
-bdold   !byte 0, 0
-bdtlo   !byte <t_bdt0, <t_bdt1, <t_bdt2, <t_bdt3, <t_bdt4, <t_bdt5
-bdthi   !byte >t_bdt0, >t_bdt1, >t_bdt2, >t_bdt3, >t_bdt4, >t_bdt5
+bdold   !byte 0, 0, 0
+bdreal  !byte 0
+bdsel   !byte 0
+bdcv    !byte 0
+bdtlo   !byte <t_bdt0, <t_bdt1, <t_bdt2, <t_bdt3, <t_bdt4
+bdthi   !byte >t_bdt0, >t_bdt1, >t_bdt2, >t_bdt3, >t_bdt4

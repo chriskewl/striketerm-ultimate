@@ -117,7 +117,7 @@ saver   lda zd                  ; (the screen's caller may hold these)
         and #$fc
         sta $dd00
         lda $d011
-        and #$9f
+        and #$1f
         sta $d011
         lda #D018_UI
         sta $d018
@@ -154,8 +154,8 @@ svback  lda #$91                ; the screen back as it was
         sta $dd00
         lda svbmm
         sta vbmm
-        lda $d011               ; (bit 7: the raster's, left alone)
-        and #$9f
+        lda $d011               ; (bit 7 clear: the interrupts')
+        and #$1f
         ora svbmm
         sta $d011
         lda svd18

@@ -399,33 +399,38 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         jmp irqband
 +       cpx #0
         bne +
-        jsr svframe             ; (the saver's count)
         lda svon
         bne irqsv
         jsr sbar                ; line 249: the status bar
-irqsv   jsr throt               ; (and the baud rate's allowance,
+irqsv   jsr svframe             ; (the saver's count)
+        jsr throt               ; (and the baud rate's allowance,
         jsr mtick               ; and ANSI music)
         jsr cvcheck             ; (the turbo running yet?)
+        lda cview               ; (without it, straight on: at 1 MHz the
+        beq irqp1               ; top bar's line is near)
         lda #14                 ; (NTSC: the band ends at 8 at the latest)
         ldx #1
         jmp irqnext
 +       dex
         bne +
-        jsr $ffea               ; line 10: the clock (UDTIM) and the keys
-        jsr $ff9f               ; (SCNKEY), once a frame
+irqp1   jsr $ffea               ; line 14: the clock (UDTIM)
         jsr sbtop               ; the bottom border closed again
         lda #BLACK              ; (vertical blank): border back
         sta $d020
-        lda uifont              ; in the menus: StrikeTerm's font, whatever
-        beq nouif               ; a board or C= SHIFT did
-        sta $d018
-nouif
 irqit   lda #ITOP - 6           ; line 21: the info line (sbgeo: its place)
         ldx bmsd
         beq +
         lda #43                 ; (or the side bars' set-up)
-+       ldx #8
-        jmp irqnext
++       sta $d012
+        ldx #8
+        stx rphase
+        cli                     ; then the keys (SCNKEY: up to 16 lines at
+        jsr $ff9f               ; 1 MHz, so the next interrupt can cut in)
+        jsr rwscan
+        lda uifont              ; in the menus: StrikeTerm's font, whatever
+        beq +                   ; a board or C= SHIFT did
+        sta $d018
++       jmp $ea81
 irq30   lda svon                ; the saver showing: no info line, no
         beq irqtop              ; sprites, StrikeTerm's font all the way
         lda #0
@@ -448,6 +453,7 @@ irqnobg lda split
         beq irqsb
         lda splitd              ; the board's font at the top
         sta $d018
+        jsr sbpre
         lda #SPLIT1
         ldx #2
         jmp irqnext
@@ -461,6 +467,9 @@ irqnobg lda split
 +       lda splitd              ; below the box: the board's font again
         sta $d018
 irq251  lda #249
+        ldx cview               ; (1 MHz: over 2 lines to get there, and the
+        bne *+4                 ; border's opened by 250)
+        lda #248
         ldx bgused              ; (sooner after ANSI's backgrounds: sbar)
         beq +
         lda #240
@@ -471,14 +480,19 @@ irq251  lda #249
 ; goes in as the row's first line starts, before its characters are read;
 ; at 1 MHz, at the end of the line before it, after that row's last
 irqsb   lda sbsn
-        beq irq251
-        lda sbtopd
+        bne +
+        jsr sbpre
+        jmp irq251
++       lda sbtopd
         sta $d018
         lda #0
         sta sbi
+        jsr sbpre
         lda sbsl
         sec
-        sbc #3
+        sbc #4                  ; (1 MHz: here already?)
+        cmp $d012
+        bcc irqcase
         ldx #9
         jmp irqnext
 irqcase lda sbsn               ; (scrollback left meanwhile: nothing)
@@ -726,8 +740,11 @@ plen    !byte 0
 cls     lda #0                  ; (the bar: StrikeTerm's, not the call's
         sta interm              ; keys)
         jsr bmcalc
-        inc sdirty
-        jsr palc64              ; (the C64's colors back)
+        inc sdirty              ; (drawn now: a transfer's page doesn't wait
+        lda bmode               ; for keys, and would keep the call's)
+        bne +
+        jsr sbuild
++       jsr palc64              ; (the C64's colors back)
         lda #0
         sta bandcol
         sta vbmm                ; (text mode: the status bar keeps it)
@@ -735,7 +752,7 @@ cls     lda #0                  ; (the bar: StrikeTerm's, not the call's
         and #$fc
         sta $dd00
         lda $d011
-        and #$9f
+        and #$1f                ; (bit 7 clear: it would move the next interrupt)
         sta $d011
         lda #$80                ; C= SHIFT locked in the menus
         sta $0291
@@ -1779,7 +1796,11 @@ connect lda #10
 freshterm
         lda cfbst               ; (CONFIG's Bars at Start)
         eor #1
-        sta rwon
+        ldx cfbar
+        cpx #B_OFF
+        bne +
+        lda #0
++       sta rwon
         lda #0
         sta rwdr
         ldx #0                  ; (C64 80: a C64 board in 80 columns, on
@@ -1863,6 +1884,9 @@ tsnoat  lda online
         bne tkey
         jmp lost                ; the board hung up
 tkey    jsr rwkey
+        bcc +
+        jmp sbedit              ; CTRL + F3: the Status Bar Editor
++
         jsr GETIN
         beq tloop
         tax                     ; C= F1 / F3 / F5 / F7: StrikeTerm's (with
