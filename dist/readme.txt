@@ -67,6 +67,12 @@ NEW IN 0.45
 - File transfers: Punter, Multi-Punter, Xmodem, Xmodem-CRC, Xmodem-1K,
   Ymodem, Zmodem and Kermit, both ways (see FILE TRANSFERS).
 - A screen saver, notes and hotkeys for each board (see below).
+- CONFIG's Screen Saver group has In Terminal (Off to start with). On, the
+  saver starts on the board's own screen during a call too, when there's
+  been no key and nothing from the board for the Delay. The call stays on;
+  what the board sends while the saver shows waits, and a key brings the
+  screen back. With a call open, on any screen, the saver says ACTIVE
+  SESSION in red under its logo. In stu.ini: terminalsaver=on.
 - stu.prg is now a small loader: it finds the folder, checks the machine
   and says what's missing, then starts the program (stu.reu).
 - Modems: a board can be called by modem instead of the network. The
@@ -161,7 +167,7 @@ NEW IN 0.4
   boards, and when you quit. Never saved to the Ultimate's settings.
   Without a palette it stays C64 colors.
   Start List: All or Favorites (see below).
-  Style and Delay: the screen saver (see below).
+  Style, Delay and In Terminal: the screen saver (see below).
   When Done: Back to Board or Show Results, after a transfer (see FILE
   TRANSFERS).
   Auto-Start: On (the default) or Off. On: when a board starts a
@@ -222,7 +228,8 @@ NEW IN 0.4
   clock; the Logo if there's no clock), hopping on black, after 1, 2, 5, 10 or 30 minutes with no key
   pressed (5 to start with). On every screen but a live call's own:
   never on the board's screen during a call, but on its session page,
-  CONFIG, Help, About and the rest, call or not. Any key brings
+  CONFIG, Help, About and the rest, call or not (In Terminal: On, new in
+  0.45, lets it start there too). Any key brings
   the screen back and does nothing else. None turns it off.
 - "Quick Connect" (light blue, before "+ Add a board") calls any address
   you type, like bbs.example.com:6400 (port 23 if you leave it out).

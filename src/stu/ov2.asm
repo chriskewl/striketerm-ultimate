@@ -300,8 +300,7 @@ wboard  jsr wstart
         jsr numstr
         lda #<numtxt
         ldy #>numtxt
-        jsr wadd
-        jsr wnl
+        jsr wline
         jsr wsend
         bcc +
         rts
@@ -345,8 +344,7 @@ wboard  jsr wstart
         jsr numstr
         lda #<numtxt
         ldy #>numtxt
-        jsr wadd
-        jsr wnl
+        jsr wline
         lda wsi                 ; (charset: ANSI boards only)
         jsr recptr
         ldy #R_TYPE
@@ -380,8 +378,7 @@ wnocs   lda #<s_wsave
         beq +
         lda #<s_wfav
         ldy #>s_wfav
-        jsr wadd
-        jsr wnl
+        jsr wline
 +       lda wsi                 ; (modem=yes: called by modem)
         jsr recptr
         ldy #R_MODEM
@@ -389,8 +386,7 @@ wnocs   lda #<s_wsave
         beq +
         lda #<s_wmdm
         ldy #>s_wmdm
-        jsr wadd
-        jsr wnl
+        jsr wline
 +       jsr wsend
         bcs wbout
         jsr wstart              ; (its notes and hotkeys, the ones it has:
@@ -442,38 +438,33 @@ cwrite  jsr wstart
         ldx cfcur
         lda cwcurlo, x
         ldy cwcurhi, x
-        jsr wadd
-        jsr wnl
+        jsr wline
         lda #<s_cfview
         ldy #>s_cfview
         jsr wadd
         ldx cfview
         lda cwviewlo, x
         ldy cwviewhi, x
-        jsr wadd
-        jsr wnl
+        jsr wline
         lda #<s_cfbar
         ldy #>s_cfbar
         jsr wadd
         ldx cfbar
         lda cwbarlo, x
         ldy cwbarhi, x
-        jsr wadd
-        jsr wnl
+        jsr wline
         lda #<s_cfgap
         ldy #>s_cfgap
         jsr wadd
         ldx cfgap
         lda cwgaplo, x
         ldy cwgaphi, x
-        jsr wadd
-        jsr wnl
+        jsr wline
         ldx cfbst               ; (barstart: only when hidden)
         beq +
         lda #<s_cfbst
         ldy #>s_cfbst
-        jsr wadd
-        jsr wnl
+        jsr wline
 +
         lda #<s_cfspd
         ldy #>s_cfspd
@@ -481,8 +472,7 @@ cwrite  jsr wstart
         ldx cfspd
         lda cwspdlo, x
         ldy cwspdhi, x
-        jsr wadd
-        jsr wnl
+        jsr wline
         lda #<s_cfpal
         ldy #>s_cfpal
         jsr wadd
@@ -511,16 +501,14 @@ cwrite  jsr wstart
         ldx cfsav
         lda svinilo, x
         ldy svinihi, x
-        jsr wadd
-        jsr wnl
+        jsr wline
         lda #<s_cfdel
         ldy #>s_cfdel
         jsr wadd
         ldx cfdel
         lda cwdello, x
         ldy cwdelhi, x
-        jsr wadd
-        jsr wnl
+        jsr wline
         lda #<s_cfaft
         ldy #>s_cfaft
         jsr wadd
@@ -553,16 +541,14 @@ cwrite  jsr wstart
         ldx cfmodem
         lda cwmdmlo, x
         ldy cwmdmhi, x
-        jsr wadd
-        jsr wnl
+        jsr wline
         lda #<s_cfmsp
         ldy #>s_cfmsp
         jsr wadd
         ldx cfmbaud
         lda cwspdlo + 1, x      ; (the baud rates' texts, from 38400)
         ldy cwspdhi + 1, x
-        jsr wadd
-        jsr wnl
+        jsr wline
         lda #<s_cfmfl
         ldy #>s_cfmfl
         jsr wadd
@@ -578,9 +564,16 @@ cwrite  jsr wstart
         beq +                   ; the default)
         lda #<s_cfnoc
         ldy #>s_cfnoc
-        jsr wadd
-        jsr wnl
+        jsr wline
++       ldx cfsvt               ; (terminalsaver: only when on)
+        beq +
+        lda #<s_cfsvt
+        ldy #>s_cfsvt
+        jsr wline
 +       jmp wsend
+; wline: the text at A/Y and a new line
+wline   jsr wadd
+        jmp wnl
 cwmdmlo !byte <s_off, <s_de00, <s_df80
 cwmdmhi !byte >s_off, >s_de00, >s_df80
 s_cfmdm !raw "modem=", 0
@@ -588,6 +581,7 @@ s_cfmsp !raw "portspeed=", 0
 s_cfmfl !raw "flowcontrol=", 0
 s_rts   !raw "rtscts", 0
 s_cfnoc !raw "nocarrier=show", 0
+s_cfsvt !raw "terminalsaver=on", 0
 s_de00  !raw "de00", 0
 s_df80  !raw "df80", 0
 

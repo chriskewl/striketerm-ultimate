@@ -1873,6 +1873,9 @@ tloop   jsr ablink              ; (a blinking cursor, if CONFIG says)
 tnread  jsr netread             ; board -> screen
 tshow   lda rxlen
         beq +
+        cmp #8                  ; (the saver: idle from 0, as with a key;
+        bcc *+5                 ; not for a few bytes: boards send some
+        jsr svreset             ; now and then to see if you're there)
         jsr rwhide
         jsr ahide
         jsr showrx

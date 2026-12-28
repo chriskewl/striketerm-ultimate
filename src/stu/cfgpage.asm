@@ -83,14 +83,15 @@ ckeys   jsr GETIN
         bne +++
         ldx #CF_PAL + 1
         stx cfld
-+++     cmp #CF_SAV             ; (the delay: skipped with no saver)
++++     cmp #CF_SAV             ; (the rest of its group: no saver, no use)
         beq *+5
         jmp cmoved
         ldx csav
         cpx #3
         beq *+5
         jmp cmoved
-        inc cfld                ; (past the delay: unless nothing's after
+        lda #CF_SVT + 1
+        sta cfld                ; (past them: unless nothing's after
         lda cflast              ; it, then staying on the saver)
         cmp cfld
         bcs *+7
@@ -110,14 +111,15 @@ ckeys   jsr GETIN
         bne +++
         ldx #CF_VIEW - 1
         stx cfld
-+++     cmp #CF_DEL + 1
++++     cmp #CF_SVT + 1
         beq *+5
         jmp cmoved
         ldx csav
         cpx #3
         beq *+5
         jmp cmoved
-        dec cfld
+        lda #CF_SAV
+        sta cfld
         jmp cmoved
 +       cmp #$8c                ; F8 (or <-): back, the changes used for
         beq ++                  ; now (not written: F1 does that)
@@ -206,6 +208,8 @@ cset    ldy cfld                ; (no turbo: the view stays standard;
         bne +
         lda #CF_DEL
         sta cfx
+        jsr cfield
+        inc cfx
         jsr cfield
         jsr chelp
 +       jmp ckeys
@@ -381,9 +385,9 @@ cflast  !byte 0                 ; the last field
 cvmax   !byte 0                 ; the list's rows less the window's
 ccol    !byte 0                 ; a module's row: 0 On / Off, 1 its button
 cgx     !byte 0
-cgrow   !byte 0, 6, 10, 16, 20, 23, 27 ; the groups' rows
+cgrow   !byte 0, 6, 10, 16, 20, 23, 28 ; the groups' rows
 CUROWS  = 4                     ; (the Ultimate's, its blank line: 6-9)
-CMROW   = 28                    ; (the modules' first)
+CMROW   = 29                    ; (the modules' first)
 cgnlo   !byte <t_cgterm, <t_cgult, <t_cgmdm, <t_cgxfr, <t_cglist, <t_cgsav, <t_cgmods
 cgnhi   !byte >t_cgterm, >t_cgult, >t_cgmdm, >t_cgxfr, >t_cglist, >t_cgsav, >t_cgmods
 t_cgterm !raw "Terminal", 0
@@ -528,8 +532,8 @@ cvgrey  sta dp
         sta dp
         lda cvalhi, y
         sta dp + 1
-        cpx #CF_DEL             ; (the delay, with no saver: grey)
-        bne +
+        cpx #CF_DEL             ; (the last two, with no saver: grey)
+        bcc +
         ldy csav
         cpy #3
         bne +
@@ -540,7 +544,7 @@ cvgrey  sta dp
 
 ; cgrey (cfield): the delay, with no saver: dark grey (A: the color)
 cgrey   cpx #CF_DEL
-        bne +
+        bcc +
         ldy csav
         cpy #3
         bne +
@@ -665,30 +669,31 @@ cauto   !byte 0
 clist   !byte 0
 csav    !byte 0
 cdel    !byte 0
+        !byte 0                 ; (In Terminal)
 cfld    !byte 0
 cuh     !byte 0                 ; 0, or CUROWS: no Ultimate group
 cfx     !byte 0
 clast   !byte 0
 
-cfrow   !byte 1, 2, 3, 4, 7, 8, 11, 12, 13, 14, 17, 18, 21, 24, 25 ; (the list's rows:
+cfrow   !byte 1, 2, 3, 4, 7, 8, 11, 12, 13, 14, 17, 18, 21, 24, 25, 26 ; (the list's rows:
                                 ; cgrow, the groups' names)
-cfcount !byte 3, 1, 2, 7, 2, 2, 3, 4, 2, 2, 2, 2, 2, 4, 5 ; values a field has
-cfbase  !byte 0, 36, 37, 7, 3, 14, 29, 8, 32, 34, 27, 5, 16, 18, 22 ; its first in cvallo
+cfcount !byte 3, 1, 2, 7, 2, 2, 3, 4, 2, 2, 2, 2, 2, 4, 5, 2 ; values a field has
+cfbase  !byte 0, 36, 37, 7, 3, 14, 29, 8, 32, 34, 27, 5, 16, 18, 22, 39 ; its first in cvallo
                                 ; / cvalhi (port speed: the baud rates')
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
         !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_cstu, <t_crb64, <t_cclock, <t_cnone
         !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30, <t_cbtb, <t_cres
         !byte <t_coff, <t_cde00, <t_cdf80, <t_crts, <t_cnone, <t_chide, <t_cshow
-        !byte <t_cbedit, <t_cshow, <t_chide
+        !byte <t_cbedit, <t_cshow, <t_chide, <t_coff, <t_con
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
         !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cclock, >t_cnone
         !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
         !byte >t_coff, >t_cde00, >t_cdf80, >t_crts, >t_cnone, >t_chide, >t_cshow
-        !byte >t_cbedit, >t_cshow, >t_chide
-cnamelo !byte <t_cfcur, <t_cfbar, <t_cfbst, <t_cfspd, <t_cfview, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfmfl, <t_cfnoc, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel
-cnamehi !byte >t_cfcur, >t_cfbar, >t_cfbst, >t_cfspd, >t_cfview, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfmfl, >t_cfnoc, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel
+        !byte >t_cbedit, >t_cshow, >t_chide, >t_coff, >t_con
+cnamelo !byte <t_cfcur, <t_cfbar, <t_cfbst, <t_cfspd, <t_cfview, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfmfl, <t_cfnoc, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel, <t_cfsvt
+cnamehi !byte >t_cfcur, >t_cfbar, >t_cfbst, >t_cfspd, >t_cfview, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfmfl, >t_cfnoc, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel, >t_cfsvt
 
 cfcaps  !byte 23, 0, 3
         !word t_f1, t_save
@@ -723,6 +728,7 @@ t_call  !raw "All", 0
 t_cfavs !raw "Favorites", 0
 t_cfsav !raw "Style", 0
 t_cfdel !raw "Delay", 0
+t_cfsvt !raw "In Terminal", 0
 t_cstu  !raw "Logo", 0
 t_crb64 !raw "Rainbow 64", 0
 t_cclock !raw "Clock", 0

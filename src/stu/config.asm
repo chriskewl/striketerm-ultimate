@@ -21,6 +21,7 @@
 ;   list=all | favorites            the board list StrikeTerm starts on
 ;   saver=stu | rainbow64 | clock | none    the screen saver
 ;   delay=1 | 2 | 5 | 10 | 30       minutes idle before it starts
+;   terminalsaver=on                on a live call's own screen too
 ;   after=board | results          after a good transfer: back to the
 ;                                   board, or the results page
 ;   modem=off | de00 | df80          the modem's ACIA (6551): the Ultimate's
@@ -30,7 +31,7 @@
 ;   nocarrier=hide | show            the modem's NO CARRIER at a call's end
 ; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
 
-CFN     = 15                    ; fields
+CFN     = 16                    ; fields
 CF_BAR  = 1                     ; (the Status Bar Editor: a page, no value)
 CF_SPD  = 3                     ; (the speeds: CRSR right goes up)
 CF_MBAUD = 7
@@ -38,6 +39,7 @@ CF_VIEW = 4                     ; (the Ultimate's: grey without its turbo,
 CF_PAL  = 5                     ; its palette)
 CF_SAV  = 13                    ; the saver, its delay (the delay grey and
 CF_DEL  = 14                    ; skipped with no saver)
+CF_SVT  = 15                    ; the saver on a live call's own screen (so too)
 CFROW0  = 2                     ; (cfgpage's cfrow: 2, 4 ... 20; tooltip 21)
 CFVAL   = 15                    ; values from column 15
 
@@ -60,6 +62,7 @@ cfauto  !byte 0                 ; 0 on: Zmodem/Kermit/Multi-Punter start alone
 cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
 cfsav   !byte 0                 ; 0 Logo, 1 Rainbow 64, 2 Clock, 3 none
 cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
+cfsvt   !byte 0                 ; 1: on a live call's own screen too
 cfdirty !byte 0                 ; 1: settings in use (CONFIG's F8) not saved
 wsset   !byte 0                 ; 1: the next save (inisave) is the settings
                                 ; file (resident: overlays share OVL)
@@ -245,6 +248,15 @@ cfret   rts
 +       cmp #'b'                ; bargap, barstart
         bne +
         jmp cfbars
++       cmp #'t'                ; terminalsaver: off / on
+        bne +
+        ldy #0
+        lda cval2
+        cmp #'n'
+        bne ++
+        iny
+++      sty cfsvt
+        rts
 +       cmp #'n'                ; nocarrier: hide / show
         bne +
         jmp cfnoc

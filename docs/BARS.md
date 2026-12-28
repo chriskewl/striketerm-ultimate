@@ -76,6 +76,8 @@ top and bottom bars. What was settled on the way:
   keeps to its middle 7. Vertical names are cut to what's left of 147 lines;
   horizontal ones go over 5 lines at most.
 - The time is redrawn alone each second, while the picture isn't at it.
+  The program waits for that moment (sdgo): when it only looked, once a turn of
+  the terminal's loop, the time stuck for seconds (Chris, Dec 28).
 - The sides are for the board's screen with the turbo on. STU's own screens,
   and 1 MHz, have the top and bottom bars. The editor follows the turbo (cview)
   as it runs: without it the sides are dark and skipped.

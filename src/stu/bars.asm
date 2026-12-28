@@ -483,9 +483,14 @@ rgt     !word 0
 
 ; sdgo: the side bars drawn (GETIN): all of them when something changed,
 ; or the time; only while the picture isn't at them, so nothing shows
-; half done
-sdgo    lda slon
-        bne sdgr
+; half done: it's waited for (13 ms at most, once a second). Looking only
+; when it happens to be so left the time stuck for seconds
+sdgo    lda sdirty
+        ora idirty
+        ora tickf
+        beq sdgr
+-       lda slon
+        bne -
         ldx #0
         lda sdirty
         ora idirty
@@ -494,9 +499,7 @@ sdgo    lda slon
         stx idirty
         stx tickf
         jmp ++
-+       lda tickf
-        beq sdgr
-        stx tickf
++       stx tickf
         inx
 ++      lda $01
         pha
@@ -897,6 +900,7 @@ t_cbrow !raw "First and Last Row", 0
 t_cghalf !raw "Half", 0
 t_chbar !raw "RETURN: where they go, and the gap.", 0
 t_chbst !raw "Hide: CTRL+F1 shows them in a call.", 0
+t_chsvt !raw "On: on the board's screen too.", 0
 ; the editor's (its part is full)
 t_bd1   !raw "The bars as a call shows them, with:", 0
 t_bd2   !raw "Can you read all of the bars?", 0

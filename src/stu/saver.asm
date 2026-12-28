@@ -5,7 +5,8 @@
 ; a new place every few seconds; no bars, no clock. It starts when no key
 ; has been pressed for CONFIG's Saver Delay, on any screen but a live
 ; call's own (the board's screen keeps the count at 0; the call's pages,
-; CONFIG, About and the rest count as usual). Any key brings the screen
+; CONFIG, About and the rest count as usual), unless CONFIG's In Terminal
+; is on: then there too, when nothing came from the board either. Any key brings the screen
 ; back and does nothing else.
 ;
 ; Every screen waits for keys through GETIN (cview.asm), so the saver is
@@ -71,7 +72,9 @@ svreset lda #0
 svcheck lda online              ; a live call's own screen: never (its
         beq +                   ; pages, CONFIG, About and so on: yes)
         lda interm
-        bne svreset
+        beq +
+        lda cfsvt               ; (but with CONFIG's In Terminal)
+        beq svreset
 +       lda cfsav               ; CONFIG: None
         cmp #3
         beq svnot
@@ -187,7 +190,7 @@ svback  lda #$91                ; the screen back as it was
         rts
 
 ; svplace: a random row and column, the logo drawn there
-svplace lda #26
+svplace lda #24                 ; (2 rows left for ACTIVE SESSION under it)
         sec
         sbc svh
         sta svm
@@ -197,9 +200,7 @@ svplace lda #26
         sbc svm
         jmp -
 +       sta svrow
-        lda #41
-        sec
-        sbc svw
+        lda #41 - SVLN          ; (it's the widest)
         sta svm
         jsr svrand
 -       cmp svm
@@ -207,6 +208,13 @@ svplace lda #26
         sbc svm
         jmp -
 +       sta svcol
+        lda #SVLN               ; the logo over its middle
+        sec
+        sbc svw
+        lsr
+        clc
+        adc svcol
+        sta svcol
         lda #0                  ; (0: the logo; 32: spaces over it)
 
 ; svdraw (A = 0: the logo, 32: blank): at svrow, svcol
@@ -262,7 +270,35 @@ svdraw  sta svch
         inc zs + 1
 +       dec svleft
         bne --
-        rts
+        lda online              ; a call open: ACTIVE SESSION under it, in
+        beq ++                  ; red, a row between
+        lda #SVLN
+        sec
+        sbc svw
+        lsr
+        sta svm
+        lda #40
+        sec
+        sbc svm
+        clc
+        adc zd
+        sta zd
+        sta zs
+        bcc +
+        inc zd + 1
+        inc zs + 1
++       ldy #SVLN - 1
+-       lda svch
+        bne +
+        lda t_svlive, y
++       sta (zd), y
+        lda #RED
+        sta (zs), y
+        dey
+        bpl -
+++      rts
+t_svlive !raw "ACTIVE SESSION"
+SVLN    = 14
 svch    !byte 0
 svt8    !byte 0
 svleft  !byte 0
