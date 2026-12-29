@@ -139,14 +139,18 @@ upwait  clc
 ; upfind: the modem looked for, AT at each speed, the last one that worked
 ; first; carry set if none answers
 upfind  jsr upset
-        lda #0                  ; DTR off a moment: a call still on from
-        sta $dd01               ; before (STU started again) hung up
-        lda #20
-        jsr upwait
-        jsr upgo
-        lda #4
+        lda #8
         sta uptry
-upf1    jsr upat
+upf1    lda uptry               ; each speed again, if something's there: a
+        cmp #5                  ; call still on from before (STU started
+        bcs +                   ; again) hung up first
+        lda ufl + 1             ; ($9a or so once a byte's come)
+        sec
+        beq ++++
+        jsr mhang
+        jsr upgo
+        jsr mquiet
++       jsr upat
         bcc +
         jsr upat
         bcc +
@@ -160,11 +164,12 @@ upf1    jsr upat
         dec uptry
         bne upf1
         sec
-+       rts
++
+++++    rts
 uptry   !byte 0
 upspd   !byte 0
 
-; upat: AT sent, OK (or 0, a number answer) waited for
+; upat: AT sent, OK waited for
 upat    lda #<t_upat
         ldy #>t_upat
         jsr mputs
@@ -184,20 +189,20 @@ upa1    ldx mrp
         rts
 +       inc mrp
         jsr mrget
-        and #$7f
-        ldx uplast
-        sta uplast
-        cmp #'K'
-        bne upa1
-        cpx #'O'
+        ldx uplast              ; (as a line of its own: a board's text has
+        cmp t_upok, x           ; its books)
+        beq +
+        ldx #$ff
++       inx
+        stx uplast
+        cpx #4
         bne upa1
         lda #6                  ; (the line's end after it)
         jsr upwait
-        lda mwp
-        sta mrp
         clc
         rts
-uplast  !byte 0
+uplast  !byte 0                 ; how much of it's been seen
+t_upok  !raw 10, "OK", 13
 t_upat  !byte 13
         !raw "AT", 13, 0
 
@@ -328,7 +333,7 @@ ufl     lda #0                  ; late (a ninth clock may have gone), or
         jsr UALIGN
 +       lda #<ustart            ; start bits again: the next byte's can cut
         sta cvnmi + 1           ; in from here on
-        lda #$90
+        lda #$98
         sta $dd0d
         pla
         jmp mnr                 ; into the ring

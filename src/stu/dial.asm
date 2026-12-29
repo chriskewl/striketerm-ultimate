@@ -403,11 +403,10 @@ dmup    ldx #2                  ; modem.asm's ACIA places: the user port's
         lda #>t_noans
         sta dp + 1
         jmp dfail
-+       lda #<t_upin            ; set up for the call (not saved in it): it
-        ldy #>t_upin            ; waits for RTS, hangs up as DTR goes off
-        jsr mputs               ; (+++ can go to the board as typing)
-        lda #60
-        jsr upwait
++       lda #<t_upin            ; set up for the call (not saved in it): it's
+        ldy #>t_upin            ; to wait for RTS
+        jsr mputs
+        jsr mquiet
         lda upspd               ; its speed shown
         asl
         asl
@@ -433,8 +432,9 @@ updb    !byte 0
 upslo   !byte <(mnc - 1), <(mrc - 1), <(mfc - 1)
 upshi   !byte >(mnc - 1), >(mrc - 1), >(mfc - 1)
 upval   !byte $04, $06, $00
-t_upin  !raw "AT&D2", 13, "AT&K1", 13, 0 ; (one line each: a WiModem
-                                ; told &K1&D2 says OK and turns &K off)
+t_upin  !raw "AT&K1", 13, 0 ; (alone: a WiModem
+                                ; told &K1&D2 says OK and turns &K off; and DTR
+                                ; does nothing to one, &D2 or not)
 t_upat2 !raw "Finding modem...", 0
 !source "up9600.asm"
 

@@ -565,6 +565,15 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    set up for a PET: no UP9600 wiring, answers at 300 the normal way: the one
    to test that with. The black one is the UP9600 (1200, no WiFi yet).
    300 baud is in the UP9600 driver (tried in VICE only).
+   Dec 29, on his stock PAL C64 with the black WiModem (firmware 7.00) at
+   9600: RetroCampus PETSCII and ANSI, WORD BBS whole; hung up, called again;
+   a call left on from before is hung up first. What it took: AT&K1 on a line
+   of its own (AT&K1&D2 says OK and leaves &K0), RTS off at 96 bytes, OK only
+   as a line of its own, UALIGN with the port's interrupt off (it ran the
+   stack full). A WiModem doesn't look at DTR; +++ works. From another
+   computer: tools/modemtest/lab.asm, lab.py, u2.py (the U2+'s REST API; the
+   paths are Claude's). Still to do: a download, 80 columns by eye, NTSC on a
+   real C64, CONFIG's Baud Rate (does nothing for a UP9600).
 3. Without an REU: no scrollback or whole-call save, parts read from disk as
    they're needed, fewer boards. The hardest: the board list, kept screens and
    the transfers' memory swaps all live in the REU now. Open: Chris to say

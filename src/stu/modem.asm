@@ -77,7 +77,9 @@ UREV    sta urv
         rts
 urv     !byte 0
 ; UALIGN: a clock too many (the CPU was away): on to a whole byte by hand
-UALIGN  lda #0
+UALIGN  lda #$08                ; (no interrupt for it: on a real C64 it
+        sta $dd0d               ; came in here again and again, until the
+        lda #0                  ; stack was full; UPC lets them in again)
         sta $dd0f
         ldx #8
 -       lda #$86
