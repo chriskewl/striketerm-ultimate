@@ -23,5 +23,5 @@ c1=c0[:4]+['WWW  YYY']
 def S(r1,st): return F(r1,st)[:4]+['##%  >#%']
 c1=c0[:4]+['WWW  YYY']
 b=['>#\\[]# #','  #[]# #','##%  >#%']
-DES=[('3',['/##  # #','# #### #']+b,['WWW  YYY','W SSSS Y']+c1[2:]),
-('4',['/##  # #','########']+b,['WWW  YYY','WSSSSSSY']+c1[2:])]
+DES=[('5',['/#####_#'.replace('_',' '),'#  []# #','>#\\[]# #','  #[]# #','##%[]>#%'],['WWSSSS Y','W  SSYYY','WWWSSYYY','WWWSSYYY','WWWSSYYY']),
+('3',['/##  # #','# #### #','>#\\[]# #','  #[]# #','##%  >#%'],['WWW  YYY','W SSSS Y','WWWSSYYY','WWWSSYYY','WWW  YYY'])]
