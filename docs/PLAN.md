@@ -577,7 +577,14 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    second to its 210; no byte late in the third (counted), 3 blocks tried
    again in each (why isn't known: not late bytes). Reading the U2+'s memory
    stops the C64 (a screen: a millisecond) and loses bytes: don't, while they
-   come in. Still to do: the other protocols, uploads, 80 columns by eye, NTSC on a
+   come in. The board hanging up: PB4 other than
+   it was before the call is the carrier (a WiModem changes it a moment after
+   CONNECT). Speed: at 1 MHz STU takes in about 500 characters a second of
+   PETSCII, 300 of 80 column ANSI, of 9600 baud's 960: make it faster.
+   The boards that ship (0.5, Chris to say): no copies "by modem": with no
+   Ultimate every board by modem; Taco Pronto 80 (2128) and Modem Commands
+   added; RetroBBS didn't answer Dec 29.
+   Still to do: the other protocols, uploads, 80 columns by eye, NTSC on a
    real C64, CONFIG's Baud Rate (does nothing for a UP9600).
 3. Without an REU: no scrollback or whole-call save, parts read from disk as
    they're needed, fewer boards. The hardest: the board list, kept screens and

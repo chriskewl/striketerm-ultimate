@@ -111,8 +111,6 @@ upgo    sei
         sta mnh
         lda #$20
         sta mst
-        lda #$ff
-        sta udv + 1
         lda #<cvnmi
         sta $0318
         lda #>cvnmi
@@ -219,13 +217,15 @@ upa
         !pseudopc UPA {
 upas    jmp uput
         jmp uoff
-; udcd: mst's carrier from PB4 (udv: what it is with one; $ff not known)
-        ldx #$20
+; udcd: mst's carrier from PB4: there's one while it isn't what it was
+; before the call (udn, dial.asm), whichever way round a modem has it. (It
+; can change a while after CONNECT.)
+        ldx #0
         lda $dd01
         and #$10
-udv     cmp #$ff
+udn     cmp #$ff
         bne +
-        ldx #0
+        ldx #$20
 +       stx mst
         rts
 ; uput: A out; X, Y kept

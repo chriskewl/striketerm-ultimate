@@ -328,14 +328,7 @@ dline   ldx dlen
         cmp #10
         bne +++
         inc mrp
-+++     bit mon                 ; a UP9600: PB4 changed since before the
-        bvc +                   ; call: that's DCD with a carrier
-        lda $dd01
-        and #$10
-        cmp updb
-        beq +
-        sta udv + 1
-+       jsr mrecv0              ; (the carrier: seen, so its going is a
++++     jsr mrecv0              ; (the carrier: seen, so its going is a
         jmp dgood               ; hang-up)
 +       cmp #'N'
         beq +
@@ -426,9 +419,8 @@ dmup    ldx #2                  ; modem.asm's ACIA places: the user port's
         +put 10, 2, DGREY, t_upnm
         lda $dd01               ; (PB4 with no carrier)
         and #$10
-        sta updb
+        sta udn + 1
         jmp dmgo
-updb    !byte 0
 upslo   !byte <(mnc - 1), <(mrc - 1), <(mfc - 1)
 upshi   !byte >(mnc - 1), >(mrc - 1), >(mfc - 1)
 upval   !byte $04, $06, $00
