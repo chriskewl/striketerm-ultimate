@@ -26,7 +26,7 @@ def session():
     s.put(12,1,'Notes',WHT); s.put(13,3,"Joe's board. Full 25 rows.",LG)
     s.put(15,1,'Hotkeys',WHT); s.put(16,3,'1',YEL); s.put(16,5,'chris',LG); s.put(16,21,'2',YEL); s.put(16,23,'(not set)',DG); s.put(17,3,'3',YEL); s.put(17,5,'(not set)',DG); s.put(17,21,'4',YEL); s.put(17,23,'(not set)',DG)
     s.put(21,1,'Saves all the board sends to a file.',LG); s.bar(22,[('l','Online',LGRN),('r','0:12:34',LBLU)])
-    s.keys([[(1,'F1','Board',1),(12,'F3','Xfer',1),(21,'F5','Config',1),(31,'F7','Help',1)],[(1,'F2','Hang Up',1),(12,'F4','List',1),(21,'F6','About',1),(31,'F8','Quit',1)]]); return s.img()
+    s.keys([[(1,'F1','Board',1),(12,'F3','Transfer',1),(31,'F7','Help',1)],[(1,'F2','Hang Up',1),(12,'F4','List',1)]]); return s.img()
 def box(s,r0,h,title,k):
     for r in range(r0,r0+h): s.put(r,3,' '*34,LG)
     for c in range(4,36): s.cell(r0,c,0x40,k); s.cell(r0+h-1,c,0x40,k)
@@ -37,7 +37,7 @@ def transfer():
     s=S(); s.top('Transfer')
     for i,(n,t) in enumerate((('Direction','Download'),('Protocol','Zmodem'))): s.put(3+i,1,n,LG); dd(s,3+i,13,t,12)
     s.put(5,1,'File',LG); s.put(5,13,'Named by the board',LG); s.bar(22,[('c','Online',LGRN)])
-    s.keys([[(1,'F1','Start',1),(11,'F3','Files',1),(21,'F5','Config',1),(31,'F7','Help',1)],[(21,'F6','About',1),(31,'F8','Quit',1)]])
+    s.keys([[(1,'F1','Start',1),(11,'F3','Back',1),(31,'F7','Help',1)],[(1,'F2','Files',1)]])
     for r in range(25):
         for c in range(40): s.k[r][c]=DG
     box(s,7,11,'Download: Zmodem',YEL)
@@ -50,8 +50,8 @@ def help_():
     for i,(k,t) in enumerate((('C= F1','Menu: the Session page'),('C= F3','File Transfers'),('C= F5','Scroll Back'),('C= F7','Hang Up'),('CTRL F1','Bars On or Off'),('CTRL F3','Status Bar Editor'),('CTRL A-Z','Control Codes (ANSI)'))): s.put(4+i,3,k,YEL); s.put(4+i,14,t,LG)
     s.put(12,1,'Scrolling Back',WHT)
     for i,(k,t) in enumerate((('CRSR','A Line'),('F1 F7','A Page'),('HOME','The Oldest'),('RUN/STOP','Back to the Board'))): s.put(13+i,3,k,YEL); s.put(13+i,14,t,LG)
-    s.put(21,1,'+ and - turn the page.',LG); s.bar(22,[('c','Page 2/3',LBLU)])
-    s.keys([[(21,'F5','Config',1),(31,'F7','Back',1)],[(21,'F6','About',1),(31,'F8','Quit',1)]]); return s.img()
+    s.bar(22,[('c','Page 2/3',LBLU)])
+    s.keys([[(1,'-','Prev',1),(11,'+','Next',1),(31,'F7','Back',1)],[]]); return s.img()
 def boot():
     s=S(); im0=Image.open('/mnt/user-data/uploads/cbm/stutest/shots/x1.png').convert('RGB')
     s.put(1,14,'STRIKETERM ',WHT); s.put(1,25,'ULTIMATE',YEL); s.put(1,34,'V0.5',LG); s.put(2,14,'BY CHRIS KEWL',LG); s.put(4,14,'BUILD 01 2026-12-28 05:30',DG)
@@ -62,7 +62,20 @@ def about():
     s=S(); s.top('About'); s.put(3,1,'This Program',WHT); s.put(10,1,'This Machine',WHT)
     for r,n,t in ((4,'Program','StrikeTerm Ultimate'),(5,'Version','v0.5, Build 01'),(6,'Built','2026-12-28 05:30'),(7,'By','Chris Kewl'),(8,'Info','chriskewl.com'),(11,'Computer','C64 Ultimate, PAL'),(12,'CPU','64 MHz'),(13,'REU','16 MB'),(14,'Network','192.168.0.250'),(15,'Folder','/ftp/CBM Folder/stu/')): s.put(r,3,n,LG); s.put(r,14,t,CYN if n=='Info' else WHT)
     s.put(17,1,'Shown in crash and bug reports.',DG)
-    s.put(21,1,'+ and - turn the page.',LG); s.bar(22,[('c','Page 1/4',LBLU)])
-    s.keys([[(21,'F5','Config',1),(31,'F7','Help',1)],[(21,'F6','Back',1),(31,'F8','Quit',1)]]); return s.img()
+    s.bar(22,[('c','Page 1/4',LBLU)])
+    s.keys([[(1,'-','Prev',0),(11,'+','Next',1)],[(21,'F6','Back',1)]]); return s.img()
+def favs(ask=False,sel=1):
+    s=S(); s.top('Board List: Favorites'); s.put(2,3,'Name',DG); s.put(2,25,'Port',DG); s.put(2,30,'Type',DG); s.put(2,35,'Col',DG)
+    f=[b for b in B if b[4]]
+    for i,b in enumerate(f): s.put(3+i,1,f"  {b[0]:<20} {b[1]:>5} {b[2]:<4} {b[3]:>3} ",CYN if i==sel else LG,i==sel)
+    s.put(21,1,'bbs.retrocampus.com:6510',WHT); s.bar(22,[('l','Favorites',LBLU),('r',f'Board {sel+1}/{len(f)}',LBLU)])
+    s.keys([[(a,b,c,d) for a,b,c,d in KEYS[0]],[(a,b,'List' if b=='F4' else c,d) for a,b,c,d in KEYS[1]]])
+    if ask:
+        for r in range(25):
+            for c in range(40): s.k[r][c]=DG
+        box(s,6,9,'Remove Favorite',WHT); s.put(8,5,'RetroCampus PETSCII',WHT)
+        s.put(10,5,'Are you sure you wish to',LG); s.put(11,5,'remove this from Favorites?',LG)
+        s.put(13,6,'Remove'.center(13),LG,True); s.put(13,21,'Keep'.center(13),CYN,True)
+    return s.img()
 if __name__=='__main__':
     sheet([('Board editor, typing the address',editor()),('Session',session()),('A download running',transfer()),('Help',help_()),('About',about()),('Start-up',boot())],'/mnt/user-data/outputs/stu-gui-second-look.png')

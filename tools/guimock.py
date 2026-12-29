@@ -85,9 +85,9 @@ def config():
             a=DN if q[1]=='d' else RT; w=W if q[1]=='d' else len(q[2]); f='['+q[2].ljust(w)+' '+a+']'
             if sel: s.put(r,v,f,CYN,True)
             else: s.put(r,v,f,MG); s.put(r,v+1,q[2],LG); s.put(r,v+w+2,a,DG)
-    scroll(s,3,17,0,33)
-    s.put(21,1,'Slower: art plays as on a modem.',LG); s.bar(22,[('l','Terminal',LBLU),('r','Group 1/7',LBLU)])
-    s.keys([[(1,'F1','Save',1),(11,'F3','Undo',1),(21,'F5','Back',1),(31,'F7','Help',1)],[(21,'F6','About',1),(31,'F8','Quit',1)]]); return s.img()
+    scroll(s,3,17,0,36)
+    s.put(21,1,'Slower: art plays as on a modem.',LG); s.bar(22,[('l','Terminal',LBLU),('r','Group 1/8',LBLU)])   # (Standard v1.12: no About or Quit on inner screens)
+    s.keys([[(1,'F1','Save',1),(11,'F3','Undo',1),(21,'F5','Back',1),(31,'F7','Help',1)],[]]); return s.img()
 def dialog():
     bg=Image.open('/mnt/user-data/outputs/word-bbs-in-stu.png').convert('RGB').resize((384,272),0); p=bg.load()
     for y in range(272):
