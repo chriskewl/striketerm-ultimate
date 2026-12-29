@@ -605,7 +605,12 @@ xrun    jsr fcd
         +put 20, 2, YELLOW, t_xfold
         jsr waitk
         rts
-+       ldx xproto
++       ldx #63                 ; (the name as it is: a file gets another when
+-       lda XNAME, x            ; it's there already, and the next try would
+        sta kfsave, x           ; start from that one)
+        dex
+        bpl -
+        ldx xproto
         lda ppart, x
         jsr xpart               ; (resident: the part to $8000)
         lda #0
@@ -639,6 +644,11 @@ xrun    jsr fcd
         inc xterm
         jmp xexit
 xrdone  jsr dpage
+        ldx #63
+-       lda kfsave, x
+        sta XNAME, x
+        dex
+        bpl -
 waitk   jsr GETIN
         cmp #$8c
         beq +
@@ -752,31 +762,15 @@ pfile   inc nfiles
         lda $a1
         sta fstart + 1
         lda #4
-        sta prow
-        lda #13
-        sta pcolm
-        lda #32
-        ldx #27
-        jsr fillrow
+        jsr pclr
         +put 4, 13, WHITE, XNAME
         lda #5
-        sta prow
-        lda #13
-        sta pcolm
-        lda #32
-        ldx #27
-        jsr fillrow
+        jsr pclr
         lda fsize
         ora fsize + 1
         ora fsize + 2
         beq +
         jsr fsznum
-        lda #5
-        sta prow
-        lda #13
-        sta pcolm
-        lda #LGREY
-        sta pcl
         jsr printc
         jsr pbytes
 +       lda #$ff                ; draw now
@@ -835,10 +829,7 @@ pnums   lda $a2
         lda #' '
         jsr pch
         lda pct
-        sta num
-        lda #0
-        sta num + 1
-        sta num + 2
+        jsr num8
         jsr printnum
         lda pcolm
         clc
@@ -980,10 +971,7 @@ pnblk   lda blocks              ; Blocks
 +       lda #16                 ; Files: n (of m)
         jsr pclr
         lda nfiles
-        sta num
-        lda #0
-        sta num + 1
-        sta num + 2
+        jsr num8
         jsr printc
         lda xdir
         beq +
@@ -991,10 +979,7 @@ pnblk   lda blocks              ; Blocks
         ldy #>t_xof
         jsr pstr
         lda npick
-        sta num
-        lda #0
-        sta num + 1
-        sta num + 2
+        jsr num8
         jsr printc
 +       rts
 
@@ -1215,6 +1200,13 @@ printcw lda num
         sta nlen
         rts
 
+; num8: num = A
+num8    sta num
+        lda #0
+        sta num + 1
+        sta num + 2
+        rts
+
 ; fsznum: num = fsize
 fsznum  lda fsize
         sta num
@@ -1231,6 +1223,14 @@ presult php
         sta xt                  ; 1: failed
         beq +
         inc nbad
+        lda xdir                ; a download that failed with nothing come:
+        bne +                   ; its empty file goes (fopenw made it, so
+        lda done                ; it's no one else's)
+        ora done + 1
+        ora done + 2
+        bne +
+        lda #$09                ; DELETE_FILE
+        jsr xfcmd
 +
         lda done                ; the total
         clc
@@ -1330,10 +1330,7 @@ dpg0    php
         ldy #>t_dok
         jsr pstr
         lda nres
-        sta num
-        lda #0
-        sta num + 1
-        sta num + 2
+        jsr num8
         jsr printc
         lda #<t_dfiles
         ldy #>t_dfiles
@@ -1439,7 +1436,9 @@ dpg0    php
         sta pcl
         lda xdir
         bne +
-        lda nres
+        lda tot                 ; (nothing came: nothing's there)
+        ora tot + 1
+        ora tot + 2
         beq +
         lda #2
         sta pcolm
@@ -2164,15 +2163,7 @@ xutry   ldx xbl
         iny
         bne -
 +       lda #$08                ; there already? (FILE_STAT)
-        jsr dos
-        lda #<XNAME
-        sta zs
-        lda #>XNAME
-        sta zs + 1
-        jsr addstr
-        lda #0                  ; (the Ultimate's FILE_STAT doesn't end the
-        jsr addch               ; name itself: it reads on into old bytes)
-        jsr dosok
+        jsr xfcmd
         bcs xunew
         inc xnum
         lda xnum
@@ -2188,6 +2179,16 @@ xutry   ldx xbl
         sta xbl
         jmp xutry
 xunew   rts
+; xfcmd: DOS command A with XNAME; carry set: no
+xfcmd   jsr dos
+        lda #<XNAME
+        sta zs
+        lda #>XNAME
+        sta zs + 1
+        jsr addstr
+        lda #0                  ; (the Ultimate's FILE_STAT doesn't end the
+        jsr addch               ; name itself: it reads on into old bytes)
+        jmp dosok
 xdot    !byte 0
 xbmax   !byte 0
 xbl     !byte 0
