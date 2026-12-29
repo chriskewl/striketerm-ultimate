@@ -71,7 +71,13 @@ gnuse   lda gnok
 ; xexit: back to the session page (whatever the stack holds); what was
 ; read and not used (the board's text after a transfer) goes to the
 ; terminal: RXBUF, xrxn
-xexit   ldy #0
+xexit   bit mon                 ; a user port modem: told to wait, and what's
+        bvc +                   ; on its way let in, as putting all back stops
+        lda #4                  ; the CPU for longer than a byte (the terminal's
+        sta $dd01               ; first look at the ring lets it go on)
+        tax
+        jsr lwait
++       ldy #0
         ldx xlpos
 -       cpx llen
         bcs +
@@ -205,8 +211,7 @@ tret    jmp tchange
         bne tkeys
         jmp tpprev
 +       cmp #$85                ; F1: start
-        bne +
-        jmp tgo
+        beq tgo
 +       cmp #$86                ; F3: straight back to the board
         bne +
         inc xterm
@@ -358,8 +363,7 @@ tfrow   lda tfx
         ldy pnamehi, x
         jmp tfput
 +       cpx #2
-        bne +
-        jmp tfolder
+        beq tfolder
 +       lda xdir                ; File
         bne tfup
         jsr batch
