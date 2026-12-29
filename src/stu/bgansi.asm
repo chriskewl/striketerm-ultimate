@@ -631,7 +631,7 @@ bgtop   lda #1
         rts
 
 ; bgswitch (the interrupt, 2 lines before band X): wait for the band's last
-; line but one, past the sprites' fetches (CIA timer A, 1 MHz under the
+; line but one, past the sprites' fetches (CIA timer B, 1 MHz under the
 ; turbo too), the pointers and y; then its first line: the colors
 bgswitch
         stx bgi
@@ -647,12 +647,12 @@ bgswitch
         cmp bgline1, x          ; gone, not a frame's wait)
         bcc -
         lda cview               ; under the turbo: past the sprites'
-        beq ++                  ; fetches first (CIA timer A, 1 MHz)
-        lda $dc04
+        beq ++                  ; fetches first (CIA timer B, 1 MHz)
+        lda $dc06
         sta bgt
 -       lda bgt
         sec
-        sbc $dc04
+        sbc $dc06
         cmp #BGDELAY
         bcc -
 ++      ldx bgi

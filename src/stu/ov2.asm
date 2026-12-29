@@ -574,8 +574,8 @@ cwrite  jsr wstart
 ; wline: the text at A/Y and a new line
 wline   jsr wadd
         jmp wnl
-cwmdmlo !byte <s_off, <s_de00, <s_df80
-cwmdmhi !byte >s_off, >s_de00, >s_df80
+cwmdmlo !byte <s_off, <s_de00, <s_df80, <s_up96
+cwmdmhi !byte >s_off, >s_de00, >s_df80, >s_up96
 s_cfmdm !raw "modem=", 0
 s_cfmsp !raw "portspeed=", 0
 s_cfmfl !raw "flowcontrol=", 0
@@ -584,6 +584,7 @@ s_cfnoc !raw "nocarrier=show", 0
 s_cfsvt !raw "terminalsaver=on", 0
 s_de00  !raw "de00", 0
 s_df80  !raw "df80", 0
+s_up96  !raw "up9600", 0
 
 
 ; wstart: start a WRITE_DATA; wadd: the 0-terminated text at A/Y; wfield:

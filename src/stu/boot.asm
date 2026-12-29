@@ -276,7 +276,9 @@ boot3_  ldx partst
         ldy #>t_bxfr2
         jsr bmore
 bxdone
-++      jsr modpre              ; the modules (modboot.asm)
+++      !ifndef UPTEST {
+        jsr modpre              ; the modules (modboot.asm)
+        }
         lda #23
         ldx #LGREY
         jsr bcenter0

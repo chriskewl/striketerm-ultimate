@@ -677,20 +677,20 @@ clast   !byte 0
 
 cfrow   !byte 1, 2, 3, 4, 7, 8, 11, 12, 13, 14, 17, 18, 21, 24, 25, 26 ; (the list's rows:
                                 ; cgrow, the groups' names)
-cfcount !byte 3, 1, 2, 7, 2, 2, 3, 4, 2, 2, 2, 2, 2, 4, 5, 2 ; values a field has
-cfbase  !byte 0, 36, 37, 7, 3, 14, 29, 8, 32, 34, 27, 5, 16, 18, 22, 39 ; its first in cvallo
+cfcount !byte 3, 1, 2, 7, 2, 2, 4, 4, 2, 2, 2, 2, 2, 4, 5, 2 ; values a field has
+cfbase  !byte 0, 37, 38, 7, 3, 14, 29, 8, 33, 35, 27, 5, 16, 18, 22, 40 ; its first in cvallo
                                 ; / cvalhi (port speed: the baud rates')
 cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
         !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
         !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_cstu, <t_crb64, <t_cclock, <t_cnone
         !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30, <t_cbtb, <t_cres
-        !byte <t_coff, <t_cde00, <t_cdf80, <t_crts, <t_cnone, <t_chide, <t_cshow
+        !byte <t_coff, <t_cde00, <t_cdf80, <t_cup96, <t_crts, <t_cnone, <t_chide, <t_cshow
         !byte <t_cbedit, <t_cshow, <t_chide, <t_coff, <t_con
 cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
         !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
         !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cclock, >t_cnone
         !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
-        !byte >t_coff, >t_cde00, >t_cdf80, >t_crts, >t_cnone, >t_chide, >t_cshow
+        !byte >t_coff, >t_cde00, >t_cdf80, >t_cup96, >t_crts, >t_cnone, >t_chide, >t_cshow
         !byte >t_cbedit, >t_cshow, >t_chide, >t_coff, >t_con
 cnamelo !byte <t_cfcur, <t_cfbar, <t_cfbst, <t_cfspd, <t_cfview, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfmfl, <t_cfnoc, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel, <t_cfsvt
 cnamehi !byte >t_cfcur, >t_cfbar, >t_cfbst, >t_cfspd, >t_cfview, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfmfl, >t_cfnoc, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel, >t_cfsvt
@@ -751,5 +751,6 @@ t_cshow !raw "Show", 0
 t_crts  !raw "RTS/CTS", 0
 t_cde00 !raw "ACIA at $DE00", 0
 t_cdf80 !raw "ACIA at $DF80", 0
+t_cup96 !raw "UP9600", 0
 
 !source "keycaps.asm"

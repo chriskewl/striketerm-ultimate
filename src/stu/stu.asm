@@ -190,7 +190,9 @@ sbtname !raw "Cottonwood BBS", 0
         jsr partpre              ; stu.ovl (into the REU, if any)
         lda #7                  ; (the VT area's code: the clock's there)
         jsr vtimg
+        !ifndef UPTEST {
         jsr xpre                ; stu.xfr (into the REU's bank 1)
+        }
         jsr boot3_              ; its line, a second, the board list
         lda bootbar
         sta cfbar
@@ -594,6 +596,7 @@ checks  lda #0
         and ok_net              ; the network and its REU (every Ultimate
         and ok_reu              ; has one: the boards and the modules live
         !if NOCHECK = 1 { lda #1 } ; there). The turbo (C64U, U64) is
+        !ifdef UPTEST { lda #1 } ; (tools/uptest.sh: no Ultimate in VICE)
         sta allok               ; welcome, not needed
         rts
 
@@ -1746,6 +1749,7 @@ selboard
         sta bcset
         ldy #R_MODEM
         lda (dp), y
+        !ifdef UPTEST { lda #1 }
         sta bmodem
         jmp bxtake              ; (its notes and hotkeys: notes.asm)
 
@@ -2852,6 +2856,11 @@ partpre  lda #1
         lda #0
         sta partreu
         !if NOCHECK = 0 {
+        !ifdef UPTEST {         ; (its REU has the parts already)
+        sta partst
+        inc partreu
+        rts
+        }
         jsr partopen
         bcs ++
         lda #0                  ; About first: its stamp
@@ -3231,9 +3240,22 @@ bitail
 ; Telnet BBS Guide, December 2026.
 builtins !word b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13
 NBUILT  = 13
+        !ifndef UPANSI { UPANSI = 0 }
+        !if UPANSI = 1 {
+b1      !raw "ANSI", 0, "ansi.test", 0
+        !word 23
+        !byte 1, 80, 0
+        } else {
+        !if UPANSI = 2 {
+b1      !raw "Modem Commands", 0, "at", 0
+        !word 23
+        !byte 1, 40, 0
+        } else {
 b1      !raw "Cottonwood BBS", 0, "cottonwoodbbs.dyndns.org", 0
         !word 6502
         !byte 0, 40, 0
+        }
+        }
 b2      !raw "Particles! BBS", 0, "particlesbbs.dyndns.org", 0
         !word 6400
         !byte 0, 40, 0
@@ -3306,4 +3328,4 @@ TAILEND = $9800                 ; (the loader's buffers: it brings no more in)
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)
         !if $8000 + OVLPARTS * (OVLEND - OVL) > SVREU { !error "stu.ovl's parts run into the saver's copy in the REU (SVREU)" }
-        !if end_of_program > STMSET { !error "the program runs into the module area (STMSET, MSLOT)" }
+        !ifndef UPTEST { !if end_of_program > STMSET { !error "the program runs into the module area (STMSET, MSLOT)" } }

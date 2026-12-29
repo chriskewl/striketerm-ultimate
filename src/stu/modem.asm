@@ -12,7 +12,8 @@
 MRING   = $9900                 ; (RXBUF's second page: READ_SOCKET's answers
                                 ; are 242 bytes at most)
 
-mon     !byte 0                 ; $80: a modem call's ACIA in use
+mon     !byte 0                 ; $80: a modem call's ACIA in use; $c0: a
+                                ; UP9600 on the user port (up9600.asm)
 mrp     !byte 0                 ; the ring's read and write places
 mwp     !byte 0
 mcar    !byte 0                 ; 1: the carrier's been seen (DCD), so its
@@ -25,7 +26,8 @@ mnh     !byte 0                 ; line ends held before it
 mhold   !byte 0, 0, 0, 0
 bmodem  !byte 0                 ; the session's board: 1 called by modem
 
-; cvnmi: the NMI: RESTORE (nothing), or the ACIA with a byte in. With the
+; cvnmi: the NMI: RESTORE (nothing), or the ACIA with a byte in (with a
+; UP9600: a jump to its own, up9600.asm). With the
 ; KERNAL in, through $0318 (dial sets it); out, through $fffa (cvinit and
 ; the VT area set it)
 cvnmi   bit mon
@@ -42,7 +44,7 @@ mns     lda $de01               ; the status (reading it lets the NMI go;
         and #$08                ; can eat a byte's NMI, and the next byte
         beq +                   ; overruns it) a byte in?
 mnd     lda $de00
-        ldx mwp
+mnr     ldx mwp                 ; (a UP9600's come here too)
         sta MRING, x
         inx
         stx mwp
@@ -60,8 +62,46 @@ mnc     sta $de02
         pla
 mnret   rti
 
+; a UP9600's code for the call (up9600.asm, copied by the call): where it
+; goes, and what doesn't fit there
+UPA     = $0200                 ; (89; + 0 a byte out, + 3 off, + 6 DCD)
+UPB     = $02a7                 ; (89)
+UPC     = $03c8                 ; (56)
+; UREV: A's bits the other way round; X, Y kept
+UREV    sta urv
+        lda #1
+-       lsr urv
+        rol
+        bcc -
+        rts
+urv     !byte 0
+; UALIGN: a clock too many (the CPU was away): on to a whole byte by hand
+UALIGN  lda #0
+        sta $dd0f
+        ldx #8
+-       lda #$86
+        sta $dd01
+        lda #$06
+        sta $dd01
+        lda $dd0d
+        and #$08
+        bne +
+        dex
+        bne -
++       lda #$12
+        sta $dd0f
+        rts
+; mrget: the ring's byte X
+mrget   lda MRING, x
+        bit mon
+        bvs UREV
+        rts
+
 ; mput: A to the modem, once it can take it; X, Y kept
-mput    pha
+mput    bit mon
+        bvc +
+        jmp UPA
++       pha
 -
 mps     lda $de01
         and #$10                ; the last byte's gone
@@ -108,6 +148,10 @@ mrecv   cmp #239                ; (at most 239: room left for what the
         lda #239
 +       adc #2
         sta mpn
+        bit mon
+        bvc +
+        jsr UPA + 6
++
         ldx #0                  ; the carrier gone: the modem's NO CARRIER
         lda cfmnoc              ; looked for (held while it might be it,
         bne +                   ; left out once it is; CONFIG: Hide)
@@ -126,7 +170,7 @@ mrlp    cpy mpn
         cpx mwp
         bne *+5
         jmp mrall
-        lda MRING, x
+        jsr mrget
         inc mrp
         bit mflt
         bpl mrst
@@ -244,6 +288,16 @@ moff    lda mon
         lda #$02
 mfc     sta $de02
 mfs     lda $de01               ; (its status read: no interrupt left on)
+        bit mon
+        bvc ++
+        jsr UPA + 3
+        lda #$2c                ; (cvnmi's bit mon again)
+        sta cvnmi
+        lda #<mon
+        sta cvnmi + 1
+        lda #>mon
+        sta cvnmi + 2
+++
         lda #$47
         sta $0318
         lda #$fe

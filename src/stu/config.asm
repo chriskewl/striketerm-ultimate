@@ -24,8 +24,9 @@
 ;   terminalsaver=on                on a live call's own screen too
 ;   after=board | results          after a good transfer: back to the
 ;                                   board, or the results page
-;   modem=off | de00 | df80          the modem's ACIA (6551): the Ultimate's
-;                                   modem emulation, a SwiftLink or Turbo232
+;   modem=off | de00 | df80 | up9600   the modem's ACIA (6551): the Ultimate's
+;                                   modem emulation, a SwiftLink or Turbo232;
+;                                   or a UP9600 on the user port
 ;   portspeed=38400 ... 2400         the ACIA's speed (a real one's)
 ;   flowcontrol=rtscts | none        RTS/CTS: the modem waits when STU's full
 ;   nocarrier=hide | show            the modem's NO CARRIER at a call's end
@@ -53,7 +54,9 @@ cfbst   !byte 0                 ; the bars as a call starts: 0 shown, 1 not
 cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
 cfview  !byte 0                 ; 0 C64U, 1 standard
 cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
-cfmodem !byte 0                 ; 0 no modem, 1 an ACIA at $DE00, 2 at $DF80
+!ifdef UPTEST { UPDEF = 3 } else { UPDEF = 0 }
+cfmodem !byte UPDEF               ; 0 no modem, 1 an ACIA at $DE00, 2 at $DF80,
+                                ; 3 a UP9600
 cfmbaud !byte 0                 ; its speed: 0 38400, 1 19200, 2 9600, 3 2400
 cfmflow !byte 0                 ; its flow control: 0 RTS/CTS, 1 none
 cfmnoc  !byte 0                 ; its NO CARRIER: 0 hidden, 1 shown
@@ -233,6 +236,9 @@ cfret   rts
         bne +
         ldy #0
         lda cval1
+        cmp #'u'
+        bne *+4
+        ldy #3
         cmp #'d'
         bne ++
         iny

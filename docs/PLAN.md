@@ -549,6 +549,15 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    Dec 28: Chris's modem on his stock C64 is a UP9600 (the test says yes).
    Same C64, Ultimate II+: v0.45 started from the FTP share and called
    RetroCampus over the network, the first run on an Ultimate II+.
+   The driver: src/stu/up9600.asm (with modem.asm, dial.asm), tried in VICE
+   (tools/uptest.sh; VICE's own UP9600 fixed to sample the line at PB7's
+   clocks): 9600, 2400 and 1200, PAL and NTSC, no errors in 14,000 bytes.
+   Next: on Chris's C64 with his WiModem OLED. Address "at" (by modem) is the
+   modem itself, for its own commands. To do: 300 baud (a WiModem's factory
+   speed); a flicker under the bottom bar at 1 MHz while bytes pour in; the
+   readme; the loader taking stu.reu from another STU folder it was in last.
+5. A Zimodem (Chris has one, Turbo56K style) next, after UP9600. Later, maybe:
+   a WiModem module (WiFi, speed, saving) from its manual.
 3. Without an REU: no scrollback or whole-call save, parts read from disk as
    they're needed, fewer boards. The hardest: the board list, kept screens and
    the transfers' memory swaps all live in the REU now. Open: Chris to say

@@ -5,7 +5,9 @@
 ; The modem's code that stays during the call is modem.asm (resident)
 ; by Chris Kewl
 
-dial    jsr cls
+dial    lda #$ff
+        sta ovcur
+        jsr cls
         jsr header
         lda #<t_connt
         sta dp
@@ -118,7 +120,14 @@ dmodem  ldx cfmodem
         +put 12, 2, YELLOW, t_nomdm
         +put 13, 2, LGREY, t_nomdm2
         jmp waitlist
-+       lda dbaselo - 1, x      ; zd: the ACIA
++       cpx #3
+        bne +
+        jmp dmup
++       lda #$09                ; (as they are for an ACIA)
+        sta mrc - 1
+        lda #$02
+        sta mfc - 1
+        lda dbaselo - 1, x      ; zd: the ACIA
         sta zd
         lda dbasehi - 1, x
         sta zd + 1
@@ -173,14 +182,27 @@ dmodem  ldx cfmodem
         lda (zd), y             ; stays low and no byte in starts one
         iny
         lda (zd), y
-        lda $a2                 ; a third of a second for what the modem
+dmgo    lda $a2                 ; a third of a second for what the modem
         clc                     ; had waiting (a NO CARRIER from before),
         adc #20                 ; then it's dropped: not this call's
 -       cmp $a2
         bne -
         lda mwp
         sta mrp
-        ldx #0                  ; the command: ATDT host[:port]
+        lda bhost               ; (address AT: no call, just the modem, for
+        cmp #'a'                ; its own commands)
+        beq +
+        cmp #'A'
+        bne ++
++       lda bhost + 1
+        and #$df
+        cmp #'T'
+        bne ++
+        lda bhost + 2
+        bne ++
+        jsr mrecv0
+        jmp dgood
+++      ldx #0                  ; the command: ATDT host[:port]
 -       lda t_atdt, x
         sta dbuf, x
         inx
@@ -261,7 +283,7 @@ dwait   jsr svreset             ; (no screen saver while it dials)
         cmp #20
         bcc dwait
         bcs dline
-+       lda MRING, x
++       jsr mrget
         inc mrp
         ldx $a2
         stx dtl
@@ -302,11 +324,18 @@ dline   ldx dlen
         cmp dt0
         bne -
         beq +++
-++      lda MRING, x
+++      jsr mrget
         cmp #10
         bne +++
         inc mrp
-+++     jsr mrecv0              ; (the carrier: seen, so its going is a
++++     bit mon                 ; a UP9600: PB4 changed since before the
+        bvc +                   ; call: that's DCD with a carrier
+        lda $dd01
+        and #$10
+        cmp updb
+        beq +
+        sta udv + 1
++       jsr mrecv0              ; (the carrier: seen, so its going is a
         jmp dgood               ; hang-up)
 +       cmp #'N'
         beq +
@@ -345,6 +374,63 @@ dfail   lda dp
         jsr prints
         jmp waitlist
 
+; dmup: a UP9600 on the user port: found first (AT at each speed)
+dmup    ldx #2                  ; modem.asm's ACIA places: the user port's
+-       lda upslo, x            ; RTS and DTR
+        sta zs
+        lda upshi, x
+        sta zs + 1
+        lda upval, x
+        ldy #0
+        sta (zs), y
+        ldy #2
+        lda #$01
+        sta (zs), y
+        iny
+        lda #$dd
+        sta (zs), y
+        dex
+        bpl -
+        lda #$01                ; (its status, read as it hangs up)
+        sta mfs + 1
+        lda #$dd
+        sta mfs + 2
+        +put 10, 2, DGREY, t_upat2
+        jsr upfind
+        bcc +
+        lda #<t_upno
+        sta dp
+        lda #>t_upno
+        sta dp + 1
+        jmp dfail
++       lda upspd               ; its speed shown
+        asl
+        asl
+        tax
+        ldy #0
+-       lda t_upsp, x
+        sta t_upnm + 14, y
+        inx
+        iny
+        cpy #4
+        bne -
+        lda #6                  ; flow control: RTS off, or left on
+        ldx cfmflow
+        bne +
+        lda #4
++       sta mnc - 1
+        +put 10, 2, DGREY, t_upnm
+        lda $dd01               ; (PB4 with no carrier)
+        and #$10
+        sta updb
+        jmp dmgo
+updb    !byte 0
+upslo   !byte <(mnc - 1), <(mrc - 1), <(mfc - 1)
+upshi   !byte >(mnc - 1), >(mrc - 1), >(mfc - 1)
+upval   !byte $04, $06, $00
+t_upat2 !raw "Looking for the modem...", 0
+!source "up9600.asm"
+
 ; mrecv0: the carrier looked at (mrecv, asked for none)
 mrecv0  lda #<dlbuf
         sta dp
@@ -366,15 +452,17 @@ dbaud   !byte $1f, $1e, $1c, $18 ; 38400, 19200, 9600, 2400
 dt0     !byte 0
 dtl     !byte 0
 dlen    !byte 0
-dlbuf   !fill 40, 0
-dbuf    !fill 80, 0
+; the command and the modem's line: over up9600.asm's copies, once they're
+; in place (dial has the part read again for the next call)
+dbuf    = upa
+dlbuf   = upa + 84
 
 t_connt !raw "Connecting", 0
 t_calling !raw "Calling", 0
 t_nouci !raw "No command interface on this machine.", 0
 t_failed !raw "Could not connect:", 0
 t_nomdm !raw "No modem is set up.", 0
-t_nomdm2 !raw "CONFIG, Modem, Interface: its ACIA.", 0
+t_nomdm2 !raw "CONFIG, Modem, Interface: which one.", 0
 t_noans !raw "No answer from the modem.", 0
 t_dstop !raw "RUN/STOP stops dialing.", 0
 t_atdt  !raw "ATDT"

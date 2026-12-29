@@ -72,10 +72,10 @@ bmset   cpx bmode
         sta $dc0d               ; (bgswitch reads it)
         lda $dc0d
         lda #$ff
-        sta $dc04
-        sta $dc05
+        sta $dc06
+        sta $dc07
         lda #$11
-        sta $dc0e
+        sta $dc0f
         lda #0
         sta slon
         lda #$c8
@@ -243,30 +243,30 @@ slgo    sta $d015
         ldx #60
         lda #64
 +       stx slp + 1
-        sta $dc04
+        sta $dc06
         lda #0
-        sta $dc05
+        sta $dc07
         lda $d012               ; late: not this frame (or it would never
         cmp #47                 ; catch up)
         bcs +++
 -       lda $d012
         cmp #47
         bcc -
-        bit $dc04               ; then 48 microseconds in, by the timer
+        bit $dc06               ; then 48 microseconds in, by the timer
         lda #$11                ; itself (any turbo speed)
-        sta $dc0e
-        lda $dc04
+        sta $dc0f
+        lda $dc06
         sec
 SLWAIT  = 41                     ; (measured on the C64U: src/test/calib.asm)
         sbc #SLWAIT
         sta slw
--       lda $dc04
+-       lda $dc06
         cmp slw
         bcs -
         lda #$11
-        sta $dc0e
+        sta $dc0f
         lda $dc0d
-        lda #$81
+        lda #$82                ; (timer B: A clocks a UP9600)
         sta $dc0d
         lda #1
         sta slon
@@ -280,7 +280,7 @@ slxy    !byte 56, 50, 104, 50, 152, 50, 200, 50, 248, 50, 40, 50
 slirq   lda $dc0d
         bmi *+5
         jmp irqr                ; (not the timer's: the raster's, or none)
--       lda $dc04               ; read each time, so an NMI in between
+-       lda $dc06               ; read each time, so an NMI in between
         cmp #32                 ; can't put it off
         bcc -
 slp     cmp #58
@@ -397,7 +397,7 @@ slband  ldx slbk
 slbp    lda bgline1, x
         sta slbe
         dec slbb
--       lda $dc04
+-       lda $dc06
         cmp #37
         bcs -
         jmp bgptrs
@@ -444,6 +444,8 @@ irq01   !byte 0
 ; CPU stops for a microsecond a byte)
 rgop    ldx bmsd
         bne +
+        bit mon                 ; (or a UP9600's bytes: shorter still)
+        bvs +
         sta REUCMD
         rts
 +       sta rgc
@@ -452,7 +454,10 @@ rgop    ldx bmsd
         lda REULEN + 1
         sta rgt + 1
 rgnext  lda #40
-        ldx rgt + 1
+        bit mon
+        bvc ++
+        lda #16
+++      ldx rgt + 1
         bne +
         cmp rgt
         bcc +
@@ -464,7 +469,7 @@ rgnext  lda #40
         ldx rgc
 -       lda slon
         beq +
-        lda $dc04
+        lda $dc06
         cmp #44
         bcc -
 +       stx REUCMD
@@ -555,7 +560,34 @@ rwsav   !fill 3, 0
 ; screen, once a press, noted, so a short one counts while the board draws
 ; (at 1 MHz that takes a while). The KERNAL gives no codes for them, so
 ; nothing goes to the board
+        !ifdef UPTEST {         ; (keys typed by the test: 1 waits a third of
+rwscan  lda $a2                 ; a second, 2 the next with C=)
+        and #15
+        bne upk9
+        ldx upkn
+        lda upkt, x
+        beq upk9
+        inc upkn
+        cmp #2
+        bne +
+        lda #2
+        sta $028d
+        lda upkt + 1, x
+        inc upkn
++       cmp #1
+        beq upk9
+        sta $0277
+        lda #1
+        sta $c6
+        rts
+upk9    jmp rwscan2
+upkn    !byte 0
+upkt    !source "/tmp/up/keys.asm"
+        !byte 0
+rwscan2 lda $028d
+        } else {
 rwscan  lda $028d
+        }
         and #4
         beq rwk0
         lda $cb
