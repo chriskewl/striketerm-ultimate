@@ -25,7 +25,7 @@ upset   ldx #upae - upas - 1
         sta UPC, x
         dex
         bpl -
-; upgo: at speed upspd (0 9600, 1 2400, 2 1200), the ring empty
+; upgo: at speed upspd (0 9600, 1 2400, 2 1200, 3 300), the ring empty
 upgo    sei
         lda #0
         sta mon
@@ -35,12 +35,14 @@ upgo    sei
         ldx upspd
         lda uplins, x
         sta uln + 1
+        lda uplin4, x
+        sta uly + 1
         txa
         asl
         ldx $02a6
         beq +
         clc
-        adc #6                  ; (PAL's)
+        adc #8                  ; (PAL's)
 +       tax
         lda upbit, x            ; timer B: a bit
         sta ubl + 1
@@ -48,16 +50,27 @@ upgo    sei
         lda upbit + 1, x
         sta ubh + 1
         sta zd + 1
-        lda upfst, x            ; from an interrupt to the first bit
+        lsr                     ; CIA 1's timer A: twice a bit
+        sta $dc05
+        tay
+        lda zd
+        ror
+        sta $dc04
+        clc                     ; from an interrupt to the first bit: a bit
+        adc zd                  ; and a half, less what it takes to get here
+        tax
+        tya
+        adc zd + 1
+        tay
+        txa
+        sec
+        sbc #69
         sta uxl + 1
         sta $dd06
-        lda upfst + 1, x
+        tya
+        sbc #0
         sta uxh + 1
         sta $dd07
-        lda uphlf, x            ; CIA 1's timer A: twice a bit
-        sta $dc04
-        lda uphlf + 1, x
-        sta $dc05
         ldx #3                  ; CIA 2's timer A: when the ninth clock
 -       asl zd                  ; would come (8 bits after the first)
         rol zd + 1
@@ -126,7 +139,7 @@ upwait  clc
 ; upfind: the modem looked for, AT at each speed, the last one that worked
 ; first; carry set if none answers
 upfind  jsr upset
-        lda #3
+        lda #4
         sta uptry
 upf1    jsr upat
         bcc +
@@ -134,7 +147,7 @@ upf1    jsr upat
         bcc +
         inc upspd
         ldx upspd
-        cpx #3
+        cpx #4
         bcc ++
         lda #0
         sta upspd
@@ -152,7 +165,7 @@ upat    lda #<t_upat
         jsr mputs
         lda #0
         sta uplast
-        lda #45
+        lda #50
         clc
         adc $a2
         sta dt0
@@ -183,14 +196,13 @@ uplast  !byte 0
 t_upat  !byte 13
         !raw "AT", 13, 0
 
-uplins  !byte 30, 116, 232      ; 17 bits and a bit, in raster lines
-;             9600 2400 1200, NTSC then PAL
-upbit   !word 106, 425, 851, 102, 410, 820
-upfst   !word 86, 560, 1220, 84, 540, 1170
-uphlf   !word 52, 212, 425, 50, 204, 410
-t_upnm  !raw "UP9600 modem,        baud", 0
-t_upsp  !raw "960024001200"
-t_upno  !raw "No answer from the user port's modem.", 0
+uplins  !byte 30, 116, 232, 228 ; 17 bits and a bit, in raster lines:
+uplin4  !byte 1, 1, 1, 4        ; so many times so many
+;             9600 2400 1200 300, NTSC then PAL
+upbit   !word 105, 425, 851, 3408, 101, 410, 820, 3283
+t_upnm  !raw "UP9600 at      baud", 0
+t_upsp  !raw "960024001200300 "
+t_upno  !raw "The modem doesn't answer.", 0
 
 ; what stays, in three free places: the input buffer, the bytes after the
 ; KERNAL's screen variables, the cassette buffer's end
@@ -224,12 +236,17 @@ uput    stx uxs + 1
         nop
         sta $dc0c
         plp
+        sty uly2 + 1
+uly     ldy #1
 uln     ldx #0                  ; gone in 17 bits: so many lines
 --      lda $d012
 -       cmp $d012
         beq -
         dex
         bne --
+        dey
+        bne uln
+uly2    ldy #0
 uxs     ldx #0
         rts
         !if * > $0259 { !error "UP9600: part A too long" }

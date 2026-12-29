@@ -409,7 +409,7 @@ dmup    ldx #2                  ; modem.asm's ACIA places: the user port's
         tax
         ldy #0
 -       lda t_upsp, x
-        sta t_upnm + 14, y
+        sta t_upnm + 10, y
         inx
         iny
         cpy #4
