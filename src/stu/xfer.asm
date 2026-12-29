@@ -40,6 +40,8 @@ xfer    lda xok
         ldy #>XPARTS
         jsr xdmal
         inc x2off               ; (the status bar: not into $8400)
+        lda #$ff                ; (OVL's in what's borrowed: nothing's there,
+        sta ovcur               ; petfast.asm's mrecv above all)
         jsr XCORE
         lda #$91                ; all back
         jsr xkeep

@@ -190,8 +190,7 @@ dmgo    lda $a2                 ; a third of a second for what the modem
         adc #20                 ; then it's dropped: not this call's
 -       cmp $a2
         bne -
-        lda mwp
-        sta mrp
+        jsr upzi
         lda bhost               ; (address AT: no call, just the modem, for
         cmp #'a'                ; its own commands)
         beq +
@@ -211,7 +210,14 @@ dmgo    lda $a2                 ; a third of a second for what the modem
         inx
         cpx #4
         bne -
-        ldy #0
+        lda upzf                ; (a Zimodem; not for a phone number, that's
+        beq +                   ; its own phone book)
+        lda port
+        ora port + 1
+        beq +
+        lda #$22                ; ("...": its first letters would be taken
+        sta dbuf + 3            ; for T and the like)
++       ldy #0
 -       lda bhost, y
         beq +
         sta dbuf, x
@@ -240,7 +246,12 @@ dmgo    lda $a2                 ; a third of a second for what the modem
         inx
         iny
         bne -
-++      lda #0
+++      lda dbuf + 3
+        cmp #$22
+        bne +
+        sta dbuf, x
+        inx
++       lda #0
         sta dbuf, x
         +put 9, 2, LGREY, dbuf
         +put 16, 2, DGREY, t_dstop
@@ -415,20 +426,18 @@ swapgo  lda #$ff
         lda $dd01               ; (PB4 with no carrier)
         and #$10
         sta UPV + 4
-        jsr upzi
         jmp dmgo
 t_upnm  !raw "UP9600 at       baud", 0
 t_upsp  !raw "9600 2400 1200 300  2400 1200 300  4800 9600 192003840057600"
 bmsl    !byte 0                 ; 1: a normal user port modem
 t_upnn  !raw "Normal"
 
-; upzi: Zimodem's firmware says OK to AT&K1 and does nothing: it's ATF0 that
-; has it wait for RTS. ATI asks which it is (not at 1200 or 300, slow enough
-; to need no waiting), as F0 may be something else to another modem
-upzi    ldx UPV + 11
-        lda upzs, x
-        beq upzr
-        lda mwp
+; upzi: a Zimodem? ATI tells. Its firmware says OK to AT&K1 and does nothing:
+; it's ATF0 that has it wait for RTS (asked first, as F0 may be something else
+; to another modem). And its ATDT speaks telnet, but only half: CR NUL stays
+; CR NUL, no good to a file. So it's called with ATD"host:port", and STU does
+; the telnet, as on the network
+upzi    lda mwp
         sta mrp
         lda #<t_upati
         ldy #>t_upati
@@ -474,7 +483,6 @@ upz1    lda $a2
         ldx #3
         bne -
 upzr    rts
-upzs    !byte 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1 ; (t_upsp's)
 upzf    !byte 0                 ; not 0: it's a Zimodem
 upzw    !fill 4, 0
 t_upzi  !raw "C64NZimo"

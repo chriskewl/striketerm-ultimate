@@ -447,7 +447,7 @@ sbwait  jsr bgsync
         ldx sbn
         dex
         bne -
-        jmp sbredraw
+        beq sbredraw
 +       cmp #$88                ; F7: a page on
         bne +
         ldx #24
@@ -456,7 +456,7 @@ sbwait  jsr bgsync
         ldx sbn
         dex
         bne -
-        jmp sbredraw
+        beq sbredraw
 +       cmp #$13                ; HOME: the oldest
         bne +
         lda #0

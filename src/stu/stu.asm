@@ -2550,8 +2550,7 @@ sessin  jsr sesspage
         beq --
         jsr xfer
         lda xterm               ; (F3 Board there, or Back to Board)
-        beq ++
-        jmp backterm
+        bne backterm
 ++      lda #0                  ; (the session page's own UCI calls reuse
         sta xrxn                ; RXBUF: what was left there is gone)
         jsr sesspage

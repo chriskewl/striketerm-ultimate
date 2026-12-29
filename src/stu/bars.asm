@@ -133,19 +133,27 @@ sgit    !byte 38, 34, 30        ; the line before its first (1 MHz: over
                                 ; a line to set 8 colors; that row is empty)
 sgie    !byte 49, 45, 41        ; its sprites done
 
-; wl9: wait for line A (X: 1 past 255)
+; wl9: wait for line A (128 on; X: 1 past 255). Come late, in the next frame
+; already (a long REU copy, at 1 MHz: NTSC's frame ends soon after), it goes
+; on at once: a frame's wait would make the next one late too, and so on,
+; with no time left for the program
 wl9     sta wl9v
         cpx #0
         bne ++
 -       lda $d011
         bmi +
         lda $d012
+        bpl +
         cmp wl9v
         bcc -
 +       rts
 ++
 -       lda $d011
-        bpl -
+        bmi +
+        lda $d012
+        bmi -
+        rts
++
 -       lda $d012
         cmp wl9v
         bcc -

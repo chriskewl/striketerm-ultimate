@@ -208,6 +208,7 @@ upfind  lda #0
         lda #4
         jsr upf0
         bcc upfr
+        jsr moff                ; (its code let go: cvnmi jumps to it)
 +       lda #1
         sta upway
         lda #0
@@ -235,10 +236,12 @@ upf0    sta upn
 upf1    lda upn                 ; each speed again, if something's there: a
         cmp uptry               ; call still on from before (STU started
         bcc +                   ; again) hung up first
-        lda UPV + 5             ; (a byte's come)
+        lda UPV + 5             ; (a byte's come; or a UP9600, that a
+        bne ++                  ; quiet call may be on)
+        lda upway
         sec
-        beq upfr
-        jsr mhang
+        bne upfr
+++      jsr mhang
         jsr upgo
         jsr mquiet
 +       jsr upat

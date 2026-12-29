@@ -133,8 +133,7 @@ bgsync  lda amode
         beq ++
         sta bgwant
         cmp #0
-        bne +
-        jmp bgcells             ; the Standard view now
+        beq bgcells             ; the Standard view now
 +       jsr bgall
 ++      lda bgwant
         beq bgsret
