@@ -21,6 +21,34 @@ dosy    !byte 0
 
 ; dosok: send, read the answer to RXBUF; carry clear if the status is 00
 dosok   jsr udo
+        !ifdef STAMP {          ; (the loader of a test build keeps the
+        !ifdef HOMEHINT {       ; answers at $3000, 32 bytes each: the command
+        lda CMDBUF + 1          ; and its status)
+dlg0    sta $3000
+        ldx #0
+-       lda STAT, x
+dlg1    sta $3001, x
+        inx
+        cpx #31
+        bne -
+        lda dlg0 + 1
+        clc
+        adc #32
+        sta dlg0 + 1
+        sta dlg1 + 1
+        inc dlg1 + 1
+        bcc +
+        inc dlg0 + 2
+        inc dlg1 + 2
+        lda dlg0 + 2            ; ($3000-$4fff, round again)
+        cmp #$50
+        bcc +
+        lda #$30
+        sta dlg0 + 2
+        sta dlg1 + 2
++
+        }
+        }
         jsr statcode
         cmp #1
         rts

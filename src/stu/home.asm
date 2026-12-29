@@ -36,15 +36,26 @@ findhome
         jsr cdstr
 fhnoui
         !ifdef HOMEHINT {       ; (a test build: a folder to try first)
-        lda #<s_hint
+        lda #5                  ; (5 tries, a second between: the FTP share
+        sta hinttry             ; may not answer at once)
+hintlp  lda #<s_hint
         sta zs
         lda #>s_hint
         sta zs + 1
         jsr cdstr
-        bcs +
+        bcs ++
         jsr ovlmine
-        bcs +
+        bcs ++
         jmp homeis
+++      dec hinttry
+        beq +
+        lda $a2
+        clc
+        adc #60
+-       cmp $a2
+        bne -
+        jmp hintlp
+hinttry !byte 0
 s_hint  +hintraw
         !byte 0
 +
