@@ -68,8 +68,7 @@ capwrite
         cpx rxlen
         bne -
         jsr dosok
-        bcc ++
-        jmp capoff              ; (a write failed: the capture ends)
+        bcs capoff              ; (a write failed: the capture ends)
 ++      rts
 
 capt    !byte 0                 ; 1: capturing

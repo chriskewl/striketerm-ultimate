@@ -38,8 +38,7 @@ clkpoll lda interm
         jsr addch
         jsr udo
         jsr statcode
-        bne +
-        jmp clkparse
+        beq clkparse
 +       lda #0
         sta clkok
         jmp clknet

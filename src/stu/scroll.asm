@@ -28,8 +28,7 @@ sbreset lda #0
         lda ok_reu
         beq +
         lda rsized              ; (once: start-up does it)
-        bne +
-        jmp reusize
+        beq reusize
 +       rts
 
 ; reusize: smax = the lines the REU holds (128 a 64K bank), less SBLIVE.
@@ -469,8 +468,7 @@ sbwait  jsr bgsync
         cmp #$0d
         beq +
         cmp #$8b
-        beq +
-        jmp sbwait
+        bne sbwait
 +       lda #0                  ; no font switches; the board's case
         sta sbsn
         lda sblived

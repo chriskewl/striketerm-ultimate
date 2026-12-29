@@ -17,8 +17,8 @@ mon     !byte 0                 ; $80: a modem call's ACIA in use; $c0: a
 mrp     !byte 0                 ; the ring's read and write places
 mwp     !byte 0
 mcar    !byte 0                 ; 1: the carrier's been seen (DCD), so its
-                                ; going is the board hanging up; 2: gone
-mlt     !byte 0                 ; since this jiffy
+                                ; going is the board hanging up
+mlt     !byte 0                 ; last there (or bytes came) at this jiffy
 mflt    !byte 0                 ; $80: NO CARRIER looked for (mrecv)
 mmi     !byte 0                 ; how much of it's been seen (held)
 mst     !byte $20               ; the ACIA's status, as the NMI last read it
@@ -253,32 +253,38 @@ mrend   dey
         pla
         dey
         sta (dp), y
-        bne mrok                ; bytes: fine
+        bne mrwt                ; bytes: fine
 mrs     lda mst                 ; none: still a carrier?
         and #$20                ; (DCD: 0 when there is)
         bne +
         lda #1
         sta mcar
-        bne mrok
-+       lda mcar                ; seen and gone for a second and a half
-        beq mrok                ; (not a moment's flicker while the modem
-        cmp #2                  ; waits): the board hung up
-        beq +
-        lda #2
-        sta mcar
-        lda $a2
-        sta mlt
-        bne mrok
-+       lda $a2
-        sec
-        sbc mlt
+        bne mrwt
++       lda mcar
+        bne +
+        ldx mwp                 ; never one (a modem whose DCD goes nowhere):
+        dex                     ; its NO CARRIER, a line end after it, the
+        dex                     ; last that came
+        ldy #9
+-       dex
+        jsr mrget
+        cmp t_nocar, y
+        bne mrwt
+        dey
+        bpl -
++       lda $a2                 ; gone for a second and a half (not a
+        sec                     ; moment's flicker while the modem waits):
+        sbc mlt                 ; the board hung up
         cmp #90
         bcc mrok
         lda #0
         sta online
         sec
         rts
-mrok    lda (dp), y
+mrwt    lda $a2
+        sta mlt
+mrok    ldy #0
+        lda (dp), y
         clc
         rts
 

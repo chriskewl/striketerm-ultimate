@@ -415,11 +415,71 @@ swapgo  lda #$ff
         lda $dd01               ; (PB4 with no carrier)
         and #$10
         sta UPV + 4
+        jsr upzi
         jmp dmgo
 t_upnm  !raw "UP9600 at       baud", 0
 t_upsp  !raw "9600 2400 1200 300  2400 1200 300  4800 9600 192003840057600"
 bmsl    !byte 0                 ; 1: a normal user port modem
 t_upnn  !raw "Normal"
+
+; upzi: Zimodem's firmware says OK to AT&K1 and does nothing: it's ATF0 that
+; has it wait for RTS. ATI asks which it is (not at 1200 or 300, slow enough
+; to need no waiting), as F0 may be something else to another modem
+upzi    ldx UPV + 11
+        lda upzs, x
+        beq upzr
+        lda mwp
+        sta mrp
+        lda #<t_upati
+        ldy #>t_upati
+        jsr mputs
+upz1    lda $a2
+        sta dt0
+-       ldx mrp
+        cpx mwp
+        bne +
+        lda $a2                 ; (half a second quiet: that's all of it)
+        sec
+        sbc dt0
+        cmp #30
+        bcc -
+        lda upzf
+        beq upzr
+        lda #<t_upf0
+        ldy #>t_upf0
+        jsr mputs
+        jmp mquiet
++       jsr mrget
+        inc mrp
+        ldx #3                  ; its last four letters
+-       ldy upzw, x
+        sta upzw, x
+        tya
+        dex
+        bpl -
+        ldx #7
+-       txa
+        and #3
+        tay
+        lda upzw, y
+        cmp t_upzi, x
+        bne +
+        dex
+        tya
+        bne -
+        inc upzf
+        bne upz1
++       cpx #4
+        bcc upz1
+        ldx #3
+        bne -
+upzr    rts
+upzs    !byte 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1 ; (t_upsp's)
+upzf    !byte 0                 ; not 0: it's a Zimodem
+upzw    !fill 4, 0
+t_upzi  !raw "C64NZimo"
+t_upati !raw "ATI", 13, 0
+t_upf0  !raw "ATF0", 13, 0
 
 ; mrecv0: the carrier looked at (mrecv, asked for none)
 mrecv0  lda #<dlbuf

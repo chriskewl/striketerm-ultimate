@@ -505,8 +505,7 @@ aauto   ldx apend
         pla
         jmp ansiout
 anorm   ldx astate
-        beq +
-        jmp aesc
+        bne aesc
 +       cmp #$1b
         bne +
         lda #1
