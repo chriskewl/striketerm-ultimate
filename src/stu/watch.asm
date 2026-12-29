@@ -57,13 +57,8 @@ mpbuf   = $03b4                 ; (the cassette buffer: 20, to $03c7)
 ; ZRQINIT (** ^X B00: the board sends) or ZRINIT (** ^X B01: it waits for
 ; ours), Kermit's Send-Init (^A, a length, space, S); Multi-Punter's name
 ; line is mpwatch's. xauto: 1 Zmodem down, 2 up, 3 Kermit, 4 Multi-Punter.
-; And gwatch: the last file name shown. A, X, Y kept.
+; And gwatch: the last file name shown. A kept.
 xwatch  sta xwa
-        txa
-        pha
-        tya
-        pha
-        lda xwa
         jsr gwatch
         lda xwa
         ldx zst                 ; Zmodem: * ^X B 0, then 0 (down) or 1 (up)
@@ -105,11 +100,7 @@ xwset   ldy cfauto
         sta xauto
         beq xw9
 xwk3    stx kst
-xw9     pla
-        tay
-        pla
-        tax
-        lda xwa
+xw9     lda xwa
         rts
 xwa     !byte 0
 zst     !byte 0

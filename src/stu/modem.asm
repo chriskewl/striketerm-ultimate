@@ -165,7 +165,10 @@ mfd     lda mst
         beq +
         ldx #$80
 +       stx mflt
-        ldy #2
+        jsr pfchk
+        bne mrslow
+        jmp PFAST + 6
+mrslow  ldy #2
 mrlp    cpy mpn
         bcc *+5
         jmp mrend
@@ -307,8 +310,7 @@ mfs     lda $de01               ; (its status read: no interrupt left on)
         sta $0319
         lda #0
         sta mon
-+       lda #0
-        sta online
++       sta online              ; (A: 0)
         rts
 ; mquiet: about a second and a quarter
 mquiet  lda $a2

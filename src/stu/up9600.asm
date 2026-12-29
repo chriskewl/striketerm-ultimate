@@ -217,10 +217,19 @@ upa
         !pseudopc UPA {
 upas    jmp uput
         jmp uoff
+        jmp udcd
+; urgo (+ 9, rgop): not right before one of the VIC's own stops (43
+; cycles a text row): with a REU piece on top of it a byte would be late
+urgo    lda $d012
+        and #7
+        beq +
+        cmp #4
+        bcc urgo
++       rts
 ; udcd: mst's carrier from PB4: there's one while it isn't what it was
 ; before the call (udn, dial.asm), whichever way round a modem has it. (It
 ; can change a while after CONNECT.)
-        ldx #0
+udcd    ldx #0
         lda $dd01
         and #$10
 udn     cmp #$ff

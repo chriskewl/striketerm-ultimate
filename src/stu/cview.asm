@@ -355,7 +355,9 @@ stick   lda sreset              ; a new call: from 0
         inc tickf               ; (the time: on the side bars, the rows,
         ldx bmode               ; or the info line)
         bne +++
-        inc idirty
+        lda idirty              ; ($80: only the time)
+        ora #$80
+        sta idirty
 +++
         inc ssec
         lda ssec
@@ -662,8 +664,15 @@ cbit    !byte $80, $40, $20, $10, $08, $04, $02, $01
 ; ibuild: the info line (the top border): the board highlighted (green
 ; online, red offline), REC while capturing, the mode, the time online.
 ; Nothing when there's no call
-ibuild  lda #0
+ibuild  ldx idirty
+        lda #0
         sta idirty
+        cpx #$80
+        bne iball
+        jsr pfchk
+        bne iball
+        jmp PFAST + 9
+iball
         ldx #1                  ; (as the bar's: 9 rows)
         ldy #9
         stx srow0
@@ -804,6 +813,7 @@ sdrawi  lda #IROW * 3           ; the info line: rows 10-20 from sbuf 0-10
         sty sdx0
         lda #0
         sta ss
+sdlp
 --      lda ss                  ; sprite ss: sd3 / sd2 = its data
         lsr
         lsr

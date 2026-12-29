@@ -43,6 +43,8 @@ D018_UI   = $0c                 ; screen $c000, font $f000
 
 !source "../modules/stmapi.asm" ; (the module API: MSLOT, MBUF, STMSET ...)
 OVL     = $8600                 ; overlays run here (ANSI's background
+PFAST   = OVL + $580            ; PETSCII at 1 MHz (petfast.asm), ovcur OVFAST
+OVFAST  = $fe                   ; while it's there
 OVLEND  = $8f00                 ; sprites' room, BGSPR; up to MBUF)
 OV1KEEP = $d600                 ; overlay 1 kept under the I/O chips,
 OV2KEEP = $f800                 ; 2 under the KERNAL
@@ -2113,7 +2115,20 @@ nrgot   lda RXBUF
         rts
 
 ; showrx: the received bytes through the telnet filter to the screen
-showrx  ldx #0
+showrx  lda amode               ; PETSCII without the turbo: petfast.asm
+        ora cview
+        bne ++
+        jsr pfchk
+        beq +
+        lda #1
+        jsr partload
+        bcs ++
+        jsr PFAST
++       jmp PFAST + 3
+pfchk   lda ovcur               ; Z: it's there
+        cmp #OVFAST
+        rts
+++      ldx #0
 -       stx rxi
         lda RXBUF + 2, x
         jsr telnet
@@ -2135,13 +2150,11 @@ rdmax   !byte 0
 ; option request gets an answer (StrikeTerm will do nothing, but lets the
 ; board echo and suppress go-ahead); IAC IAC is a real 255 (PETSCII pi);
 ; IAC followed by anything else wasn't a command, so both are printed.
-tout1   jmp tout
 telnet  ldx tstate
         bne tstat1
         cmp #$ff
         bne tout1
-        lda #1
-        sta tstate
+        inc tstate              ; (1)
         rts
 tstat1  cpx #1
         bne tstat2
@@ -2151,9 +2164,8 @@ tstat1  cpx #1
         beq tout1
         cmp #$fa                ; SB: skip to IAC SE
         bne +
-        lda #3
-        sta tstate
-        rts
+        ldx #3
+        bne tstset
 +       cmp #$fb                ; WILL / WONT / DO / DONT: the option follows
         bcc +
         sta tverb
@@ -2166,7 +2178,7 @@ tstat1  cpx #1
         lda #$ff
         jsr tout
         pla
-        jmp tout
+tout1   jmp tout
 ++      rts
 tstat2  cpx #2
         bne tstat3
@@ -2179,7 +2191,7 @@ tstat2  cpx #2
         cmp #$fd                ; DO x -> WONT x
         bne +
         lda #$fc
-        jmp tanswer
+        bne tanswer
 +       cmp #$fb                ; WILL x -> DO (echo, SGA) or DONT
         bne ++
         lda topt
@@ -2188,9 +2200,9 @@ tstat2  cpx #2
         cmp #3
         beq +
         lda #$fe
-        jmp tanswer
+        bne tanswer
 +       lda #$fd
-        jmp tanswer
+        bne tanswer
 ++      rts                     ; WONT / DONT: nothing to say
 tstat3  cpx #3                  ; inside SB: wait for IAC
         bne tstat4
@@ -2203,7 +2215,8 @@ tstat4  ldx #3                  ; IAC SE ends it; anything else: still inside
         cmp #$f0
         bne +
         ldx #0
-+       stx tstate
++
+tstset  stx tstate
         rts
 
 tout    jsr mpwatch             ; (a Multi-Punter name line, remembered)
@@ -2226,8 +2239,8 @@ tout64  jsr sbpet               ; (what scrolls away: scrollback)
         sta $d4                 ; quote mode (a " in the art would print the
         sta $d8                 ; cursor moves after it), no inserts left,
         ldx #24                 ; and no 80-column logical lines (a line
--       lda $d9, x              ; filled to its end isn't joined to the next)
-        ora #$80
+-       lda $d9, x              ; filled to its end isn't joined to the next;
+        ora #$80                ; an insert can join others)
         sta $d9, x
         dex
         bpl -
@@ -2846,8 +2859,7 @@ partdma  pha
         lda #>(OVLEND - OVL)
         sta REULEN + 1
         pla
-        sta REUCMD
-        rts
+        jmp rgop                ; (a UP9600's bytes can't wait: in pieces)
 
 ; partpre (start-up): stu.ovl looked at (partst), and with an REU
 ; both parts kept there, so Help and About open with no file reading

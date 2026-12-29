@@ -456,6 +456,7 @@ rgop    ldx bmsd
 rgnext  lda #40
         bit mon
         bvc ++
+        jsr UPA + 9
         lda #16
 ++      ldx rgt + 1
         bne +

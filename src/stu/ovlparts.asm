@@ -704,6 +704,11 @@ pghelp2
         }                       ; (all but the call)
         }                       ; (all but the session page)
 
+        !if PART = 1 {          ; (Help's free end: PETSCII at 1 MHz)
+        !if * > PFAST { !error "Help runs into PETSCII at 1 MHz (PFAST)" }
+        !fill PFAST - *, 0
+!source "petfast.asm"
+        }
 pgend
         !if pgend - OVL > OVLEND - OVL { !error "a part of stu.ovl is too big for OVL" }
         !if PART < 11 {        ; (all but the last padded: each OVL's size)
