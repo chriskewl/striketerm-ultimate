@@ -19,5 +19,6 @@ T.update({'c':0xe5,'d':0xe7,'g':0x65,'h':0x67,'i':0x76,'j':0x75})
 c0=['WWW  YYY','WWWSSYYY','WWWSSYYY','WWWSSYYY','WWWSSYYY']
 u='# #'
 def F(r1,st,s1='#  ',top='  '): return ['/##'+top+u, s1+r1+u, '>#\\'+st+u, '  #'+st+u, '##%'+st+'>#%']
-DES=[('0',F('##','[]'),c0),('1',F('##','cg'),c0),('2',F('##','ij'),c0),('3',F('cd','ij'),c0),
-('4',F('##','[]','# a'),c0),('5',F('[]','[]','#  ','##'),['WWWSSYYY']+c0[1:])]
+c1=c0[:4]+['WWW  YYY']
+def S(r1,st): return F(r1,st)[:4]+['##%  >#%']
+DES=[('1',S('##','[]'),c1),('2',S('cd','ij'),c1)]
