@@ -20,6 +20,7 @@ Colors:
     -  -  1  10 10 7  -  7
     1  1  1  10 10 7  7  7
 
-For the start-up screen: the GUI Standard's pre-loader (being rewritten Dec
-29; wait for it), whose logo grid is these 8 by 5, the words and the step
-lines all starting in column 9.
+On the start-up screen (GUI Standard v1.2, The logo and The pre-loader): in
+columns 0-7, rows 0-4; column 8 blank; the words beside it and the step lines
+from row 6 all start in column 9. Mockup: docs/mockups/start-screens.png (not
+approved yet).
