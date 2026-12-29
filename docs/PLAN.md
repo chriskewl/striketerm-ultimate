@@ -558,6 +558,13 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    readme; the loader taking stu.reu from another STU folder it was in last.
 5. A Zimodem (Chris has one, Turbo56K style) next, after UP9600. Later, maybe:
    a WiModem module (WiFi, speed, saving) from its manual.
+   Order (Chris, Dec 28): UP9600 done first, then the Zimodem, then normal
+   user port modems (PA2 out, PB0 in; 300, 1200, 2400 if it can). Idea for
+   those: one "User Port" choice in CONFIG, the wiring looked for as
+   tools/modemtest does (not decided). His second WiModem, the cream one, was
+   set up for a PET: no UP9600 wiring, answers at 300 the normal way: the one
+   to test that with. The black one is the UP9600 (1200, no WiFi yet).
+   300 baud is in the UP9600 driver (tried in VICE only).
 3. Without an REU: no scrollback or whole-call save, parts read from disk as
    they're needed, fewer boards. The hardest: the board list, kept screens and
    the transfers' memory swaps all live in the REU now. Open: Chris to say
