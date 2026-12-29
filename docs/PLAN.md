@@ -579,8 +579,14 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    stops the C64 (a screen: a millisecond) and loses bytes: don't, while they
    come in. The board hanging up: PB4 other than
    it was before the call is the carrier (a WiModem changes it a moment after
-   CONNECT). Speed: at 1 MHz STU takes in about 500 characters a second of
-   PETSCII, 300 of 80 column ANSI, of 9600 baud's 960: make it faster.
+   CONNECT). Speed: PETSCII at 1 MHz takes in
+   all of 9600 baud's 960 characters a second now (petfast.asm; checked a
+   byte at a time against the KERNAL's way by tools/petsim/sim.py). To do:
+   ANSI at 1 MHz (about 300: acpop, acolors, acell).
+   The modems (Dec 29): Starlight (.251) the UP9600: works with the turbo
+   too, PETSCII and ANSI; Gold (.250) the PET one (normal, 300); the stock
+   C64 with the U2+ (.182) the Zimodem "56K": UP9600 wiring found, silent at
+   9600, 4800, 2400, 1200, 300: another speed (57600?).
    The boards that ship (0.5, Chris to say): no copies "by modem": with no
    Ultimate every board by modem; Taco Pronto 80 (2128) and Modem Commands
    added; RetroBBS didn't answer Dec 29.
