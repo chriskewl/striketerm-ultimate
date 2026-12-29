@@ -546,6 +546,9 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    To measure: 9600 baud against the bars' interrupts at 1 MHz.
    tools/modemtest: a test program that tells a UP9600 from a normal user
    port modem (works in VICE; Chris has two modems to try it on).
+   Dec 28: Chris's modem on his stock C64 is a UP9600 (the test says yes).
+   Same C64, Ultimate II+: v0.45 started from the FTP share and called
+   RetroCampus over the network, the first run on an Ultimate II+.
 3. Without an REU: no scrollback or whole-call save, parts read from disk as
    they're needed, fewer boards. The hardest: the board list, kept screens and
    the transfers' memory swaps all live in the REU now. Open: Chris to say
