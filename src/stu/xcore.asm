@@ -1223,12 +1223,9 @@ presult php
         sta xt                  ; 1: failed
         beq +
         inc nbad
-        lda xdir                ; a download that failed with nothing come:
-        bne +                   ; its empty file goes (fopenw made it, so
-        lda done                ; it's no one else's)
-        ora done + 1
-        ora done + 2
-        bne +
+        lda xdir                ; a download that failed: its file goes, as
+        bne +                   ; there's no resuming it (fopenw made it, so
+                                ; it's no one else's)
         lda #$09                ; DELETE_FILE
         jsr xfcmd
 +
@@ -1436,9 +1433,8 @@ dpg0    php
         sta pcl
         lda xdir
         bne +
-        lda tot                 ; (nothing came: nothing's there)
-        ora tot + 1
-        ora tot + 2
+        lda nres                ; (all of them failed: nothing's there)
+        cmp nbad
         beq +
         lda #2
         sta pcolm

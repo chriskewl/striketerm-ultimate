@@ -612,7 +612,7 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    2400 34 pages of text without a wrong letter, Zmodem and Xmodem-CRC down,
    Xmodem-CRC up identical. 4800 garbled: left out at 1 MHz.
    Not done: ACIA cards aren't told to wait as a transfer puts memory back.
-   A failed download: its empty file is deleted, what came of a part is kept;
+   A failed download: its file is deleted, whole or part (nothing resumes);
    the File name goes back to what it was (it grew: odd01, odd0101).
    Normal mode measured (tools/modemtest/labn.asm, ATI compared, nothing
    lost): 1 MHz, screen on: to 4800 (a bit an interrupt, looked at early);

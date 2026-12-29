@@ -520,10 +520,9 @@ pfopen  jsr fopenw
 ; pfclose: carry (the transfer's) kept; the file closed, the result noted
 pfclose php
         jsr fclosew
-        lda done                ; (nothing came: no name to put right, and
-        ora done + 1            ; the empty file goes under the one it has)
-        ora done + 2
-        beq +
+        plp
+        php
+        bcs +                   ; (failed: it goes, under the name it has)
         jsr pmcheck             ; (Multi-Punter: the name's type checked)
 +
         plp
