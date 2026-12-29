@@ -78,7 +78,13 @@ s_hint  +hintraw
         bcc homeis
 +       lda #0
         sta fbset
-        jsr walk                ; the drives
+        lda #2                  ; the drives: each one's own folders first (a
+        sta wmax                ; share's stu folder is there, and a USB stick
+        jsr walk                ; full of folders takes minutes), then deeper
+        bcc homeis
+        lda #MAXD
+        sta wmax
+        jsr walk
         bcc homeis
         lda fbset               ; none of this build's: a folder with
         beq +                   ; another version's .ovl, if one was seen
@@ -224,7 +230,7 @@ wvisit  jsr wshow                ; (on the start-up screen: where)
         bcs +
         jmp wfound
 +       lda depth
-        cmp #MAXD
+        cmp wmax
         bcs wback
         jsr cdto                ; (a failed CHANGE_DIR may have moved)
         bcs wback
@@ -561,6 +567,7 @@ ovlmine jsr ovlopen
 ++      rts
 
 depth   !byte 0
+wmax    !byte 0                 ; how deep this look goes
 lvln    !fill MAXD + 1, 0
 lvli    !fill MAXD + 1, 0
 pstack  !fill MAXD * NAMEL, 0
