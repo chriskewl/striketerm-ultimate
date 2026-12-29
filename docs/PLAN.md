@@ -583,10 +583,13 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    all of 9600 baud's 960 characters a second now (petfast.asm; checked a
    byte at a time against the KERNAL's way by tools/petsim/sim.py). To do:
    ANSI at 1 MHz (about 300: acpop, acolors, acell).
-   The modems (Dec 29): Starlight (.251) the UP9600: works with the turbo
-   too, PETSCII and ANSI; Gold (.250) the PET one (normal, 300); the stock
-   C64 with the U2+ (.182) the Zimodem "56K": UP9600 wiring found, silent at
-   9600, 4800, 2400, 1200, 300: another speed (57600?).
+   The modems (Dec 29): Starlight (.251) the UP9600, WiModem 7.00, at
+   9600: works with the turbo too, PETSCII and ANSI. Gold (.250) the PET one,
+   WiModem 5.11, no UP9600: left at 2400, not saved (300 after power off).
+   The stock C64 with the U2+ (.182) the Zimodem: C64Net 3.7.1, at 57600.
+   Normal mode measured (tools/modemtest/labn.asm, ATI compared, nothing
+   lost): 1 MHz, screen on: to 4800 (a bit an interrupt, looked at early);
+   screen off: 9600; turbo, screen on: 19200, 38400, 57600.
    The boards that ship (0.5, Chris to say): no copies "by modem": with no
    Ultimate every board by modem; Taco Pronto 80 (2128) and Modem Commands
    added; RetroBBS didn't answer Dec 29.

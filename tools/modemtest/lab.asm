@@ -19,22 +19,22 @@ BUF     = $5000                 ; to $cfff
         !byte 0
 +       !word 0
         * = 2061
+        jsr labmsg
         lda #$36                ; (BASIC out: RAM to $cfff)
         sta $01
         lda #0
         sta FLG
         sta SPD
         sta $d020
+        sta $d021
         sta PTR
         lda #>BUF
         sta PTR + 1
         lda #6
         sta MCR
-        lda $d011
-        and #$ef
-        sta $d011
         jsr setup
-loop    lda MCR
+loop    jsr labbeat
+        lda MCR
         sta $dd01
         lda FLG
         beq loop
@@ -209,6 +209,7 @@ plin    ldx #30
 px      ldx #0
         rts
 
+!source "labmsg.asm"
 bits    !word 101, 410, 820, 3283
 lin     !byte 30, 116, 232, 228
 lin4    !byte 1, 1, 1, 4
