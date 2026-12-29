@@ -139,6 +139,11 @@ upwait  clc
 ; upfind: the modem looked for, AT at each speed, the last one that worked
 ; first; carry set if none answers
 upfind  jsr upset
+        lda #0                  ; DTR off a moment: a call still on from
+        sta $dd01               ; before (STU started again) hung up
+        lda #20
+        jsr upwait
+        jsr upgo
         lda #4
         sta uptry
 upf1    jsr upat
@@ -202,7 +207,6 @@ uplin4  !byte 1, 1, 1, 4        ; so many times so many
 upbit   !word 105, 425, 851, 3408, 101, 410, 820, 3283
 t_upnm  !raw "UP9600 at      baud", 0
 t_upsp  !raw "960024001200300 "
-t_upno  !raw "The modem doesn't answer.", 0
 
 ; what stays, in three free places: the input buffer, the bytes after the
 ; KERNAL's screen variables, the cassette buffer's end

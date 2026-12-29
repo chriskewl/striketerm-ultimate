@@ -51,7 +51,8 @@ mnr     ldx mwp                 ; (a UP9600's come here too)
         txa
         sec
         sbc mrp
-        cmp #224                ; nearly full: RTS off, the modem waits
+        cmp #96                 ; filling: RTS off, the modem waits (it can
+                                ; send what it has queued first: 128 or so)
         bcc +
         lda #$01
 mnc     sta $de02

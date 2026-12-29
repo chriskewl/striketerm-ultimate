@@ -398,12 +398,17 @@ dmup    ldx #2                  ; modem.asm's ACIA places: the user port's
         +put 10, 2, DGREY, t_upat2
         jsr upfind
         bcc +
-        lda #<t_upno
+        lda #<t_noans
         sta dp
-        lda #>t_upno
+        lda #>t_noans
         sta dp + 1
         jmp dfail
-+       lda upspd               ; its speed shown
++       lda #<t_upin            ; set up for the call (not saved in it): it
+        ldy #>t_upin            ; waits for RTS, hangs up as DTR goes off
+        jsr mputs               ; (+++ can go to the board as typing)
+        lda #40
+        jsr upwait
+        lda upspd               ; its speed shown
         asl
         asl
         tax
@@ -428,7 +433,8 @@ updb    !byte 0
 upslo   !byte <(mnc - 1), <(mrc - 1), <(mfc - 1)
 upshi   !byte >(mnc - 1), >(mrc - 1), >(mfc - 1)
 upval   !byte $04, $06, $00
-t_upat2 !raw "Looking for the modem...", 0
+t_upin  !raw "AT&K1&D2", 13, 0
+t_upat2 !raw "Finding the modem...", 0
 !source "up9600.asm"
 
 ; mrecv0: the carrier looked at (mrecv, asked for none)
