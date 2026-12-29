@@ -24,3 +24,8 @@ On the start-up screen (GUI Standard v1.2, The logo and The pre-loader): in
 columns 0-7, rows 0-4; column 8 blank; the words beside it and the step lines
 from row 6 all start in column 9. Mockup: docs/mockups/start-screens.png (not
 approved yet).
+
+The build line beside it (Chris, Dec 29, 2026): test builds show
+"BUILD 12 2026-12-29 17:50", a public release only "2026-12-29 17:50". The
+build number is for us; the date and time tell two copies of one version apart
+(v0.45 was replaced after it was out). The number stays in the files.
