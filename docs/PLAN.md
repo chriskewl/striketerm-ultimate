@@ -572,7 +572,12 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    as a line of its own, UALIGN with the port's interrupt off (it ran the
    stack full). A WiModem doesn't look at DTR; +++ works. From another
    computer: tools/modemtest/lab.asm, lab.py, u2.py (the U2+'s REST API; the
-   paths are Claude's). Still to do: a download, 80 columns by eye, NTSC on a
+   paths are Claude's). Xmodem from WORD BBS (44,800 bytes)
+   by modem three times: the same as over the Gold's network, 150 bytes a
+   second to its 210; no byte late in the third (counted), 3 blocks tried
+   again in each (why isn't known: not late bytes). Reading the U2+'s memory
+   stops the C64 (a screen: a millisecond) and loses bytes: don't, while they
+   come in. Still to do: the other protocols, uploads, 80 columns by eye, NTSC on a
    real C64, CONFIG's Baud Rate (does nothing for a UP9600).
 3. Without an REU: no scrollback or whole-call save, parts read from disk as
    they're needed, fewer boards. The hardest: the board list, kept screens and
