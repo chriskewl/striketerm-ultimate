@@ -185,7 +185,10 @@ dmodem  ldx cfmodem
         lda (zd), y             ; stays low and no byte in starts one
         iny
         lda (zd), y
-dmgo    lda $a2                 ; a third of a second for what the modem
+dmgo    lda #<t_math            ; a call it's still on (a hang-up it didn't
+        ldy #>t_math            ; hear, STU started again): hung up, or it
+        jsr dputs               ; answers ERROR to every new one
+        lda $a2                 ; a third of a second for what the modem
         clc                     ; had waiting (a NO CARRIER from before),
         adc #20                 ; then it's dropped: not this call's
 -       cmp $a2
@@ -257,7 +260,7 @@ dmgo    lda $a2                 ; a third of a second for what the modem
         +put 16, 2, DGREY, t_dstop
         lda #<dbuf
         ldy #>dbuf
-        jsr mputs
+        jsr dputs
         lda #13
         jsr mput
         lda #0
@@ -342,10 +345,7 @@ dline   ldx dlen
         cmp #10
         bne +++
         inc mrp
-+++     lda bmsl                ; (a normal user port modem: no gaps now)
-        beq dconn
-        lda #11
-        sta UPGAP
++++
 dconn   jsr mrecv0              ; (the carrier: seen, so its going is a
         jmp dgood               ; hang-up)
 +       cmp #'N'
@@ -383,12 +383,38 @@ dfail   lda dp
         lda #LGREY
         sta pcl
         jsr prints
-        jmp waitlist
+        lda dnomo               ; (a user port modem that's not there)
+        beq +
+        lda cview
+        bne +
+        +put 14, 2, LGREY, t_noan2
++       jmp waitlist
+dnomo   !byte 0
+
+; dputs: mputs, a normal user port modem's with a moment after each
+; character for its echo
+dputs   sta zs
+        sty zs + 1
+        ldy #0
+-       lda (zs), y
+        beq ++
+        jsr mput
+        lda bmsl
+        beq +
+        lda $a2
+        clc
+        adc #2
+--      cmp $a2
+        bne --
++       iny
+        bne -
+++      rts
 
 ; swapgo: back from part 12 (the user port's modem: found or not)
 swapgo  lda #$ff
         sta ovcur
         lda UPV + 10
+        sta dnomo
         beq +
         lda #<t_noans
         sta dp
@@ -441,7 +467,7 @@ upzi    lda mwp
         sta mrp
         lda #<t_upati
         ldy #>t_upati
-        jsr mputs
+        jsr dputs
 upz1    lda $a2
         sta dt0
 -       ldx mrp
@@ -456,7 +482,7 @@ upz1    lda $a2
         beq upzr
         lda #<t_upf0
         ldy #>t_upf0
-        jsr mputs
+        jsr dputs
         jmp mquiet
 +       jsr mrget
         inc mrp
@@ -521,5 +547,6 @@ t_failed !raw "Could not connect:", 0
 t_nomdm !raw "No modem is set up.", 0
 t_nomdm2 !raw "CONFIG, Modem, Interface: which one.", 0
 t_noans !raw "No answer from the modem.", 0
+t_noan2 !raw "Its speed: 2400 at most (UP9600: 9600).", 0
 t_dstop !raw "RUN/STOP stops dialing.", 0
 t_atdt  !raw "ATDT"

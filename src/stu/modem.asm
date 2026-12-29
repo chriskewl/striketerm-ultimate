@@ -69,8 +69,7 @@ UPA     = $0200                 ; (89; + 0 a byte out, + 3 off, + 6 DCD)
 UPB     = $02a7                 ; (89)
 UPC     = $03c8                 ; (56)
 UPD     = $0267                 ; (16, the normal way's only)
-UPTHR   = UPB + $09             ; (updrv.asm's upthr, upgap)
-UPGAP   = UPA + $2b
+UPTHR   = UPB + $09             ; (updrv.asm's upthr)
 UPV     = $0259                 ; its numbers (updrv.asm; the KERNAL's file
                                 ; tables, not used)
 ; UREV: A's bits the other way round; X, Y kept

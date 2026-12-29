@@ -35,7 +35,7 @@ swapgo  ldx #2                  ; modem.asm's ACIA places: the user port's
         jmp swap
 +       lda #<t_upin            ; set up for the call (not saved in it): it's
         ldy #>t_upin            ; to wait for RTS
-        jsr mputs
+        jsr upsay
         jsr mquiet
         lda upspd               ; (its speed's place in t_upsp)
         ldx upway

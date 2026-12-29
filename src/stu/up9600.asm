@@ -8,8 +8,8 @@
 ; screen's own timing uses CIA 1's timer B.) The CPU must get to an
 ; interrupt within about 80 microseconds: the REU copies during a call go in
 ; short pieces (bars.asm's rgop).
-; A normal one: a bit an interrupt, both ways: to 4800 at 1 MHz, faster with
-; the turbo.
+; A normal one: a bit an interrupt, both ways: to 2400 at 1 MHz (4800's too
+; much with the bars' sprites on), faster with the turbo.
 ; Both: PB1 is RTS, PB2 DTR, PB4 DCD.
 ; by Chris Kewl
 
@@ -215,10 +215,10 @@ upfind  lda #0
         sta upspd
         lda #LATN               ; (how long an interrupt takes to look: more
         ldx cview               ; without the turbo, and it goes no faster
-        beq +                   ; than 4800)
+        beq +                   ; than 2400)
         lda #LATT
 +       sta uplat + 1
-        lda #4
+        lda #3
         cpx #0
         beq upf0
         lda #8
@@ -295,7 +295,7 @@ upwire  lda #$7f
 ; upat: AT sent, OK waited for
 upat    lda #<t_upat
         ldy #>t_upat
-        jsr mputs
+        jsr upsay
         lda #0
         sta uplast
         lda #50
@@ -325,6 +325,19 @@ upa1    ldx mrp
         jsr upwait
         clc
         rts
+; upsay: the text at A/Y to the modem, a moment after each character for
+; its echo (both ways at once is too much for the normal way at 1 MHz)
+upsay   sta zs
+        sty zs + 1
+        ldy #0
+-       lda (zs), y
+        beq +
+        jsr mput
+        lda #2
+        jsr upwait
+        iny
+        bne -
++       rts
 uplast  !byte 0                 ; how much of it's been seen
 t_upok  !raw 10, "OK", 13
 t_upat  !byte 13

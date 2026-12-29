@@ -171,22 +171,26 @@ nput    pha
         lda #$ff
         rol
         sta UPV + 7
-upgap   lda #26                 ; (UPGAP: 11 once it's connected; before,
-        sta UPV + 8             ; a modem's echo comes in between)
+        lda #10                 ; (the last, a one, lasts till the next
+        sta UPV + 8             ; start bit: the timer's off, no trouble to
+                                ; a modem's echo)
         lda #$11
         sta $dd0f
         rts
-        !if upgap + 1 != UPGAP { !error "UPGAP" }
 noff    lda UPV + 8             ; (the last one gone)
         bne noff
         lda #$7f
         sta $dd0d
         lda $dd0d
-        lda #0
+        lda #0                  ; (timer B: nstop's stopped it)
         sta $dd0e
-        sta $dd0f
         lda #$ad                ; (mns: lda again)
         sta mns
+        rts
+nstop   lda #0                  ; all sent: timer B stopped, and full
+        sta UPV + 8
+        lda #$10
+        sta $dd0f
         rts
         !if * > $0259 { !error "User port, normal: part A too long" }
         !fill $0259 - *, 0
@@ -211,9 +215,9 @@ upthr   cmp #14                 ; (UPTHR: upgo sets it)
         ora #$04
 ++      sta $dd00
         dec UPV + 8
-        bne +
-        lda #$10                ; (stopped, and full)
-        sta $dd0f
+        bmi ++                  ; (one interrupt in another, too much coming
+        bne +                   ; in at once: it can get past 0)
+++      jsr nstop
 +       txa
         lsr
         bcs nbit
