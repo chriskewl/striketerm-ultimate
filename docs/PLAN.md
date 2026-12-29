@@ -593,6 +593,16 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    9600 (commands, RetroCampus, hanging up); that modem's saved at 9600 now.
    To do: at 1 MHz on a real C64 (300 to 4800; in VICE 300 to 2400 fine, 4800
    not), 19200 and up in STU, the Zimodem at 57600.
+   Zimodem (C64Net WiFi Firmware 3.7.1, stock C64, as a UP9600 at 9600,
+   Dec 29): AT&K1 says OK and does nothing (its own F4, none, stays);
+   ATF0 is RTS/CTS and holds everything until RTS is back. dial.asm asks
+   ATI and sends ATF0 to a Zimodem only. Its DCD doesn't reach PB4 (ATS46
+   changes nothing): with no carrier ever seen, NO CARRIER as the last line
+   with 1.5 s of quiet after it ends the call (modem.asm, mrs). RetroCampus
+   PETSCII and ANSI and WORD BBS whole; hangup, redial, the board hanging up
+   (2.7 s) fine. RetroBBS: lu4fbu.ddns.net:6400 answers plain PETSCII up to
+   its login (INS/DEL pressed when asked); jsanchez.ddns.net:6400 wants
+   Turbo56K and hangs up.
    Normal mode measured (tools/modemtest/labn.asm, ATI compared, nothing
    lost): 1 MHz, screen on: to 4800 (a bit an interrupt, looked at early);
    screen off: 9600; turbo, screen on: 19200, 38400, 57600.
