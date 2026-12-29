@@ -43,6 +43,8 @@ D018_UI   = $0c                 ; screen $c000, font $f000
 
 !source "../modules/stmapi.asm" ; (the module API: MSLOT, MBUF, STMSET ...)
 OVL     = $8600                 ; overlays run here (ANSI's background
+UPIMG   = OVL + $718            ; part 0's free end: the user port's modem
+                                ; drivers (updrv.asm)
 PFAST   = OVL + $580            ; PETSCII at 1 MHz (petfast.asm), ovcur OVFAST
 OVFAST  = $fe                   ; while it's there
 OVLEND  = $8f00                 ; sprites' room, BGSPR; up to MBUF)
@@ -2750,7 +2752,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 12                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 13                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page, the call (dial),
@@ -3339,5 +3341,5 @@ TAILEND = $9800                 ; (the loader's buffers: it brings no more in)
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)
-        !if $8000 + OVLPARTS * (OVLEND - OVL) > SVREU { !error "stu.ovl's parts run into the saver's copy in the REU (SVREU)" }
+        !if $8000 + (OVLPARTS - 1) * (OVLEND - OVL) + $400 > SVREU { !error "stu.ovl's parts run into the saver's copy in the REU (SVREU)" }
         !ifndef UPTEST { !if end_of_program > STMSET { !error "the program runs into the module area (STMSET, MSLOT)" } }

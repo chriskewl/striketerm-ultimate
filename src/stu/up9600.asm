@@ -1,54 +1,87 @@
-; StrikeTerm Ultimate - a UP9600 modem on the user port: set up by the call
-; (dial.asm, part 10 of stu.ovl), which copies the code below that stays for
-; the call into free low memory. A byte comes in by CIA 2's serial port:
+; StrikeTerm Ultimate - a modem on the user port, a UP9600 or a normal one:
+; found and set up by the call (dial.asm, part 10 of stu.ovl); what stays
+; for the call is updrv.asm's.
+; A UP9600: a byte comes in by CIA 2's serial port:
 ; FLAG (the start bit's edge) starts timer B, whose pulses on PB7 clock the 8
 ; bits in, and the port's interrupt says the byte's there. Out by CIA 1's
 ; (timer A its speed), a start bit, 8 bits and ones in two writes. (The
-; screen's own timing uses CIA 1's timer B.) PB1 is RTS, PB2 DTR, PB4 DCD.
-; The CPU must get to an interrupt within about 80 microseconds: the REU
-; copies during a call go in short pieces (bars.asm's rgop).
+; screen's own timing uses CIA 1's timer B.) The CPU must get to an
+; interrupt within about 80 microseconds: the REU copies during a call go in
+; short pieces (bars.asm's rgop).
+; A normal one: a bit an interrupt, both ways: to 4800 at 1 MHz, faster with
+; the turbo.
+; Both: PB1 is RTS, PB2 DTR, PB4 DCD.
 ; by Chris Kewl
 
-; upset: the code to its place, both CIAs at speed upspd
-upset   ldx #upae - upas - 1
--       lda upa, x
-        sta UPA, x
+; upload: driver X (0 UP9600, 234 normal) from the REU to its places
+upload  lda #$7f                ; (the other one quiet)
+        sta $dd0d
+        lda $dd0d
+        lda #>(UPIMG - OVL + $8000)
+        sta REUADR + 1
+        txa
+        clc
+        adc #<(UPIMG - OVL)
+        sta REUADR
+        bcc +
+        inc REUADR + 1
++       lda #0
+        sta REUADR + 2
+        sta REUCTL
+        sta REULEN + 1
+        ldx #3
+-       lda uplolo, x
+        sta REUC64
+        lda uplohi, x
+        sta REUC64 + 1
+        lda uplole, x
+        sta REULEN
+        lda #$91
+        sta REUCMD
         dex
         bpl -
-        ldx #upbe - upbs - 1
--       lda upb, x
-        sta UPB, x
-        dex
-        bpl -
-        ldx #upce - upcs - 1
--       lda upc, x
-        sta UPC, x
-        dex
-        bpl -
-; upgo: at speed upspd (0 9600, 1 2400, 2 1200, 3 300), the ring empty
+        rts
+uplolo  !byte <UPD, <UPC, <UPB, <UPA
+uplohi  !byte >UPD, >UPC, >UPB, >UPA
+uplole  !byte 16, 56, 89, 89
+
+; upgo: upway's driver at speed upspd, the ring empty
 upgo    sei
         lda #0
         sta mon
+        sta UPV + 8
+        sta UPV + 9
+        sta UPV + 12
+        sta $dd0e
+        sta $dd0f
         lda #$7f
         sta $dd0d
         lda $dd0d
         ldx upspd
-        lda uplins, x
-        sta uln + 1
+        lda upway
+        beq +
+        txa                     ; (a normal one's speeds: after them)
+        clc
+        adc #4
+        tax
++       lda uplins, x           ; (UP9600 only)
+        sta UPV + 6
         lda uplin4, x
-        sta uly + 1
+        sta UPV + 7
         txa
         asl
         ldx $02a6
         beq +
         clc
-        adc #8                  ; (PAL's)
+        adc #24                 ; (PAL's)
 +       tax
-        lda upbit, x            ; timer B: a bit
-        sta ubl + 1
+        lda upbit, x            ; a bit
+        sta UPV
+        sta $dd06               ; (normal: timer B, out)
         sta zd
         lda upbit + 1, x
-        sta ubh + 1
+        sta UPV + 1
+        sta $dd07
         sta zd + 1
         lsr                     ; CIA 1's timer A: twice a bit
         sta $dc05
@@ -64,12 +97,42 @@ upgo    sei
         tay
         txa
         sec
-        sbc #69
-        sta uxl + 1
-        sta $dd06
+        ldx upway
+        sbc uplat, x
+        sta UPV + 2
         tya
         sbc #0
-        sta uxh + 1
+        sta UPV + 3
+        lda #$06                ; RTS, DTR on
+        sta $dd01
+        lda upway
+        beq upgo9
+        lda #$06
+        sta $dd03
+        lda $dd00               ; PA2 the line, idle
+        ora #$04
+        sta $dd00
+        lda $dd02
+        ora #$04
+        sta $dd02
+        lda #$10                ; (timer B full, stopped)
+        sta $dd0f
+        lda #100                ; (timer B this near its end waited for:
+        ldx upspd               ; a bit out goes before one in is looked
+        cpx #3                  ; at, or it's late; less at 4800)
+        bne +
+        lda #30
++       ldx cview
+        beq +
+        lda #3
++       sta UPTHR
+        lda #$93                ; FLAG and both timers' interrupts
+        bne upgoon
+upgo9   lda #$86
+        sta $dd03
+        lda UPV + 2             ; timer B: the clock
+        sta $dd06
+        lda UPV + 3
         sta $dd07
         ldx #3                  ; CIA 2's timer A: when the ninth clock
 -       asl zd                  ; would come (8 bits after the first)
@@ -78,10 +141,10 @@ upgo    sei
         bne -
         lda zd
         clc
-        adc uxl + 1
+        adc UPV + 2
         sta zd
         lda zd + 1
-        adc uxh + 1
+        adc UPV + 3
         sta zd + 1
         lda zd
         clc
@@ -93,16 +156,14 @@ upgo    sei
         lda $dd02               ; PA2 let go: CIA 1's port has the line
         and #$fb
         sta $dd02
-        lda #$06                ; RTS, DTR on
-        sta $dd01
-        lda #$86
-        sta $dd03
         lda #$12
         sta $dd0f
         lda #$51
         sta $dc0e
         lda #$ff                ; the line idle
         sta $dc0c
+        lda #$98                ; FLAG and the port's interrupts
+upgoon  pha
         lda #0
         sta mrp
         sta mwp
@@ -115,15 +176,19 @@ upgo    sei
         sta $0318
         lda #>cvnmi
         sta $0319
-        lda #$4c                ; cvnmi: a jump (moff puts it back)
-        sta cvnmi
-        lda #<ustart
-        sta cvnmi + 1
-        lda #>ustart
-        sta cvnmi + 2
-        lda #$c0                ; ($40: a UP9600)
+        ldx #0                  ; a UP9600: cvnmi a jump (moff puts it
+        lda upway               ; back); normal: mns (the driver's off does)
+        beq +
+        ldx #mns - cvnmi
++       lda #$4c
+        sta cvnmi, x
+        lda #<UPB
+        sta cvnmi + 1, x
+        lda #>UPB
+        sta cvnmi + 2, x
+        lda #$c0                ; ($40: the user port, its bits turned)
         sta mon
-        lda #$98                ; FLAG and the port's interrupts
+        pla
         sta $dd0d
         cli
         lda #2
@@ -134,38 +199,95 @@ upwait  clc
         bne -
         rts
 
-; upfind: the modem looked for, AT at each speed, the last one that worked
-; first; carry set if none answers
-upfind  jsr upset
+; upfind: the modem looked for: a UP9600 if its extra wires are there, then
+; the normal way; carry set if none answers
+upfind  lda #0
+        sta upway
+        jsr upwire
+        beq +
+        lda #4
+        jsr upf0
+        bcc upfr
++       lda #1
+        sta upway
+        lda #0
+        sta upspd
+        lda #LATN               ; (how long an interrupt takes to look: more
+        ldx cview               ; without the turbo, and it goes no faster
+        beq +                   ; than 4800)
+        lda #LATT
++       sta uplat + 1
+        lda #4
+        cpx #0
+        beq upf0
         lda #8
+; upf0: AT at each of A speeds; carry set if none answers
+upf0    sta upn
+        asl
         sta uptry
-upf1    lda uptry               ; each speed again, if something's there: a
-        cmp #5                  ; call still on from before (STU started
-        bcs +                   ; again) hung up first
-        lda ufl + 1             ; ($9a or so once a byte's come)
+        ldx upway
+        beq +
+        ldx #234
++       jsr upload
+        lda #0
+        sta UPV + 5             ; (nothing's come yet)
+        jsr upgo
+upf1    lda upn                 ; each speed again, if something's there: a
+        cmp uptry               ; call still on from before (STU started
+        bcc +                   ; again) hung up first
+        lda UPV + 5             ; (a byte's come)
         sec
-        beq ++++
+        beq upfr
         jsr mhang
         jsr upgo
         jsr mquiet
 +       jsr upat
-        bcc +
+        bcc upfr
         jsr upat
-        bcc +
+        bcc upfr
         inc upspd
-        ldx upspd
-        cpx #4
-        bcc ++
+        lda upspd
+        cmp upn
+        bcc +
         lda #0
         sta upspd
-++      jsr upgo
++       jsr upgo
         dec uptry
         bne upf1
         sec
-+
-++++    rts
+upfr    rts
 uptry   !byte 0
 upspd   !byte 0
+upn     !byte 0
+upway   !byte 0                 ; 0 a UP9600, 1 normal
+uplat   !byte 69, 0
+LATN    = 105
+LATT    = 10
+
+; upwire: Z clear if PB7 clocks CIA 2's serial port (a UP9600's wires)
+upwire  lda #$7f
+        sta $dd0d
+        lda #0
+        sta $dd0e
+        sta $dd0f
+        lda #$80
+        sta $dd01
+        sta $dd03
+        lda $dd0d
+        ldx #8
+-       lda #0
+        sta $dd01
+        lda $d012               ; (time for it, with the turbo)
+        lda $d012
+        lda #$80
+        sta $dd01
+        lda $d012
+        lda $d012
+        dex
+        bne -
+        lda $dd0d
+        and #$08
+        rts
 
 ; upat: AT sent, OK waited for
 upat    lda #<t_upat
@@ -186,6 +308,7 @@ upa1    ldx mrp
         sec
         rts
 +       inc mrp
+        inc UPV + 5             ; (something's there)
         jsr mrget
         ldx uplast              ; (as a line of its own: a board's text has
         cmp t_upok, x           ; its books)
@@ -204,148 +327,9 @@ t_upok  !raw 10, "OK", 13
 t_upat  !byte 13
         !raw "AT", 13, 0
 
+; 9600 2400 1200 300, then the normal way's: 2400 1200 300 4800, and with
+; the turbo 9600 19200 38400 57600
 uplins  !byte 30, 116, 232, 228 ; 17 bits and a bit, in raster lines:
 uplin4  !byte 1, 1, 1, 4        ; so many times so many
-;             9600 2400 1200 300, NTSC then PAL
-upbit   !word 105, 425, 851, 3408, 101, 410, 820, 3283
-t_upnm  !raw "UP9600 at      baud", 0
-t_upsp  !raw "960024001200300 "
-
-; what stays, in three free places: the input buffer, the bytes after the
-; KERNAL's screen variables, the cassette buffer's end
-upa
-        !pseudopc UPA {
-upas    jmp uput
-        jmp uoff
-        jmp udcd
-; urgo (+ 9, rgop): not right before one of the VIC's own stops (43
-; cycles a text row): with a REU piece on top of it a byte would be late
-urgo    lda $d012
-        and #7
-        beq +
-        cmp #4
-        bcc urgo
-+       rts
-; udcd: mst's carrier from PB4: there's one while it isn't what it was
-; before the call (udn, dial.asm), whichever way round a modem has it. (It
-; can change a while after CONNECT.)
-udcd    ldx #0
-        lda $dd01
-        and #$10
-udn     cmp #$ff
-        bne +
-        ldx #$20
-+       stx mst
-        rts
-; uput: A out; X, Y kept
-uput    stx uxs + 1
-        jsr UREV                ; (it sends bit 7 first)
-        lsr                     ; the start bit, bits 0-6
-        tax
-        lda #$ff                ; bit 7, ones
-        ror
-        php
-        sei
-        stx $dc0c
-        nop
-        nop
-        nop
-        nop
-        nop
-        sta $dc0c
-        plp
-        sty uly2 + 1
-uly     ldy #1
-uln     ldx #0                  ; gone in 17 bits: so many lines
---      lda $d012
--       cmp $d012
-        beq -
-        dex
-        bne --
-        dey
-        bne uln
-uly2    ldy #0
-uxs     ldx #0
-        rts
-        !if * > $0259 { !error "UP9600: part A too long" }
-upae
-        }
-upb
-        !pseudopc UPB {
-; the NMI: cvnmi jumps to ustart or uin, whichever's next. A start bit:
-; the clock on
-upbs
-ustart  pha
-        lda $01
-        pha
-        lda #$35                ; (the I/O chips in, whatever was mapped)
-        sta $01
-        lda #$13
-        sta $dd0f
-        lda #$19
-        sta $dd0e
-ubl     lda #0
-        sta $dd06
-ubh     lda #0
-        sta $dd07
-        lda #<uin
-        sta cvnmi + 1
-        lda #$10                ; (the bits' own edges: not now)
-        sta $dd0d
-        lda $dd0d
-        pla
-        sta $01
-        pla
-        rti
-; a byte's in: the clock stopped, at once (a bit's time for that)
-uin     pha
-        lda $01
-        pha
-        lda #$35
-        sta $01
-        lda #$12
-        sta $dd0f
-        lda $dd0d
-        sta ufl + 1
-        jmp UPC
-; uoff: both CIAs let go
-uoff    lda #$7f
-        sta $dd0d
-        lda $dd0d
-        lda #0
-        sta $dd0f
-        sta $dc0e
-        rts
-        !if * > $0300 { !error "UP9600: part B too long" }
-upbe
-        }
-upc
-        !pseudopc UPC {
-upcs    pla                     ; (X on the stack too, as cvnmi has it)
-        sta u01 + 1
-        txa
-        pha
-u01     lda #0
-        pha
-        lda #$08
-        sta $dd0e
-uxl     lda #0
-        sta $dd06
-uxh     lda #0
-        sta $dd07
-        lda $dd0c               ; the byte
-        pha
-ufl     lda #0                  ; late (a ninth clock may have gone), or
-        and #$09                ; early (RESTORE)
-        cmp #$08
-        beq +
-        jsr UALIGN
-+       lda #<ustart            ; start bits again: the next byte's can cut
-        sta cvnmi + 1           ; in from here on
-        lda #$98
-        sta $dd0d
-        pla
-        jmp mnr                 ; into the ring
-        !if * > $0400 { !error "UP9600: part C too long" }
-upce
-        }
+upbit   !word 105, 425, 851, 3408, 425, 851, 3408, 212, 105, 52, 26, 17
+        !word 101, 410, 820, 3283, 410, 820, 3283, 204, 102, 50, 25, 16

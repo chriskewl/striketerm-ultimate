@@ -751,6 +751,6 @@ t_cshow !raw "Show", 0
 t_crts  !raw "RTS/CTS", 0
 t_cde00 !raw "ACIA at $DE00", 0
 t_cdf80 !raw "ACIA at $DF80", 0
-t_cup96 !raw "UP9600", 0
+t_cup96 !raw "User Port", 0
 
 !source "keycaps.asm"

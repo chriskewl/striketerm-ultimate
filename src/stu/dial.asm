@@ -5,6 +5,8 @@
 ; The modem's code that stays during the call is modem.asm (resident)
 ; by Chris Kewl
 
+swap    jsr partload            ; (OVL + 5, in part 12 too: it's that part's
+        jmp swapgo              ; swapgo that this comes back to)
 dial    lda #$ff
         sta ovcur
         jsr cls
@@ -122,7 +124,8 @@ dmodem  ldx cfmodem
         jmp waitlist
 +       cpx #3
         bne +
-        jmp dmup
+        lda #12                 ; (the user port: usrmodem.asm)
+        jmp swap
 +       lda #$09                ; (as they are for an ACIA)
         sta mrc - 1
         lda #$02
@@ -328,7 +331,11 @@ dline   ldx dlen
         cmp #10
         bne +++
         inc mrp
-+++     jsr mrecv0              ; (the carrier: seen, so its going is a
++++     lda bmsl                ; (a normal user port modem: no gaps now)
+        beq dconn
+        lda #11
+        sta UPGAP
+dconn   jsr mrecv0              ; (the carrier: seen, so its going is a
         jmp dgood               ; hang-up)
 +       cmp #'N'
         beq +
@@ -367,49 +374,37 @@ dfail   lda dp
         jsr prints
         jmp waitlist
 
-; dmup: a UP9600 on the user port: found first (AT at each speed)
-dmup    ldx #2                  ; modem.asm's ACIA places: the user port's
--       lda upslo, x            ; RTS and DTR
-        sta zs
-        lda upshi, x
-        sta zs + 1
-        lda upval, x
-        ldy #0
-        sta (zs), y
-        ldy #2
-        lda #$01
-        sta (zs), y
-        iny
-        lda #$dd
-        sta (zs), y
-        dex
-        bpl -
-        lda #$01                ; (its status, read as it hangs up)
-        sta mfs + 1
-        lda #$dd
-        sta mfs + 2
-        +put 10, 2, DGREY, t_upat2
-        jsr upfind
-        bcc +
+; swapgo: back from part 12 (the user port's modem: found or not)
+swapgo  lda #$ff
+        sta ovcur
+        lda UPV + 10
+        beq +
         lda #<t_noans
         sta dp
         lda #>t_noans
         sta dp + 1
         jmp dfail
-+       lda #<t_upin            ; set up for the call (not saved in it): it's
-        ldy #>t_upin            ; to wait for RTS
-        jsr mputs
-        jsr mquiet
-        lda upspd               ; its speed shown
++       lda UPV + 11            ; its speed shown
+        cmp #4
+        bcc +
+        inc bmsl
+        ldx #5
+-       lda t_upnn, x
+        sta t_upnm, x
+        dex
+        bpl -
++       lda UPV + 11
+        sta zd
         asl
         asl
+        adc zd
         tax
         ldy #0
 -       lda t_upsp, x
         sta t_upnm + 10, y
         inx
         iny
-        cpy #4
+        cpy #5
         bne -
         lda #6                  ; flow control: RTS off, or left on
         ldx cfmflow
@@ -419,16 +414,12 @@ dmup    ldx #2                  ; modem.asm's ACIA places: the user port's
         +put 10, 2, DGREY, t_upnm
         lda $dd01               ; (PB4 with no carrier)
         and #$10
-        sta udn + 1
+        sta UPV + 4
         jmp dmgo
-upslo   !byte <(mnc - 1), <(mrc - 1), <(mfc - 1)
-upshi   !byte >(mnc - 1), >(mrc - 1), >(mfc - 1)
-upval   !byte $04, $06, $00
-t_upin  !raw "AT&K1", 13, 0 ; (alone: a WiModem
-                                ; told &K1&D2 says OK and turns &K off; and DTR
-                                ; does nothing to one, &D2 or not)
-t_upat2 !raw "Finding modem...", 0
-!source "up9600.asm"
+t_upnm  !raw "UP9600 at       baud", 0
+t_upsp  !raw "9600 2400 1200 300  2400 1200 300  4800 9600 192003840057600"
+bmsl    !byte 0                 ; 1: a normal user port modem
+t_upnn  !raw "Normal"
 
 ; mrecv0: the carrier looked at (mrecv, asked for none)
 mrecv0  lda #<dlbuf
@@ -451,10 +442,9 @@ dbaud   !byte $1f, $1e, $1c, $18 ; 38400, 19200, 9600, 2400
 dt0     !byte 0
 dtl     !byte 0
 dlen    !byte 0
-; the command and the modem's line: over up9600.asm's copies, once they're
-; in place (dial has the part read again for the next call)
-dbuf    = upa
-dlbuf   = upa + 84
+; the command and the modem's line: OVL's end
+dbuf    = OVLEND - 230
+dlbuf   = dbuf + 84
 
 t_connt !raw "Connecting", 0
 t_calling !raw "Calling", 0

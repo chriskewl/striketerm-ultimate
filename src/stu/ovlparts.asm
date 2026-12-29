@@ -26,6 +26,7 @@
 ;   10    $da00  the call (dial.asm: the         OVL
 ;                network, the modem)
 ;   11    $e300  the session page               OVL
+;   12    $ec00  the user port's modem          OVL ($400 at most: SVREU)
 ; (part 8 has the Status Bar Editor too, at OVL + $400)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
 
@@ -33,7 +34,7 @@
 !source "macros.asm"
 
         * = OVL
-        !if PART = 11 {
+        !if PART >= 11 {
         jmp sespag_             ; (the session page)
         } else {
         !if PART = 10 {
@@ -68,6 +69,10 @@
         }
         !word end_of_program    ; (PARTID: the build this file belongs to)
 
+        !if PART = 12 {
+sespag_
+!source "usrmodem.asm"
+        } else {
         !if PART = 11 {
         jmp sestim_             ; (OVL + 5, 8, 11: the parts of it)
         jmp caplin_
@@ -703,14 +708,21 @@ pghelp2
         }                       ; (all but the fonts)
         }                       ; (all but the call)
         }                       ; (all but the session page)
+        }                       ; (all but the user port's modem)
 
+        !if PART = 0 {          ; (About's: the user port's modem drivers)
+        !if * > UPIMG { !error "About runs into the modem drivers (UPIMG)" }
+        !fill UPIMG - *, 0
+!source "updrv.asm"
+        }
         !if PART = 1 {          ; (Help's free end: PETSCII at 1 MHz)
         !if * > PFAST { !error "Help runs into PETSCII at 1 MHz (PFAST)" }
         !fill PFAST - *, 0
 !source "petfast.asm"
         }
 pgend
+        !if PART = 12 { !if pgend - OVL > $400 { !error "the user port's part runs into SVREU" } }
         !if pgend - OVL > OVLEND - OVL { !error "a part of stu.ovl is too big for OVL" }
-        !if PART < 11 {        ; (all but the last padded: each OVL's size)
+        !if PART < 12 {        ; (all but the last padded: each OVL's size)
         !fill OVLEND - pgend, 0
         }

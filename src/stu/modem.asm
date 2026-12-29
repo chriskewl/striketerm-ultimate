@@ -53,10 +53,10 @@ mnr     ldx mwp                 ; (a UP9600's come here too)
         sbc mrp
         cmp #96                 ; filling: RTS off, the modem waits (it can
                                 ; send what it has queued first: 128 or so)
-        bcc +
+        bcc mnout
         lda #$01
 mnc     sta $de02
-+       pla
+mnout   pla
         sta $01
         pla
         tax
@@ -68,6 +68,11 @@ mnret   rti
 UPA     = $0200                 ; (89; + 0 a byte out, + 3 off, + 6 DCD)
 UPB     = $02a7                 ; (89)
 UPC     = $03c8                 ; (56)
+UPD     = $0267                 ; (16, the normal way's only)
+UPTHR   = UPB + $09             ; (updrv.asm's upthr, upgap)
+UPGAP   = UPA + $2b
+UPV     = $0259                 ; its numbers (updrv.asm; the KERNAL's file
+                                ; tables, not used)
 ; UREV: A's bits the other way round; X, Y kept
 UREV    sta urv
         lda #1

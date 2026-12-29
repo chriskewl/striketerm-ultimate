@@ -587,6 +587,12 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    9600: works with the turbo too, PETSCII and ANSI. Gold (.250) the PET one,
    WiModem 5.11, no UP9600: left at 2400, not saved (300 after power off).
    The stock C64 with the U2+ (.182) the Zimodem: C64Net 3.7.1, at 57600.
+   Normal modems are in STU (Dec 29): CONFIG's Interface "User Port": the
+   wires looked at, UP9600 or normal (usrmodem.asm, up9600.asm: part 12;
+   what stays, updrv.asm: part 0's end). Tried on the Gold with the turbo at
+   9600 (commands, RetroCampus, hanging up); that modem's saved at 9600 now.
+   To do: at 1 MHz on a real C64 (300 to 4800; in VICE 300 to 2400 fine, 4800
+   not), 19200 and up in STU, the Zimodem at 57600.
    Normal mode measured (tools/modemtest/labn.asm, ATI compared, nothing
    lost): 1 MHz, screen on: to 4800 (a bit an interrupt, looked at early);
    screen off: 9600; turbo, screen on: 19200, 38400, 57600.
