@@ -248,7 +248,7 @@ mssecs  lda #10
         sta num + 1
         sta num + 2
         jsr numstr
-        lda #13
+        lda #14
         sta pcolm
         lda #<numtxt
         ldy #>numtxt

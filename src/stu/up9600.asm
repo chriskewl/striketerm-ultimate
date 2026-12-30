@@ -213,7 +213,8 @@ upfind  lda #0
         beq *+5
         lda upprf, x
         ldx #4
-        jsr uplst
+        jsr uplst               ; (modem.asm)
+        sta upspd
         lda #4
         jsr upf0
         bcs *+3
@@ -226,15 +227,14 @@ upfind  lda #0
 +       lda #1
         sta upway
         lda #LATN               ; (how long an interrupt takes to look: more
-        ldx cview               ; without the turbo, and it goes no faster
-        beq +                   ; than 2400)
-        lda #LATT
-+       sta uplat + 1
-        lda #3
-        cpx #0
+        ldy #3                  ; without the turbo, and it goes no faster
+        ldx cview               ; than 2400)
         beq +
-        lda #8
-+       pha
+        lda #LATT
+        ldy #8
++       sta uplat + 1
+        tya
+        pha
         tax
         lda UPV + 11            ; (the one picked, or the last call's first)
         sec
@@ -243,6 +243,7 @@ upfind  lda #0
         beq *+5
         lda upprn, y
         jsr uplst
+        sta upspd
         pla
 ; upf0: AT at each of A speeds; carry set if none answers
 upf0    sta upn
@@ -293,13 +294,6 @@ upf1    jsr GETIN               ; <- or RUN/STOP (or upret): that's enough
         bne upf1
         sec
 upfr    rts
-; uplst: speed A to start with, if it's one of X; else the first
-uplst   stx upspd
-        cmp upspd
-        bcc +
-        lda #0
-+       sta upspd
-        rts
 upstop  !byte 0                 ; 1: stopped by a key
 upret   !byte 0                 ; (RETURN too, for a box with Cancel)
 uptry   !byte 0

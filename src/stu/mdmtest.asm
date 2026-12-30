@@ -57,7 +57,7 @@ mtuser  ldx #1                  ; the user port's
         ldx #2
         jsr mtstep
         jsr upfind
-        bcc mtwhat
+        bcc mtwkeep
         lda upstop
         beq mtnone
 mtstop  jsr mtoff
@@ -76,6 +76,9 @@ mtnone  jsr mtoff
 +       lda #0
         beq mtback
 
+mtwkeep lda upspd               ; (the next call tries it first)
+        ldx upway
+        jsr upkeep
 mtwhat  ldx #3
         jsr mtstep
         lda mtset               ; (Modem Setup goes on with it open)

@@ -811,3 +811,11 @@ and Punter up, compared byte for byte; Cancel with Zmodem and Xmodem-1K. Cancel 
 (it waited for a quiet line: a fast one never was), and what's still on its way is let go
 (lquiet). C= F3's Back goes to the board. To do: by modem with these pages; at 1 MHz; Help
 from here; the call's time on the top bar stands still during a transfer.
+
+## Chris tried Modem Setup on the Gold (Dec 30): it works
+His WiFi password typed on the C64, saved; a wrong one gives Not Connected. His changes: "Seconds: 30";
+Cancel there has the Joining box too, till the saved network is back (it showed "(IP unset)", an
+address starts with 1-9 now). The speed found is kept for the next search (upkeep), 9600 first
+when nothing's known: Modem Setup 8 s, was 15. The speed on the top bar: dspeed (dial.asm), isroom
+(cview.asm), First and Last Row too; not on the side bars. Not tried: Cancel on the real modem after this
+change; joining with the Zimodem.

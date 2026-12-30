@@ -92,7 +92,8 @@ waitlist
 +       lda RXBUF
         sta sock
 ; dgood: the call is on
-dgood   lda #1
+dgood   jsr dspeed
+        lda #1
         sta online
         sta haveterm
         sta sreset              ; (the status bar's time from 0)
@@ -443,6 +444,48 @@ t_upnm  !raw "UP9600 at       baud", 0
 t_upsp  !raw "9600 2400 1200 300  2400 1200 300  4800 9600 192003840057600"
 bmsl    !byte 0                 ; 1: a normal user port modem
 t_upnn  !raw "Normal"
+
+; dspeed: ispd = the call's speed for the bars, "9600 bps" (ispn: where its
+; " bps" is); nothing for the network at full speed
+dspeed  lda #0
+        sta ispd
+        lda bmodem
+        bne +
+        ldx cfthr               ; (Baud Rate slows it down)
+        bne dspc
+        rts
++       lda UPV + 11
+        ldx cfcon
+        cpx #3
+        bcs +
+        ldx cfspd               ; (an ACIA: Config's)
+dspc    lda dspt, x
++       sta zd                  ; * 5
+        asl
+        asl
+        adc zd
+        tax
+        ldy #0
+-       lda t_upsp, x
+        cmp #' '
+        beq +
+        sta ispd, y
+        inx
+        iny
+        cpy #5
+        bne -
++       sty ispn
+        ldx #0
+-       lda t_dbps, x
+        sta ispd, y
+        inx
+        iny
+        cpx #5
+        bne -
+        inc idirty
+        rts
+dspt    !byte 10, 10, 9, 0, 1, 2, 3 ; (Baud Rate's place in t_upsp)
+t_dbps  !raw " bps", 0
 
 ; upzi: a Zimodem? ATI tells. Its firmware says OK to AT&K1 and does nothing:
 ; it's ATF0 that has it wait for RTS (asked first, as F0 may be something else

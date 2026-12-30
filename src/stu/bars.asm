@@ -762,6 +762,7 @@ rwdraw  lda #0
         jsr rwtext
         lda #' '
         jsr rwch
+        jsr rwspeed
         lda #24
         jsr rwfil
         lda capt
@@ -867,6 +868,37 @@ rwline  sta rwr
 +       lda #' '
         jmp rwch
 ; rwfil: spaces, not reversed, up to column A (twice that in 80 columns)
+; (rwspeed: the call's speed after the board's name, if there's room to 24)
+rwspeed ldx ispd
+        beq ++
+        ldx ispn
+        lda #' '
+        sta ispd, x
+        lda rwx
+        clc
+        adc ispn
+        adc #6
+        ldy amode
+        bne +
+        cmp #25
+        bcc +
+        sbc #4
+        cmp #25
+        bcs ++
+        lda #0
+        sta ispd, x
++       lda rwv
+        pha
+        lda #0
+        sta rwv
+        lda #' '
+        jsr rwch
+        lda #<ispd
+        ldy #>ispd
+        jsr rwtextz
+        pla
+        sta rwv
+++      rts
 rwfil   ldx amode
         beq +
         asl

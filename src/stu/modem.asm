@@ -351,3 +351,22 @@ mrle    cmp #$0d                ; a line end? (Z)
 +       rts
 
 t_nocar !raw "NO CARRIER"
+
+; uplst: A = the user port's speed A to start the search with, if it's one of
+; X; else the first (9600, of the normal way's 8 with the turbo)
+uplst   stx num
+        cmp num
+        bcc +
+        lda #0
+        cpx #8
+        bcc +
+        lda #4
++       rts
+; upkeep: the speed that was found (A its place, X 0 a UP9600, 1 normal), for
+; the next search and the bars
+upkeep  cpx #0
+        beq +
+        clc
+        adc #4
++       sta UPV + 11
+        rts

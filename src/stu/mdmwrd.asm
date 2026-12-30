@@ -89,7 +89,7 @@ t_mslook !raw "Looking for Networks", 0
 t_msjoin !raw "Joining Network", 0
 t_mscan !raw "Cancel", 0
 t_mswait !raw "This can take half a minute.", 0
-t_msecs !raw "Seconds ", 0
+t_msecs !raw "Seconds: ", 0
 mp_ok   !raw "OK", 0
 mp_err  !raw "ERROR", 0
 mp_wi   !raw "WiModem", 0

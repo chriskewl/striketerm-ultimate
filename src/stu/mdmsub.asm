@@ -383,7 +383,8 @@ msunet  ldx #32
         sta mspw
         rts
 ; msip: Z clear if it has an address
-msip    lda msipa
-        beq +
-        cmp #'0'
-+       rts
+msip    lda msipa               ; (not "0.0.0.0", nor "(IP unset)")
+        cmp #'1'
+        lda #0
+        rol
+        rts

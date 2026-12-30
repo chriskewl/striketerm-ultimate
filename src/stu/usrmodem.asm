@@ -40,10 +40,7 @@ swapgo  ldx #2                  ; modem.asm's ACIA places: the user port's
         jsr mquiet
         lda upspd               ; (its speed's place in t_upsp)
         ldx upway
-        beq +
-        clc
-        adc #4
-+       sta UPV + 11
+        jsr upkeep
         lda #10
         jmp swap
 upslo   !byte <(mnc - 1), <(mrc - 1), <(mfc - 1)

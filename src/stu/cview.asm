@@ -663,12 +663,23 @@ iball
         stx tcol + 1
         stx tcol + 2
         stx tcol + 3
-        lda #96
-        sta cmax
+        jsr isroom              ; (with its speed after it, if it fits)
         ldx #0
         lda #<bname
         ldy #>bname
         jsr chip
+        lda isw
+        beq +
+        lda cx1                 ; the speed: in sprite 4 too, when it's free
+        clc
+        adc #4
+        sta sx
+        lda ism
+        sta sxmax
+        lda #<ispd
+        ldy #>ispd
+        jsr stxt
++
         ldx #7                  ; the places: normal, or looking back
         lda sbon
         beq +
@@ -690,11 +701,16 @@ iball
         lda #LRED               ; REC: sprite 4
         sta tcol + 4
         lda capt
-        beq +
+        beq isp4
         ldx #99
         lda #<t_rec
         ldy #>t_rec
         jsr chip
+        jmp +
+isp4    lda #128                ; (not capturing: it follows the name's)
+        sta tx + 4
+        lda tcol
+        sta tcol + 4
 +       jsr imode               ; the mode: sprite 5
         lda imcol, x
         sta tcol + 5
@@ -712,6 +728,64 @@ iball
         ldy #>stime
         jsr sbright
         jmp sdrawi
+; isroom: cmax, the name's room, isw the speed's width (0: no room for it),
+; ism where it ends: 120 pixels, or 96 with REC or SCROLL there. " bps" goes
+; first, then (with no REC) the name's end
+isroom  lda #96
+        sta cmax
+        sta ism
+        lda #0
+        sta isw
+        lda ispd
+        beq isr9
+        lda capt
+        ora sbon
+        bne +
+        lda #120
+        sta ism
++       ldx ispn
+        lda #' '
+        sta ispd, x
+        jsr isfit
+        bcc isr9
+        ldx ispn
+        lda #0
+        sta ispd, x
+        jsr isfit
+        bcc isr9
+        lda ism
+        cmp #120
+        beq +
+        lda #0
+        sta isw
+        rts
++       sec
+        sbc #4
+        sbc isw
+        cmp cmax
+        bcs isr9
+        sta cmax
+isr9    rts
+isfit   lda #<ispd              ; carry clear: the name and it fit in ism
+        ldy #>ispd
+        jsr swidth
+        lda sw
+        sta isw
+        lda #<bname
+        ldy #>bname
+        jsr swidth
+        lda sw
+        clc
+        adc isw
+        bcs +
+        adc #6
+        bcs +
+        cmp ism
++       rts
+isw     !byte 0
+ism     !byte 0
+ispn    !byte 0
+ispd    !fill 10, 0
 ; iscroll: looking back: sprites 4-7 one yellow highlight, flush right,
 ; "SCROLL: BACK n" (REC, the mode and the time come back with the screen)
 iscroll lda #YELLOW

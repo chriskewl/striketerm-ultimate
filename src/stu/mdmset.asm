@@ -441,55 +441,15 @@ msapply sta mspend
 +       jsr msnchg
         bne *+5
         jmp msflowa
-        lda #<t_msjoin          ; the network
-        ldy #<msssid
-        jsr msbox
-        jsr mscmd               ; (its command, in lbuf)
-        ldx #32                 ; (what it should say after)
--       lda msssid, x
-        sta mswant, x
-        dex
-        bpl -
-        lda #<lbuf
-        ldy #>lbuf
-        jsr mssay
--       lda #6
-        jsr msdrain             ; (each time a while to get in)
-        lda mscan
-        bne msnoin
-        lda msspd               ; (what it reads takes these two's place)
-        pha
-        lda msflo
-        pha
-        jsr msread1
-        pla
-        sta msflo
-        pla
-        sta msspd
-        ldx #$ff
---      inx
-        lda msssid, x
-        cmp mswant, x
-        bne +
-        cmp #0
-        bne --
-        jsr msip
-        bne msflowa
-+       lda mssec
-        cmp #40
-        bcc -
-msnoin  ldx #32
--       lda mswant, x
-        sta msssid, x
-        dex
-        bpl -
-        lda #<d_msno            ; it didn't work
-        sta gd
-        lda #<msssid
+        lda #0                  ; the network
+        jsr msjoinw
+        bcc msflowa
+        lda #<msssid            ; it didn't work
         sta gtsrc
         lda #>msssid
         sta gtsrc + 1
         lda #<d_msno
+        sta gd
         ldy #>d_msno
         jsr gdlg
         pha
@@ -502,13 +462,9 @@ msnoin  ldx #32
         pla
         bne +
         jmp mspwnew             ; Try Again: the password
-+       lda #<t_msz             ; Cancel: back to what it has saved
-        ldy #>t_msz
-        jsr mssay
-        lda #60
-        jsr mswt
-        lda #120
-        jsr mswt
++       jsr msunet              ; Cancel: back to what it has saved, and
+        lda #1                  ; the network it was on
+        jsr msjoinw
         jmp msrefind
 msflowa lda msflo
         cmp msflo0
@@ -561,6 +517,59 @@ msoff   jsr moff
         lda mtonl
         sta online
         rts
+; msjoinw: the box, then the join (A 0) or ATZ (1), and up to 40 seconds till
+; it's on msssid with an address; carry set: it isn't
+msjoinw pha
+        ldx #32                 ; (what it should say after)
+-       lda msssid, x
+        sta mswant, x
+        dex
+        bpl -
+        lda #<t_msjoin
+        ldy #<msssid
+        jsr msbox
+        pla
+        bne +
+        jsr mscmd               ; (its command, in lbuf)
+        lda #<lbuf
+        ldy #>lbuf
+        bne ++
++       lda #<t_msz
+        ldy #>t_msz
+++      jsr mssay
+-       lda #6
+        jsr msdrain             ; (each time a while to get in)
+        lda mscan
+        bne msnoin
+        lda msspd               ; (what it reads takes these two's place)
+        pha
+        lda msflo
+        pha
+        jsr msread1
+        pla
+        sta msflo
+        pla
+        sta msspd
+        ldx #$ff
+--      inx
+        lda msssid, x
+        cmp mswant, x
+        bne +
+        cmp #0
+        bne --
+        jsr msip
+        clc
+        bne msjwx
++       lda mssec
+        cmp #40
+        bcc -
+msnoin  ldx #32
+-       lda mswant, x
+        sta msssid, x
+        dex
+        bpl -
+        sec
+msjwx   rts
 ; mscmd: lbuf = the command that joins msssid with mspw
 mscmd   ldx #0
         lda mskind
