@@ -556,15 +556,18 @@ Also when the modem
 doesn't answer at all (Chris: yes); STU says Using Network. Not when it's busy. Test Modem: a button that checks
 the modem is the type picked, and never falls back. Turbo56K is what a board speaks, not a modem: a board
 Type, when it comes.
-Board editor to v1.2: tools/guimock6.py, docs/mockups/gui-edit-board.png (sent
-Dec 29, not approved): no Connect; Host is Address; Favorite is new; Delete
+Session page to v1.2: tools/guimock7.py, docs/mockups/gui-session.png (sent Dec
+29, not approved): F1 Term, F3 Xfer, F2 List, F4 Hang Up; Capture a checkbox,
+Save Whole Call a button; Connection says what STU is calling with.
+Board editor to v1.2: tools/guimock6.py, docs/mockups/gui-edit-board.png (approved
+Dec 29): no Connect; Host is Address; Favorite is new; Delete
 Board is a button that asks; leaving with changes asks.
 A module's own settings: "Configure", with the right arrow (Chris).
 CONFIG's Status Bar shows where the bars are, not "Edit" (Chris, Dec 29): Top
 and Bottom; Sides, Across; Sides, Up/Down; First/Last Row; Off. RETURN opens
 the Status Bar Editor as before.
-CONFIG to v1.2: tools/guimock4.py, docs/mockups/gui-config.png (sent Dec 29,
-not approved). New in it, from the standard: Ask to Remove, Hint Position,
+CONFIG to v1.2: tools/guimock4.py, docs/mockups/gui-config.png (approved Dec 29).
+New in it, from the standard: Ask to Remove, Hint Position,
 Hint Style, Time and Date Style; Delay 2 minutes (was 5). The standard's
 alert sounds: left out of 0.5 for memory (Claude's proposal, Chris to say).
 The GUI Standard is about to change (Chris, Dec 29): the top line's speed and
