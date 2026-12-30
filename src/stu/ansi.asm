@@ -515,7 +515,7 @@ anorm   ldx astate
         bcs ++
         cmp #$0d                ; CR
         bne +
-        lda #0
+acr     lda #0
         sta acol
         sta awrap
         rts
@@ -543,16 +543,16 @@ anorm   ldx astate
         lda #79
 +++     sta acol
         rts
-+       cmp #$07                ; bell
++       tax                     ; NUL: nothing (UNIX sends a row of them
+        beq ++++                ; to a VT102 as it clears the screen: time
+        cmp #$07                ; for a real one to do it); bell
         beq ++++
         cmp #$0c                ; form feed: a new page
         bne ++
         jsr aclear
         lda #0
-        sta acol
         sta arow
-        sta awrap
-        rts
+        beq acr
 ++      ldx vgfx                ; (VT102's line drawing)
         beq +
         ldx #VT_GFX

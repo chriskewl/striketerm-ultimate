@@ -683,6 +683,17 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    fine); RTS on again once, not over and over (the emulation stopped sending);
    RTS off while a call's screen is made (a byte was lost) and as a transfer
    ends (xexit, any modem now). The tan modem at 9600 again after it: fine.
+   Zimodem with the turbo, Dec 29 (Starlight; it's there now, the black
+   WiModem on the C64 with the U2+): found at 57600 by itself; calls and small
+   files fine, 65K Zmodem down crawls (bytes lost, as the tan one). At 38400
+   Zmodem (65K), Xmodem-CRC, Kermit down, Xmodem-CRC up identical; Zmodem UP
+   stalls every time (9600 as a UP9600 it was fine): to do, maybe its CTS.
+   The black WiModem had its own telnet on (AT*T1): only half of it, files came
+   in wrong. dial.asm sends a WiModem AT*T0 now, as ATF0 to a Zimodem.
+   Leif (new tester, v0.45 on a Commodore monitor): CTRL-L in bash put the
+   prompt at column 53: clear's $<50> pads with NULs, printed as spaces; NUL
+   is nothing now (ansi.asm). Keys a C64 lacks (vt102.asm, akext): SHIFT and
+   pound |, up arrow ~, + {, - }, @ `, * _. Both tried on the Starlight.
    0.5 needs the standard's crash screen: a crash now ends in BASIC's colors
    with the title on it (Chris saw it).
    A failed download: its file is deleted, whole or part (nothing resumes);

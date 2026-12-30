@@ -486,7 +486,13 @@ upz1    lda $a2
         sbc dt0
         cmp #30
         bcc -
-        lda upzf
+        lda upwf                ; (a WiModem)
+        beq ++
+        lda #<t_upt0
+        ldy #>t_upt0
+        jsr dputs
+        jmp mquiet
+++      lda upzf
         beq upzr
         lda #<t_upf0
         ldy #>t_upf0
@@ -501,7 +507,7 @@ upz1    lda $a2
         tya
         dex
         bpl -
-        ldx #7
+        ldx #11
 -       txa
         and #3
         tay
@@ -511,16 +517,26 @@ upz1    lda $a2
         dex
         tya
         bne -
-        inc upzf
+        cpx #7                  ; (which one it was)
+        bne ++
+        inc upwf
         bne upz1
-+       cpx #4
-        bcc upz1
-        ldx #3
+++      inc upzf
+        bne upz1
++       txa                     ; the one before
+        and #$fc
+        beq upz1
+        tax
+        dex
         bne -
 upzr    rts
+upwf    !byte 0                 ; not 0: it's a WiModem: AT*T0, its own telnet
+                                ; off (Chris's black one had it on: only half
+                                ; of it, as the Zimodem's, and files failed)
+t_upt0  !raw "AT*T0", 13, 0
 upzf    !byte 0                 ; not 0: it's a Zimodem
 upzw    !fill 4, 0
-t_upzi  !raw "C64NZimo"
+t_upzi  !raw "C64NZimoWiMo"
 t_upati !raw "ATI", 13, 0
 t_upf0  !raw "ATF0", 13, 0
 

@@ -556,18 +556,12 @@ vakey   ldx #0
         bcs +
         jmp atxsend
 +       txa
-        cmp #$0d
-        bne +
-        jmp atxsend
-+       cmp #$14
-        bne +
-        lda #$08
-        jmp atxsend
-+       cmp #$5f
-        bne +
-        lda #$1b
-        jmp atxsend
-+       ldx #'A'
+        ldx #akasc - akext - 1  ; what goes as something else, or as it is
+-       cmp akext, x            ; (13 of them)
+        beq akex
+        dex
+        bpl -
+        ldx #'A'
         cmp #$91
         beq akcsi
         inx
@@ -598,16 +592,6 @@ vakey   ldx #0
         bcc +
         cmp #$41
         bcc atxsend
-        cmp #$5b
-        beq atxsend
-        cmp #$5d
-        beq atxsend
-        cmp #$5e                ; up arrow: ^
-        beq atxsend
-        cmp #$5c                ; pound: backslash
-        bne +
-        lda #$5c                ; backslash
-        jmp atxsend
 +       !if NOCHECK = 1 {
         cmp #$88                ; (VICE test build: F7 drops the line)
         bne +
@@ -618,6 +602,13 @@ vakey   ldx #0
 +
         }
         rts
+akex    lda akasc, x
+        jmp atxsend
+; RETURN; DEL a backspace; <- ESC; [ ] ^; pound a backslash. And what a C64
+; has no key for: SHIFT and pound |, up arrow ~, + {, - }, @ ` (as Kipperterm
+; 128 has them) and * _ (Leif's)
+akext   !byte $0d, $14, $5f, $5b, $5d, $5e, $5c, $a9, $de, $db, $dd, $ba, $c0
+akasc   !byte $0d, $08, $1b, $5b, $5d, $5e, $5c, $7c, $7e, $7b, $7d, $60, $5f
 akcsi   stx akx
         lda #$1b
         jsr atx
