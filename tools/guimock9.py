@@ -15,7 +15,7 @@ def page(modem='WiModem 7.00',sel='WiFi Network',net='HomeNet',ch=(),edit=None,p
         F=[(9,'a','Enter Commands','','Talk to the modem yourself.')]
     for r,k,n,v,h in F:
         on=n==sel
-        if k=='a': s.put(r,V if known else 11,n.center(17),CYN if on else LG,True); continue
+        if k=='a': s.put(r,V if known else 12,' '+n+' ',CYN if on else LG,True); continue
         s.put(r,3,n,WHT if on else LG)
         if n in ch: s.put(r,1,'*',YEL)
         if on and edit is not None:
