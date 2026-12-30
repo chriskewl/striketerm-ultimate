@@ -5,7 +5,7 @@ VIS=18; VAL=20; DW=15
 # kind (d list, c checkbox, n steps, l opens a page), name, value, hint, gray
 CON='UP9600'                            # one place for the network and every modem (Chris, Dec 29)
 G=[('Connection',[('d','Connect With',CON,'How STU reaches the boards.'),('d','Baud Rate','Auto','Garbled text? Pick a slower speed.'),('d','Flow Control','RTS/CTS','The modem waits for STU.'),('c','Show NO CARRIER',0,'The modem\'s own words after a call.'),('c','Network Fallback',1,'If the modem can\'t do the call.'),None,('a','Test Modem','','RETURN checks the modem you picked.')]),
-('Terminal',[('d','Cursor','Off','The cursor on a board\'s screen.'),('l','Status Bar','Edit','Where the bars go, on your screen.'),('c','Bars at Start',1,'Off: CTRL F1 brings the bars in.')]),
+('Terminal',[('d','Cursor','Off','The cursor on a board\'s screen.'),('l','Status Bar','Top and Bottom','Where the bars go, on your screen.'),('c','Bars at Start',1,'Off: CTRL F1 brings the bars in.')]),
 ('Ultimate',[('d','View','Ultimate','Standard runs at 1 MHz.'),('d','ANSI Colors','PC Colors','The PC\'s 16 colors, or the C64\'s.')]),
 ('Transfers',[('d','When Done','Back to Board','What shows after a transfer.'),('c','Auto-Start',1,'Starts when the board does.')]),
 ('Board List',[('d','Start List','All Boards','The list STU opens on.'),('d','List Columns','1 Column','1 shows details, 2 more boards.'),('c','Ask to Remove',1,'Ask before * removes a favorite.')]),
