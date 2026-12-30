@@ -786,3 +786,11 @@ STU's search takes "OK" after CR or LF now, and a call sends a Zimodem ATF0R1.
 Save: ATZ first (back to its saved settings; both kinds stay on WiFi and at their speed, tried on
 both, and in 3.7.1's source), then the changes, then AT&W: nothing a call has set gets saved.
 The Zimodem's ATZ gives F0 R1: that's what is saved in it now, not F4 (ZIMODEM.md says F4).
+
+## Session page, built (Dec 30)
+sesspage.asm (part 11, its keys too), bufsave.asm (part 19). Tried in VICE and on the Gold.
+CTRL F1-F7 send Hotkeys 1-4, C= SHIFT F1 the bars, C= SHIFT F3 their editor (rwscan, rwkey).
+An address too long with its port has the port on a line of its own. Capture is gray with no
+Ultimate (it hung there). To do: Help goes back to the board list, not the session; Save Whole
+Call with no Ultimate says "Nothing to Save Yet"; the hotkeys in Help's words.
+Chris, Dec 30: all of it goes in 0.5, nothing left for later. Next: Files.

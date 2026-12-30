@@ -33,7 +33,7 @@ NEW IN 0.45
 - Bars for TVs that hide the borders. Older TVs cover the picture's edges
   with their frame, and STU's bars with it. The Status Bar Editor puts
   them where you can read them. Open it from CONFIG (Status Bar, RETURN)
-  or during a call with CTRL+F3; the call stays on, and what the board
+  or during a call with C= SHIFT F3; the call stays on, and what the board
   sends meanwhile waits:
     Top and Bottom      in the top and bottom borders, as before
     Sides, Horizontal   in the side borders, short words, one under
@@ -53,9 +53,9 @@ NEW IN 0.45
   The sides need the turbo: without it, or with View on Standard, the
   editor shows them in dark grey and skips them, and bars set to the
   sides show at the top and bottom.
-- CTRL+F1 during a call turns the bars off, wherever they are, and brings
+- C= SHIFT F1 during a call turns the bars off, wherever they are, and brings
   them back. With the bars set to Off, it shows the last ones you had.
-  CONFIG's Bars at Start: Show, or Hide them until CTRL+F1.
+  CONFIG's Bars at Start: Show, or Hide them until C= SHIFT F1.
 - STU's own screens keep their bar at the bottom. With NTSC over
   composite or S-Video, some of the top bar may not show at Half or
   Full: try None, or the sides.
