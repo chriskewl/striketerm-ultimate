@@ -35,6 +35,7 @@
 ;   18    $3600  what talks to the modem        CFMODS (the modules' code
 ;                kept at $f000 here meanwhile)
 ;   19    $3f00  Save Whole Call                OVL
+;   20    $4800  the board editor's words      CFTXT
 ;   14    $1200  Config's words                 CFTXT (the ANSI font's place)
 ; (part 8 has the Status Bar Editor too, at OVL + $400)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
@@ -100,6 +101,30 @@
         }
         !word end_of_program    ; (PARTID: the build this file belongs to)
 
+        !if (PART = 3) or (PART = 20) { ; the board editor and its words, each
+        !if PART = 20 {         ; assembled with the other after it
+        !pseudopc CFTXT {
+!source "edwrd.asm"
+edwend
+        }
+        !fill OVLEND - *, 0
+        }
+        !pseudopc OVL + 5 {
+        sta eidx                ; (OVL + 5: delete board A)
+        jmp edelete
+!source "edit.asm"
+edend
+        }
+        !if PART = 3 {
+        !fill OVLEND - *, 0
+        !pseudopc CFTXT {
+!source "edwrd.asm"
+edwend
+        }
+        }
+        !if edend > OVLEND { !error "the board editor is too big for OVL" }
+        !if edwend > CFTXT + $700 { !error "the board editor's words are over their room" }
+        } else {
         !if (PART >= 16) and (PART < 19) { ; Modem Setup: three parts that use each
         !if PART = 16 {         ; other's labels, so each is assembled with
         !pseudopc OVL + 5 {     ; the others after it (the script cuts them
@@ -202,11 +227,7 @@ cfmods1
         jmp address_            ; (OVL + 5: Quick Connect)
 !source "ov2.asm"
         } else {
-        !if PART = 3 {
-        sta eidx                ; (OVL + 5: delete board A)
-        jmp edelete
-!source "edit.asm"
-        } else {
+        !if 1 {
         !if PART = 2 {
 !source "cfgpage.asm"
         } else {
@@ -794,6 +815,7 @@ pghelp2
         }                       ; (all but the board list)
         }                       ; (all but Config's words)
         }                       ; (all but Test Modem)
+        }                       ; (all but the board editor)
         }                       ; (all but Modem Setup)
 
         !if PART = 0 {          ; (About's: the user port's modem drivers)
@@ -807,7 +829,7 @@ pghelp2
 !source "petfast.asm"
         }
 pgend
-        !if (PART < 16) or (PART = 19) {
+        !if ((PART < 16) and (PART != 3)) or (PART = 19) {
         !if pgend - OVL > OVLEND - OVL { !error "a part of stu.ovl is too big for OVL" }
         !fill OVLEND - pgend, 0 ; (each OVL's size)
         }

@@ -797,17 +797,25 @@ eclr    lda #19                 ; (the lines for help and messages, 19-21)
 ; esaved: the edit screen's and CONFIG's ending: saving, or its error
 esaved  lda ok_uci              ; to the file
         beq +
-        jsr eclr
-        +put 20, 2, LGREY, t_saving
         jsr wrsave              ; (the writer: stu.ovl)
         bcc +
-        jsr eclr
-        +put 19, 2, YELLOW, t_savefail
-        +put 20, 2, LGREY, STAT
-        +put 21, 2, DGREY, t_anykey
--       jsr GETIN
-        beq -
+        lda #<STAT              ; (what the Ultimate said)
+        sta gtsrc
+        lda #>STAT
+        sta gtsrc + 1
+        lda #<d_nsav
+        ldy #>d_nsav
+        jsr gdlg
+        lda #<bname
+        sta gtsrc
+        lda #>bname
+        sta gtsrc + 1
 +       jmp boardlist
 t_save  !raw "Save", 0
 t_saving !raw "Saving...", 0
-t_savefail !raw "Couldn't save the settings file:", 0
+d_nsav  !byte 8, 9, LRED, 0, 0, 1
+        !raw "Not Saved", 0, "OK", 0
+        !byte 10, 5, WHITE
+        !raw "The list couldn't be saved.", 0
+        !byte 11, 5, LGREY, 3, 0
+        !byte $ff

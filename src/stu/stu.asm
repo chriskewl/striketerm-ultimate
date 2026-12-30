@@ -2122,7 +2122,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 20                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 21                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page, the call (dial),
@@ -2130,6 +2130,7 @@ OVLPARTS = 20                   ; About, Help, CONFIG, the edit screen,
                                 ; saver's SVREU above)
 OVLPG   = >(OVLEND - OVL)
 OVLP2   = 12                    ; the first part in the other bank
+EDWREU  = (20 - OVLP2) * (OVLEND - OVL)  ; the board editor's words there
 partload sta partw
         clc
         adc #3
