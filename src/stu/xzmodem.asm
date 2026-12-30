@@ -837,12 +837,18 @@ zsnext  jsr zfill               ; up to 1K from the file
         jsr zsadv
         jmp zseof
 +       lda #ZCRCG
-        jsr zsdata
+        bit mon                 ; a modem: Q, and its ZACK waited for. A
+        bpl +                   ; Zimodem has no way to say wait: it holds 4K,
+        lda #ZCRCQ              ; passes it on a byte at a time and loses the
++       jsr zsdata              ; rest (at 38400 an upload never got done)
         jsr zsadv
+        ldx #10
+        bit mon
+        bmi +
         jsr lpeek               ; the receiver said something? (ZRPOS)
         bcs zsnext
         ldx #2
-        jsr zgethdr
++       jsr zgethdr
         bcs zsnext
         cmp #ZRPOS
         bne zsnext

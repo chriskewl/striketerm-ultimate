@@ -690,7 +690,13 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    WiModem on the C64 with the U2+): found at 57600 by itself; calls and small
    files fine, 65K Zmodem down crawls (bytes lost, as the tan one). At 38400
    Zmodem (65K), Xmodem-CRC, Kermit down, Xmodem-CRC up identical; Zmodem UP
-   stalls every time (9600 as a UP9600 it was fine): to do, maybe its CTS.
+   stalled every time. Its source (bozimmerman/Zimodem) says why: an ESP8266
+   one never lowers its RTS, holds 4K and writes each byte to WiFi by itself.
+   xzmodem.asm: on a modem call each 1K ends in ZCRCQ and its ZACK is waited
+   for: 12K twice and 65K up, all PASS, about 400 bytes a second (the
+   Zimodem's own speed: Xmodem's the same). The black WiModem up and down
+   again: fine. Not tried again with it: the tan one, SwiftLink, Zmodem
+   uploads to real boards.
    The black WiModem had its own telnet on (AT*T1): only half of it, files came
    in wrong. dial.asm sends a WiModem AT*T0 now, as ATF0 to a Zimodem.
    Leif (new tester, v0.45 on a Commodore monitor): CTRL-L in bash put the
