@@ -1,11 +1,11 @@
 # CONFIG to GUI Standard v1.2, laid out as GUI Demo's (cfg.c, form.c): python3 tools/guimock4.py out.png
 import sys,os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'guimock.py')).read().split("if __name__")[0])
-VIS=18; VAL=20; DW=13
+VIS=18; VAL=20; DW=15
 # kind (d list, c checkbox, n steps, l opens a page), name, value, hint, gray
 G=[('Terminal',[('d','Cursor','Off','The cursor on a board\'s screen.'),('d','Display Speed','2400','Slower: art plays as on a modem.'),('l','Status Bar','Edit','Where the bars go, on your screen.'),('c','Bars at Start',1,'Off: CTRL F1 brings the bars in.')]),
 ('Ultimate',[('d','View','Ultimate','Standard runs at 1 MHz.'),('d','ANSI Colors','PC Colors','The PC\'s 16 colors, or the C64\'s.')]),
-('Modem',[('d','Interface','User Port','Where your modem is plugged in.'),('d','Baud Rate','9600','The speed between STU and the modem.'),('d','Flow Control','RTS/CTS','The modem waits while STU catches up.'[:36]),('c','Show NO CARRIER',0,'The modem\'s own words after a call.')]),
+('Modem',[('d','Modem Type','UP9600','The modem you have.'),('d','Baud Rate','9600','The speed between STU and the modem.'),('d','Flow Control','RTS/CTS','The modem waits while STU catches up.'[:36]),('c','Show NO CARRIER',0,'The modem\'s own words after a call.')]),
 ('Transfers',[('d','When Done','Back to Board','What shows after a transfer.'),('c','Auto-Start',1,'Starts when the board does.')]),
 ('Board List',[('d','Start List','All Boards','The list STU opens on.'),('d','List Columns','1 Column','1 shows details, 2 more boards.'),('c','Ask to Remove',1,'Ask before * removes a favorite.')]),
 ('Look',[('c','Speed and REU',0,'Shows them on the top line.'),('d','Hint Position','Centered','Where hints like this one go.'),('d','Hint Style','Plain','Inverted puts this line on a strip.')]),
@@ -60,8 +60,8 @@ if __name__=='__main__':
     at=lambda g:[i for i,q in enumerate(R) if q and q[1:]==('h',g)][0]
     end=len(R)-VIS; ch=('Display Speed',)
     a=config(0,'Display Speed',ch); b=config(at('Transfers'),'List Columns',ch); c=config(at('Look'),'Delay',ch); d=config(end,'ANSI Music',ch)
-    e=choice(config(0,'Interface',ch),'Interface','Pick the interface.',['Off','ACIA at $DE00','ACIA at $DF80','User Port'],3,3)
+    e=choice(config(0,'Modem Type',ch),'Modem Type','Pick the modem type.',['Off','SwiftLink $DE00','SwiftLink $DF80','UP9600','Zimodem','Normal Modem'],3,3)
     shown=set()
     for t in (0,at('Transfers'),at('Look'),end): shown|=set(range(t,t+VIS))
     print(len(R),'rows; not in any picture:',[R[i] for i in range(len(R)) if i not in shown and R[i]])
-    sheet([('1. The top. Display Speed was changed',a.img()),('2. Further down',b.img()),('3. Further still',c.img()),('4. The end',d.img()),('5. RETURN on Interface',e.img())],sys.argv[1])
+    sheet([('1. The top. Display Speed was changed',a.img()),('2. Further down',b.img()),('3. Further still',c.img()),('4. The end',d.img()),('5. RETURN on Modem Type',e.img())],sys.argv[1])
