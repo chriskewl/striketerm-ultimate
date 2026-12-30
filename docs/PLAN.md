@@ -556,6 +556,10 @@ Also when the modem
 doesn't answer at all (Chris: yes); STU says Using Network. Not when it's busy. Test Modem: a button that checks
 the modem is the type picked, and never falls back. Turbo56K is what a board speaks, not a modem: a board
 Type, when it comes.
+Board editor to v1.2: tools/guimock6.py, docs/mockups/gui-edit-board.png (sent
+Dec 29, not approved): no Connect; Host is Address; Favorite is new; Delete
+Board is a button that asks; leaving with changes asks.
+A module's own settings: "Configure", with the right arrow (Chris).
 CONFIG's Status Bar shows where the bars are, not "Edit" (Chris, Dec 29): Top
 and Bottom; Sides, Across; Sides, Up/Down; First/Last Row; Off. RETURN opens
 the Status Bar Editor as before.

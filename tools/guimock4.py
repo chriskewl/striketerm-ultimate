@@ -12,7 +12,7 @@ G=[('Connection',[('d','Connect With',CON,'How STU reaches the boards.'),('d','B
 ('Look',[('c','Speed and REU',0,'Shows them on the top line.'),('d','Hint Position','Centered','Where hints like this one go.'),('d','Hint Style','Plain','Inverted puts this line on a strip.')]),
 ('Screensaver',[('d','Style','Logo','What shows when nobody types.'),('n','Delay','2 Min','Left and right: Off, 1 to 30 Min.'),('c','In Terminal',0,'Also during a call.')]),
 ('Clock',[('d','Time Style','12 Hour','RETURN or fire opens the list.'),('d','Date Style','12-16-1978','RETURN or fire opens the list.')]),
-('Modules',[('c','ANSI Music',1,'From the next start.'),('c','Demo',1,'From the next start.'),('l','Demo Settings','Open','The module\'s own settings.')])]
+('Modules',[('c','ANSI Music',1,'From the next start.'),('c','Demo',1,'From the next start.'),('l','Demo Settings','Configure','The module\'s own settings.')])]
 R=[]                                   # the whole list, a row each
 for gi,(g,rows) in enumerate(G):
     if R: R.append(None)
