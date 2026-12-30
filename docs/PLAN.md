@@ -541,11 +541,15 @@ tools/guimock3.py, docs/mockups/gui-board-list.png, approved Dec 29: hearts and 
 Demo, one column with details (the default) or two (CONFIG's List Columns);
 F1 Dial, F3 Quick, during a call F3 Term ("Terminal" doesn't fit) and
 "Online: <board>" in yellow on the status bar.
-Modem Type (Chris, Dec 29) instead of Interface: people pick their modem by
-name (Off, SwiftLink $DE00 / $DF80, UP9600, Zimodem, Normal Modem), and the
-board list says that name for a modem board, not "Modem". STU still looks at
-the wiring, to say so when the pick doesn't match. Turbo56K is what a board
-speaks, not a modem: a board Type, when it comes.
+One place for how STU connects (Chris, Dec 29), not Interface: Network (only
+with an Ultimate), SwiftLink $DE00 / $DF80, UP9600, Zimodem, Normal Modem.
+The board list says that name. Its own name isn't settled ("a network isn't a
+modem"); offered: the group Connection, the setting Connect With, first in
+CONFIG (docs/mockups/gui-connection.png). Baud Rate: Auto by default, slower
+when text is garbled; gray with Network. STU still looks at the wiring, to say
+so when the pick doesn't match. Open: boards losing their own Network / Modem
+choice (modem=yes). Turbo56K is what a board speaks, not a modem: a board
+Type, when it comes.
 CONFIG to v1.2: tools/guimock4.py, docs/mockups/gui-config.png (sent Dec 29,
 not approved). New in it, from the standard: Ask to Remove, Hint Position,
 Hint Style, Time and Date Style, Sounds, Sound Volume; Delay 2 minutes (was 5).
