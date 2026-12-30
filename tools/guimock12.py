@@ -7,6 +7,7 @@ def pagebar(s,n,of,back):
     return s
 def newpage(title):
     s=S(); s.top(title); s.put(0,1,' '*6,DG); s.put(0,32,' '*7,DG); return s
+LIC='GPL v3'
 HELP=[[('Board List',[('Cursor','Pick a Board'),('RETURN or F1','Dial It'),('Letters','Jump to a Name'),('*','Favorite On or Off'),('F2','Edit It'),('F3','Quick: Any Address'),('F4','Favorites, or All'),('DEL','Delete It')]),('Everywhere',[('F5','Config'),('F7','Help'),(BK+' or RUN/STOP','Back')])],
  [('On a Board',[('C= F1','Session Page'),('C= F3','Send or Get Files'),('C= F5','Scroll Back'),('C= F7','Hang Up'),('CTRL F1 to F7','Hotkeys 1 to 4'),('C= SHIFT F1','Bars On or Off'),('C= SHIFT F3','Status Bar Editor')]),('ANSI Boards',[('CTRL A to Z','Control Codes'),('F1 to F8','Go to the Board')])],
  [('Session Page',[('F1','Back to the Board'),('F2','Board List'),('F3','Files'),('F4','Hang Up, or Redial'),('1 to 4','Send a Hotkey')]),('Files',[('F1','Start, or Send'),('F2','Browse'),('RETURN','Check a File'),(BK+' or RUN/STOP','Cancel')])],
@@ -24,11 +25,11 @@ def qr(im,url,x0,y0,b=2,z=4,ver=None):
         for x in range((n+2*b)*z):
             r,c=y//z-b,x//z-b; p[x0+x,y0+y]=(0,0,0) if 0<=r<n and 0<=c<n and m[r][c] else P[WHT]
     return n
-def about1():
-    s=newpage('About'); 
-    for r,c,t,k in ((3,20,'StrikeTerm',WHT),(4,20,'Ultimate v0.5',YEL),(5,20,'by Chris Kewl',LG),(7,20,'A terminal for',LG),(8,20,'the C64.',LG),(10,20,'Info and updates:',LG),(11,20,'chriskewl.com',CYN),
-        (18,3,'Version',LG),(18,20,'0.5',WHT),(19,3,'Build Number',LG),(19,20,'104',WHT),(20,3,'Build Date',LG),(20,20,'2027-01-09 21:40',WHT)): s.put(r,c,t,k)
-    pagebar(s,1,4,'F6'); im=s.img(); qr(im,'https://chriskewl.com',S.X+24,S.Y+24); return im
+def about1():                          # laid out as SIDAmp's (Chris, Dec 30)
+    s=newpage('About'); X=17
+    for r,t,k in ((3,'StrikeTerm',WHT),(4,'Ultimate',YEL),(5,'A Terminal for the C64',LBLU),(6,'by Chris Kewl',LG),(7,'Build 104',DG),(8,'2027-01-09 21:40',DG),(10,'Free Software:',DG),(11,LIC,LG),(15,'Info and Updates:',LG),(16,'chriskewl.com',CYN)): s.put(r,X,t,k)
+    s.put(4,X+9,'v0.5',LG); s.put(18,2,'Scan with Your',DG); s.put(19,3,'Phone Camera',DG)
+    pagebar(s,1,4,'F6'); im=s.img(); qr(im,'https://chriskewl.com',S.X+8,S.Y+24); return im
 def family():
     s=newpage('About: The StrikeTerm Family'); r=3
     for a,y,b,c,k in (('Novaterm','1989-2001','Nick Rossi (and Errol Smith)','The C64 terminal to beat',WHT),('Striketerm 2013 and 2014','2012-2014','Alwyz','A streamlined Novaterm 9.6c',WHT),('StrikeTerm Ultimate','2026','Chris Kewl','New code, for every C64',YEL)):
