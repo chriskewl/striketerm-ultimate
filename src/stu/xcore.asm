@@ -71,11 +71,16 @@ gnuse   lda gnok
 ; xexit: back to the session page (whatever the stack holds); what was
 ; read and not used (the board's text after a transfer) goes to the
 ; terminal: RXBUF, xrxn
-xexit   bit mon                 ; a user port modem: told to wait, and what's
-        bvc +                   ; on its way let in, as putting all back stops
-        lda #4                  ; the CPU for longer than a byte (the terminal's
-        sta $dd01               ; first look at the ring lets it go on)
-        tax
+xexit   bit mon                 ; a modem: told to wait (mnc: how), and what's
+        bpl +                   ; on its way let in, as putting all back stops
+        lda mnc + 1             ; the CPU for longer than a byte (the terminal's
+        sta dp                  ; first look at the ring lets it go on)
+        lda mnc + 2
+        sta dp + 1
+        ldy #0
+        lda mnc - 1
+        sta (dp), y
+        ldx #4
         jsr lwait
 +       ldy #0
         ldx xlpos

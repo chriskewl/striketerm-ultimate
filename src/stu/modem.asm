@@ -42,7 +42,7 @@ cvnmi   bit mon
 mns     lda $de01               ; the status (reading it lets the NMI go;
         sta mst                 ; kept: read nowhere else in a call, a read
         and #$08                ; can eat a byte's NMI, and the next byte
-        beq +                   ; overruns it) a byte in?
+        beq mnout               ; overruns it) a byte in?
 mnd     lda $de00
 mnr     ldx mwp                 ; (a UP9600's come here too)
         sta MRING, x

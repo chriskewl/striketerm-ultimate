@@ -292,7 +292,6 @@ dwait   jsr svreset             ; (no screen saver while it dials)
 +       ldx mrp
         cpx mwp
         bne +
-        jsr rtson
         lda dlen                ; nothing new: a line with no end yet, and
         beq dwait               ; a third of a second quiet, counts as
         lda $a2                 ; ended (the modem's may come with no CR)
@@ -303,6 +302,7 @@ dwait   jsr svreset             ; (no screen saver while it dials)
         bcs dline
 +       jsr mrget
         inc mrp
+        jsr rtson
         ldx $a2
         stx dtl
         cmp #32                 ; any control byte ends a line (CR, LF, or
@@ -348,7 +348,14 @@ dline   ldx dlen
         inc mrp
 +++
 dconn   jsr mrecv0              ; (the carrier: seen, so its going is a
-        jmp dgood               ; hang-up)
+        lda mnc + 1             ; hang-up). RTS off: the board waits while the
+        sta zd                  ; call's screen is made (a byte was lost); the
+        lda mnc + 2             ; terminal's first look lets it go on
+        sta zd + 1
+        ldy #0
+        lda mnc - 1
+        sta (zd), y
+        jmp dgood
 +       cmp #'N'
         beq +
         cmp #'B'
@@ -474,7 +481,6 @@ upz1    lda $a2
 -       ldx mrp
         cpx mwp
         bne +
-        jsr rtson
         lda $a2                 ; (half a second quiet: that's all of it)
         sec
         sbc dt0
@@ -488,6 +494,7 @@ upz1    lda $a2
         jmp mquiet
 +       jsr mrget
         inc mrp
+        jsr rtson
         ldx #3                  ; its last four letters
 -       ldy upzw, x
         sta upzw, x
@@ -517,16 +524,22 @@ t_upzi  !raw "C64NZimo"
 t_upati !raw "ATI", 13, 0
 t_upf0  !raw "ATF0", 13, 0
 
-; rtson: the ring's empty: RTS on again (cvnmi puts it off when it fills; in
-; a call it's mrecv that does this). At 38400 ATI's answer filled it, and the
-; modem waited for good
-rtson   lda mrc + 1
+; rtson: once the ring's empty, RTS on again (cvnmi puts it off when it
+; fills; in a call it's mrecv that does this). At 38400 ATI's answer filled
+; it, and the modem waited for good. Not over and over: the Ultimate's own
+; modem stopped sending when it was. A kept
+rtson   pha
+        lda mrp
+        cmp mwp
+        bne +
+        lda mrc + 1
         sta zd
         lda mrc + 2
         sta zd + 1
         ldy #0
         lda mrc - 1
         sta (zd), y
++       pla
         rts
 
 ; mrecv0: the carrier looked at (mrecv, asked for none)

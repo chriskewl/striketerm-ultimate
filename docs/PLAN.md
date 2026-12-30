@@ -674,7 +674,17 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    speed looked for first (UPV + 11). 2400 at 1 MHz checked again: 106 pages,
    one letter wrong (REST reads can do that), Xmodem-CRC both ways.
    Reading the Gold's memory while it dials at 38400 and up spoils bytes.
-   Not done: ACIA cards aren't told to wait as a transfer puts memory back.
+   SwiftLink, Dec 29: the Gold's own modem emulation (ACIA, DE00/NMI). Connects
+   in 6 s; all eight protocols down identical at 38400 (65K Zmodem too),
+   Punter, Xmodem-CRC, Zmodem up; the board hanging up; with the turbo off at
+   9600 Xmodem-CRC and Zmodem down. Not a real SwiftLink card, and the other
+   uploads not. Three fixes: an NMI with no byte in went to UALIGN's end, not
+   mnout, and STU fell to BASIC at CONNECT (since the user port; v0.45 is
+   fine); RTS on again once, not over and over (the emulation stopped sending);
+   RTS off while a call's screen is made (a byte was lost) and as a transfer
+   ends (xexit, any modem now). The tan modem at 9600 again after it: fine.
+   0.5 needs the standard's crash screen: a crash now ends in BASIC's colors
+   with the title on it (Chris saw it).
    A failed download: its file is deleted, whole or part (nothing resumes);
    the File name goes back to what it was (it grew: odd01, odd0101).
    Normal mode measured (tools/modemtest/labn.asm, ATI compared, nothing
