@@ -189,11 +189,9 @@ sbgo    lda $d021
         lda sbl1                ; the band's first line
         ldx sbl1h
         jsr wl9
-        lda sbg                 ; (the turbo set but not running yet,
-        ldx ok_turbo            ; the first seconds: no band color, it
-        beq +                   ; would shimmer at 1 MHz; the text only)
-        ldx cview
-        bne +
+        lda sbg                 ; (without the turbo no band color, it can't
+        ldx cview               ; be timed and shimmers: the text only, as
+        bne +                   ; in a call)
         lda #BLACK
 +       sta $d020
         sta $d021

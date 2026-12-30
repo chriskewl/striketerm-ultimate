@@ -224,3 +224,6 @@ line quiet), and the info line's colors came up to 6 lines late.
 Measured in VICE (every write to $d011 and its line): 0 late of 700-1500
 frames each, PAL and NTSC, all three Border Gaps, PETSCII and ANSI, UP9600 at
 9600.
+- The grey behind the IP address and the date (STU's own screens) is only drawn
+  with the turbo: at 1 MHz its edges were jagged and shook (Chris). Black there,
+  as in a call.
