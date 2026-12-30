@@ -562,6 +562,10 @@ to C= SHIFT F3 (rwscan in bars.asm: the KERNAL gives no codes for them either;
 three keys that don't ghost on the C64's keyboard, to try on a real one). The
 GUI Standard says CTRL F1 for the bars: it has to change too. Not C= CTRL: with
 F3 it looks like CRSR right.
+Setting up the modem itself is in 0.5 (Chris, Dec 29), as a module for each
+modem type: its settings, and how it's told and asked them (WiFi network and
+password, speed, flow control; WiModem AT*..., Zimodem ATW / ATB / ATF). No
+answer in Test Modem: say what to try.
 Chris, Dec 29: finish the testing before building the new screens.
 Session page to v1.2: tools/guimock7.py, docs/mockups/gui-session.png (sent Dec
 29, not approved): F1 Term, F3 Xfer, F2 List, F4 Hang Up; Capture a checkbox,
@@ -655,6 +659,16 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    Tan modem, Gold with the turbo off, Dec 29: 300, 1200, 2400 connect; at
    2400 34 pages of text without a wrong letter, Zmodem and Xmodem-CRC down,
    Xmodem-CRC up identical. 4800 garbled: left out at 1 MHz.
+   The same modem with the turbo, Dec 29 (Gold): 19200 and 38400: Zmodem (65K),
+   Xmodem-CRC, Kermit down, Xmodem-CRC and Zmodem up, all identical. 57600:
+   small files fine, but letters come in wrong now and then: 38400's the most
+   to rely on for a normal modem. Three fixes from it: RTS on again while
+   dialing (dial.asm, rtson: ATI's answer filled the ring at 38400 and the
+   modem waited for good; an ACIA too); a byte's start noted before its clock
+   (updrv.asm, nstart: all that came in could stop for good); the last call's
+   speed looked for first (UPV + 11). 2400 at 1 MHz checked again: 106 pages,
+   one letter wrong (REST reads can do that), Xmodem-CRC both ways.
+   Reading the Gold's memory while it dials at 38400 and up spoils bytes.
    Not done: ACIA cards aren't told to wait as a transfer puts memory back.
    A failed download: its file is deleted, whole or part (nothing resumes);
    the File name goes back to what it was (it grew: odd01, odd0101).

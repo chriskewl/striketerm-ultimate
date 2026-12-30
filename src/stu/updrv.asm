@@ -240,27 +240,31 @@ nbit    lda $dd01               ; a bit in
         !fill $0300 - *, 0
         }
         !pseudopc UPC {
-nstart  lda UPV + 2             ; to the first bit
+; nstart: a byte's coming, noted before its clock starts: held up in between
+; (57600), a whole one went by, and UPV + 9 at 1 with no clock and no start
+; bits let in was the end of all that came in
+nstart  ldx #$10                ; (the bits' own edges: not now)
+        stx $dd0d
+        lda #1
+        sta UPV + 9
+        lda UPV + 2             ; to the first bit
         sta $dd04
         lda UPV + 3
         sta $dd05
-        lda #$11
-        sta $dd0e
+        inx                     ; ($11)
+        stx $dd0e
         lda UPV                 ; then a bit each
         sta $dd04
         lda UPV + 1
         sta $dd05
-        lda #1
-        sta UPV + 9
-        lda #$10                ; (the bits' own edges: not now)
-        bne nmask
+        bpl nmaskj              ; (always)
 ; nlast: the next start bit
 nlast   inc UPV + 12
         lda #0
         sta UPV + 9
         lda #$90
-nmask   sta $dd0d
-        jmp nnmi
+        sta $dd0d
+nmaskj  jmp nnmi
         !if * > $0400 { !error "User port, normal: part C too long" }
         !fill $0400 - *, 0
         }

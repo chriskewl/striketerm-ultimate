@@ -292,6 +292,7 @@ dwait   jsr svreset             ; (no screen saver while it dials)
 +       ldx mrp
         cpx mwp
         bne +
+        jsr rtson
         lda dlen                ; nothing new: a line with no end yet, and
         beq dwait               ; a third of a second quiet, counts as
         lda $a2                 ; ended (the modem's may come with no CR)
@@ -473,6 +474,7 @@ upz1    lda $a2
 -       ldx mrp
         cpx mwp
         bne +
+        jsr rtson
         lda $a2                 ; (half a second quiet: that's all of it)
         sec
         sbc dt0
@@ -514,6 +516,18 @@ upzw    !fill 4, 0
 t_upzi  !raw "C64NZimo"
 t_upati !raw "ATI", 13, 0
 t_upf0  !raw "ATF0", 13, 0
+
+; rtson: the ring's empty: RTS on again (cvnmi puts it off when it fills; in
+; a call it's mrecv that does this). At 38400 ATI's answer filled it, and the
+; modem waited for good
+rtson   lda mrc + 1
+        sta zd
+        lda mrc + 2
+        sta zd + 1
+        ldy #0
+        lda mrc - 1
+        sta (zd), y
+        rts
 
 ; mrecv0: the carrier looked at (mrecv, asked for none)
 mrecv0  lda #<dlbuf

@@ -205,14 +205,16 @@ upfind  lda #0
         sta upway
         jsr upwire
         beq +
+        lda UPV + 11            ; (the last call's speed first)
+        ldx #4
+        jsr uplst
         lda #4
         jsr upf0
-        bcc upfr
+        bcs *+3
+        rts
         jsr moff                ; (its code let go: cvnmi jumps to it)
 +       lda #1
         sta upway
-        lda #0
-        sta upspd
         lda #LATN               ; (how long an interrupt takes to look: more
         ldx cview               ; without the turbo, and it goes no faster
         beq +                   ; than 2400)
@@ -220,8 +222,15 @@ upfind  lda #0
 +       sta uplat + 1
         lda #3
         cpx #0
-        beq upf0
+        beq +
         lda #8
++       pha
+        tax
+        lda UPV + 11            ; (the last call's speed first)
+        sec
+        sbc #4
+        jsr uplst
+        pla
 ; upf0: AT at each of A speeds; carry set if none answers
 upf0    sta upn
         asl
@@ -259,13 +268,20 @@ upf1    lda upn                 ; each speed again, if something's there: a
         bne upf1
         sec
 upfr    rts
+; uplst: speed A to start with, if it's one of X; else the first
+uplst   stx upspd
+        cmp upspd
+        bcc +
+        lda #0
++       sta upspd
+        rts
 uptry   !byte 0
 upspd   !byte 0
 upn     !byte 0
 upway   !byte 0                 ; 0 a UP9600, 1 normal
 uplat   !byte 69, 0
-LATN    = 105
-LATT    = 10
+LATN    = 117
+LATT    = 11
 
 ; upwire: Z clear if PB7 clocks CIA 2's serial port (a UP9600's wires)
 upwire  lda #$7f
