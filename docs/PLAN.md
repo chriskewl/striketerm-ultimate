@@ -760,3 +760,9 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    softiec.zip, iec.zip, .d81, .d64 and .crt, each explained on the release
    page and in a README.txt; one that isn't ready is named, with why.
 
+
+Built, Dec 30: the shared screen parts (gui.asm) and the board list (list.asm,
+stu.ovl's part 13), tested in VICE (PAL) and on the Gold; F3 Term goes to
+the board's own screen. The other pages still have 0.45's layout. Next: Config
+and Modem Setup. The standard's CPU and REU checkbox (Look, last, off; "Shows
+them on the top line.") goes in with Config.
