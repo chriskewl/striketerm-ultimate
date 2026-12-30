@@ -819,3 +819,18 @@ address starts with 1-9 now). The speed found is kept for the next search (upkee
 when nothing's known: Modem Setup 8 s, was 15. The speed on the top bar: dspeed (dial.asm), isroom
 (cview.asm), First and Last Row too; not on the side bars. Not tried: Cancel on the real modem after this
 change; joining with the Zimodem.
+
+Done Dec 30 (toward 0.5), tested on the Gold:
+- Board editor (edit.asm part 3, its words and typing edwrd.asm part 20 at
+  CFTXT; $7800 and $9000 kept by cfdma0 meanwhile). Notes over 25 long end in
+  "..."; Columns is dark but for C64. Saving drops the old modem=yes lines.
+- Quick (ov2.asm), Dialing and No Connection (dial.asm): boxes over the list.
+  A network call can't be stopped while the Ultimate opens it: no Cancel there.
+- F3 is Term only during a call; C= F1 on the list opens the last call's
+  Session page.
+- Scrollback's keys: Up, Down, Top, Back (eight sprites: "Page Up" and
+  "Page Down" don't fit), in all three border places.
+- Status Bar Editor to the GUI Standard. C= SHIFT F1/F3 no longer turn the
+  board's case over.
+- Help goes back to where it was opened (helpa, helpbk).
+Next: start-up screen, Help's words, About, Thanks, Testers, Quit, crash.

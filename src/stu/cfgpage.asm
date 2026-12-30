@@ -469,7 +469,7 @@ cleave  lda #0                  ; F5, <-, RUN/STOP: the changes stay on
 chelpk  lda #0
         jsr MD_SAVE
         jsr cfrest
-        jmp help
+        jmp helpc
 
 ; ------------------------------------------------------------------ the screen
 ctitle  lda #<t_cfgt

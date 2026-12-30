@@ -402,6 +402,7 @@ gknext  ldy #0
         lda (zs), y
         beq gkend
         asl
+gkrow   = * + 1                 ; (23, or 24)
         lda #23
         adc #0
         sta prow

@@ -53,7 +53,7 @@ mskeys  jsr GETIN
         bne +
         jsr msoff               ; F7: Help
         jsr cfrest
-        jmp help
+        jmp helpc
 +       ldy mskind              ; (unknown: Enter Commands only)
         beq mskact
         cmp #$11

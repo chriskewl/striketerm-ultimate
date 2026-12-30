@@ -632,6 +632,13 @@ rwscan  lda $028d
         ldx interm
         beq rwk9
         sta rwpend
+        cmp #$10                ; (C= SHIFT turned the board's case over on
+        bcs rwk9                ; the way: back as it was)
+        bit $0291
+        bmi rwk9
+        lda $d018
+        eor #2
+        sta $d018
         rts
 rwcode  !byte 4, 1, 2, 3
 rwtmp   !byte 0
@@ -816,8 +823,6 @@ rwdraw  lda #0
         ldy rwkeys + 2, x
         jsr rwtextz
         dec rwv
-        lda #' '
-        jsr rwch
         ldx rwn
         lda rwkeys + 3, x
         ldy rwkeys + 4, x
@@ -840,16 +845,16 @@ rwkeys  !byte 0                 ; (40 columns, all of them)
         !word t_kf1, t_kmenu
         !byte 10
         !word t_kf3, t_kcapt
-        !byte 20
+        !byte 21
         !word t_kf5, t_kscroll
-        !byte 32
+        !byte 33
         !word t_kf7, t_khang
         !byte $ff
 rwoff   !byte 0
         !word t_kf1, t_kmenu
-        !byte 14
+        !byte 16
         !word t_kf5, t_kscroll
-        !byte 29
+        !byte 34
         !word t_kf8o, t_rwlist
         !byte $ff
 t_rwlist !raw "List", 0
@@ -996,28 +1001,23 @@ t_cbtop !raw "Top and Bottom", 0
 t_cbsh  !raw "Sides, Horizontal", 0
 t_cbsv  !raw "Sides, Vertical", 0
 t_cbrow !raw "First and Last Row", 0
-t_cghalf !raw "Half", 0
-; the editor's (its part is full)
-t_bd1   !raw "The bars as a call shows them, with:", 0
-t_bd2   !raw "Can you read all of the bars?", 0
-t_bd3   !raw "If your TV hides some, try the next.", 0
-; the editor's line for each place
-t_bdt0  !raw "In the top and bottom borders.", 0
-t_bdt1  !raw "In the side borders, read across.", 0
-t_bdt2  !raw "In the side borders, turned.", 0
-t_bdt3  !raw "On the screen. C= SHIFT F1: hide.", 0
-t_bdt4  !raw "No bars. C=F1 opens the menu.", 0
 
 ; the Status Bar Editor (baredit.asm): stu.ovl's part 8, past C64 80's code. barcfg:
 ; from CONFIG, and back where it was; sbedit: from the board's screen
-; (CTRL + F3), which is kept meanwhile
+; (C= SHIFT F3), which is kept meanwhile
 barcfg  jsr baredit
-        jmp config
+        beq +
+        lda #4                  ; (Help, then here again)
+        jmp helpa
++       jmp config
 sbedit  lda #$0b                ; black while switching
         sta $d011
         jsr savet
-        jsr baredit
-        lda #$0b
+sbed1   jsr baredit
+        beq +
+        lda #5
+        jmp helpa
++       lda #$0b
         sta $d011
         jsr restt
         jmp terminal
@@ -1025,5 +1025,6 @@ baredit lda #8
         jsr partload
         bcs +
         jmp BDEMO
-+       rts
++       lda #0
+        rts
 BDEMO   = OVL + $400

@@ -1872,7 +1872,8 @@ sessin1 sta spfirst
         bne sessin1
 +       cmp #$88
         bne +
-sshelp  jmp help
+sshelp  lda #2                  ; (Help, then here again)
+        jmp helpa
 +       cmp #$8a                ; F4, offline: Redial
         bne +
         jmp connect
@@ -1951,11 +1952,31 @@ d_lost  !byte 8, 9, LRED, 2, 1, 3
 ; when it's wanted. OVL is ANSI's background sprites: not shown then, and
 ; drawn again when the board's screen is (bgall)
 edit    lda #3                  ; (the edit screen: stu.ovl's 4th)
+        jmp ovpart2
+about   lda #0                  ; F6: About, F5: Config, F7: Help (the
+        sta hlpto               ; parts of stu.ovl, in the REU)
+        jmp ovpart2
+helpc   lda #1                  ; (from Config)
         !byte $2c
-about   lda #0                  ; F6: About, F5: Help, F7: CONFIG (the
-        !byte $2c               ; parts of stu.ovl, in the REU)
-help    lda #1
-        jmp ovpart2             ; (not a skip into CONFIG: its jsr is 3 bytes)
+help    lda #0
+helpa   sta hlpto               ; (A: where it goes back to)
+        lda #1
+        jmp ovpart2
+; helpbk: back from Help to where it was opened: 0 the board list, 1 Config,
+; 2 the Session page, 4 and 5 the Status Bar Editor
+hlpto   !byte 0
+helpbk  ldx hlpto
+        beq hlplist
+        dex
+        beq config
+        dex
+        bne *+5
+        jmp sessin
+        cpx #3 - 1
+        bne *+5
+        jmp barcfg
+        jmp sbed1
+hlplist jmp boardlist
 config  jsr cfkeep               ; (cfgmods.asm at CFMODS: cfkeep)
         lda #2
 ovpart2 pha

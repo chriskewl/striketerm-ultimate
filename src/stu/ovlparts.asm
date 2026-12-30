@@ -328,7 +328,7 @@ pgwait  jsr GETIN
         beq +
         cmp #$5f
         bne pgwait
-+       jmp boardlist
++       jmp helpbk
 pgfwd   ldx pgi
         inx
         cpx pgn
