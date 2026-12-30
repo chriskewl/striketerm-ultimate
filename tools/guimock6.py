@@ -4,7 +4,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'guimock4.py')
 V=13; VW=25; DDW=12
 def form(b,sel=None,title='Edit Board: WORD BBS',ch=(),edit=None,new=0):
     s=S(); s.top(title); s.put(0,1,' '*6,DG); s.put(0,32,' '*7,DG)
-    F=[('t','Name','What the list calls it.'),('t','Address','Its address, as bbs.example.com.'),('t','Port','Telnet is 23. C64 boards: often 6400.'),('d','Type','What the board sends.'),('d','Columns','80 is for C128 boards.'),('c','Favorite','A heart in the list. F4 shows them.'),('t','Save To','Where its downloads go.'),None,
+    F=[('t','Name','What the list calls it.'),('t','Address','Its address, as bbs.example.com.'),('t','Port','Telnet is 23. C64 boards often 6400.'),('d','Type','What the board sends.'),('d','Columns','80 is for C128 boards.'),('c','Favorite','A heart in the list. F4 shows them.'),('t','Save To','Where its downloads go.'),None,
        ('t','Notes','Shows on its Session page.'),('t','Hotkey 1','1 on the Session page sends it.'),('t','Hotkey 2',''),('t','Hotkey 3',''),('t','Hotkey 4',''),None,('a','Delete Board','RETURN deletes it. Asks first.')]
     for i,f in enumerate(F):
         if not f or (new and f[0]=='a'): continue
