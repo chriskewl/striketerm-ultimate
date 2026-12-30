@@ -9,10 +9,10 @@ def page(modem='WiModem 7.00',sel='WiFi Network',net='HomeNet',ch=(),edit=None,p
     s.put(3,3,'Modem',LG); s.put(3,V+1,modem,WHT); F=[]
     if known:
         s.put(4,3,'Address',LG); s.put(4,V+1,ip,WHT if ip[0].isdigit() else LRED)
-        F=[(6,'l','WiFi Network',net,'RETURN looks for networks.'),(7,'t','Password',pw,'The WiFi password.'),(9,'d','Speed','9600','What the modem starts at.'),(10,'d','Flow Control','RTS/CTS','How it knows when to wait.'),(12,'a','Type Commands','','Talk to the modem yourself.')]
+        F=[(6,'l','WiFi Network',net,'RETURN looks for networks.'),(7,'t','Password',pw,'The WiFi password.'),(9,'d','Speed','9600','What the modem starts at.'),(10,'d','Flow Control','RTS/CTS','How it knows when to wait.'),(12,'a','Enter Commands','','Talk to the modem yourself.')]
     else:
-        s.put(5,V+1,"STU doesn't know this",LG); s.put(6,V+1,"one's own commands.",LG); s.put(7,V+1,'Its manual has them.',LG)
-        F=[(9,'a','Type Commands','','Talk to the modem yourself.')]
+        for i,t in enumerate(('This modem is unknown to STU.','Please refer to the manual to input','its commands.')): s.put(5+i,3,t,LG)   # (Chris's words, Dec 30)
+        F=[(9,'a','Enter Commands','','Talk to the modem yourself.')]
     for r,k,n,v,h in F:
         on=n==sel
         if k=='a': s.put(r,V,n.center(17),CYN if on else LG,True); continue
@@ -59,4 +59,4 @@ if __name__=='__main__':
      ('8. F1 Save',ask3(page(sel='Password',ch=C,pw='*'*6),'Save to Modem','Keep these in the modem?',['Save keeps them when the power','goes off. Use Once does not.'],['Save','Use Once','Cancel'],0).img()),
      ('9. Wrong password',ask3(page(sel='Password',ch=C,pw='*'*6,ip='Not connected'),'Not Connected',"HomeNet didn't let it in.",['Check the password. Capitals','and spaces count.'],['Try Again','Cancel'],0,LRED).img()),
      ('10. When it works',page(ip='192.168.1.50',msg=('Saved: WiModem 7.00',LGRN)).img()),
-     ('11. A modem STU does not know',page('Not known',sel='Type Commands',known=0).img())],sys.argv[2])
+     ('11. A modem STU does not know',page('Unknown',sel='Enter Commands',known=0).img())],sys.argv[2])

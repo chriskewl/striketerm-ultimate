@@ -586,7 +586,7 @@ it); [ ] before each file to send, RETURN checks (was *); <- cancels at once, no
 one page for done and failed.
 Modem Setup: tools/guimock9.py, docs/mockups/gui-modem-setup.png and gui-modem-saving.png
 (sent Dec 30, not approved): a row in Config's Connection; ATI says which modem it is
-(WiModem, Zimodem; else only Type Commands). Networks: WiModem AT*N, AT*NS#,password (its
+(WiModem, Zimodem; else "Unknown", his words, and Enter Commands). Networks: WiModem AT*N, AT*NS#,password (its
 maker says AT*SSID can't do spaces); Zimodem ATW, ATW"name,password". Save is AT&W; Use
 Once isn't (Chris's Zimodem keeps its Turbo56K setup that way). Good to Chris (Dec 30)
 "as long as it works and I can change my network away from home". Password: the letter
