@@ -556,6 +556,13 @@ Also when the modem
 doesn't answer at all (Chris: yes); STU says Using Network. Not when it's busy. Test Modem: a button that checks
 the modem is the type picked, and never falls back. Turbo56K is what a board speaks, not a modem: a board
 Type, when it comes.
+Hotkeys on the board's own screen (Chris, Dec 29): CTRL F1 / F3 / F5 / F7 send
+Hotkeys 1 to 4. The bars on / off move to C= SHIFT F1, the Status Bar Editor
+to C= SHIFT F3 (rwscan in bars.asm: the KERNAL gives no codes for them either;
+three keys that don't ghost on the C64's keyboard, to try on a real one). The
+GUI Standard says CTRL F1 for the bars: it has to change too. Not C= CTRL: with
+F3 it looks like CRSR right.
+Chris, Dec 29: finish the testing before building the new screens.
 Session page to v1.2: tools/guimock7.py, docs/mockups/gui-session.png (sent Dec
 29, not approved): F1 Term, F3 Xfer, F2 List, F4 Hang Up; Capture a checkbox,
 Save Whole Call a button; Connection says what STU is calling with.
