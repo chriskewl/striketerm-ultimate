@@ -580,6 +580,10 @@ Dec 30): F1 Term, F3 Files (not Xfer), CTRL F1-F7 beside the hotkeys,
 Online: light green, not yellow, the board list's too, the board's name on the top bar the
 same light green; Offline: light red, both (approved Dec 30). F2 List, F4 Hang Up; Capture a checkbox,
 Save Whole Call a button; Connection says what STU is calling with.
+File transfer screens to v1.2: tools/guimock8.py, docs/mockups/gui-files-setup.png and
+gui-files-transfer.png (sent Dec 30, not approved): the page is Files (F3 opens and closes
+it); [ ] before each file to send, RETURN checks (was *); <- cancels (RUN/STOP too);
+one page for done and failed.
 Board editor to v1.2: tools/guimock6.py, docs/mockups/gui-edit-board.png (approved
 Dec 29): no Connect; Host is Address; Favorite is new; Delete
 Board is a button that asks; leaving with changes asks.
