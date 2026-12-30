@@ -29,3 +29,15 @@ The build line beside it (Chris, Dec 29, 2026): test builds show
 "BUILD 12 2026-12-29 17:50", a public release only "2026-12-29 17:50". The
 build number is for us; the date and time tell two copies of one version apart
 (v0.45 was replaced after it was out). The number stays in the files.
+
+The rest, from GUI Standard v1.2 (updated the same evening):
+
+- About always shows the number, in public releases too: Version, Build
+  Number, Build Date, a row each.
+- The number starts at 1 for each new version and goes up with every build.
+- Every .OBJ ends with two bytes, version and build. The pre-loader checks
+  both; the crash report has the build too.
+- A file that doesn't belong stops the pre-loader. Public release: DOESN'T
+  MATCH THIS RELEASE. Test build: IT'S FROM BUILD 104, NOT 109 (or the public
+  message if it's from another version). Both then: COPY ALL THE FILES AGAIN.
+- A release candidate counts as public. One switch when building picks.
