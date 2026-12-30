@@ -125,12 +125,17 @@ dfailj  ldy #0
         bne -
 +       jsr udo
         jsr statcode
+        beq ++
+        ldx #m_nohost - m_busy
+        lda STAT + 3            ; (84,UNRESOLVED HOST)
+        cmp #'U'
         beq +
-        ldx #0                  ; (what the Ultimate said)
+        ldx #0
++                               ; (and what the Ultimate said)
         lda #<STAT
         ldy #>STAT
         jmp dfail
-+       lda RXBUF
+++      lda RXBUF
         sta sock
 ; dgood: the call is on
 dgood   jsr dspeed
@@ -660,6 +665,8 @@ m_noans !byte 11, 5, LGREY
         !if m_noans - m_busy != 44 { !error "dial: d_nomsg's length" }
 m_port  !byte 11, 5, LGREY
         !raw "Ports go up to 65535.", 0, $ff
+m_nohost !byte 11, 5, LGREY
+        !raw "There's no such address.", 0, $ff
 m_nouci !byte 11, 5, LGREY
         !raw "No command interface here.", 0, $ff
         !fill 20, $ff

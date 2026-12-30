@@ -54,12 +54,10 @@ blist_  jsr cls
         lda #<k_lquick         ; F3: Quick, or the call that's open
         ldy #>k_lquick
         ldx online
-        bne +
-        ldx haveterm
-        beq ++
-+       lda #<k_lterm
+        beq +
+        lda #<k_lterm
         ldy #>k_lterm
-++      jsr gkeys
++       jsr gkeys
         lda #<k_lfavs          ; F4: the other list (dark: no favorites)
         ldy #>k_lfavs
         ldx favon
@@ -139,9 +137,14 @@ ldial   jsr lonadd
         bcs +
         jmp bldial
 +
-ledit   jmp edit
+ledit   lda $028d               ; (C= F1, Menu: the last call's Session page)
+        and #2
+        beq +
+        lda haveterm
+        beq lkeysj
+        jmp sessin
++       jmp edit
 lquick  lda online              ; F3: Quick, or Term (the board's own screen)
-        ora haveterm
         bne +
         jmp address
 +       jmp backterm

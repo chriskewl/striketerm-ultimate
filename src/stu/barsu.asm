@@ -94,10 +94,7 @@ sptrs   !byte $4b, $4c, $4d, $4e, $4f, $50, $51, $52, $4b
 
 ; ------------------------------------------------------------------ pixels
 ; bpix: the pixel at bu (along the text) and bv (across it), by bop
-bpix    lda bhid
-        beq *+5
-        jmp bpr
-        lda bv
+bpix    lda bv
         cmp #9
         bcc *+5
         jmp bpr
@@ -505,21 +502,17 @@ bcent   sta bh9
 ; rhor: the keys: a cap, its word under it; one every 48 lines
 rhor    lda #R_H
         sta bor
+        jsr rkwhich
         lda #163
-        ldx #rkon - rkeys
-        ldy online
+        cpx #rkoff - rkeys
         bne +
         lda #115
-        ldx #rkoff - rkeys
-+       stx rki
-        jsr bcent
++       jsr bcent
 -       ldx rki
         lda rkeys, x
         bne +
         jmp bfill
-+       jsr rkshow
-        bcs +
-        ldx rki
++       ldx rki
         lda rkeys, x
         ldy rkeys + 1, x
         ldx #CYAN
@@ -533,34 +526,36 @@ rhor    lda #R_H
         jsr hword
         lda #<-11
         jsr hdown
-+       lda #48
+        lda #48
         jsr hdown
         lda rki
         clc
         adc #4
         sta rki
         bne -
-; rkshow: carry set: not now (looking back, only Scroll shows)
-rkshow  lda sbon
-        beq +
-        ldx rki
-        lda rkeys, x
-        cmp #<t_kf5
-        beq +
-        sec
-        rts
-+       clc
+; rkwhich: rki, X = the keys to show: a call's, offline, looking back
+rkwhich ldx #rkback - rkeys
+        lda sbon
+        bne +
+        ldx #rkon - rkeys
+        lda online
+        bne +
+        ldx #rkoff - rkeys
++       stx rki
         rts
 rkeys
 rkon    !word t_kf1, t_kmenu, t_kf3, t_kcapt, t_kf5, t_bscr, t_kf7, t_khang
         !byte 0
 rkoff   !word t_kf1, t_kmenu, t_kf5, t_bscr, t_kf8o, t_rwlist
         !byte 0
+rkback  !word t_kf1o, t_bup, t_kf7o, t_kdown, t_khome, t_ktop, t_kf5, t_kback
+        !byte 0
 rki     !byte 0
         !if <t_kf1 = 0 { !error "a key's text at a page's start (rhor's end mark)" }
         !if <t_kf3 = 0 { !error "a key's text at a page's start (rhor's end mark)" }
         !if <t_kf5 = 0 { !error "a key's text at a page's start (rhor's end mark)" }
         !if <t_kf7 = 0 { !error "a key's text at a page's start (rhor's end mark)" }
+        !if <t_kf1o = 0 or <t_kf7o = 0 or <t_khome = 0 { !error "a key's text at a page's start" }
         !if <t_kf8o = 0 { !error "a key's text at a page's start (rhor's end mark)" }
 
 ; nwrap: the board's name in lines of SDW pixels, 5 at most (nln): broken
@@ -848,11 +843,7 @@ vgap    lda bu0
 
 rver    lda #R_V
         sta bor
-        ldx #rkon - rkeys
-        lda online
-        bne +
-        ldx #rkoff - rkeys
-+       stx rki
+        jsr rkwhich
         stx rkx
         lda #<-4                ; the length: each cap + 3, 2, its word,
         sta w9                  ; 4 between the keys
@@ -885,11 +876,7 @@ rver    lda #R_V
         lda rkeys, x
         bne +
         jmp bfill
-+       jsr rkshow              ; (not shown: nothing drawn, but the
-        lda #0                  ; others keep their places)
-        rol
-        sta bhid
-        ldx rki
++       ldx rki
         lda rkeys, x
         ldy rkeys + 1, x
         ldx #CYAN
@@ -905,8 +892,6 @@ rver    lda #R_V
         clc
         adc #3                  ; (btext left a gap of 1)
         sta bu0
-        lda #0
-        sta bhid
         jsr rknext
         bne -
 rknext  lda rki
@@ -932,7 +917,6 @@ t_bbk   !raw "BACK ", 0
 t_bscr  !raw "Scro||", 0        ; (straight l's: it fits)
 
 bor     !byte 0
-bhid    !byte 0                 ; 1: nothing drawn
 bop     !byte 0
 bu      !byte 0
 bv      !byte 0

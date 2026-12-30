@@ -508,8 +508,12 @@ skeys   ldx #7                  ; a call: its keys, in cyan
         sta sbcol, x
         dex
         bpl -
-        ldx #<konl               ; online: C= F1 Menu, F3 Capture, F5
-        ldy #>konl               ; Scroll, F7 Hang up
+        ldx #<kback             ; looking back: F1 Up, F7 Down, HOME Top,
+        ldy #>kback             ; C= F5 Back
+        lda sbon
+        bne +
+        ldx #<konl              ; online: C= F1 Menu, F3 Files, F5 Scroll,
+        ldy #>konl              ; F7 End
         lda online
         bne +
         ldx #<kofft              ; offline: C= F1 Menu, C= F5 Scroll, F8
@@ -542,15 +546,7 @@ skeys   ldx #7                  ; a call: its keys, in cyan
         sta kword + 1
         iny
         sty ky
-        lda sbon                ; looking back: only Scroll shows (the
-        beq +                   ; rest come back with the screen)
         lda kcap
-        cmp #<t_kf5
-        bne kskip
-        lda kcap + 1
-        cmp #>t_kf5
-        bne kskip
-+       lda kcap
         ldy kcap + 1
         jsr chip
         lda sx
@@ -562,7 +558,7 @@ skeys   ldx #7                  ; a call: its keys, in cyan
         lda kword
         ldy kword + 1
         jsr stxt
-kskip   ldy ky
+        ldy ky
         jmp --
 ++      jmp sdraw
 kget    lda $ffff, y            ; (the key table's byte Y)
@@ -589,12 +585,29 @@ kofft   !byte 32, 56, 155, 179, <281, <305, <329, 0, $70
         !byte 96
         !word t_kf8o, t_klist
         !byte $ff
-        !if (* & 255) > 225 | (* & 255) = 0 { !align 255, 1 }  ; (none at a page's start: barsu.asm)
+kback   !byte 32, 56, 121, 145, 204, 228, <291, <315, $c0
+        !byte 0                 ; (the same places)
+        !word t_kf1o, t_bup
+        !byte 48
+        !word t_kf7o, t_kdown
+        !byte 96
+        !word t_khome, t_ktop
+        !byte 144
+        !word t_kf5, t_kback
+        !byte $ff
+        !if (* & 255) > 190 | (* & 255) = 0 { !align 255, 1 }  ; (none at a page's start: barsu.asm)
 t_kf1   !raw "C=F1", 0
 t_kf3   !raw "C=F3", 0
 t_kf5   !raw "C=F5", 0
 t_kf7   !raw "C=F7", 0
 t_kf8o  !raw "F8", 0
+t_kf1o  !raw "F1", 0
+t_kf7o  !raw "F7", 0
+t_khome !raw "HOME", 0
+t_bup   !raw "Up", 0
+t_kdown !raw "Down", 0
+t_ktop  !raw "Top", 0
+t_kback !raw "Back", 0
 t_kmenu !raw "Menu", 0
 t_kcapt !raw "Files", 0
 t_kscroll !raw "Scroll", 0
