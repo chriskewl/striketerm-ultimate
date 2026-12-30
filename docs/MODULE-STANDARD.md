@@ -1,6 +1,6 @@
 # Chris Kewl CBM Module Standard
 
-**Draft 2**, December 30, 2026. Written by the StrikeTerm chat, reviewed by the SIDAmp chat; Chris has the last word. Nothing here is built, tested or published. Numbers marked (proposed) are first guesses.
+**Draft 3**, December 30, 2026. Written by the StrikeTerm chat, reviewed by the SIDAmp chat; Chris has the last word. Nothing here is built, tested or published. Numbers marked (proposed) are first guesses.
 
 ## What a module is
 
@@ -74,7 +74,7 @@ While it runs, a module asks for a setting with the *Setting* service. A checkbo
 
 **The tool makes the list.** It assembles the module twice, for $1000 and for $2100, and compares the two. A byte that's the same is left alone. A byte that's $11 higher is an address: it goes in the list, and its page is taken off. Any other difference is an error. (Not page 0: an assembler could pick the shorter zero page instructions there.)
 
-**The code starts with its entries,** seven of them, three bytes each: a `jmp`, or `rts` and two more bytes for one it doesn't use.
+**The code starts with its entries,** six of them, three bytes each: a `jmp`, or `rts` and two more bytes for one it doesn't use.
 
 | At | Entry | Called |
 | --- | --- | --- |
@@ -83,10 +83,9 @@ While it runs, a module asks for a setting with the *Setting* service. A checkbo
 | 6 | Tick | About once a frame, Resident only. A = frames since the last one |
 | 9 | Changed | One of its settings changed. A = which, from 0 |
 | 12 | Event | Something happened. A = what, from the list below |
-| 15 | Run | On call only: do the job. It returns when it's done |
-| 18 | Leave | On call only: stop now and return from Run as soon as possible |
+| 15 | Run | On call only: do one small piece of the job and return. Carry clear: call me again. Carry set: I'm done |
 
-**Then the import list:** three bytes for each service it uses, right after the entries, at 21, 24, 27 and so on. In the file each one holds the service's number, a 0 (the module needs it) or 1 (it can do without), and a 0. While loading, the program puts a `jmp` to its own routine there. So a module calls a service with a plain `jsr` to its own list, and never knows where the program keeps it.
+**Then the import list:** three bytes for each service it uses, right after the entries, at 18, 21, 24 and so on. In the file each one holds the service's number, a 0 (the module needs it) or 1 (it can do without), and a 0. While loading, the program puts a `jmp` to its own routine there. The adjust list never points into the import list; the tool checks that. So a module calls a service with a plain `jsr` to its own list, and never knows where the program keeps it.
 
 If a program doesn't have a service the module needs, it refuses the module. If the module can do without it, the call comes back with carry set.
 
@@ -101,7 +100,8 @@ The same both ways, for the module's entries and for the services:
 - **$01:** the I/O chips can be seen. The KERNAL and BASIC may not be there, so a module calls neither, and it never changes $01.
 - **Zero page:** a module may use $FB-$FE. The program saves them if it needs them. They don't keep between calls, and a service may change them.
 - **Stack:** 32 bytes at most (proposed).
-- **Tick is short:** 500 cycles at most (proposed), and usually much less. A longer job is done a piece at a time, over many ticks. A program may skip ticks when it's busy.
+- **Tick, Changed and Event are short:** 500 cycles at most, and usually much less. A longer job is done a piece at a time, over many ticks. A program may skip ticks when it's busy; A says how many frames went by.
+- **Run** is called about once a frame, 2,000 cycles at most each time (proposed), or more if the *Program* service says there's time. The program does its own work in between, so music keeps playing. To end it early, the program stops calling Run and calls Stop.
 
 ## Services
 
@@ -113,8 +113,9 @@ The numbers are the same in every program and never change meaning. A program ha
 | 1 | Program | Which one it is, its version, PAL or NTSC, the machine |
 | 2 | Setting | A setting's value, or where its text is |
 | 3 | Key | The next key pressed, or none |
-| 4 | Press | Hands the program a key, as if it had been typed (the joystick) |
+| 4 | Press | Hands the program a key, as if it had been typed. Carry set: the last one hasn't been taken yet, try again |
 | 5 | Message | A text on the status bar |
+| 6 | Stick | A joystick port: directions, fire, and buttons 2 and 3 |
 | **Screen** | | |
 | 10 | Take Screen | The whole screen is the module's: the program draws nothing |
 | 11 | Give Back | The program draws its own again, just as it was |
@@ -128,11 +129,22 @@ The numbers are the same in every program and never change meaning. A program ha
 | **Network** | | The Ultimate only |
 | 50-54 | Open, State, Send, Receive, Close | One connection. Each call does a small piece and returns at once |
 | **Song** | | SIDAmp |
-| 60-62 | Title, Time, Levels | What's playing, where it is in the song, how loud each voice is |
+| 60-62 | Song, Time, Levels | What's playing (title, author and length), where it is in the song, how loud each voice is |
 | **Call** | | StrikeTerm |
 | 70-71 | Board, Send | The board's name, and typing to it |
 
-UltiPix would get its own group from 80. The registers for each service go in the next draft.
+UltiPix would get its own group from 80. 
+
+**The Basic group's registers** (proposed; the other groups' go in when the first module that needs them is written):
+
+| Service | Going in | Coming out |
+| --- | --- | --- |
+| Program | A = what to ask: 0 which program, 1 its version, 2 the machine, 3 time for Run | 0: A = 1 SIDAmp, 2 StrikeTerm, 3 UltiPix. 1: A major, X minor. 2: A = the header's machine bits, X = 0 PAL, 1 NTSC. 3: A = thousands of cycles for each Run |
+| Setting | A = which, from 0 | A = its value. Text: A low, X high, where it is |
+| Key | | A = the key. Carry set: none |
+| Press | A = the key | Carry set: not taken yet |
+| Message | A low, X high: the text | |
+| Stick | A = port, 1 or 2 | A = bits: 1 up, 2 down, 4 left, 8 right, 16 fire, 32 button 2, 64 button 3. A bit is 1 while it's held |
 
 ## Events
 
@@ -147,11 +159,10 @@ UltiPix would get its own group from 80. The registers for each service go in th
 ## Rules
 
 1. A module touches the screen, files, the REU, the SID and the network only through the services. After Take Screen it may use the video chip directly, and Give Back puts everything right.
-2. A module reads the joystick ports itself, if that's its job. Nothing else may.
+2. A module never reads the joystick ports itself. The program owns the keyboard scan, so it picks the right moment, and *Stick* hands over what it found. The module decides what it means: repeating, holding for the Menu, going back.
 3. The program comes first. When it needs the SID or the screen back, it gets it.
-4. Leave means now. The program doesn't have to wait more than half a second.
-5. The program checks everything before it loads anything: the three letters, the standard's version, the machine, the services, the size.
-6. A refused module doesn't stop the program. Config shows it in gray, and says why.
+4. The program checks everything before it loads anything: the three letters, the standard's version, the machine, the services, the size.
+5. A refused module doesn't stop the program. Config shows it in gray, and says why.
 
 ## An example
 
@@ -165,10 +176,9 @@ code    jmp start               ; 0  Start
         !byte $60, 0, 0         ; 9  Changed
         !byte $60, 0, 0         ; 12 Event
         !byte $60, 0, 0         ; 15 Run
-        !byte $60, 0, 0         ; 18 Leave
 
-setting !byte 2, 0, 0           ; 21 service 2, Setting: needed
-message !byte 5, 0, 0           ; 24 service 5, Message: needed
+setting !byte 2, 0, 0           ; 18 service 2, Setting: needed
+message !byte 5, 0, 0           ; 21 service 5, Message: needed
 
 start   lda #0                  ; its first setting: say hello?
         jsr setting
@@ -184,15 +194,21 @@ hello   !pet "Hello from a module", 0
 
 ## To settle
 
-1. **The sizes.** SIDAmp plans room for one module in R3 and will say how much. UltiPix hasn't been asked yet.
-2. **Zero page.** Are $FB-$FE free in SIDAmp and in GUI Demo?
-3. **Tick.** Is 500 cycles all right while a song plays at 1 MHz?
-4. **The joystick** needs to see moves faster than once a frame if the program skips ticks. Is a skipped tick acceptable there?
-5. **Screensavers** while a song plays: may an On call module run for minutes, with the program's own work done in between? If so, it has to return often, and Run needs to be called again and again instead of once.
-6. **Scrobbling** goes through a small relay program (Python or PHP) on a server; Chris expects that. The module sends the relay plain text over the network, and the relay does the encryption and talks to the service. The account's key can stay on the relay, so the module's settings are only the relay's address and port. The relay is its own piece of work, not part of this standard.
-7. **StrikeTerm's own two modules,** ANSI Music and Demo, move to this standard and the old kind goes away.
-8. **The order:** Demo first, to prove loading. Then Joystick, the first real one.
-9. **Publishing:** on GitHub, like the GUI Standard. Where and when is Chris's call. Before that it needs the tool, and a module and a loader that have really run.
+1. **The slot in SIDAmp:** how big and where, once R3's memory map is drawn. UltiPix hasn't been asked yet.
+2. **Buttons 2 and 3** are read through the SID's paddle inputs. GUI Demo turns interrupts off for about 3 ms to do it, which would hold up music. SIDAmp's idea is to leave the port picked after each keyboard scan and read the value a frame later. Not tried yet.
+3. **2,000 cycles for Run:** a first guess.
+4. **Scrobbling** goes through a small relay program (Python or PHP) on a server; Chris expects that. The module sends the relay plain text over the network, and the relay does the encryption and talks to the service. The account's key can stay on the relay, so the module's settings are only the relay's address and port. The relay is its own piece of work, not part of this standard.
+5. **StrikeTerm's own two modules,** ANSI Music and Demo, move to this standard and the old kind goes away.
+6. **The order:** Demo first, to prove loading. Then Joystick, the first real one.
+7. **Publishing:** on GitHub, like the GUI Standard. Where and when is Chris's call. Before that it needs the tool, and a module and a loader that have really run.
+
+## Measured
+
+SIDAmp, in the VICE emulator: v1.0 R2, PAL, 1 MHz, two SIDs, no REU, one .SAX song. A frame is 16,421 cycles. Its interrupt takes 3,263 on average and 7,351 at worst; a busier song will take more. $FB-$FE stayed the same through 1,200 interrupts, so they are free in SIDAmp and in GUI Demo.
+
+## Changes from draft 2
+
+From SIDAmp's review: Run does one small piece each call, so Leave is gone; *Stick* reads the joystick instead of the module; Changed and Event have Tick's limit; the song's author and length; what Press says when the last key is waiting; the tool checks the adjust list. New here: the Basic group's registers.
 
 ## Changes from draft 1
 
