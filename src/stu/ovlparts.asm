@@ -26,10 +26,11 @@
 ;   10    $da00  the call (dial.asm: the         OVL
 ;                network, the modem)
 ;   11    $e300  the session page               OVL
-;   12    $ec00  the user port's modem          OVL ($400 at most: SVREU)
 ; and from here on in a bank of their own (scroll.asm's rph), from its start:
-;   13    $0000  the board list                 OVL
-;   14    $0900  Config's words                 CFTXT (the ANSI font's place)
+;   12    $0000  the user port's modem          OVL
+;   13    $0900  the board list                 OVL
+;   15    $1b00  Test Modem                     OVL
+;   14    $1200  Config's words                 CFTXT (the ANSI font's place)
 ; (part 8 has the Status Bar Editor too, at OVL + $400)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
 
@@ -37,6 +38,9 @@
 !source "macros.asm"
 
         * = OVL
+        !if PART = 15 {
+        jmp mtest_              ; (Test Modem)
+        } else {
         !if PART >= 13 {
         jmp blist_              ; (the board list)
         } else {
@@ -74,8 +78,12 @@
         }
         }
         }
+        }
         !word end_of_program    ; (PARTID: the build this file belongs to)
 
+        !if PART = 15 {
+!source "mdmtest.asm"
+        } else {
         !if PART = 14 {
 blist_
         !pseudopc CFTXT {
@@ -728,6 +736,7 @@ pghelp2
         }                       ; (all but the user port's modem)
         }                       ; (all but the board list)
         }                       ; (all but Config's words)
+        }                       ; (all but Test Modem)
 
         !if PART = 0 {          ; (About's: the user port's modem drivers)
         !if * > UPIMG { !error "About runs into the modem drivers (UPIMG)" }
@@ -740,8 +749,7 @@ pghelp2
 !source "petfast.asm"
         }
 pgend
-        !if PART = 12 { !if pgend - OVL > $400 { !error "the user port's part runs into SVREU" } }
         !if pgend - OVL > OVLEND - OVL { !error "a part of stu.ovl is too big for OVL" }
-        !if PART < 14 {        ; (all but the last padded: each OVL's size)
+        !if PART < 15 {        ; (all but the last padded: each OVL's size)
         !fill OVLEND - pgend, 0
         }

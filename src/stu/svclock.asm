@@ -4,7 +4,7 @@
 ; by Chris Kewl
 
 ; svpclk: the Clock (10 x 2): the time over the date, each centered, from
-; the Ultimate's clock (clock.asm's ctxt: "Sun 12-20-2026, 6:12 PM"); no clock:
+; the Ultimate's clock (clock.asm's ctxt: "12-20-2026, 6:12 PM"); no clock:
 ; the logo
 svpclk  lda clkok
         bne +
@@ -13,7 +13,7 @@ svpclk  lda clkok
         sta svw
         lda #2
         sta svh
-        ldx #4                  ; the date (past its day, to the ','): row 1
+        ldx #0                  ; the date (to the ','): row 1
         lda #','
         ldy #10
         sty svcrow

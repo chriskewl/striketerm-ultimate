@@ -134,8 +134,8 @@ hfacts  lda #0
 hf1     lda #1
 ++      sta num
         jsr hfnum
-        ldx #1
-        stx pcolm
+        ldy #1
+        sty pcolm
         lda #<t_mhz
         ldy #>t_mhz
         jsr hfadd

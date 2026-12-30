@@ -28,7 +28,7 @@ K_NUM   = 3                     ; palette, $80 a saver)
 K_LINK  = 4
 K_ACT   = 5
 
-        !if (>t_csaved) != (>t_cput) { !error "Config's messages: over a page" }
+        !if (>t_csaved) != (>t_cpass) { !error "Config's messages: over a page" }
 cfgpage jsr MD_INIT             ; the modules: their count, the field and top
         sta cnmod               ; to show
         stx cfld
@@ -72,16 +72,13 @@ cfgpage jsr MD_INIT             ; the modules: their count, the field and top
 credraw jsr ctitle
         jsr cfall
         jsr cinfo
-        lda cfmsg               ; back from saving: how it went
+        ldx cfmsg               ; back from saving, or a test: how it went
         beq ckeys
-        ldx #LGREEN
-        ldy #<t_csaved
-        cmp #1
-        beq +
-        ldx #LRED
-        ldy #<t_cnsave
-+       lda #0
+        lda #0
         sta cfmsg
+        ldy cmlo - 1, x
+        lda cmcl - 1, x
+        tax
         lda #>t_csaved
         jsr cmsg
 ckeys   lda cmson               ; (a message: 3 seconds, or a key)
@@ -113,6 +110,8 @@ ckeys   lda cmson               ; (a message: 3 seconds, or a key)
         lda ckgo, x
         pha
         rts
+cmlo    !byte <t_csaved, <t_cnsave, <t_cpass, <t_ctcan
+cmcl    !byte LGREEN, LRED, LGREEN, LRED
 cktab   !byte $11, $91, '+', '-', $85, $86, $87, $5f, $03, $88, $0d, $20, $1d, $9d
 ckte
 ckgo    !word cdown - 1, cup - 1, cgnext - 1, cgprev - 1, csave - 1, cundo - 1
@@ -244,7 +243,9 @@ cdis    cpx #CFN
         bne +
         lda ok_uci              ; (no network to fall back on)
         beq cdyes
-+       lda ckind, x
++       cpx #CF_MSET            ; (Modem Setup: to come)
+        beq cdyes
+        lda ckind, x
         and #$10
         beq +
         lda cfcon
@@ -285,7 +286,11 @@ cpress  ldx cfld
         bcc cflip
         bne *+5
         jmp cright
-        cpx #CF_BAR
+        cpx #CF_MTST            ; Test Modem
+        bne +
+        jsr cback
+        jmp cfmtst
++       cpx #CF_BAR
         beq *+5
         jmp ckeys
         jsr cback               ; the Status Bar Editor

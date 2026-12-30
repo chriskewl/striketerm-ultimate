@@ -31,6 +31,9 @@ t_csaved !raw "Saved: Settings", 0
 t_cnsave !raw "Settings Not Saved", 0
 t_csving !raw "Saving: Settings", 0
 t_cput   !raw "Put Back", 0
+t_ctcan  !raw "Test Canceled", 0
+t_cpass  !raw "Passed: "
+t_cpassn !raw 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 cqb      !raw "Pick the ", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 t_ch0    !raw "How STU reaches the boards.", 0
 t_ch1    !raw "Garbled text? Pick a slower speed.", 0
@@ -131,4 +134,4 @@ t_cw76   !raw "2 Min", 0
 t_cw77   !raw "5 Min", 0
 t_cw78   !raw "10 Min", 0
 t_cw79   !raw "30 Min", 0
-        !if * != $7e6c { !error "cfgtab.asm isn't where cfgsyms.asm says" }
+        !if * != $7e92 { !error "cfgtab.asm isn't where cfgsyms.asm says" }

@@ -2039,6 +2039,8 @@ cfgsv   lda ok_uci
         adc #0
         sta cfmsg
         jmp config
+cfmtst  lda #15                 ; Config's Test Modem
+        jmp ovpart2
 cfexit  jsr cfrest
         jmp boardlist
 cfrest  lda cfin
@@ -2069,7 +2071,7 @@ cfdma   pha
         rts
 cfdt    !byte >CFMODS, 0, $a8, 1, 8
         !byte >CFMODS, 5, CFKREU, 0, 8
-        !byte >CFTXT, 5, >(OVLEND - OVL), 1, 7 ; (5: its first bytes)
+        !byte >CFTXT, 5, >(2 * (OVLEND - OVL)), 1, 7 ; (5: its first bytes)
         !byte >CFTXT, 0, $a1, 1, 7
 CFTXT   = $7800
 cfr9    rts
@@ -2109,14 +2111,14 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 15                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 16                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page, the call (dial),
                                 ; the session page (in the REU to $ec00: the
                                 ; saver's SVREU above)
 OVLPG   = >(OVLEND - OVL)
-OVLP2   = 13                    ; the first part in the other bank
+OVLP2   = 12                    ; the first part in the other bank
 partload sta partw
         clc
         adc #3

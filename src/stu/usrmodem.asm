@@ -29,7 +29,8 @@ swapgo  ldx #2                  ; modem.asm's ACIA places: the user port's
         jsr upfind
         lda #0
         rol
-        sta UPV + 10            ; (1: no answer)
+        adc upstop              ; (1: no answer; 2: stopped)
+        sta UPV + 10
         beq +
         lda #10
         jmp swap

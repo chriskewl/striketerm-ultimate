@@ -1,6 +1,6 @@
 ; StrikeTerm Ultimate - the date and time (the Ultimate's real-time
 ; clock) and the network, for the bar on StrikeTerm's own screens:
-; "IP 192.168.1.20" (or "No network" in red) on the left, "Sun 12-13-2026,
+; "IP 192.168.1.20" (or "No network" in red) on the left, "12-13-2026,
 ; 7:53 PM" on the right. Asked once a second while a screen waits for keys
 ; (GETIN), not on the board's screen; the bar is drawn again only when
 ; what it says changes
@@ -43,24 +43,14 @@ clkpoll lda interm
         sta clkok
         jmp clknet
 
-; "SUN 2026/12/13 19:53:22" -> "Sun 12-13-2026, 7:53 PM" in ctxt (Config:
+; "SUN 2026/12/13 19:53:22" -> "12-13-2026, 7:53 PM" in ctxt (Config:
 ; Date Style, Time Style)
 clkparse
-        lda RXBUF               ; the day: Sun
-        sta ctnew
-        lda RXBUF + 1
-        ora #$20
-        sta ctnew + 1
-        lda RXBUF + 2
-        ora #$20
-        sta ctnew + 2
-        lda #' '
-        sta ctnew + 3
         ldx #0                  ; the date: 12-30-2026, or 2026-12-30
         lda cfdat
         beq +
         ldx #10
-+       ldy #4
++       ldy #0
 -       stx ctmp
         lda clkds, x
         tax
@@ -72,7 +62,7 @@ clkparse
         ldx ctmp
         inx
         iny
-        cpy #14
+        cpy #10
         bne -
         lda #','
         sta ctnew, y

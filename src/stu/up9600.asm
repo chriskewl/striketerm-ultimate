@@ -218,6 +218,10 @@ upfind  lda #0
         jsr upf0
         bcs *+3
         rts
+        lda upstop
+        beq *+4
+        sec
+        rts
         jsr moff                ; (its code let go: cvnmi jumps to it)
 +       lda #1
         sta upway
@@ -251,7 +255,19 @@ upf0    sta upn
         lda #0
         sta UPV + 5             ; (nothing's come yet)
         jsr upgo
-upf1    lda upn                 ; each speed again, if something's there: a
+upf1    jsr GETIN               ; <- or RUN/STOP (or upret): that's enough
+        cmp #$5f
+        beq +
+        cmp #$03
+        beq +
+        cmp upret
+        bne ++
+        tax
+        beq ++
++       inc upstop
+        sec
+        rts
+++      lda upn                 ; each speed again, if something's there: a
         cmp uptry               ; call still on from before (STU started
         bcc +                   ; again) hung up first
         lda UPV + 5             ; (a byte's come; or a UP9600, that a
@@ -284,6 +300,8 @@ uplst   stx upspd
         lda #0
 +       sta upspd
         rts
+upstop  !byte 0                 ; 1: stopped by a key
+upret   !byte 0                 ; (RETURN too, for a box with Cancel)
 uptry   !byte 0
 upspd   !byte 0
 upn     !byte 0

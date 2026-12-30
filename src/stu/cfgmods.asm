@@ -415,7 +415,12 @@ mstext  stx prow
         rts
 mskey   jsr GETIN
         beq mskey
-        rts
+        cmp #$87                ; (F5 and RUN/STOP: back, as <- is)
+        beq +
+        cmp #$03
+        bne ++
++       lda #$5f
+++      rts
 msclear lda #2
         sta prow
 -       lda #0

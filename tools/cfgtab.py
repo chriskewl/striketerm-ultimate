@@ -19,7 +19,7 @@ KIND=dict(d=0,c=1,i=2,n=3,l=4,a=5)
 # cfgpage.asm's other words: label, bytes (each list: texts and numbers)
 W=[("k_ckeys",[0x81,"1Save",0,0xcb,"3Undo",0,0x95,"5Back",0,0x9f,"7Help",0,0]),("k_cundo",[0x8b,"3Undo",0,0]),("t_cfgt",["Config",0]),("t_cgrp",["Group "]),("t_cgrpn",["1/9",0]),("t_cconf",["Configure",0]),
 ("t_cautof",["Auto (Full Speed)",0]),("t_cnomod",["None in the modules folder.",0]),("t_cqcon",["Pick how STU connects.",0]),("t_cqaft",["Pick what comes after.",0]),
-("t_csaved",["Saved: Settings",0]),("t_cnsave",["Settings Not Saved",0]),("t_csving",["Saving: Settings",0]),("t_cput",["Put Back",0]),("cqb",["Pick the "]+[0]*20)]
+("t_csaved",["Saved: Settings",0]),("t_cnsave",["Settings Not Saved",0]),("t_csving",["Saving: Settings",0]),("t_cput",["Put Back",0]),("t_ctcan",["Test Canceled",0]),("t_cpass",["Passed: "]),("t_cpassn",[0]*16),("cqb",["Pick the "]+[0]*20)]
 W+=[('t_ch0',["How STU reaches the boards.",0]),
 ('t_ch1',["Garbled text? Pick a slower speed.",0]),
 ('t_ch2',["The modem waits for STU.",0]),
@@ -63,4 +63,4 @@ h="; made by tools/cfgtab.py: change it there\n"
 n=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../src/stu/")
 open(n+"cfgtab.asm","w").write(h+"\n".join(asm)+"\n        !if * != $%04x { !error \"cfgtab.asm isn't where cfgsyms.asm says\" }\n"%a)
 open(n+"cfgsyms.asm","w").write(h+"CMROW   = %d                    ; (the modules' first row)\nCGN     = %d\n"%(gr[-1]+2,len(G))+"\n".join(sy)+"\n")
-assert len(f)==25 and a<=BASE+0x700, hex(a); print("%d bytes"%(a-BASE))
+assert len(f)==25 and a<=BASE+0x6c0, hex(a); print("%d bytes"%(a-BASE))
