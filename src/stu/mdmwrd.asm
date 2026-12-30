@@ -69,7 +69,6 @@ msfln   !byte <t_msf0, <t_msf1
 msfcl   !byte <t_msk1, <t_msk2, <t_msk3, <t_msk4
 msek    !byte $5b, $5d, $5e, $5c, $a9, $de, $db, $dd, $ba, $c0
 msea    !byte $5b, $5d, $5e, $5c, $7c, $7e, $7b, $7d, $60, $5f
-t_msat  !raw "at", 0
 t_msb   !raw "AT*B", 0
 t_msw   !raw "AT&W", 13, 0
 t_msz   !raw "ATZ", 13, 0
@@ -97,7 +96,7 @@ mp_wi   !raw "WiModem", 0
 mp_zi   !raw "Zimodem", 0
 mp_c6   !raw "C64N", 0
 mp_z2   !raw "Zimo", 0
-mp_fw   !raw "Firmware:V", 0
+mp_fw   !raw "Firmware:", 0
 mp_ss   !raw "SSID:", 0
 mp_ip   !raw "IP:", 0
 mp_bd   !raw "Baud:", 0

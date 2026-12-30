@@ -185,17 +185,24 @@ msenter jsr msoff
         stx port
         stx port + 1
         stx bcset
+        inx                     ; (ANSI: a modem answers in ASCII)
         stx btype
+        dex
         lda #40
         sta bcols
--       lda t_msat, x
-        sta bhost, x
+        stx bhost + 2           ; "at"
+        lda #$61
+        sta bhost
+        lda #$74
+        sta bhost + 1
+        ldx #5
+-       lda t_msmod, x
         sta bname, x
-        beq +
-        inx
-        bne -
-+       jsr bxclr
+        dex
+        bpl -
+        jsr bxclr
         jmp connect
+t_msmod !raw "Modem", 0
 
 ; ------------------------------------------------------------------ WiFi
 mswifi  lda #<t_mslook          ; the networks looked for

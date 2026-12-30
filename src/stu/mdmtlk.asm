@@ -311,6 +311,7 @@ msr1    jsr msline
 ++      ldx #<mp_fw
         jsr msis
         bcs +
+        iny                     ; (its v)
         jsr msvers
 +       ldx #<mp_ss
         jsr msis

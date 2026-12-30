@@ -359,9 +359,15 @@ upa1    ldx mrp
         inc UPV + 5             ; (something's there)
         jsr mrget
         ldx uplast              ; (as a line of its own: a board's text has
-        cmp t_upok, x           ; its books)
+        cmp #10                 ; its books; a modem may be set to end its
+        bne *+4                 ; lines with CR only)
+        lda #13
+        cmp t_upok, x
         beq +
         ldx #$ff
+        cmp #13
+        bne +
+        inx
 +       inx
         stx uplast
         cpx #4
@@ -384,7 +390,7 @@ upsay   sta zs
         bne -
 +       rts
 uplast  !byte 0                 ; how much of it's been seen
-t_upok  !raw 10, "OK", 13
+t_upok  !raw 13, "OK", 13
 t_upat  !byte 13
         !raw "AT", 13, 0
 

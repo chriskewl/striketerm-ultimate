@@ -776,3 +776,11 @@ stock C64. Next: Modem Setup (its row is gray), then Session, Files, the board
 editor. The modules' own pages still draw themselves the old way.
 Chris, Dec 30: a module standard SIDAmp and UltiPix could use too:
 docs/MODULE-STANDARD.md, draft 1, for him to read; not sent to anyone.
+
+## Modem Setup, built (Dec 30)
+On the Gold's WiModem 7.00 ("Firmware:v7.00", a small v) and the Starlight's Zimodem 3.7.1:
+read, scanned; Use Once with Flow Control (WiModem), Enter Commands (ANSI, named "Modem").
+Joining, a wrong password, Save and a speed change: in VICE only, with pretend modems; to try
+with Chris typing his password. The Zimodem was found set to R0 (CR only; not known by what):
+STU's search takes "OK" after CR or LF now, and a call sends a Zimodem ATF0R1.
+Save keeps all the modem has at the moment, RTS/CTS left on by a call too: the page shows it.

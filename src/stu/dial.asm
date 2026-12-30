@@ -518,7 +518,7 @@ upzf    !byte 0                 ; not 0: it's a Zimodem
 upzw    !fill 4, 0
 t_upzi  !raw "C64NZimoWiMo"
 t_upati !raw "ATI", 13, 0
-t_upf0  !raw "ATF0", 13, 0
+t_upf0  !raw "ATF0R1", 13, 0       ; (and CR LF line ends)
 
 ; rtson: once the ring's empty, RTS on again (cvnmi puts it off when it
 ; fills; in a call it's mrecv that does this). At 38400 ATI's answer filled
