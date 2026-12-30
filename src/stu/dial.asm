@@ -9,33 +9,87 @@ swap    jsr partload            ; (OVL + 5, in part 12 too: it's that part's
         jmp swapgo              ; swapgo that this comes back to)
 dial    lda #$ff
         sta ovcur
+        lda uifont              ; (from the board's own screen)
+        bne +
         jsr cls
         jsr header
-        lda #<t_connt
-        sta dp
-        lda #>t_connt
-        sta dp + 1
-        ldx #1
-        lda #WHITE
-        jsr bar
-        lda #<bhost             ; (a port in the address, from a list
-        sta dp                  ; written by hand or by an older build)
-        lda #>bhost
-        sta dp + 1
-        jsr hostport
-        bcc +
-        +put 12, 2, YELLOW, t_porthi
-        jmp waitlist
-+
-        +put 6, 2, LGREY, t_calling
-        +put 8, 2, WHITE, bname
++       lda #'0'                ; (the seconds)
+        sta t_dsec
+        sta t_dsec + 1
         lda online              ; a call already open: hang it up first
         beq +
         jsr hangup
 +       jsr moff                ; (a modem's ACIA let go: set up again below)
+        jsr gddim               ; the box: yellow, over the screen dimmed
+        ldx #2
+-       lda t_dbox, x
+        sta gdr, x
+        dex
+        bpl -
+        jsr gdbox
+        lda #<t_dbox + 3
+        sta zs
+        lda #>t_dbox + 3
+        sta zs + 1
+        jsr gdtxt
+        jsr gdttl
+        lda zs
+        ldy zs + 1
+        jsr gtext               ; (the board's name)
+        jsr dbar
+        lda bmodem
+        beq +
+        lda #0                  ; Cancel: a modem's call can be stopped
+        sta gdsel
+        ldx #1
+        stx gdn
+        lda #<t_dcan
+        sta gdb
+        lda #>t_dcan
+        sta gdb + 1
+        jsr gdbut
++       lda #<bhost             ; (a port in the address, from a list
+        sta dp                  ; written by hand or by an older build)
+        lda #>bhost
+        sta dp + 1
+        jsr hostport
+        ldx #m_port - m_busy
+        bcs dfailj
         lda bmodem
         beq dnet
         jmp dmodem
+; dstat: what it's doing, at A/Y, under the bar
+dstat   pha
+        tya
+        pha
+        lda #11
+        sta prow
+        lda #5
+        sta pcolm
+        lda #LGREEN
+        sta pcl
+        lda #32
+        ldx #30
+        jsr fillrow
+        lda #5
+        sta pcolm
+        pla
+        sta dp + 1
+        pla
+        sta dp
+        jmp prints
+; dbar: the bar, moving a little each second
+dbar    lda #10
+        sta prow
+        lda #5
+        sta pcolm
+        lda #LGREEN
+        sta pcl
+dbarc   lda #G_CHECK
+        eor #$80
+        sta dbarc + 1
+        ldx #30
+        jmp fillrow
 
 ; ------------------------------------------------------------------ the network
 dnet    lda #0                  ; (Baud Rate slows it down, unless it's the
@@ -43,27 +97,17 @@ dnet    lda #0                  ; (Baud Rate slows it down, unless it's the
         bne +
         lda cfspd
 +       sta cfthr
-        +put 9, 2, LGREY, bhost
-        lda pcolm
-        clc
-        adc plen
-        sta pcolm
-        lda #':'
-        jsr putc
-        lda port
-        sta num
-        lda port + 1
-        sta num + 1
-        lda #0
-        sta num + 2
-        jsr printnum
-        lda ok_uci
+        lda #<t_dcall
+        ldy #>t_dcall
+        jsr dstat
+dnet1   lda ok_uci
         bne +
         !ifdef fakeconn {
         jmp fakeconn            ; VICE test build: a pretend board
         }
-        +put 12, 2, YELLOW, t_nouci
-        jmp waitlist
+        ldx #m_nouci - m_busy
+dfailj  ldy #0
+        jmp dfail
 +       ldx #3
         lda #$07                ; OPEN_TCP
         jsr cmd3
@@ -82,13 +126,10 @@ dnet    lda #0                  ; (Baud Rate slows it down, unless it's the
 +       jsr udo
         jsr statcode
         beq +
-        +put 12, 2, YELLOW, t_failed
-        +put 13, 2, LGREY, STAT
-waitlist
-        +put 16, 2, DGREY, t_anykey
--       jsr GETIN
-        beq -
-        jmp boardlist
+        ldx #0                  ; (what the Ultimate said)
+        lda #<STAT
+        ldy #>STAT
+        jmp dfail
 +       lda RXBUF
         sta sock
 ; dgood: the call is on
@@ -131,10 +172,8 @@ dmodem  ldx cfcon
 +       jsr acopen
         bcc dmgo
         jsr dfall               ; (no cartridge there)
-        lda #<t_noans
-        sta dp
-        lda #>t_noans
-        sta dp + 1
+dnoans  ldx #m_noans - m_busy
+        ldy #0
         jmp dfail
 dmgo    lda #<t_math            ; a call it's still on (a hang-up it didn't
         ldy #>t_math            ; hear, STU started again): hung up, or it
@@ -212,8 +251,6 @@ dmgo    lda #<t_math            ; a call it's still on (a hang-up it didn't
         inx
 +       lda #0
         sta dbuf, x
-        +put 9, 2, LGREY, dbuf
-        +put 16, 2, DGREY, t_dstop
         lda #<dbuf
         ldy #>dbuf
         jsr dputs
@@ -223,13 +260,27 @@ dmgo    lda #<t_math            ; a call it's still on (a hang-up it didn't
         sta dlen
         lda $a1                 ; a minute or so for an answer
         sta dt0
+        lda $a2
+        sta dtk
+        jsr dwstat
 ; the modem's lines (any control byte, or a third of a second quiet, ends
-; one), each shown: CONNECT is the
+; one): CONNECT is the
 ; call; NO CARRIER, NO ANSWER, NO DIALTONE, BUSY, ERROR end it; the rest (the
 ; command echoed, OK, RING) wait on
 dwait   jsr svreset             ; (no screen saver while it dials)
-        jsr GETIN
-        cmp #3                  ; RUN/STOP or <-: not now
+        lda $a2                 ; each second: the time, and the bar
+        sec
+        sbc dtk
+        cmp #60
+        bcc +
+        lda dtk
+        adc #59
+        sta dtk
+        jsr dsecs
++       jsr GETIN
+        cmp #3                  ; RUN/STOP, <- or RETURN (Cancel): not now
+        beq +
+        cmp #13
         beq +
         cmp #$5f
         bne ++
@@ -240,11 +291,7 @@ dwait   jsr svreset             ; (no screen saver while it dials)
         sbc dt0
         cmp #14
         bcc +
-        lda #<t_noans
-        sta dp
-        lda #>t_noans
-        sta dp + 1
-        jmp dfail
+        jmp dnoans
 +       ldx mrp
         cpx mwp
         bne +
@@ -276,14 +323,6 @@ dline   ldx dlen
         lda #0
         sta dlbuf, x
         sta dlen
-        lda #12                 ; shown
-        sta prow
-        lda #0
-        sta pcolm
-        lda #32
-        ldx #40
-        jsr fillrow
-        +put 12, 2, LGREY, dlbuf
         lda dlbuf
         cmp #'C'                ; CONNECT
         bne +
@@ -319,41 +358,60 @@ dconn   jsr mrecv0              ; (the carrier: seen, so its going is a
         cmp #'E'
         beq *+5
         jmp dwait
-+       lda #<dlbuf
-        sta dp
-        lda #>dlbuf
-        sta dp + 1
-dfail   lda dp
-        pha
-        lda dp + 1
-        pha
-        jsr moff
-        lda #12
-        sta prow
-        lda #0
-        sta pcolm
-        lda #32
-        ldx #120
-        jsr fillrow
-        +put 12, 2, YELLOW, t_failed
-        pla
-        sta dp + 1
-        pla
-        sta dp
-        lda #13
-        sta prow
-        lda #2
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        jsr prints
-        lda dnomo               ; (a user port modem that's not there)
-        beq +
-        lda cview
++       ldx #0                  ; (what the modem said)
+        lda #<dlbuf
+        ldy #>dlbuf
+; dfail: No Connection, and why: m_busy + X, and what was said at A/Y (Y 0:
+; nothing). Redial or Cancel
+dfail   cpy #0
         bne +
-        +put 14, 2, LGREY, t_noan2
-+       jmp waitlist
-dnomo   !byte 0
+        lda #<t_none
+        ldy #>t_none
++       sta gtsrc
+        sty gtsrc + 1
+        ldy #0
+-       lda m_busy, x
+        sta d_nomsg, y
+        inx
+        iny
+        cpy #m_noans - m_busy
+        bne -
+        jsr moff
+        ldx #0                  ; (the board's name, then spaces)
+        ldy #0
+-       lda bname, x
+        beq +
+        inx
+        !byte $2c
++       lda #' '
+        sta t_dname, y
+        iny
+        cpy #28
+        bne -
+        lda #<d_nocon
+        ldy #>d_nocon
+        jsr gdlg
+        php
+        lda #<bname
+        sta gtsrc
+        lda #>bname
+        sta gtsrc + 1
+        plp
+        bcs +
+        jmp dial
++       jmp boardlist
+; dsecs: a second more
+dsecs   jsr dbar
+        inc t_dsec + 1
+        lda t_dsec + 1
+        cmp #'9' + 1
+        bne dwstat
+        lda #'0'
+        sta t_dsec + 1
+        inc t_dsec
+dwstat  lda #<t_dwait
+        ldy #>t_dwait
+        jmp dstat
 
 ; dfall: the modem doesn't answer at all: the call by the network, if Config's
 ; Network Fallback says so (it doesn't come back then)
@@ -368,9 +426,10 @@ dfall   lda cffall
         jsr moff
         lda #0
         sta bmodem
-        sta dnomo
-        +put 11, 2, YELLOW, t_usenet
-        jmp dnet
+        lda #<t_usenet
+        ldy #>t_usenet
+        jsr dstat
+        jmp dnet1
 
 ; dputs: mputs, a normal user port modem's with a moment after each
 ; character for its echo
@@ -399,51 +458,26 @@ swapgo  lda #$ff
         bne *+8
         jsr moff
         jmp boardlist
-        sta dnomo
         tax
         beq +
         jsr dfall               ; (it isn't there: by the network?)
-        lda #<t_noans
-        sta dp
-        lda #>t_noans
-        sta dp + 1
-        jmp dfail
-+       lda UPV + 11            ; its speed shown
+        jmp dnoans
++       lda UPV + 11
         cmp #4
         bcc +
         inc bmsl
-        ldx #5
--       lda t_upnn, x
-        sta t_upnm, x
-        dex
-        bpl -
-+       lda UPV + 11
-        sta zd
-        asl
-        asl
-        adc zd
-        tax
-        ldy #0
--       lda t_upsp, x
-        sta t_upnm + 10, y
-        inx
-        iny
-        cpy #5
-        bne -
++
         lda #6                  ; flow control: RTS off, or left on
         ldx cfmflow
         bne +
         lda #4
 +       sta mnc - 1
-        +put 10, 2, DGREY, t_upnm
         lda $dd01               ; (PB4 with no carrier)
         and #$10
         sta UPV + 4
         jmp dmgo
-t_upnm  !raw "UP9600 at       baud", 0
 t_upsp  !raw "9600 2400 1200 300  2400 1200 300  4800 9600 192003840057600"
 bmsl    !byte 0                 ; 1: a normal user port modem
-t_upnn  !raw "Normal"
 
 ; dspeed: ispd = the call's speed for the bars, "9600 bps" (ispn: where its
 ; " bps" is); nothing for the network at full speed
@@ -591,18 +625,42 @@ mrecv0  lda #<dlbuf
 
 !source "aciaopen.asm"
 dt0     !byte 0
+dtk     !byte 0
 dtl     !byte 0
 dlen    !byte 0
 ; the command and the modem's line: OVL's end
 dbuf    = OVLEND - 230
 dlbuf   = dbuf + 84
 
-t_connt !raw "Connecting", 0
-t_calling !raw "Calling", 0
-t_nouci !raw "No command interface on this machine.", 0
-t_failed !raw "Could not connect:", 0
-t_noans !raw "No answer from the modem.", 0
-t_noan2 !raw "Its speed: 2400 at most (UP9600: 9600).", 0
-t_usenet !raw "No modem there. Using Network.", 0
-t_dstop !raw "RUN/STOP stops dialing.", 0
+; the texts
+t_dbox  !byte 7, 11, YELLOW
+        !raw "Dialing", 0
+        !byte 9, 5, WHITE, 3, 0
+        !byte $ff
+t_dcan  !raw "Cancel"
+t_none  !raw 0
+t_dcall !raw "Calling the Board", 0
+t_dwait !raw "Waiting for an answer 0:"
+t_dsec  !raw "00", 0
+t_usenet !raw "No modem. Trying the network", 0
+d_nocon !byte 7, 11, LRED, 0, 1, 2
+        !raw "No Connection", 0, "Redial", 0, "Cancel", 0
+        !byte 9, 5, WHITE
+t_dname !fill 28, 32
+        !byte 0
+        !byte 13, 5, DGREY, 3, 0
+d_nomsg !fill 44, 0             ; (m_busy's length)
+m_busy  !byte 11, 5, LGREY
+        !raw "The board is busy, or not", 0
+        !byte 12, 5, LGREY
+        !raw "answering.", 0
+        !byte $ff
+m_noans !byte 11, 5, LGREY
+        !raw "The modem isn't answering.", 0, $ff
+        !if m_noans - m_busy != 44 { !error "dial: d_nomsg's length" }
+m_port  !byte 11, 5, LGREY
+        !raw "Ports go up to 65535.", 0, $ff
+m_nouci !byte 11, 5, LGREY
+        !raw "No command interface here.", 0, $ff
+        !fill 20, $ff
 t_atdt  !raw "ATDT"

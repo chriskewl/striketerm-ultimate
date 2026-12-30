@@ -25,7 +25,19 @@ swapgo  ldx #2                  ; modem.asm's ACIA places: the user port's
         sta mfs + 1
         lda #$dd
         sta mfs + 2
-        +put 10, 2, DGREY, t_upat2
+        lda #11                 ; (the box dial.asm drew)
+        sta prow
+        lda #5
+        sta pcolm
+        lda #LGREEN
+        sta pcl
+        lda #<t_upat2
+        sta dp
+        lda #>t_upat2
+        sta dp + 1
+        jsr prints
+        lda #13                 ; (RETURN too: Cancel's lit)
+        sta upret
         jsr upfind
         lda #0
         rol
@@ -49,7 +61,7 @@ upval   !byte $04, $06, $00
 t_upin  !raw "AT&K1", 13, 0 ; (alone: a WiModem
                                 ; told &K1&D2 says OK and turns &K off; and DTR
                                 ; does nothing to one, &D2 or not)
-t_upat2 !raw "Finding modem...", 0
+t_upat2 !raw "Finding the modem", 0
 dt0     !byte 0
 !source "up9600.asm"
 

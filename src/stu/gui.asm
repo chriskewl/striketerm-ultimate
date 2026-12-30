@@ -793,6 +793,7 @@ gpick   sta gpcur               ; ($ff: none of them)
         sta gdn
         lda #<t_gph
         ldy #>t_gph
+gphr    = * + 1                 ; (the hint's row: the board list's is 21)
         ldx #22
         jsr hint
 gplist  lda #$ff                ; in the list: no button lit

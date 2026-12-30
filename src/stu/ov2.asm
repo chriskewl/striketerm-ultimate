@@ -4,83 +4,247 @@
 address_ jsr askhang             ; (a call open: hang it up? Yes / No)
         bcc +
         jmp boardlist
-+       jsr cls
-        jsr header
-        lda #<t_addrt
-        sta dp
-        lda #>t_addrt
-        sta dp + 1
-        ldx #1
-        lda #WHITE
-        jsr bar
-        +put 5, 2, LGREY, t_addr1
-        +put 6, 2, DGREY, t_addr2
-        +put 9, 2, MGREY, t_addrp
-        lda #<t_addrb
-        sta dp
-        lda #>t_addrb
-        sta dp + 1
-        ldx #23
-        lda #LBLUE
-        jsr bar
-        +fkeyw 24, 0, t_return, t_dial, 1, 7
-        +fkey 24, 33, t_f8, t_backw, 1
-        lda #0
++       lda #0
         sta ilen
---      jsr showinput
-adkeys
--       jsr GETIN
-        beq -
+        sta ibuf
+        sta qk_type
+        sta qk_at
+qk_box    jsr gddim
+        ldx #2
+-       lda d_quick, x
+        sta gdr, x
+        dex
+        bpl -
+        jsr gdbox
+        lda #<d_quick + 3
+        sta zs
+        lda #>d_quick + 3
+        sta zs + 1
+        jsr gdtxt
+        jsr gdttl
+        lda zs
+        ldy zs + 1
+        jsr gtext
+        lda #<t_qbut
+        sta gdb
+        lda #>t_qbut
+        sta gdb + 1
+        lda #2
+        sta gdn
+qk_hint   lda #<t_qhint
+        ldy #>t_qhint
+        ldx #21
+        jsr hint
+qk_draw   ldx qk_at                 ; 0 the address, 1 Type, 2 Dial, 3 Cancel
+        dex
+        dex
+        stx gdsel
+        jsr gdbut
+        jsr qk_typed
+        jsr qk_line
+qk_keys   jsr GETIN
+        beq qk_keys
+        cmp #$5f                ; <-, RUN/STOP
+        beq qk_list
+        cmp #$03
+        beq qk_list
+        ldx qk_at
         cmp #$0d
-        beq adone
-        cmp #$8c                ; F8 (or <-): back
-        beq ++
-        cmp #$5f
-        bne +
-++
-        jmp boardlist
-+       cmp #$14                ; DEL
-        bne +
-        lda ilen
-        beq --
-        dec ilen
-        jmp --
-+       jsr pet2asc
-        beq --
+        beq qk_ret
+        cmp #$11                ; down (and right, on the buttons)
+        beq qk_dn
+        cmp #$91
+        beq qk_up
+        cmp #$1d
+        beq qk_right
+        cmp #$9d
+        beq qk_left
+        cmp #$14                ; DEL
+        beq qk_del
+        jsr pet2asc             ; a letter: into the address
+        beq qk_keys
         ldx ilen
         cpx #36
-        bcs --
+        bcs qk_keys
         sta ibuf, x
-        inc ilen
-        jmp --
-adone   lda ilen
-        beq --
-        lda cfcon               ; a C64 board, 40 columns
+        inx
+qk_len    stx ilen
+        lda #0
+        sta ibuf, x
+        beq qk_set
+qk_del    ldx ilen
+        beq qk_keys
+        dex
+        jmp qk_len
+qk_list   jmp boardlist
+qk_right  cpx #1
+        beq qk_next
+        cpx #2
+        bne qk_keys
+qk_dn     inx
+        cpx #4
+        bcs qk_keys
+        bcc qk_go
+qk_left   cpx #1
+        beq qk_prev
+        cpx #3
+        bne qk_keys
+qk_up     dex
+        bmi qk_keys
+qk_go     stx qk_at
+        jmp qk_draw
+qk_set    ldx #0
+        beq qk_go
+qk_next   lda qk_type
+        cmp #4
+        beq qk_keys
+        inc qk_type
+        jmp qk_draw
+qk_prev   lda qk_type
+        beq qk_keysj
+        dec qk_type
+        jmp qk_draw
+qk_keysj  jmp qk_keys
+qk_ret    dex
+        beq qk_pick
+        dex
+        beq qk_dial
+        bpl qk_list               ; (Cancel)
+qk_dial   lda ilen
+        beq qk_set
+        jmp adone
+qk_pick   lda #<t_qtyp            ; the kinds, to pick from
+        sta gpt
+        lda #>t_qtyp
+        sta gpt + 1
+        lda #<t_qask
+        sta gpq
+        lda #>t_qask
+        sta gpq + 1
+        lda #<qk_kinds
+        sta gpo
+        lda #>qk_kinds
+        sta gpo + 1
+        lda #5
+        sta gpn
+        dec gphr
+        lda qk_type
+        jsr gpick
+        inc gphr
+        bcs +
+        sta qk_type
++       jmp qk_box
+; qk_typed: "Type  [C64          v]"
+qk_typed  lda #0
+        ldx qk_at
+        dex
+        bne +
+        lda #$80
++       sta qk_rev
+        ldx #11
+        stx prow
+        ldx #12
+        stx pcolm
+        lda #$1b
+        ldx #MGREY
+        jsr qk_put
+        lda #32
+        ora qk_rev
+        ldx #13
+        jsr fillrow
+        lda #$60
+        ldx #DGREY
+        jsr qk_put
+        lda #$1d
+        ldx #MGREY
+        jsr qk_put
+        lda #13
+        sta pcolm
+        lda #LGREY
+        jsr qk_col
+        lda qk_type
+        jsr typetxt
+        lda qk_rev
+        sta prev
+        jsr prints
+        +rev 0
+        rts
+qk_put    pha
+        txa
+        jsr qk_col
+        pla
+        ora qk_rev
+        jmp putc
+qk_col    ldy qk_rev
+        beq +
+        lda #CYAN
++       sta pcl
+        rts
+; qk_line: the address, its last 29, and the cursor
+qk_line   lda #9
+        sta prow
+        lda #5
+        sta pcolm
+        lda #MGREY
+        sta pcl
+        lda #$64
+        ldx #30
+        jsr fillrow
+        lda #5
+        sta pcolm
+        lda #LGREY
+        ldx qk_at
+        bne +
+        lda #WHITE
++       sta pcl
+        lda ilen
+        sec
+        sbc #29
+        bcs +
+        lda #0
++       clc
+        adc #<ibuf
+        sta dp
+        lda #>ibuf
+        adc #0
+        sta dp + 1
+        jsr prints
+        lda qk_at
+        bne +
+        lda pcolm
+        clc
+        adc plen
+        sta pcolm
+        lda #$a0
+        jmp putc
++       rts
+
+adone   lda cfcon               ; what it speaks
         sta bmodem
-        lda #0
-        sta bcset
+        ldx qk_type
+        lda qk_types, x
         sta btype
-        lda #40
+        lda qk_csets, x
+        sta bcset
+        lda qk_cols, x
         sta bcols
-        ldx ilen                ; host[:port]
-        lda #0
-        sta ibuf, x
         lda #23                 ; telnet's port unless one is given
         sta port
         lda #0
         sta port + 1
-        lda #<ibuf
-        sta dp
-        lda #>ibuf
-        sta dp + 1
-        jsr hostport
-        bcc ++
-        jsr showinput
-        +put 12, 2, YELLOW, t_porthi
-        jmp adkeys
-++      ldx #0
+        ldx #0                  ; host[:port] (a port too high: the call says)
 -       lda ibuf, x
         sta bhost, x
+        beq +
+        inx
+        bne -
++       lda #<bhost
+        sta dp
+        lda #>bhost
+        sta dp + 1
+        jsr hostport
+        ldx #0
+-       lda bhost, x
         sta bname, x
         beq +
         inx
@@ -88,37 +252,25 @@ adone   lda ilen
         bcc -
         lda #0
         sta bname + 31
--       lda ibuf, x
-        sta bhost, x
-        beq +
-        inx
-        bne -
 +       jsr bxclr               ; (no notes or hotkeys)
+        ldx #5                  ; the box's top gone: Dialing's is lower
+        jsr +
+        ldx #6
+        jsr +
         jmp connect
-
-showinput
-        lda #12                 ; (the message about a port gone)
-        jsr +
-        lda #10
-        jsr +
-        ldx ilen
-        lda #0
-        sta ibuf, x
-        +put 10, 2, WHITE, ibuf
-        lda #2
-        clc
-        adc ilen
++       stx prow
+        lda #3
         sta pcolm
-        lda #$a0                ; cursor
-        jmp putc
-+       sta prow
-        lda #2
-        sta pcolm
-        lda #WHITE
-        sta pcl
         lda #32
-        ldx #37
+        ldx #34
         jmp fillrow
+qk_types  !byte 0, 1, 1, 2, 3
+qk_csets  !byte 0, 0, 1, 0, 0
+qk_cols   !byte 40, 80, 80, 80, 80
+qk_kinds  !word t_c64, t_ansi, t_ansiu, t_vt102, t_vt52
+qk_type   !byte 0
+qk_at     !byte 0
+qk_rev    !byte 0
 
 ; pet2asc: the key in A as ASCII for a host name (0: not allowed)
 pet2asc cmp #$41
@@ -145,12 +297,16 @@ ilen    !byte 0
 ibuf    !fill 40, 0
 
 ; its texts
-t_addrt !raw "Quick Connect", 0
-t_addr1 !raw "Type the board's address and port,", 0
-t_addr2 !raw "like bbs.example.com:6400", 0
-t_addrp !raw "Address:", 0
-t_addrb !raw "Port 23 if none is given", 0
-t_dial  !raw "Connect", 0
+d_quick !byte 5, 13, WHITE
+        !raw "Quick", 0
+        !byte 7, 5, WHITE
+        !raw "Type the board's address.", 0
+        !byte 11, 5, LGREY
+t_qtyp  !raw "Type", 0
+        !byte $ff
+t_qbut  !raw "Dial", 0, "Cancel", 0
+t_qask  !raw "What the board speaks.", 0
+t_qhint !raw "No port? It dials 23.", 0
 
 ; ------------------------------------------------------------------ the settings file's writer
 ; (esaved brings overlay 2 out first)
