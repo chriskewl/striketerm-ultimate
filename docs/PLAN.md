@@ -575,8 +575,8 @@ RSID is a .sid, whatever the screen said. The same for archer64.d81
 program, no disk image: a .d81 has 819,200 (.d64 174,848), so a disk's name on
 a file that starts as a program ($01 $08) should stay a .prg.
 Chris, Dec 29: finish the testing before building the new screens.
-Session page to v1.2: tools/guimock7.py, docs/mockups/gui-session.png (sent Dec
-29, not approved): F1 Term, F3 Xfer, F2 List, F4 Hang Up; Capture a checkbox,
+Session page to v1.2: tools/guimock7.py, docs/mockups/gui-session.png (sent again
+Dec 30, not approved): F1 Term, F3 Files (not Xfer), CTRL F1-F7 beside the hotkeys, F2 List, F4 Hang Up; Capture a checkbox,
 Save Whole Call a button; Connection says what STU is calling with.
 Board editor to v1.2: tools/guimock6.py, docs/mockups/gui-edit-board.png (approved
 Dec 29): no Connect; Host is Address; Favorite is new; Delete

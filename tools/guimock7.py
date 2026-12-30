@@ -15,9 +15,10 @@ def session(sel='Capture',cap=0,con='Network',msg=None):
         on=sel==f'Hotkey {i+1}'; no=t[0]=='('; s.put(16+i,3,f'Hotkey {i+1}',WHT if on else DG if no else LG)
         if on: s.put(16+i,V-1,' '+t.ljust(16)+' ',CYN,True)
         else: s.put(16+i,V,t,DG if no else LG)
+        s.put(16+i,32,f'CTRL F{2*i+1}',DG if no else CYN)
     h={'Capture':'Keeps what comes in from now on.','Save':'Saves this call, from the start.','Hotkey 1':'RETURN or 1 sends it.'}[sel]; s.put(21,20-(len(h)+1)//2,h,MG)
-    s.bar(22,[('l',msg or 'Online: WORD BBS',LGRN if msg else YEL),('r','0:12:34',LBLU)])
-    for r,x,c,t in ((23,1,'F1','Term'),(23,11,'F3','Xfer'),(23,31,'F7','Help'),(24,1,'F2','List'),(24,11,'F4','Hang Up')):
+    s.bar(22,[('l',msg or 'Online: WORD BBS',LRED if msg else YEL),('r','0:12:34',LBLU)])
+    for r,x,c,t in ((23,1,'F1','Term'),(23,11,'F3','Files'),(23,31,'F7','Help'),(24,1,'F2','List'),(24,11,'F4','Hang Up')):
         s.put(r,x,c,CYN,True); s.put(r,x+3,t,WHT)
     return s
 def ask(s,t,w,g,bt,sel,k=WHT):
@@ -28,4 +29,4 @@ def ask(s,t,w,g,bt,sel,k=WHT):
 if __name__=='__main__':
     sheet([('1. C= F1 during a call',session().img()),('2. By modem, capture on, on a hotkey',session('Hotkey 1',1,'UP9600, 9600 Baud').img()),
       ('3. Hang Up asks first',ask(session(),'Hang Up','Hang up this call?','This ends your WORD BBS call.',['Hang Up','Stay'],1).img()),
-      ('4. When the board hangs up',ask(session(),'Connection Lost','WORD BBS hung up.','You were on for 0:12:34.',['Redial','View','List'],2,LRED).img())],sys.argv[1])
+      ('4. When the board hangs up',ask(session(msg='Offline: WORD BBS'),'Connection Lost','WORD BBS hung up.','You were on for 0:12:34.',['Redial','View','List'],2,LRED).img())],sys.argv[1])
