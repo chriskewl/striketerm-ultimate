@@ -590,6 +590,10 @@ Modem Setup: tools/guimock9.py, docs/mockups/gui-modem-setup.png and gui-modem-s
 maker says AT*SSID can't do spaces); Zimodem ATW, ATW"name,password". Save is AT&W; Use
 Once isn't (Chris's Zimodem keeps its Turbo56K setup that way). To check on the modems:
 whether joining a network is kept without AT&W.
+The speed on the top bar in a call, after the board's name (Chris, Dec 30):
+tools/guimock10.py, docs/mockups/gui-top-bar-speed.png (sent, not approved): "9600 bps",
+the number alone beside a long name; sprite 4 (REC's) moves beside the name while not
+capturing. The network: only when Baud Rate slows it down. The bar's F3 says Files.
 Board editor to v1.2: tools/guimock6.py, docs/mockups/gui-edit-board.png (approved
 Dec 29): no Connect; Host is Address; Favorite is new; Delete
 Board is a button that asks; leaving with changes asks.
