@@ -67,9 +67,12 @@ def crash():
     for r in range(1,24): s.cell(r,0,0x5d,LRED); s.cell(r,39,0x5d,LRED)
     for r,c,v in ((0,0,0x70),(0,39,0x6e),(24,0,0x6d),(24,39,0x7d)): s.cell(r,c,v,LRED)
     s.put(0,3,' StrikeTerm Ultimate Crash Report ',LRED,True)
-    for r,t,k in ((3,'Scan QR code to',YEL),(4,'report crash.',YEL),(6,"Can't scan?",LG),(7,'Copy red lines to:',LG),(9,'s.chriskewl.com',CYN),(10,'/xxxx',CYN),(12,'v0.5  Build 68',LRED),(13,'2027-01-09',LRED),(14,'21:40',LRED),(16,'PC   3A1C',LRED),(17,'A 00 X 3F Y 00',LRED),(18,'SP E9  P B0',LRED),(19,'Dialing (DL)',LRED)): s.put(r,20,t,k)
+    for r,t,k in ((4,'Scan QR code to',YEL),(5,'report crash.',YEL),(7,"Can't scan?",LG),(8,'Type details at:',LG),(10,'s.chriskewl.com',CYN),(11,'/acb4',CYN)): s.put(r,20,t,k)
+    for r,L_ in ((14,('Version','0.5')),(15,('Build','68')),(16,('PC','3A1C','SP','E9','P','B0')),(17,('A','00','X','3F','Y','00')),(18,('Dialing (DL)',))):   # names orange, values light red (the standard, Dec 30)
+        c=20
+        for n_,t in enumerate(L_): k=LRED if n_%2 or len(L_)==1 else ORG; s.put(r,c,t,k); c+=len(t)+1
     s.put(22,6,'Restart'.center(13),CYN,True); s.put(22,21,'Quit'.center(13),LG,True); im=s.img()
-    qr(im,[('https://s.chriskewl.com/xxxx?e=',segno.consts.MODE_BYTE),('0.5-68-DL-3A1C-003F00-E9-B0',segno.consts.MODE_ALPHANUMERIC)],S.X+16,S.Y+24); return im
+    qr(im,[('https://s.chriskewl.com/acb4?e=',segno.consts.MODE_BYTE),('0.5-68-DL-3A1C-003F00-E9-B0',segno.consts.MODE_ALPHANUMERIC)],S.X+16,S.Y+24); return im
 if __name__=='__main__':
     sheet([(f'{n}. Help, page {n}',help_(n).img()) for n in (1,2,3,4)],sys.argv[1])
     sheet([('1. F6 About',about1()),('2. The family',family()),

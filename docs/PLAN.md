@@ -609,7 +609,9 @@ Help, About, Quit, the crash screen to v1.2: tools/guimock12.py, docs/mockups/gu
 gui-about.png, gui-quit-crash.png (approved Dec 30: all the screens are settled, building
 can start). Crash code asked of the server chat Dec 30 (mailbox ..._striketerm_crashpage);
 screen codes: BL list, EB board editor, QK Quick, DL dialing, TM terminal, SB scrollback,
-SS session, FL files, FP picker, XF transfer, MS modem setup, BE bar editor. Testers: Joe and Leif
+SS session, FL files, FP picker, XF transfer, MS modem setup, BE bar editor.
+It's acb4 (s.chriskewl.com/acb4), live Dec 30; BUILD in hex; the crash screen's words and
+colors as the standard has them since Dec 30 (no date on it). Testers: Joe and Leif
 stay out until Chris has asked each how he wants to be named (handle or real name). To settle: the testers'
 names and links (About 1 as SIDAmp's; the family page as 0.45's, round boxes: their corners
 in four of ck.fnt's media icons' places, STU's copy only); STU's own crash link (a crash-tagged s.chriskewl.com code).
