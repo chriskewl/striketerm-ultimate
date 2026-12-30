@@ -584,6 +584,12 @@ File transfer screens to v1.2: tools/guimock8.py, docs/mockups/gui-files-setup.p
 gui-files-transfer.png (approved Dec 30): the page is Files (F3 opens and closes
 it); [ ] before each file to send, RETURN checks (was *); <- cancels at once, no question (RUN/STOP too);
 one page for done and failed.
+Modem Setup: tools/guimock9.py, docs/mockups/gui-modem-setup.png and gui-modem-saving.png
+(sent Dec 30, not approved): a row in Config's Connection; ATI says which modem it is
+(WiModem, Zimodem; else only Type Commands). Networks: WiModem AT*N, AT*NS#,password (its
+maker says AT*SSID can't do spaces); Zimodem ATW, ATW"name,password". Save is AT&W; Use
+Once isn't (Chris's Zimodem keeps its Turbo56K setup that way). To check on the modems:
+whether joining a network is kept without AT&W.
 Board editor to v1.2: tools/guimock6.py, docs/mockups/gui-edit-board.png (approved
 Dec 29): no Connect; Host is Address; Favorite is new; Delete
 Board is a button that asks; leaving with changes asks.
