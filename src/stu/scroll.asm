@@ -36,6 +36,10 @@ sbreset lda #0
 ; read from the bottom up: the first that isn't its own is past the end
 reusize lda #1
         sta rsized
+        !ifdef UPTEST {         ; (uptest.sh's REU, 512K, has the parts in it:
+        lda #4                  ; no trying it out)
+        jmp ++
+        }
         ldx #0
         stx rbx
 -       lda rbanks, x           ; (128, 64 ... 1, 0)
@@ -71,8 +75,13 @@ reusize lda #1
         bne ++
 +       lda rbanks, x           ; the first not there: that many banks;
         lsr                     ; half of them
-++      sta rb0                 ; the REU's second half: the call's bytes
+++      sta rph                 ; the REU's second half: a bank for stu.ovl's
+        sta rb0                 ; parts from 13 on, then the call's bytes
         sta rbn                 ; (0: too small, all lines)
+        beq *+8
+        inc rb0
+        dec rbn
+        lda rph
         bne +
         lda #1
 +       ldx #0                  ; the first half: lines, 128 a bank, less
@@ -760,8 +769,9 @@ rawadd  sta rqsrc
 rawp    !byte 0, 0, 0           ; where the next byte goes
 rawn    !byte 0, 0, 0           ; how many kept (until rfull)
 rfull   !byte 0                 ; 1: full, the oldest at rawp
-rb0     !byte 0                 ; the half's first bank, and its banks
-rbn     !byte 0
+rph     !byte 0                 ; the parts' bank: the second half's first
+rb0     !byte 0                 ; the call's bytes: their first bank, how
+rbn     !byte 0                 ; many
 
 ; bufsave: F5 on the session page: everything kept, oldest first, to
 ; downloads/<board>-MMDD-HHMM.ans (.seq for PETSCII boards, C64 80's too)

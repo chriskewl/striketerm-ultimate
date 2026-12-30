@@ -66,6 +66,9 @@ cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
 cfsav   !byte 0                 ; 0 Logo, 1 Rainbow 64, 2 Clock, 3 none
 cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
 cfsvt   !byte 0                 ; 1: on a live call's own screen too
+!ifndef UPCOLS { UPCOLS = 0 }
+cfcols  !byte UPCOLS                 ; List Columns: 0 one, 1 two
+cfaskr  !byte 0                 ; Ask to Remove: 0 asks, 1 not
 cfdirty !byte 0                 ; 1: settings in use (CONFIG's F8) not saved
 wsset   !byte 0                 ; 1: the next save (inisave) is the settings
                                 ; file (resident: overlays share OVL)

@@ -107,10 +107,10 @@ bturbo  lda ok_turbo            ; the turbo (C64U, U64)
         lda #<t_breu
         ldy #>t_breu
         jsr bline
-        lda #0                  ; its 64K banks: rb0 * 2
+        lda #0                  ; its 64K banks: rph * 2
         sta num + 1
         sta num + 2
-        lda rb0
+        lda rph
         asl
         sta num
         rol num + 1
@@ -305,7 +305,7 @@ xpre    lda #1
         sta xst
         lda #0
         sta xok
-        lda rb0                 ; 4 banks at least (bank 1: the transfers')
+        lda rph                 ; 4 banks at least (bank 1: the transfers')
         cmp #2
         bcs +
         lda #3
@@ -784,13 +784,8 @@ fonts   lda #$31                ; character ROM at $d000 (I/O off; BASIC
         }
         inx
         bne -
-        ldy #0                  ; patches: from the uppercase set
--       lda patch_src, y
-        beq +
-        jsr patchone
-        iny
-        bne -
-+       lda #$36                ; (BASIC stays out)
+        jsr ckpatch             ; (the shared font's own)
+        lda #$36                ; (BASIC stays out)
         sta $01
         rts
 

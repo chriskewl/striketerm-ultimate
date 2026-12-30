@@ -363,7 +363,7 @@ lhor    lda #L_H
         beq +
         adc #14
 +       jsr bcent
-        ldx #GREEN
+        ldx #LGREEN
         lda #<t_bon
         ldy #>t_bon
         jsr onoff
@@ -436,7 +436,7 @@ onoff   pha
         lda online
         bne +
         pla
-        ldx #RED
+        ldx #LRED
         lda #<t_boff
         ldy #>t_boff
         rts
@@ -800,7 +800,7 @@ lver    lda #L_V
         sta by
         lda #0
         sta bu0
-        ldx #GREEN
+        ldx #LGREEN
         jsr onoff
         lda #<nbuf
         ldy #>nbuf

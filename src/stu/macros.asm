@@ -45,7 +45,7 @@
         +rev 0
         lda #.c + .w
         sta pcolm
-        lda #LGREY
+        lda #WHITE
         !if .on = 0 { lda #DGREY }
         sta pcl
         lda #<.word

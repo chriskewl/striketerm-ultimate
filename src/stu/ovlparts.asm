@@ -27,6 +27,8 @@
 ;                network, the modem)
 ;   11    $e300  the session page               OVL
 ;   12    $ec00  the user port's modem          OVL ($400 at most: SVREU)
+; and from here on in a bank of their own (scroll.asm's rph), from its start:
+;   13    $0000  the board list                 OVL
 ; (part 8 has the Status Bar Editor too, at OVL + $400)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
 
@@ -34,6 +36,9 @@
 !source "macros.asm"
 
         * = OVL
+        !if PART = 13 {
+        jmp blist_              ; (the board list)
+        } else {
         !if PART >= 11 {
         jmp sespag_             ; (the session page)
         } else {
@@ -67,8 +72,12 @@
         }
         }
         }
+        }
         !word end_of_program    ; (PARTID: the build this file belongs to)
 
+        !if PART = 13 {
+!source "list.asm"
+        } else {
         !if PART = 12 {
 sespag_
 !source "usrmodem.asm"
@@ -294,6 +303,7 @@ pgwalk  jsr pgnb
 +       cmp #O_QR
         bne +
         jsr pgrc
+        jsr fblock
         jsr pgqr
         jmp pgwalk
 +       cmp #O_BOX
@@ -709,6 +719,7 @@ pghelp2
         }                       ; (all but the call)
         }                       ; (all but the session page)
         }                       ; (all but the user port's modem)
+        }                       ; (all but the board list)
 
         !if PART = 0 {          ; (About's: the user port's modem drivers)
         !if * > UPIMG { !error "About runs into the modem drivers (UPIMG)" }
@@ -723,6 +734,6 @@ pghelp2
 pgend
         !if PART = 12 { !if pgend - OVL > $400 { !error "the user port's part runs into SVREU" } }
         !if pgend - OVL > OVLEND - OVL { !error "a part of stu.ovl is too big for OVL" }
-        !if PART < 12 {        ; (all but the last padded: each OVL's size)
+        !if PART < 13 {        ; (all but the last padded: each OVL's size)
         !fill OVLEND - pgend, 0
         }

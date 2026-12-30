@@ -16,10 +16,6 @@
 ; line. It stays the plan for ANSI's per-character backgrounds: 4-pixel
 ; blocks, where a cycle either way doesn't show.)
 
-sz      = $18                   ; zero page: the bar's drawing
-sp2     = $1a                   ; (a glyph)
-sd3     = $1c                   ; the sprite data being written (bank 3,
-sd2     = $1e                   ; bank 2)
 SPR3    = $c400                 ; sprite data, VIC bank 3 (menus, C64)
 SPR2    = $8400                 ; and bank 2 (ANSI): 8 x 64 bytes each
 SPRP    = (SPR3 & $3fff) / 64   ; the sprites' pointer values ($10-$17)
@@ -593,13 +589,14 @@ kofft   !byte 32, 56, 155, 179, <281, <305, <329, 0, $70
         !byte 96
         !word t_kf8o, t_klist
         !byte $ff
+        !if (* & 255) > 225 | (* & 255) = 0 { !align 255, 1 }  ; (none at a page's start: barsu.asm)
 t_kf1   !raw "C=F1", 0
 t_kf3   !raw "C=F3", 0
 t_kf5   !raw "C=F5", 0
 t_kf7   !raw "C=F7", 0
 t_kf8o  !raw "F8", 0
 t_kmenu !raw "Menu", 0
-t_kcapt !raw "Xfer", 0
+t_kcapt !raw "Files", 0
 t_kscroll !raw "Scroll", 0
 t_khang !raw "End", 0
 t_klist !raw "Board list", 0
@@ -658,10 +655,10 @@ iball
         ora online
         bne +
         jmp sdrawi
-+       ldx #GREEN              ; the board: sprites 0-3
++       ldx #LGREEN             ; the board: sprites 0-3
         lda online
         bne +
-        ldx #RED
+        ldx #LRED
 +       stx tcol
         stx tcol + 1
         stx tcol + 2

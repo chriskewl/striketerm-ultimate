@@ -723,10 +723,10 @@ rwdraw  lda #0
         lda acolor
         sta rwsav + 2
         lda #0                  ; row 0: the board, REC, the mode, the time
-        ldx #GREEN
+        ldx #LGREEN
         ldy online
         bne +
-        ldx #RED
+        ldx #LRED
 +       jsr rwline
         lda #<bname
         ldy #>bname

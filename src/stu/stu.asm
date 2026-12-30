@@ -77,6 +77,11 @@ LGREY = 15
 ab      = $14                   ; ANSI: bitmap pointer
 fp      = $16                   ; ANSI: font pointer
 
+sz      = $18                   ; zero page: the bar's drawing
+sp2     = $1a                   ; (a glyph)
+sd3     = $1c                   ; the sprite data being written (bank 3,
+sd2     = $1e                   ; bank 2)
+
 ; ------------------------------------------------------------------ start
 !source "macros.asm"
 !source "xdefs.asm"
@@ -252,6 +257,8 @@ loadboards
         sta lpos
         lda #$ff
         sta cur
+        lda #<s_bini            ; (boards count only from boardlist.ini)
+        sta inifn
         lda #<initest
         sta zs
         lda #>initest
@@ -285,77 +292,104 @@ hwname  !fill 24, 0             ; the Ultimate's name (start-up: hwident)
 
 ; ------------------------------------------------------------------ fonts
 ; copy both ROM character sets, then build StrikeTerm's font: the
-; lowercase set (mixed case) with the graphics it lacks put into slots
-; it doesn't need: rounded corners, heart. Reversed copies in 128-255.
+; lowercase set (mixed case) with the shared font's own characters.
+; Reversed copies in 128-255.
 ; fonts: in the start-up code (boot.asm, at BOOTRUN: start-up only)
 
-; patchone: copy uppercase-set glyph patch_src,y to StrikeTerm's font slot
-; patch_dst,y (and its reverse to slot + 128)
-patchone
-        lda patch_src, y
-        jsr glyphaddr           ; dp = FONT_UP + A * 8
-        lda dp                  ; source: the same glyph in the character ROM
-        sta sp                  ; ($e000 reads the KERNAL ROM while $01 = $33)
-        lda dp + 1
-        sec
-        sbc #(>FONT_UP) - $d0
-        sta sp + 1
-        lda patch_dst, y
-        jsr glyphaddr           ; destination: StrikeTerm's font
-        lda dp + 1
-        clc
-        adc #(>FONT_UI) - (>FONT_UP)
-        sta dp + 1
-        tya
+; fcorner, fblock: four characters of StrikeTerm's font: round corners (a
+; round box is drawn next) or the ROM's quarter blocks (a QR code). The
+; ROM's two sets are in RAM under it ($e000) (pointers: the bars' drawing's)
+fcorner ldx #0
+        !byte $2c
+fblock  ldx #8
+        lda $01
         pha
+        lda #$34                ; (interrupts: irqfe)
+        sta $01
+        lda #4
+        sta gdi
+-       lda fcsrc, x
+        sta sp2
+        lda fcsrc + 1, x
+        sta sp2 + 1
+        txa
+        and #7
+        tay
+        lda fcdst, y
+        sta sd3
+        sta sd2
+        lda fcdst + 1, y
+        sta sd3 + 1
+        ora #4                  ; (reversed: + $400)
+        sta sd2 + 1
         ldy #7
--       lda (sp), y
+--      lda (sp2), y
+        sta (sd3), y
+        eor #$ff
+        sta (sd2), y
+        dey
+        bpl --
+        inx
+        inx
+        dec gdi
+        bne -
+        pla
+        sta $01
+        rts
+fcsrc   !word FONT_UP + $55 * 8, FONT_UP + $49 * 8, FONT_UP + $4a * 8, FONT_UP + $4b * 8
+        !word FONT_LO + G_TL * 8, FONT_LO + G_TR * 8, FONT_LO + G_BL * 8, FONT_LO + G_BR * 8
+fcdst   !word FONT_UI + G_TL * 8, FONT_UI + G_TR * 8, FONT_UI + G_BL * 8, FONT_UI + G_BR * 8
+
+; ckpatch: the shared font's own characters (ck.fnt, Chris Kewl's GUI
+; Standard) into StrikeTerm's: right and down arrows, a checkerboard, the heart
+ckpatch ldx #0
+        stx dp
+-       lda ckglyph, x
+        beq +
+        sta dp
+        lda #>(FONT_UI >> 3)    ; dp = FONT_UI + 8 * it
+        sta dp + 1
+        asl dp
+        rol dp + 1
+        asl dp
+        rol dp + 1
+        asl dp
+        rol dp + 1
+        ldy #0
+--      inx
+        lda ckglyph, x
         sta (dp), y
         eor #$ff
         pha
-        lda dp + 1              ; reverse: + 128 chars = + $400
-        clc
-        adc #4
+        lda dp + 1
+        ora #4
         sta dp + 1
         pla
         sta (dp), y
         lda dp + 1
-        sec
-        sbc #4
+        and #$fb
         sta dp + 1
-        dey
-        bpl -
-        pla
-        tay
-        rts
+        iny
+        cpy #8
+        bne --
+        inx
+        bne -
++       rts
+ckglyph
+        !byte $5b, $00, $08, $0c, $7e, $7e, $0c, $08, $00
+        !byte $60, $18, $18, $18, $18, $7e, $3c, $18, $00
+        !byte $6a, $cc, $cc, $33, $33, $00, $00, $00, $00
+        !byte $74, $36, $7f, $7f, $7f, $3e, $1c, $08, $00
+        !byte 0
 
-; glyphaddr: dp = FONT_UP + A * 8
-glyphaddr
-        sta dp
-        lda #0
-        sta dp + 1
-        asl dp
-        rol dp + 1
-        asl dp
-        rol dp + 1
-        asl dp
-        rol dp + 1
-        lda dp + 1
-        clc
-        adc #>FONT_UP
-        sta dp + 1
-        rts
-
-G_TL = $5b                      ; StrikeTerm's font: rounded corners, heart
-G_TR = $5c
-G_BL = $5e
-G_BR = $5f
-G_HEART = $1c
+G_TL = $6c                      ; the shared font (ck.fnt), with round corners
+G_TR = $7b                      ; where it has media keys (not used here)
+G_BL = $7c
+G_BR = $7e
+G_HEART = $74
 G_H  = $40                      ; horizontal line (in both sets)
 G_V  = $5d                      ; vertical line
 G_CHECK = $66                   ; checkerboard
-patch_src !byte $55, $49, $4a, $4b, $53, 0
-patch_dst !byte G_TL, G_TR, G_BL, G_BR, G_HEART
 
 ; ------------------------------------------------------------------ raster band
 ; the raster interrupt: line 249, the status bar (cview.asm); line 10, keys,
@@ -797,97 +831,9 @@ cls     lda #0                  ; (the bar: StrikeTerm's, not the call's
         sta $d021
         rts
 
-; header: the name line, row 0
-header  +put 0, 8, WHITE, t_name1
-        +put 0, 19, YELLOW, t_name2
-        +put 0, 28, LGREY, t_ver
-        rts
-
-; bar: row X: a line, with the label at dp centered and reversed in color A
-bar     sta barcol
-        stx prow
-        lda #0
-        sta pcolm
-        lda #DGREY
-        sta pcl
-        lda #G_H
-        ldx #40
-        jsr fillrow
-        ldy #0                  ; label length
--       lda (dp), y
-        beq +
-        iny
-        bne -
-+       sty plen
-        lda #38                 ; its first column: a space, the label,
-        sec                     ; a space, centered
-        sbc plen
-        lsr
-        sta bl0
-        sta pcolm
-        lda barcol
-        sta pcl
-        lda #$a0                ; reversed space
-        jsr putc
-        +rev $80
-        jsr prints
-        lda bl0
-        sec
-        adc plen
-        sta pcolm
-        lda #$a0
-        jsr putc
-        +rev 0
-        lda pcolm
-        sta bl1                 ; the first column after it
-        ldx prow                ; the line's colors
-        lda rowlo, x
-        sta zs
-        sta zd
-        lda rowhi, x
-        sta zs + 1
-        clc
-        adc #>(COLRAM - SCREEN)
-        sta zd + 1
-        ldy #1
--       cpy bl0                 ; d: the distance from the label
-        bcs +
-        tya
-        eor #$ff
-        sec
-        adc bl0                 ; bl0 - y
-        jmp ++
-+       cpy bl1
-        bcc +++                 ; (the label itself)
-        tya
-        sec
-        sbc bl1
-        clc
-        adc #1                  ; y - bl1 + 1
-++      ldx #DGREY              ; SIDAmp's: lit near the label
-        cmp #5
-        bcs +
-        ldx #MGREY
-        cmp #3
-        bcs +
-        ldx #LGREY
-+       txa
-        sta (zd), y
-+++     iny
-        cpy #39
-        bne -
-        lda #32                 ; the ends blank
-        ldy #0
-        sta (zs), y
-        ldy #39
-        sta (zs), y
-        rts
-barcol  !byte 0
-bl0     !byte 0
-bl1     !byte 0
-
 ; box: rounded frame, top prow, left pcolm, bw wide, bh high, color pcl
-box     lda prow
+box     jsr fcorner
+        lda prow
         sta brow
         lda pcolm
         sta bcol
@@ -990,478 +936,54 @@ numtxt  !fill 10, 0
 
 
 ; ------------------------------------------------------------------ board list
-LTOP    = 3                     ; the list: screen rows 3-15
-LROWS   = 13
-
+; the list's screen: stu.ovl's part 13 (list.asm); what it hands on here
 boardlist
-        jsr cls
-        jsr header
-        jsr favmap              ; (F4: favorites only)
-        lda #<t_blist
-        ldy #>t_blist
-        ldx favon
-        beq +
-        lda #<t_favt
-        ldy #>t_favt
-+       sta dp
-        sty dp + 1
-        ldx #1
-        lda #WHITE
-        jsr bar
-        +put 2, 1, DGREY, t_hname
-        +put 2, 25, DGREY, t_hport
-        +put 2, 30, DGREY, t_htype
-        +put 2, 36, DGREY, t_hcol
-        ldx nboards             ; after the boards: Quick Connect, then Add a
-        cpx maxb                ; board (unless the list is full)
-        bcs +
-        inx
-+       lda favon               ; (favorites: only them)
-        beq +
-        ldx nfav
-        beq +
-        dex
-+       stx lslast
-        lda sel                 ; (a board taken away: the list is shorter)
-        cmp lslast
-        bcc +
-        beq +
-        lda lslast
-        sta sel
-+       lda lslast              ; a shorter list: no blank lines under it
-        sec                     ; (ltop at most entries - LROWS)
-        sbc #LROWS - 1
-        bcs +
-        lda #0
-+       cmp ltop
-        bcs +
-        sta ltop
-+       jsr seetop
-        jsr listrows
-        jsr details
-        jsr listbar
-        +fkey 23, 0, t_f1, t_connect, 1
-        lda online              ; F3: lit only with a session to go back to
-        ora haveterm
-        bne +
-        +fkey 23, 11, t_f3, t_session, 0
-        jmp ++
-+       +fkey 23, 11, t_f3, t_session, 1
-++      +fkey 23, 22, t_f5, t_help, 1
-        +fkey 23, 31, t_f7, t_config, 1
-        lda cfdirty             ; (unsaved settings: a red * before F7)
-        beq +
-        +put 23, 30, RED, t_rstar
-+
-        +fkey 24, 0, t_f2, t_edit, 1
-        lda favon
-        bne +
-        +fkey 24, 11, t_f4, t_favs, 1
-        jmp ++
-+       +fkey 24, 11, t_f4, t_allw, 1
-++
-        +fkey 24, 22, t_f6, t_about, 1
-        +fkey 24, 33, t_f8, t_quit, 1
-blkeys  jsr GETIN
-        beq blkeys
-        cmp #$11                ; CRSR down
-        bne +
-        lda sel
-        cmp lslast              ; (the last line)
-        beq blkeys
-        sta oldsel
-        inc sel
-        jsr movesel
-blk3    jmp blkeys              ; (the keys again: a jump within reach)
-+       cmp #$91                ; CRSR up
-        bne +
-        lda sel
-        beq blkeys
-        sta oldsel
-        dec sel
-        jsr movesel
-        jmp blkeys
-+       cmp #$0d                ; RETURN / F1: connect
-        beq +
-        cmp #$85
-        bne ++
-+       jsr selnone
-        bcs blk3
-        lda favon               ; (favorites: every line is a board)
-        bne blcall
-        lda sel
-        cmp nboards
-        bcc blcall
-        bne +
-        jmp address             ; (on Quick Connect: its page)
-+       jmp edit                ; (on Add a board: the edit screen)
-blcall  jsr askhang             ; (a call open: hang it up? Yes / No)
-        bcc +
-        jmp boardlist
-+       jsr selboard
+        lda #13
+        jmp ovpart2
+; bldial: the board the cursor's on called (a call open: hung up first, if
+; that's all right)
+bldial  jsr askhang
+        bcs boardlist
+        jsr selboard
         jmp connect
-++      cmp #$89                ; F2: edit the board, or add one
-        bne +
-        jsr selnone
-        bcs blk3
-        lda favon
-        bne blf2
-        lda sel
-        cmp nboards
-        beq blk3                ; (not Quick Connect)
-blf2    jmp edit
-+       cmp #$86                ; F3: back to the session, if one is open
-        bne +
-        lda online
-        ora haveterm
-        beq blk3
-        jmp session
-+       cmp #$87                ; F5: help
-        bne +
-        jmp help
-+       cmp #$8a                ; F4: favorites only, or all again
-        bne +
-        lda favon
-        eor #1
-        sta favon
-        lda #0
-        sta sel
-        sta ltop
-        jmp boardlist
-+       cmp #'*'                ; *: favorite on or off
-        bne ++
-        jsr selnone
-        bcs blk2
-        lda favon
-        bne +
-        lda sel
-        cmp nboards
-        bcs blk2
-+       lda sel
-        jsr bmapr
-        ldy #R_FAV
-        lda (dp), y
-        eor #1
-        sta (dp), y
-        jsr recput
-        jmp blsave              ; (saved to the file, the list again)
-++
-+       cmp #$88                ; F7: config
-        bne +
-        jmp config
-+       cmp #$8b                ; F6: about
-        bne +
-        jmp about
-+       cmp #$8c                ; F8: quit
-        bne +
-        jmp quit
-+       cmp #$14                ; DEL: take the board away (Yes / No)
-        bne +
-        jsr selnone
-        bcs +
-        lda favon
-        bne ++
-        lda sel
-        cmp nboards
-        bcs +
-++
-        lda #<t_qdel
-        ldy #>t_qdel
-        jsr ask
-        bcs ++
-        lda #3                  ; (the edit screen's delete: stu.ovl)
+; bldel: that board out of the list (the edit screen's part does it)
+bldel   lda #3
         jsr partload
-        bcs ++
+        bcs boardlist
         lda sel
         jsr bmap
         jmp OVL + 5
-++      jmp boardlist
-+
-blk2    jmp blkeys
+; (the question before it)
+d_del   !byte 7, 10, WHITE, 1, 1, 2
+        !raw "Delete Board", 0, "Delete", 0, "Keep", 0
+        !byte 9, 5, WHITE, 3, 0
+        !byte 11, 5, LGREY
+        !raw "Are you sure you wish to", 0
+        !byte 12, 5, LGREY
+        !raw "delete this board?", 0
+        !byte $ff
 
-; seetop: ltop so that sel is on the screen; carry set if ltop changed
-seetop  lda ltop
-        sta oldtop
-        lda sel
-        cmp ltop
-        bcs +
-        sta ltop                ; above: it becomes the top line
-        jmp ++
-+       sec
-        sbc #LROWS - 1
-        bcc ++
+; lkind: zd = the short name of the record's kind (C64, ANSI, UTF8 ...)
+lkind   ldy #R_TYPE
+        lda (dp), y
         beq ++
-        cmp ltop
-        bcc ++
-        sta ltop                ; below: it becomes the bottom line
-++      lda ltop
-        cmp oldtop
-        beq +
-        sec
-        rts
-+       clc
-        rts
-oldtop  !byte 0
-
-; movesel: the cursor moved: redraw only the line it left, the line it
-; is on, and the text in the details box (all lines if the list scrolled)
-movesel jsr seetop
+        cmp #2                  ; (VT102: 3, VT52: 4)
         bcc +
-        jsr listrows
-        jmp detailtext
-+       lda oldsel
-        sta lrow
-        jsr listrow
-        lda sel
-        sta lrow
-        jsr listrow
-        jsr lsbar               ; (the two lines covered its column)
-        jmp detailtext
-
-; lsbar: a longer list than the screen: c64u-2600's scroll bar in column
-; 39, a checkered track, the marker at row 3 + ltop * 12 / (entries - 13)
-lsbar   ldx lslast              ; the entries
-        inx
-        stx lsn
-        txa
-        cmp #LROWS + 1
-        bcc lsret
-        +rev 0
-        lda #LTOP
-        sta prow
--       lda #39
-        sta pcolm
-        lda #DGREY
-        sta pcl
-        lda #$66                ; the track
-        jsr putc
-        inc prow
-        lda prow
-        cmp #LTOP + LROWS
-        bne -
-        lda #0                  ; ltop * 12 (16 bits)
-        sta lsq
-        sta lsq + 1
-        ldx #12
--       lda lsq
-        clc
-        adc ltop
-        sta lsq
-        bcc +
-        inc lsq + 1
-+       dex
-        bne -
-        lda lsn                 ; / (entries - 13)
-        sec
-        sbc #LROWS
-        sta lsd
-        ldx #0
--       lda lsq
-        sec
-        sbc lsd
-        tay
-        lda lsq + 1
-        sbc #0
-        bcc +
-        sta lsq + 1
-        sty lsq
-        inx
-        bne -
-+       cpx #LROWS              ; (12 at most)
-        bcc +
-        ldx #LROWS - 1
-+       txa
-        clc
-        adc #LTOP
-        sta prow
-        lda #39
-        sta pcolm
-        lda #MGREY
-        sta pcl
-        lda #$a0                ; the marker
-        jsr putc
-lsret   rts
-lsn     !byte 0
-lslast  !byte 0                 ; the last entry (Add a board, unless full)
-lsd     !byte 0
-lsq     !word 0
-oldsel  !byte 0
-ltop    !byte 0
-
-; listrows: every line of the list
-listrows
-        lda ltop
-        sta lrow
--       jsr listrow
-        inc lrow
-        lda lrow
-        sec
-        sbc ltop
-        cmp #LROWS
-        bne -
-        jmp lsbar
-
-; listrow: the line of entry lrow (a board, or Add a board after the last;
-; past that, a blank line), the chosen one reversed
-listrow lda lrow
-        sec
-        sbc ltop
-        bcc lrout               ; (not on the screen)
-        cmp #LROWS
-        bcc +
-lrout   rts
-+       clc
-        adc #LTOP
-        sta prow
-        lda #0                  ; clear the line
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        jsr selnone             ; (favorites, none: no bar on an empty line)
-        bcs +
-        ldx lrow
-        cpx sel
-        bne +
-        lda #WHITE
-        sta pcl
-        lda #$a0
-        ldx #40
-        jsr fillrow
-        +rev $80
-        jmp ++
-+       lda #32
-        ldx #40
-        jsr fillrow
-        +rev 0
-++      lda favon               ; favorites: a board, or nothing
-        beq +
-        lda lrow
-        cmp nfav
-        bcc lrboard
-        jmp lrdone
-+       lda lrow
-        cmp nboards
-        bcc lrboard
-        bne lradd
-        lda #1                  ; Quick Connect (light blue)
-        sta pcolm
-        ldx lrow
-        cpx sel
-        beq +
-        lda #LBLUE
-        sta pcl
-+       lda #<t_mdial
-        sta dp
-        lda #>t_mdial
-        sta dp + 1
-        jsr prints
-        jmp lrdone
-lradd   cmp lslast              ; (full: no Add a board line)
-        bne lrdone
-        lda #1                  ; Add a board
-        sta pcolm
-        ldx lrow
-        cpx sel
-        beq +
-        lda #MGREY
-        sta pcl
-+       lda #<t_addb
-        sta dp
-        lda #>t_addb
-        sta dp + 1
-        jsr prints
-lrdone  +rev 0
-lrret   rts
-lrboard lda #1                  ; name
-        sta pcolm
-        lda lrow
-        jsr bmapr
-        jsr prints
-        lda favon               ; (favorites: no hearts, all of them are)
-        bne +
-        lda lrow                ; a favorite: a heart in front, red (on
-        jsr bmapr               ; the chosen line, reversed in its white)
-        ldy #R_FAV
-        lda (dp), y
-        beq +
-        lda #0
-        sta pcolm
-        lda pcl
-        pha
-        lda #G_HEART | $80
-        ldx lrow
-        cpx sel
-        beq ++
-        lda #LRED
-        sta pcl
-        lda #G_HEART
-++      jsr putc
-        pla
-        sta pcl
-+
-        lda lrow                ; port
-        jsr bmapr
-        ldy #R_PORT
-        lda (dp), y
-        sta num
-        cmp #<10000
-        iny
-        lda (dp), y
-        sta num + 1
-        sbc #>10000
-        lda #25                 ; (five digits: from 24, clear of the type)
-        sbc #0
-        eor #1                  ; (24 <-> 25)
-        sta pcolm
-        lda #0
-        sta num + 2
-        jsr printnum
-        lda #30                 ; type
-        sta pcolm
-        lda lrow
-        jsr bmap
-        jsr rectype
-        jsr prints
-        lda #36                 ; columns
-        sta pcolm
-        lda lrow
-        jsr bmapr
-        ldy #R_COLS
-        lda (dp), y
-        sta num
-        lda #0
-        sta num + 1
-        sta num + 2
-        jsr printnum
-        +rev 0
-        rts
-lrow    !byte 0
-
-; a board's kind: 0 C64, 1 ANSI (CP437), 2 ANSI UTF-8 (its type and
-; charset in one), 3 VT102, 4 VT52
-; reckind: A = the kind of record A
-reckind jsr recptr
-        ldy #R_TYPE
-        lda (dp), y
-        beq +
-        cmp #2                  ; (VT102: kind 3, VT52: 4)
-        bcc ++
         adc #0
-        rts
-++      ldy #R_CSET
+        bne ++
++       ldy #R_CSET
         lda (dp), y
         clc
         adc #1
-+       rts
-
-; rectype: dp = the list's short name for record A's kind
-rectype jsr reckind
-        tax
-        lda kshlo, x
-        sta dp
-        lda kshhi, x
-        sta dp + 1
+++      tax
+        lda lklo, x
+        sta zd
+        lda lkhi, x
+        sta zd + 1
         rts
+lklo    !byte <t_c64, <t_ansi, <t_utf8s, <t_vt102, <t_vt52
+lkhi    !byte >t_c64, >t_ansi, >t_utf8s, >t_vt102, >t_vt52
+
 ; typetxt: dp = the name of kind A
 typetxt tax
         lda knamlo, x
@@ -1469,8 +991,6 @@ typetxt tax
         lda knamhi, x
         sta dp + 1
         rts
-kshlo   !byte <t_c64, <t_ansi, <t_utf8s, <t_vt102, <t_vt52
-kshhi   !byte >t_c64, >t_ansi, >t_utf8s, >t_vt102, >t_vt52
 knamlo  !byte <t_c64, <t_ansi, <t_ansiu, <t_vt102, <t_vt52
 knamhi  !byte >t_c64, >t_ansi, >t_ansiu, >t_vt102, >t_vt52
 
@@ -1510,193 +1030,6 @@ kindline
         jmp prints
 kcols   !byte 0
 
-printtmp
-        lda dp
-        pha
-        lda dp + 1
-        pha
-        lda tmp
-        sta dp
-        lda tmp + 1
-        sta dp + 1
-        jsr prints
-        pla
-        sta dp + 1
-        pla
-        sta dp
-        rts
-tmp     !word 0
-
-; skipstr: dp past the 0-terminated string at dp
-skipstr ldy #0
--       lda (dp), y
-        beq +
-        iny
-        bne -
-+       iny
-        tya
-        clc
-        adc dp
-        sta dp
-        bcc +
-        inc dp + 1
-+       rts
-
-; details: the chosen board in the box under the list
-details lda #17
-        sta prow
-        lda #0
-        sta pcolm
-        lda #40
-        sta bw
-        lda #5
-        sta bh
-        lda #MGREY
-        sta pcl
-        jsr box
-; detailtext: the chosen board's text inside the box
-detailtext
-        ldx #18
-        jsr clrin
-        ldx #19
-        jsr clrin
-        ldx #20
-        jsr clrin
-        lda favon               ; favorites: the board, or (none) a note
-        beq +
-        lda nfav
-        bne dtgo
-        ldx #P3_NOFAV
-        jmp put3
-+       lda sel
-        cmp nboards
-        bcs +
-dtgo    jmp dtboard
-+       bne +
-        ldx #P3_MDIAL
-        jmp put3
-+       ldx #P3_ADD
-        jmp put3
-dtboard lda #18
-        sta prow
-        lda #2
-        sta pcolm
-        lda #WHITE
-        sta pcl
-        lda sel
-        jsr bmapr
-        jsr prints              ; name
-        lda favon               ; (favorites: no heart)
-        bne +
-        lda sel                 ; a favorite: a heart and the word
-        jsr bmapr
-        ldy #R_FAV
-        lda (dp), y
-        beq +
-        +put 18, 29, LGREY, t_favw
-        lda #27
-        sta pcolm
-        lda #LRED
-        sta pcl
-        lda #G_HEART
-        jsr putc
-+       lda #19
-        sta prow
-        lda #2
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        lda sel
-        jsr bmapr
-        lda dp
-        clc
-        adc #R_HOST
-        sta dp
-        bcc +
-        inc dp + 1
-+       jsr prints              ; host
-        lda pcolm
-        clc
-        adc plen
-        sta pcolm
-        lda #':'
-        jsr putc
-        lda sel
-        jsr bmapr
-        ldy #R_PORT
-        lda (dp), y
-        sta num
-        iny
-        lda (dp), y
-        sta num + 1
-        lda #0
-        sta num + 2
-        jsr printnum
-        lda #20
-        sta prow
-        lda #2
-        sta pcolm
-        lda sel
-        jsr bmapr
-        ldy #R_COLS
-        lda (dp), y
-        pha
-        lda sel
-        jsr bmap
-        jsr reckind
-        tay
-        pla
-        tax
-        tya
-        jmp kindline
-
-clrin   stx prow
-        lda #1
-        sta pcolm
-        lda #32
-        ldx #38
-        jmp fillrow
-
-listbar lda favon               ; favorites: "2 favorites"
-        beq +
-        lda nfav
-        sta num
-        lda #0
-        sta num + 1
-        sta num + 2
-        jsr numstr
-        jsr tbstart
-        lda #<t_favn
-        ldy #>t_favn
-        ldx nfav
-        dex
-        bne ++
-        lda #<t_fav1
-        ldy #>t_fav1
-++      jsr tbadd
-        jmp tbbar
-+       lda nboards             ; "10 boards" ("(built in)": no file yet)
-        sta num
-        lda #0
-        sta num + 1
-        sta num + 2
-        jsr numstr
-        jsr tbstart
-        lda #<t_boards
-        ldy #>t_boards
-        ldx nboards
-        dex
-        bne +
-        lda #<t_board1
-        ldy #>t_board1
-+       jsr tbadd
-        lda inifile
-        bne +
-        lda #<t_builtin
-        ldy #>t_builtin
-        jsr tbadd
-+       jmp tbbar
-
 ; tbstart / tbadd / tbbar: a bar label made of pieces: numtxt, then the
 ; texts at A/Y, shown on row 22
 tbstart ldy #0
@@ -1727,7 +1060,6 @@ tbbar   lda #<tbuf
         lda #LBLUE
         jmp bar
 tblen   !byte 0
-tbuf    !fill 40, 0
 
 ; selboard: the chosen board's name, host, port, type and columns to the
 ; session
@@ -1790,7 +1122,10 @@ cpyhost ldy #0
         sta bhost, y
 +       rts
 
+tmp     !word 0
+lrow_   !byte 0
 sel     !byte 0
+ltop    !byte 0                 ; (the list's top line)
 nboards !byte 0
 btype   !byte 0                 ; the session's board: 0 C64, 1 ANSI
 bcols   !byte 40
@@ -2538,9 +1873,7 @@ sessin  jsr sesspage
         bne +
         lda online
         beq --
-        lda #<t_qhang
-        ldy #>t_qhang
-        jsr ask
+        jsr askup
         bcs ++
         jsr hangup
 ++      jsr sesspage
@@ -2634,21 +1967,9 @@ lost    jsr capoff              ; (the line's gone: a capture ends)
         jsr tdlg                ; (the board's last screen is kept)
         lda #RED
         sta bandcol
-        lda #<t_lostt
-        ldy #>t_lostt
-        jsr dbox
-        +put 10, 6, WHITE, t_hungup
-        lda #<plost
-        sta ptab
-        lda #>plost
-        sta ptab + 1
-        lda #3
-        sta pn
-        lda #0                  ; Redial first; RUN/STOP: the last screen
-        sta psel
-        lda #1
-        sta pcancel
-        jsr pick
+        lda #<d_lost
+        ldy #>d_lost
+        jsr gdlg
         pha
         jsr tdone
         pla
@@ -2659,15 +1980,13 @@ lost    jsr capoff              ; (the line's gone: a capture ends)
         jsr restt               ; the board's last screen
         jmp terminal
 +       jmp boardlist
-plost   !byte 12, 6, 'R'           ; (a row under the message)
-        !word t_predial
-        !byte 13, 6, 'V'
-        !word t_plast
-        !byte 14, 6, 'B'
-        !word t_plist
-t_predial !raw " Redial ", 0
-t_plast !raw " View the last screen ", 0
-t_plist !raw " Board list ", 0
+d_lost  !byte 8, 9, LRED, 2, 1, 3
+        !raw "Connection Lost", 0, "Redial", 0, "View", 0, "List", 0
+        !byte 10, 5, WHITE, 3
+        !raw " hung up.", 0
+        !byte 11, 5, LGREY
+        !raw "You were on for ", 4, ".", 0
+        !byte $ff
 
 ; ------------------------------------------------------------------ overlays
 ; code used only on its own screen, kept under the I/O chips (1, the edit
@@ -2762,13 +2081,14 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 13                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 14                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page, the call (dial),
                                 ; the session page (in the REU to $ec00: the
                                 ; saver's SVREU above)
 OVLPG   = >(OVLEND - OVL)
+OVLP2   = 13                    ; the first part in the other bank
 partload sta partw
         clc
         adc #3
@@ -2855,11 +2175,18 @@ partdma  pha
         sta REUC64 + 1
         lda #0
         sta REUADR
-        sta REUADR + 2
         sta REUCTL
-        lda partw                ; (part w: $8000 + w * OVL's pages)
-        tax
+        ldx partw               ; (part w: $8000 + w * OVL's pages; from 13
+        ldy #0                  ; on in a bank of their own: scroll.asm)
         lda #$80
+        cpx #OVLP2
+        bcc +
+        txa
+        sbc #OVLP2
+        tax
+        ldy rph
+        lda #0
++       sty REUADR + 2
 -       dex
         bmi +
         clc
@@ -2920,81 +2247,49 @@ partpre  lda #1
         rts
 s_ovl   !raw "stu.ovl", 0
 
-; partmiss: Help or About without its file: a box saying so, a key, the list
-partmiss lda #<t_ovt
-        ldy #>t_ovt
-        jsr dbox
-        ldx #P3_OVL
-        jsr put3
--       jsr GETIN
-        beq -
+; partmiss: a screen without its file
+partmiss lda #<d_miss
+        ldy #>d_miss
+        jsr gdlg
         jmp boardlist
-t_ovt   !raw " Missing file ", 0
-
-; put3: three lines from table entry X (row, column, three texts): the
-; first white, the others light grey
-put3    lda p3tab, x
-        sta prow
-        lda p3tab + 1, x
-        sta p3c
-        lda #WHITE
-        sta pcl
-        lda #3
-        sta p3n
--       lda p3c
-        sta pcolm
-        lda p3tab + 2, x
-        sta dp
-        lda p3tab + 3, x
-        sta dp + 1
-        stx p3x
-        jsr prints
-        ldx p3x
-        inx
-        inx
-        inc prow
-        lda #LGREY
-        sta pcl
-        dec p3n
-        bne -
-        rts
-p3n     !byte 0
-p3x     !byte 0
-p3c     !byte 0
-P3_MDIAL = 0
-P3_ADD  = 8
-P3_OVL  = 16
-P3_NOFAV = 24
-p3tab   !byte 18, 2                     ; (row, column, the texts)
-        !word t_mdial, t_mdial1, t_mdial2
-        !byte 18, 2
-        !word t_addb, t_addb1, t_addb2
-        !byte 11, 6
-        !word t_ov1, t_ov2, t_ov3
-        !byte 18, 2
-        !word t_nofav, t_nofav1, t_nofav2
-t_ov1   !raw "stu.ovl isn't there", 0
-t_ov2   !raw "(or is another version's). It", 0
-t_ov3   !raw "goes next to stu.prg.", 0
+d_miss  !byte 7, 10, LRED, 0, 0, 1
+        !raw "Missing File", 0, "Try Again", 0
+        !byte 9, 5, WHITE
+        !raw "stu.ovl isn't there.", 0
+        !byte 11, 5, LGREY
+        !raw "It goes next to stu.prg, from", 0
+        !byte 12, 5, LGREY
+        !raw "the same version.", 0
+        !byte $ff
 ovkeep  !byte >OV1KEEP, >OV2KEEP
 
 ; ------------------------------------------------------------------ quit (F8)
-quit    lda online          ; a call open: Yes / No first
-        beq +
-        lda #<t_qquit
-        ldy #>t_qquit
-        jsr ask
-        bcc +
-        jmp boardlist
-+       lda cfdirty             ; unsaved settings: save them first?
-        beq +
-        lda #<t_qsave
-        ldy #>t_qsave
-        jsr ask
-        bcs +
+quit    lda online              ; a call open: that first
+        beq qnocall
+        lda #<d_qcall
+        ldy #>d_qcall
+        jsr gdlg
+        bcs qstay
+        lda cfdirty             ; settings not saved?
+        beq qgo
+qsave   lda #<d_qsave
+        ldy #>d_qsave
+        jsr gdlg
+        cmp #1
+        beq qgo
+        bcs qstay
         inc wsset               ; (the settings file)
         jsr wrsave
-+       jsr mstop
+        jmp qgo
+qnocall lda cfdirty
+        bne qsave
+        lda #<d_quit
+        ldy #>d_quit
+        jsr gdlg
+        bcc qgo
+qstay   jmp boardlist
+qgo
+         jsr mstop
         jsr palc64
         lda online
         beq +
@@ -3024,20 +2319,32 @@ quit    lda online          ; a call open: Yes / No first
         sta $0291
         cli
         jmp $fce2               ; reset
+d_quit  !byte 7, 9, WHITE, 1, 1, 2
+        !raw "Quit", 0, "Quit", 0, "Stay", 0
+        !byte 9, 5, WHITE
+        !raw "Leave StrikeTerm Ultimate?", 0
+        !byte 11, 5, LGREY
+        !raw "Your settings are saved.", 0
+        !byte $ff
+d_qcall !byte 7, 9, WHITE, 1, 1, 2
+        !raw "Quit", 0, "Quit", 0, "Stay", 0
+        !byte 9, 5, WHITE
+        !raw "Hang up and quit?", 0
+        !byte 11, 5, LGREY
+        !raw "This ends your ", 2, "call.", 0
+        !byte $ff
+d_qsave !byte 7, 10, WHITE, 2, 2, 3
+        !raw "Quit", 0, "Save", 0, "Quit", 0, "Stay", 0
+        !byte 9, 5, WHITE
+        !raw "Save your settings first?", 0
+        !byte 11, 5, LGREY
+        !raw "Quit without saving loses", 0
+        !byte 12, 5, LGREY
+        !raw "what you changed in Config.", 0
+        !byte $ff
 
 ; ------------------------------------------------------------------ text (ASCII)
-t_name1 !raw "StrikeTerm", 0
-t_name2 !raw "Ultimate", 0
-t_ver   !raw "v0.45", 0
-t_blist !raw "Board List", 0
-t_hname !raw "Name", 0
-t_hport !raw "Port", 0
-t_htype !raw "Type", 0
-t_hcol  !raw "Col", 0
 t_c64   !raw "C64", 0
-t_boards !raw " boards", 0
-t_board1 !raw " board", 0
-t_builtin !raw " (built in)", 0
 t_ansi  !raw "ANSI", 0
 t_comma !raw ", ", 0
 t_utf8s !raw "UTF8", 0
@@ -3045,44 +2352,27 @@ t_vt102 !raw "VT102", 0
 t_vt52  !raw "VT52", 0
 t_ansiu !raw "ANSI UTF-8", 0
 t_columns !raw " columns", 0
-t_addb  !raw "+ Add a board", 0
-t_mdial !raw "Quick Connect", 0
-t_mdial1 !raw "Any address and port, without", 0
-t_mdial2 !raw "adding it to the list.", 0
-t_favw  !raw "Favorite", 0
-t_favt  !raw "Favorites", 0
-t_allw  !raw "All", 0
-t_favn  !raw " favorites", 0
-t_fav1  !raw " favorite", 0
-t_nofav !raw "No favorites yet", 0
-t_nofav1 !raw "* on a board in the list adds one;", 0
-t_nofav2 !raw "F4 shows all the boards again.", 0
-
-; blsave (the board list's *): "Saving..." in the list's bar, the file
-; written, the list again; an error in the details box, then a key
+; blsave (the board list's *): "Saving..." on its hint line, the file
+; written, the list again
 blsave  lda ok_uci
-        beq +++
+        beq +
+        ldx #21
         lda #<t_saving
-        sta dp
-        lda #>t_saving
-        sta dp + 1
-        ldx #22
-        lda #LBLUE
-        jsr bar
+        ldy #>t_saving
+        jsr hint
         jsr wrsave              ; (the writer: stu.ovl)
-        bcc +++
-        ldx #18
-        jsr clrin
-        ldx #19
-        jsr clrin
-        ldx #20
-        jsr clrin
-        +put 18, 2, YELLOW, t_savefail
-        +put 19, 2, LGREY, STAT
-        +put 20, 2, DGREY, t_anykey
--       jsr GETIN
-        beq -
-+++     jmp boardlist
+        bcc +
+        lda #<d_nosave
+        ldy #>d_nosave
+        jsr gdlg
++       jmp boardlist
+d_nosave !byte 7, 9, LRED, 0, 0, 1
+        !raw "Not Saved", 0, "OK", 0
+        !byte 9, 5, WHITE
+        !raw "The boards couldn't be saved.", 0
+        !byte 11, 5, LGREY
+        !raw "They're as you see them here.", 0
+        !byte $ff
 
 ; favmap: the favorites view's map (fmap: line -> board, nfav of them)
 favmap  lda #0
@@ -3121,24 +2411,12 @@ bmap    pha
 ; bmapr: bmap, then recptr
 bmapr   jsr bmap
         jmp recptr
-; selnone: carry set if there's no board to act on (favorites, none)
-selnone lda favon
-        beq +
-        lda nfav
-        bne +
-        sec
-        rts
-+       clc
-        rts
 favon   !byte 0                 ; 1: the favorites only (F4)
 nfav    !byte 0
 fmx     !byte 0
 fmx2    !byte 0
 fmap    !fill 250, 0            ; (MAXBR boards at most: boards.asm)
 t_help  !raw "Help", 0
-t_addb1 !raw "RETURN or F2: a new board, saved", 0
-t_addb2 !raw "in boardlist.ini.", 0
-t_qdel  !raw "Delete this board?", 0
 t_f1    !raw "F1", 0
 t_f2    !raw "F2", 0
 t_f3    !raw "F3", 0
@@ -3147,33 +2425,10 @@ t_f5    !raw "F5", 0
 t_f6    !raw "F6", 0
 t_f7    !raw "F7", 0
 t_f8    !raw "F8", 0
-t_larr  !byte $5f, 0
-t_connect !raw "Connect", 0
-t_session !raw "Session", 0
-t_config !raw "Config", 0
-t_edit  !raw "Edit", 0
-t_favs  !raw "Favs", 0
-t_about !raw "About", 0
-t_quit  !raw "Quit", 0
-t_qsave !raw "Save changes first?", 0
-t_rstar !raw "*", 0
 t_return !raw "RETURN", 0
 t_crsr  !raw "CRSR", 0
 t_fieldw !raw "Field", 0
 t_anykey !raw "Press any key for the board list", 0
-t_lostt !raw " Connection Lost ", 0
-t_hungup !raw "The board hung up.", 0
-t_tchk1 !raw "Turbo found:     d031:", 0
-t_tchk2 !raw "Turns a line:    checks:", 0
-
-; anum: A in decimal at prow/pcolm (DGREY)
-anum    sta num
-        lda #0
-        sta num + 1
-        sta num + 2
-        lda #DGREY
-        sta pcl
-        jmp printnum
 
 ; ipstr: "Network: a.b.c.d" in ipbuf
 ipstr   ldx #0
@@ -3229,6 +2484,7 @@ t_backw !raw "Back", 0
 !source "ansi.asm"
 !source "cview.asm"
 !source "utf8tab.asm"
+!source "gui.asm"
 !source "dialog.asm"
 !source "scroll.asm"
 !source "clock.asm"
@@ -3352,5 +2608,5 @@ TAILEND = $9800                 ; (the loader's buffers: it brings no more in)
         !if * > TAILEND { !error "the program's tail runs past TAILEND (nothing there before the copies; the test build reaches into the buffers, unused before them)" }
                                 ; (ANSI's colors at $8000, the sprites at
                                 ; $8400 and $8600 come after the copies)
-        !if $8000 + (OVLPARTS - 1) * (OVLEND - OVL) + $400 > SVREU { !error "stu.ovl's parts run into the saver's copy in the REU (SVREU)" }
+        !if $8000 + (OVLP2 - 1) * (OVLEND - OVL) + $400 > SVREU { !error "stu.ovl's parts run into the saver's copy in the REU (SVREU)" }
         !ifndef UPTEST { !if end_of_program > STMSET { !error "the program runs into the module area (STMSET, MSLOT)" } }

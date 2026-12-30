@@ -23,14 +23,10 @@ fi
 # editor, the writer, two fonts, the VT area's code): assembled with the
 # program's labels, which ACME writes as ACME source
 ovlparts() {
-    ( cd "$HERE/src/stu" && cp "$1" stusyms.asm \
-      && acme -f plain -DPART=0 -o "$2.a" ovlparts.asm && acme -f plain -DPART=1 -o "$2.h" ovlparts.asm \
-      && acme -f plain -DPART=2 -o "$2.c" ovlparts.asm && acme -f plain -DPART=3 -o "$2.e" ovlparts.asm \
-      && acme -f plain -DPART=4 -o "$2.w" ovlparts.asm && acme -f plain -DPART=5 -o "$2.f" ovlparts.asm \
-      && acme -f plain -DPART=6 -o "$2.g" ovlparts.asm && acme -f plain -DPART=7 -o "$2.v" ovlparts.asm \
-      && acme -f plain -DPART=8 -o "$2.p" ovlparts.asm && acme -f plain -DPART=9 -o "$2.m" ovlparts.asm && acme -f plain -DPART=10 -o "$2.d" ovlparts.asm && acme -f plain -DPART=11 -o "$2.s" ovlparts.asm && acme -f plain -DPART=12 -o "$2.u" ovlparts.asm \
-      && cat "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" "$2.m" "$2.d" "$2.s" "$2.u" > "$2"; s=$?
-      rm -f stusyms.asm "$2.a" "$2.h" "$2.c" "$2.e" "$2.w" "$2.f" "$2.g" "$2.v" "$2.p" "$2.m" "$2.d" "$2.s" "$2.u"; exit $s )
+    ( cd "$HERE/src/stu" && cp "$1" stusyms.asm && : > "$2"; s=$?
+      for n in 0 1 2 3 4 5 6 7 8 9 10 11 12 13; do
+          [ $s = 0 ] && acme -f plain -DPART=$n -o "$2.p" ovlparts.asm && cat "$2.p" >> "$2" || s=1; done
+      rm -f stusyms.asm "$2.p"; exit $s )
 }
 # xfr: stu.xfr, the file transfers: the core, then the protocol
 # parts, $1800 each; assembled with the main build's labels (and the
