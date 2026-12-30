@@ -189,7 +189,7 @@ hello   !pet "Hello from a module", 0
 3. **Tick.** Is 500 cycles all right while a song plays at 1 MHz?
 4. **The joystick** needs to see moves faster than once a frame if the program skips ticks. Is a skipped tick acceptable there?
 5. **Screensavers** while a song plays: may an On call module run for minutes, with the program's own work done in between? If so, it has to return often, and Run needs to be called again and again instead of once.
-6. **Scrobbling and encryption.** The Ultimate's network, as StrikeTerm uses it, has no encryption, and many services only take encrypted connections. It may need a small helper on the home network. To be looked into before anyone promises it.
+6. **Scrobbling** goes through a small relay program (Python or PHP) on a server; Chris expects that. The module sends the relay plain text over the network, and the relay does the encryption and talks to the service. The account's key can stay on the relay, so the module's settings are only the relay's address and port. The relay is its own piece of work, not part of this standard.
 7. **StrikeTerm's own two modules,** ANSI Music and Demo, move to this standard and the old kind goes away.
 8. **The order:** Demo first, to prove loading. Then Joystick, the first real one.
 9. **Publishing:** on GitHub, like the GUI Standard. Where and when is Chris's call. Before that it needs the tool, and a module and a loader that have really run.
