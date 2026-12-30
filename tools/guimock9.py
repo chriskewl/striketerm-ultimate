@@ -45,14 +45,18 @@ def ask3(s,t,w,g,bt,sel,k=WHT):
     for i,b in enumerate(bt): s.put(r+h-3,xs[i],b.center(ww),CYN if i==sel else LG,True)
     return s
 if __name__=='__main__':
-    n=choice(page(),'WiFi Networks','Pick your network.',['HomeNet','HomeNet-5','CoffeeHouse','Printer-2F','Basement'],0,0)
+    def nets(s,N,cur,hl):              # the strongest first, each name once
+        O=[a.ljust(20)+b for a,b in N]+['Type a Name']; return choice(s,'WiFi Networks','Pick your network.',O,cur,hl)
+    n=nets(page(),[('HomeNet','Strong'),('Upstairs','Good'),('Neighbors-2G','Fair'),('CoffeeHouse','Weak')],0,0)
+    away=page(net='HomeNet',ip='Not connected',msg=('Not Found: HomeNet',LRED))
+    n2=nets(page(ip='Not connected'),[('Hotel Guest','Strong'),("Chris's Phone",'Strong'),('Lobby','Fair')],9,1)
     C=('WiFi Network','Password')
     sheet([('1. In Config, under Connection',config(0,'Modem Setup').img()),
      ('2. It asks the modem what it is',work(config(0,'Modem Setup'),'Reading Modem','Asking for its settings','Step 2 of 3',20).img()),
-     ('3. What it has now',page().img()),('4. RETURN on WiFi Network',n.img()),
+     ('3. What it has now',page().img()),('4. RETURN on WiFi Network',n.img()),('5. Away from home: your network is not there',away.img()),('6. So pick another one',n2.img()),
      ],sys.argv[1])
-    sheet([('5. Typing the password',page(sel='Password',ch=C,edit='My Dog Has Fle').img()),
-     ('6. F1 Save',ask3(page(sel='Password',ch=C,pw='*'*17),'Save to Modem','Keep these in the modem?',['Save keeps them when the power','goes off. Use Once does not.'],['Save','Use Once','Cancel'],0).img()),
-     ('7. Wrong password',ask3(page(sel='Password',ch=C,pw='*'*17,ip='Not connected'),'Not Connected',"HomeNet didn't let it in.",['Check the password. Capitals','and spaces count.'],['Try Again','Cancel'],0,LRED).img()),
-     ('8. When it works',page(ip='192.168.1.50',msg=('Saved: WiModem 7.00',LGRN)).img()),
-     ('9. A modem STU does not know',page('Not known',sel='Type Commands',known=0).img())],sys.argv[2])
+    sheet([('7. The last letter typed shows for a second',page(sel='Password',ch=C,edit='*****3').img()),
+     ('8. F1 Save',ask3(page(sel='Password',ch=C,pw='*'*6),'Save to Modem','Keep these in the modem?',['Save keeps them when the power','goes off. Use Once does not.'],['Save','Use Once','Cancel'],0).img()),
+     ('9. Wrong password',ask3(page(sel='Password',ch=C,pw='*'*6,ip='Not connected'),'Not Connected',"HomeNet didn't let it in.",['Check the password. Capitals','and spaces count.'],['Try Again','Cancel'],0,LRED).img()),
+     ('10. When it works',page(ip='192.168.1.50',msg=('Saved: WiModem 7.00',LGRN)).img()),
+     ('11. A modem STU does not know',page('Not known',sel='Type Commands',known=0).img())],sys.argv[2])

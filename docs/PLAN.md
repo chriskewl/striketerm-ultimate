@@ -588,8 +588,13 @@ Modem Setup: tools/guimock9.py, docs/mockups/gui-modem-setup.png and gui-modem-s
 (sent Dec 30, not approved): a row in Config's Connection; ATI says which modem it is
 (WiModem, Zimodem; else only Type Commands). Networks: WiModem AT*N, AT*NS#,password (its
 maker says AT*SSID can't do spaces); Zimodem ATW, ATW"name,password". Save is AT&W; Use
-Once isn't (Chris's Zimodem keeps its Turbo56K setup that way). To check on the modems:
-whether joining a network is kept without AT&W.
+Once isn't (Chris's Zimodem keeps its Turbo56K setup that way). Good to Chris (Dec 30)
+"as long as it works and I can change my network away from home". Password: the letter
+typed shows for a second, then * (his idea, as on Android). Scans tried Dec 30 on the
+real modems, 9600: WiModem 7.00 AT*N, 23 s, "7 - Name (-75 dBm), WPA2" a line, no OK at
+the end; Zimodem 3.7.1 ATW, 3 s, "Name (-66)*" a line (* locked), a name more than once.
+To check: joining (his password, typed by him), whether it's kept without AT&W, and
+AT*NS on another network; Type a Name for hidden ones (AT*SSID, no spaces).
 The speed on the top bar in a call, after the board's name (Chris, Dec 30):
 tools/guimock10.py, docs/mockups/gui-top-bar-speed.png (sent, not approved): "9600 bps",
 the number alone beside a long name; sprite 4 (REC's) moves beside the name while not
