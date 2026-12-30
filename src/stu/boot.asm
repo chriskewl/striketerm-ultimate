@@ -354,19 +354,11 @@ xpnext  lda #<XPROT             ; 4K at a time through $8000: the core's
         lda XPROT + 4
         cmp #>end_of_program
         bne xpother
-+       lda xpn                 ; to bank 1: XPARTS + n * 4K
-        asl
-        asl
-        asl
-        asl
-        clc
-        adc #>XPARTS
-        tay
-        lda #$10
-        sta xdlen + 1
++       lda xpn                 ; to the REU (xfer.asm says where)
+        jsr xpwhere
         lda #$90
         ldx #>XPROT
-        jsr xdmal
+        jsr xdma6
         inc xpn
         lda xpn
         cmp #XCHUNKS

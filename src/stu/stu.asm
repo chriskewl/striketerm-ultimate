@@ -1830,7 +1830,7 @@ s_ins   !byte 0
 s_bg    !byte 0
 
 ; termxfer: C= F3: the transfer page straight from the board's screen;
-; back to it after, or to the session page (F8 there)
+; back to it after
 termxfer
         lda online
         beq +
@@ -1846,13 +1846,9 @@ termxfer
         sta $d011
         jsr xfer
         lda xterm
-        beq +
-        jmp backterm
-+       lda #0                  ; (see above: RXBUF)
-        sta xrxn
-        lda #$0b
-        sta $d011
-        jmp sessin
+        cmp #2
+        beq sshelp
+        jmp backterm            ; (Back too: from where it came)
 
 ; ------------------------------------------------------------------ session page (C= F1)
 session lda #$0b                ; black while switching (SIDAmp's way)
@@ -1876,15 +1872,18 @@ sessin1 sta spfirst
         bne sessin1
 +       cmp #$88
         bne +
-        jmp help
+sshelp  jmp help
 +       cmp #$8a                ; F4, offline: Redial
         bne +
         jmp connect
 +       cmp #$86                ; F3: file transfers (xfer.asm)
         bne +
         jsr xfer
-        lda xterm               ; (F3 Board there, or Back to Board)
-        bne backterm
+        lda xterm               ; (F1 Term there, or Back to Board; F7 Help)
+        cmp #2
+        beq sshelp
+        cmp #1
+        beq backterm
         sta xrxn                ; (the page's own UCI calls reuse RXBUF:
         jmp sessin              ; what was left there is gone)
 +       cmp #$89                ; F2: the board list

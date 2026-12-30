@@ -794,3 +794,20 @@ An address too long with its port has the port on a line of its own. Capture is 
 Ultimate (it hung there). To do: Help goes back to the board list, not the session; Save Whole
 Call with no Ultimate says "Nothing to Save Yet"; the hotkeys in Help's words.
 Chris, Dec 30: all of it goes in 0.5, nothing left for later. Next: Files.
+
+## After 0.5: IRC as a module (Chris, Dec 30)
+A chat beside the call: a small piece stays in and listens, the screen loads when switched to
+(C= SHIFT F5 is free). Alerts on the top bar ("IRC 3"), sound if wanted; every message, or only
+one's name and private messages. First: are two UCI sockets at once possible (Gold)? An empty
+READ_SOCKET waits 40 ms: once a second. No TLS: plain, or a relay. A transfer holds it up:
+reconnect. The module standard needs a module with both kinds in it (draft 4). After Demo and
+Joystick. Nothing built.
+
+## Files, built (Dec 30)
+xpage.asm (the Files page), xpick.asm (the lists of files, the done page): parts 6 and 7 of stu.xfr,
+4K each, in the REU's bank rph at $8000 (the list itself at $a000 there, 250 names). The core
+has 4K free. On the Gold by network: Zmodem, Multi-Punter, Xmodem, Kermit down, Ymodem (5 files)
+and Punter up, compared byte for byte; Cancel with Zmodem and Xmodem-1K. Cancel is now seen on every block
+(it waited for a quiet line: a fast one never was), and what's still on its way is let go
+(lquiet). C= F3's Back goes to the board. To do: by modem with these pages; at 1 MHz; Help
+from here; the call's time on the top bar stands still during a transfer.

@@ -29,17 +29,17 @@ ovlparts() {
       rm -f stusyms.asm "$2.p"; exit $s )
 }
 # xfr: stu.xfr, the file transfers: the core, then the protocol
-# parts, $1800 each; assembled with the main build's labels (and the
+# parts, the Files page and the list of files, 4K each; assembled with the main build's labels (and the
 # protocols with the core's too)
 xfr() {
     ( cd "$HERE/src/stu" && cp "$1" stusyms.asm \
       && printf '!source "stusyms.asm"\n!source "macros.asm"\n!source "xcore.asm"\n' > xcw.asm \
       && acme -f plain -l xcsyms.asm -o "$2.0" xcw.asm \
-      && for p in xpunter xxmodem xzmodem xkermit; do \
+      && for p in xpunter xxmodem xzmodem xkermit xpage xpick; do \
            printf '!source "xcsyms.asm"\n!source "macros.asm"\n!source "%s.asm"\n' "$p" > xpw.asm \
            && acme -f plain -l "$(dirname "$1")/$p.lbl" -o "$2.$p" xpw.asm || exit 1; done \
-      && cp xcsyms.asm "$(dirname "$1")/xcore.lbl" && cat "$2.0" "$2.xpunter" "$2.xxmodem" "$2.xzmodem" "$2.xkermit" > "$2"; s=$?
-      rm -f stusyms.asm xcsyms.asm xcw.asm xpw.asm "$2.0" "$2.xpunter" "$2.xxmodem" "$2.xzmodem" "$2.xkermit"; exit $s )
+      && cp xcsyms.asm "$(dirname "$1")/xcore.lbl" && cat "$2.0" "$2.xpunter" "$2.xxmodem" "$2.xzmodem" "$2.xkermit" "$2.xpage" "$2.xpick" > "$2"; s=$?
+      rm -f stusyms.asm xcsyms.asm xcw.asm xpw.asm "$2.0" "$2.xpunter" "$2.xxmodem" "$2.xzmodem" "$2.xkermit" "$2.xpage" "$2.xpick"; exit $s )
 }
 
 if [ "$1" = "vice" ]; then
