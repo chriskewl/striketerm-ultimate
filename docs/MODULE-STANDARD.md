@@ -1,89 +1,199 @@
 # Chris Kewl CBM Module Standard
 
-**Draft 1**, December 30, 2026. Nothing here is built or decided yet. SIDAmp is asked first (December 30); UltiPix hasn't seen it. It starts from StrikeTerm Ultimate's modules (`src/modules/stmapi.asm`, API 1) and makes them something SIDAmp and UltiPix could load too.
+**Draft 2**, December 30, 2026. Written by the StrikeTerm chat, reviewed by the SIDAmp chat; Chris has the last word. Nothing here is built, tested or published. Numbers marked (proposed) are first guesses.
 
-## The idea
+## What a module is
 
-A module is one file in a program's `modules/` folder. Take the file away and that feature is gone; nothing else changes. With a shared standard, one file can work in every Chris Kewl program that offers what the module needs.
+A module adds a feature to a program. It is one file in the program's `modules/` folder. Take the file away and the feature is gone, and nothing else changes. One file works in every program that has what the module needs.
 
-Examples: a joystick module (the GUI Standard already asks for one), a Sidplayer module (UltiPix, StrikeTerm), a picture module (StrikeTerm, SIDAmp).
+There are two kinds:
 
-## What stops today's modules from being shared
+| Kind | Loaded | For example |
+| --- | --- | --- |
+| **Resident** | At the start, and it stays | Joystick, scrobbling |
+| **On call** | When it's needed, then dropped | Screensavers, Extended Words, .ANI pictures |
 
-| Today (StrikeTerm's API 1) | In the standard |
-| --- | --- |
-| A module only runs at StrikeTerm's own addresses ($7300, $8600) | A module can be loaded at any page; the file lists the bytes to adjust |
-| It calls StrikeTerm at fixed addresses ($9015 and up) | It's handed the address of the program's service table |
-| It draws its own settings page | It only lists its settings; the program draws them in Config |
-| The file says STM, and nothing about which programs it's for | A shared ID, and the services it needs |
+A program can keep one of each kind in memory at the same time. More than one Resident module at once is up to the program.
+
+## Memory
+
+- A program sets aside a place, a **slot**, for each kind it takes. It starts on a page boundary, anywhere in memory.
+- A Resident module is at most **1K**, its own work memory included (proposed; it's what StrikeTerm has).
+- An On call module may be larger. Each program says how much it has, and a module that doesn't fit is refused.
+- **An empty slot belongs to the program.** It decides once, at the start, before it uses the memory for anything else. So someone without a joystick module really gets that space back. A module turned on in Config therefore starts working the next time the program starts.
+- Big data (pictures, a song) goes in the REU, through the services.
 
 ## The file
 
-`name.ckm`, a 256-byte header, then the code, then its adjust list.
+`name.ckm`, with no load address in front. Two-byte numbers have the low byte first. All text is mixed-case PETSCII and ends with a zero; the program turns it into screen codes.
+
+The parts, in order: header, hint, settings, code, adjust list.
+
+**Header, 64 bytes**
 
 | Bytes | What |
 | --- | --- |
-| 0-2 | `CKM` |
-| 3 | The standard's version it was made for |
-| 4-5 | Its own version (major, minor) |
-| 6-21 | Its name, 16 at most |
-| 22-58 | What it does, one line for the hint, 36 at most |
-| 59-60 | The services it needs, a bit each |
-| 61-62 | The machine it needs: REU, turbo, Ultimate, second SID |
-| 63-64 | Length of the code that stays in memory |
-| 65-66 | Length of its adjust list |
-| 67-255 | Its settings, up to 8 |
+| 0-2 | `CKM` in capitals: $C3 $CB $CD |
+| 3 | The version of this standard it was made for |
+| 4-5 | The module's own version: major, minor |
+| 6 | Kind: 1 Resident, 2 On call |
+| 7 | How many services it uses (the import list, below) |
+| 8 | The machine it needs, a bit each: 1 REU, 2 turbo, 4 Ultimate, 8 the Ultimate's network, 16 a second SID |
+| 9 | 0 |
+| 10-11 | Where its code starts in the file |
+| 12-13 | Length of the code |
+| 14-15 | Length of the work memory it wants after the code (not in the file; the program fills it with zeros) |
+| 16-17 | How many entries are in the adjust list |
+| 18-34 | Its name: 16 characters at most, and the zero |
+| 35-63 | 0, for later versions |
 
-**Any page.** The code is assembled for page 0. The adjust list says which bytes hold a page number, and the program adds the real page to each while loading. A tool makes the list by assembling the module twice and comparing, so whoever writes a module never sees it.
+The **hint** follows: what the module does, in 36 characters at most, and the zero. Then come the settings, which take as much room as they need.
 
-## Settings: listed, not drawn
+## Settings are listed, not drawn
 
-Each setting is a line of data, the same kinds Config already has:
+The program draws a module's settings in its own Config, handles the changes, and saves them. So they look and work like all the others. How that looks is in the GUI Standard.
 
-| Kind | Looks like |
+A module has up to 8 settings. Each one is:
+
+| Part | What |
 | --- | --- |
-| Checkbox | `[x]` |
-| List | `[Centered   v]` |
-| Number | `< 3 >` |
+| 1 byte | Kind: 1 checkbox, 2 list, 3 number, 4 text |
+| 1 byte | Its value to start with (0 for text) |
+| 2 bytes | Checkbox: 0, 0. List: how many choices, 0. Number: lowest, highest. Text: longest it can be (40 at most), 0 |
+| Text | Its name |
+| Text | List only: each choice |
+| Text | Its hint, 36 characters at most |
 
-With its name, its choices and its hint. The program puts them in Config under the module's name, and does the yellow `*`, F3 Undo and F1 Save itself. The Demo module's page would need no drawing code at all, and it would look right in all three programs.
+A zero byte where the next kind would be ends the list. A module with no settings has just that zero.
 
-## What a module can do
+While it runs, a module asks for a setting with the *Setting* service. A checkbox is 0 or 1, a list counts from 0, a number is itself.
 
-It fills in the entry points it uses; the rest do nothing.
+## The code
 
-| Entry | When |
-| --- | --- |
-| Start | Once, after loading |
-| Stop | Quitting, or anything that needs the machine to itself |
-| Tick | Once a frame |
-| Setting | One of its settings changed |
-| Event | Something this program offers happened (a byte came in, a song began, a picture opened) |
+**It runs at any page.** The code is one block that starts on a page boundary, so only the high byte of an address inside it can change. The adjust list has the place of each of those bytes, two bytes each, counted from the start of the code. While loading, the program adds the slot's page number to every one.
 
-## What a program gives it
+**The tool makes the list.** It assembles the module twice, for $1000 and for $2100, and compares the two. A byte that's the same is left alone. A byte that's $11 higher is an address: it goes in the list, and its page is taken off. Any other difference is an error. (Not page 0: an assembler could pick the shorter zero page instructions there.)
 
-A table of jumps, in the same order everywhere. A module asks for the groups it needs; a program that can't offer one leaves the module off and says why in Config.
+**The code starts with its entries,** seven of them, three bytes each: a `jmp`, or `rts` and two more bytes for one it doesn't use.
 
-| Group | Services |
-| --- | --- |
-| Basic (always there) | The program's name and version, PAL or NTSC, the machine |
-| Screen | Text, a hint, a message on the status bar, a dialog box |
-| Files | Open, read, write, close, in the program's own folder |
-| REU | Ask for banks, copy in and out |
-| Sound | Ask for the SID, give it back |
-| StrikeTerm, SIDAmp, UltiPix | A group each, for what only that program has |
+| At | Entry | Called |
+| --- | --- | --- |
+| 0 | Start | Once, after loading. Carry set on return: it can't work here, drop it |
+| 3 | Stop | Before it's dropped, and before the program quits |
+| 6 | Tick | About once a frame, Resident only. A = frames since the last one |
+| 9 | Changed | One of its settings changed. A = which, from 0 |
+| 12 | Event | Something happened. A = what, from the list below |
+| 15 | Run | On call only: do the job. It returns when it's done |
+| 18 | Leave | On call only: stop now and return from Run as soon as possible |
+
+**Then the import list:** three bytes for each service it uses, right after the entries, at 21, 24, 27 and so on. In the file each one holds the service's number, a 0 (the module needs it) or 1 (it can do without), and a 0. While loading, the program puts a `jmp` to its own routine there. So a module calls a service with a plain `jsr` to its own list, and never knows where the program keeps it.
+
+If a program doesn't have a service the module needs, it refuses the module. If the module can do without it, the call comes back with carry set.
+
+## How calls work
+
+The same both ways, for the module's entries and for the services:
+
+- Called with `jsr`, returns with `rts`. A, X and Y are free to change.
+- Interrupts are on. A module never turns them off, and never hooks one.
+- Every entry is called from the program's main loop, **never inside an interrupt**.
+- Decimal mode is off, going in and coming out.
+- **$01:** the I/O chips can be seen. The KERNAL and BASIC may not be there, so a module calls neither, and it never changes $01.
+- **Zero page:** a module may use $FB-$FE. The program saves them if it needs them. They don't keep between calls, and a service may change them.
+- **Stack:** 32 bytes at most (proposed).
+- **Tick is short:** 500 cycles at most (proposed), and usually much less. A longer job is done a piece at a time, over many ticks. A program may skip ticks when it's busy.
+
+## Services
+
+The numbers are the same in every program and never change meaning. A program has the ones that fit it. Carry set on return always means it didn't work.
+
+| Number | Service | |
+| --- | --- | --- |
+| **Basic** | | Every program has these |
+| 1 | Program | Which one it is, its version, PAL or NTSC, the machine |
+| 2 | Setting | A setting's value, or where its text is |
+| 3 | Key | The next key pressed, or none |
+| 4 | Press | Hands the program a key, as if it had been typed (the joystick) |
+| 5 | Message | A text on the status bar |
+| **Screen** | | |
+| 10 | Take Screen | The whole screen is the module's: the program draws nothing |
+| 11 | Give Back | The program draws its own again, just as it was |
+| 12 | Text | A text at a row and column, in a color |
+| **Files** | | |
+| 20-23 | Open, Read, Write, Close | One file at a time, in the program's own folder |
+| **REU** | | |
+| 30-33 | Ask, Free, Store, Fetch | Banks of its own, and copying to and from them |
+| **Sound** | | |
+| 40-41 | Borrow SID, Return SID | Refused while the program needs it |
+| **Network** | | The Ultimate only |
+| 50-54 | Open, State, Send, Receive, Close | One connection. Each call does a small piece and returns at once |
+| **Song** | | SIDAmp |
+| 60-62 | Title, Time, Levels | What's playing, where it is in the song, how loud each voice is |
+| **Call** | | StrikeTerm |
+| 70-71 | Board, Send | The board's name, and typing to it |
+
+UltiPix would get its own group from 80. The registers for each service go in the next draft.
+
+## Events
+
+| Number | Event | From |
+| --- | --- | --- |
+| 1 | The program is about to do something that can't be disturbed (a disk, a transfer) | Any |
+| 2 | That's over | Any |
+| 10-13 | Song began, ended, paused, went on | SIDAmp |
+| 20-21 | Call began, ended | StrikeTerm |
+| 30-31 | Picture opened, closed | UltiPix |
 
 ## Rules
 
-- A module never touches the screen, a file, the SID or the REU except through the services.
-- One module at a time owns the sound.
-- A module that needs a newer standard than the program knows is refused, and Config says so.
-- The Modules group in Config is the same everywhere: name, checkbox, then its settings.
+1. A module touches the screen, files, the REU, the SID and the network only through the services. After Take Screen it may use the video chip directly, and Give Back puts everything right.
+2. A module reads the joystick ports itself, if that's its job. Nothing else may.
+3. The program comes first. When it needs the SID or the screen back, it gets it.
+4. Leave means now. The program doesn't have to wait more than half a second.
+5. The program checks everything before it loads anything: the three letters, the standard's version, the machine, the services, the size.
+6. A refused module doesn't stop the program. Config shows it in gray, and says why.
+
+## An example
+
+A whole Resident module, for the ACME assembler. It says hello when it starts, and has one checkbox. (Shown to explain the layout; it hasn't been run.)
+
+```
+; the code. Its header, hint and settings are listed for the tool
+code    jmp start               ; 0  Start
+        !byte $60, 0, 0         ; 3  Stop: not used
+        !byte $60, 0, 0         ; 6  Tick
+        !byte $60, 0, 0         ; 9  Changed
+        !byte $60, 0, 0         ; 12 Event
+        !byte $60, 0, 0         ; 15 Run
+        !byte $60, 0, 0         ; 18 Leave
+
+setting !byte 2, 0, 0           ; 21 service 2, Setting: needed
+message !byte 5, 0, 0           ; 24 service 5, Message: needed
+
+start   lda #0                  ; its first setting: say hello?
+        jsr setting
+        cmp #0
+        beq done
+        lda #<hello
+        ldx #>hello             ; (this byte goes in the adjust list)
+        jsr message
+done    clc                     ; all is well
+        rts
+hello   !pet "Hello from a module", 0
+```
 
 ## To settle
 
-1. How much memory each program can spare. StrikeTerm has 1K for one module that stays in memory. SIDAmp and UltiPix have to say what they have; the smallest is the limit for a module meant for all three.
-2. One module in memory at a time, or more.
-3. Whether StrikeTerm's API 1 modules (ANSI Music and Demo) move over. There are only those two, so moving them is simpler than keeping both kinds.
-4. Which one goes first. Demo proves it with the least risk; Joystick is the first useful one.
-5. Where it lives: beside the GUI Standard, or as a chapter in it.
+1. **The sizes.** SIDAmp plans room for one module in R3 and will say how much. UltiPix hasn't been asked yet.
+2. **Zero page.** Are $FB-$FE free in SIDAmp and in GUI Demo?
+3. **Tick.** Is 500 cycles all right while a song plays at 1 MHz?
+4. **The joystick** needs to see moves faster than once a frame if the program skips ticks. Is a skipped tick acceptable there?
+5. **Screensavers** while a song plays: may an On call module run for minutes, with the program's own work done in between? If so, it has to return often, and Run needs to be called again and again instead of once.
+6. **Scrobbling and encryption.** The Ultimate's network, as StrikeTerm uses it, has no encryption, and many services only take encrypted connections. It may need a small helper on the home network. To be looked into before anyone promises it.
+7. **StrikeTerm's own two modules,** ANSI Music and Demo, move to this standard and the old kind goes away.
+8. **The order:** Demo first, to prove loading. Then Joystick, the first real one.
+9. **Publishing:** on GitHub, like the GUI Standard. Where and when is Chris's call. Before that it needs the tool, and a module and a loader that have really run.
+
+## Changes from draft 1
+
+From SIDAmp's review: two kinds of module, settings as long as they need, a text setting, assembled at two normal pages instead of page 0, zero page and the calling rules spelled out, a limit on Tick, PETSCII named, what an empty slot is for, Take Screen and Leave, song events and the network. New here: the import list, which replaces the table of jumps and the groups a module asked for.
