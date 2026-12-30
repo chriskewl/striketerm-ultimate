@@ -1083,7 +1083,12 @@ dpbar   jsr xb0                 ; "Done: 3 Files, 83,769 Bytes"
         jsr gkeys
         lda #0                  ; (the <- that canceled it)
         sta $c6
-dkeys   jsr GETIN
+dkeys   lda xclr                ; (a canceled file, still coming: let go)
+        beq +
+        jsr lqstep
+        bcc +
+        dec xclr
++       jsr GETIN
         beq dkeys
         cmp #$86                ; F3, RETURN, <-, RUN/STOP: Files
         beq +
@@ -1100,8 +1105,24 @@ dkeys   jsr GETIN
         cmp #$88                ; F7 Help
         bne dkeys
 ++      stx xterm
+        jsr dclear
         jmp xexit
-+       rts
++
+; dclear: the rest of a canceled file, before anything else (a key: enough)
+dclear  lda xclr
+        beq +
+        lda #<t_dclr
+        ldy #>t_dclr
+        ldx #YELLOW
+        jsr cmsg
+-       jsr GETIN
+        bne +
+        jsr lqstep
+        bcc -
++       lda #0
+        sta xclr
+        rts
+t_dclr  !raw "Clearing the Line", 0
 
 ktlo    !byte <t_ksend, <t_kbrow, <t_kfold
 kthi    !byte >t_ksend, >t_kbrow, >t_kfold

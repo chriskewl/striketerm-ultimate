@@ -1542,32 +1542,39 @@ ldrain  stx lsec
 fptenth !byte 6, 5              ; frames a tenth: NTSC, PAL
 
 ; lquiet: what the board still sends of a file let go, till the line has been
-; quiet for a sixth of a second (3 seconds at most)
+; quiet for a sixth of a second. 3 seconds at most: more of it (a modem holds
+; a lot) is left to the done page (xclr)
 lquiet  lda $a2
-        sta lt0 + 1
---      lda $a2
         sta lt0
--       lda #0
-        sta xlpos
-        sta llen
-        jsr lread
+        sta lt0 + 1
+-       jsr lqstep
         bcs +
         lda $a2
         sec
         sbc lt0 + 1
         cmp #180
+        bcc -
+        inc xclr
++       rts
+; lqstep: one look at the line, what's there let go; carry set: it's quiet
+lqstep  lda #0
+        sta xlpos
+        sta llen
+        jsr lread
         bcs +
         lda llen
-        bne --
+        beq ++
         lda $a2
+        sta lt0
+        clc
++       lda #0                  ; (C kept)
+        sta xlpos
+        sta llen
+        rts
+++      lda $a2
         sec
         sbc lt0
         cmp #10
-        bcc -
-        rts
-+       lda #0
-        sta xlpos
-        sta llen
         rts
 
 ; lwait: X tenths pass, the line left alone (what the board sends next
@@ -1726,6 +1733,7 @@ nbad    !byte 0                 ; those that failed
 nfiles  !byte 0                 ; files begun
 nfchip  !byte 0                 ; 1: which file is on the bar, not the time
 terrs   !word 0
+xclr    !byte 0                 ; 1: a canceled file still coming
 xcanc   !byte 0                 ; 1: Cancel, for lget; 2: it has it
 tot     !byte 0, 0, 0
 fsize   !byte 0, 0, 0
