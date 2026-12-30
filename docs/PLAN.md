@@ -543,21 +543,23 @@ F1 Dial, F3 Quick, during a call F3 Term ("Terminal" doesn't fit) and
 "Online: <board>" in yellow on the status bar.
 One place for how STU connects (Chris, Dec 29), not Interface: Network (only
 with an Ultimate), SwiftLink $DE00 / $DF80, UP9600, Zimodem, Normal Modem.
-The board list says that name. Its own name isn't settled ("a network isn't a
-modem"); offered: the group Connection, the setting Connect With, first in
-CONFIG (docs/mockups/gui-connection.png). Baud Rate: Auto by default, slower
-when text is garbled; gray with Network. STU still looks at the wiring, to say
+The board list says that name. The group Connection, the setting Connect With, first in
+CONFIG: approved Dec 29 (docs/mockups/gui-connection.png). Baud Rate: Auto by default, slower
+when text is garbled. With Network too (Chris): it's 0.45's Display Speed,
+which goes away as a setting of its own; Auto is full speed there. STU still looks at the wiring, to say
 so when the pick doesn't match. Boards lose their own Network / Modem
 choice (modem=yes): one list, each board once (Chris, Dec 29); Modem Commands
 shows only with a modem picked. Two more from Chris: Network Fallback (a
 checkbox; "Fall Back to Network" is too long): a board the modem can't do
 (RetroBBS without a Zimodem) goes by the network; gray without an Ultimate.
-Asked: also when the modem doesn't answer. Test Modem: a button that checks
+Also when the modem
+doesn't answer at all (Chris: yes); STU says Using Network. Not when it's busy. Test Modem: a button that checks
 the modem is the type picked, and never falls back. Turbo56K is what a board speaks, not a modem: a board
 Type, when it comes.
 CONFIG to v1.2: tools/guimock4.py, docs/mockups/gui-config.png (sent Dec 29,
 not approved). New in it, from the standard: Ask to Remove, Hint Position,
-Hint Style, Time and Date Style, Sounds, Sound Volume; Delay 2 minutes (was 5).
+Hint Style, Time and Date Style; Delay 2 minutes (was 5). The standard's
+alert sounds: left out of 0.5 for memory (Claude's proposal, Chris to say).
 The GUI Standard is about to change (Chris, Dec 29): the top line's speed and
 REU (64 MHz, REU 16MB) are off by default, with a Config setting to turn them
 on. Its name and place: from the standard when it's updated.

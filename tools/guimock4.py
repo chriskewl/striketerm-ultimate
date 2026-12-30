@@ -5,13 +5,13 @@ VIS=18; VAL=20; DW=15
 # kind (d list, c checkbox, n steps, l opens a page), name, value, hint, gray
 CON='UP9600'                            # one place for the network and every modem (Chris, Dec 29)
 G=[('Connection',[('d','Connect With',CON,'How STU reaches the boards.'),('d','Baud Rate','Auto','Garbled text? Pick a slower speed.'),('d','Flow Control','RTS/CTS','The modem waits for STU.'),('c','Show NO CARRIER',0,'The modem\'s own words after a call.'),('c','Network Fallback',1,'If the modem can\'t do the call.'),None,('a','Test Modem','','RETURN checks the modem you picked.')]),
-('Terminal',[('d','Cursor','Off','The cursor on a board\'s screen.'),('d','Display Speed','2400','Slower: art plays as on a modem.'),('l','Status Bar','Edit','Where the bars go, on your screen.'),('c','Bars at Start',1,'Off: CTRL F1 brings the bars in.')]),
+('Terminal',[('d','Cursor','Off','The cursor on a board\'s screen.'),('l','Status Bar','Edit','Where the bars go, on your screen.'),('c','Bars at Start',1,'Off: CTRL F1 brings the bars in.')]),
 ('Ultimate',[('d','View','Ultimate','Standard runs at 1 MHz.'),('d','ANSI Colors','PC Colors','The PC\'s 16 colors, or the C64\'s.')]),
 ('Transfers',[('d','When Done','Back to Board','What shows after a transfer.'),('c','Auto-Start',1,'Starts when the board does.')]),
 ('Board List',[('d','Start List','All Boards','The list STU opens on.'),('d','List Columns','1 Column','1 shows details, 2 more boards.'),('c','Ask to Remove',1,'Ask before * removes a favorite.')]),
 ('Look',[('c','Speed and REU',0,'Shows them on the top line.'),('d','Hint Position','Centered','Where hints like this one go.'),('d','Hint Style','Plain','Inverted puts this line on a strip.')]),
 ('Screensaver',[('d','Style','Logo','What shows when nobody types.'),('n','Delay','2 Min','Left and right: Off, 1 to 30 Min.'),('c','In Terminal',0,'Also during a call.')]),
-('Clock and Sound',[('d','Time Style','12 Hour','RETURN or fire opens the list.'),('d','Date Style','12-16-1978','RETURN or fire opens the list.'),('d','Sounds','Alerts','Warnings: problems. All: moves too.'),('d','Sound Volume','Medium','RETURN or fire opens the list.')]),
+('Clock',[('d','Time Style','12 Hour','RETURN or fire opens the list.'),('d','Date Style','12-16-1978','RETURN or fire opens the list.')]),
 ('Modules',[('c','ANSI Music',1,'From the next start.'),('c','Demo',1,'From the next start.'),('l','Demo Settings','Open','The module\'s own settings.')])]
 R=[]                                   # the whole list, a row each
 for gi,(g,rows) in enumerate(G):
@@ -20,7 +20,7 @@ for gi,(g,rows) in enumerate(G):
 def sb(s,col,r0,h,total,shown,top):    # GUI Demo's scrollbar()
     th=max(1,(h*shown+total//2)//total); tp=h-th if top+shown>=total else ((h-th)*top+(total-shown)//2)//(total-shown)
     for y in range(h): on=tp<=y<tp+th; s.cell(r0+y,col,0xa0 if on else 0x66,LG if on else MG)
-GRAY=('Baud Rate','Flow Control','Show NO CARRIER','Network Fallback','Test Modem')      # with Network
+GRAY=('Flow Control','Show NO CARRIER','Network Fallback','Test Modem')      # with Network
 def cfgrow(s,r,q,sel,changed):
     k,n,v=q[1:4]
     if k=='a': s.put(r,VAL,n.center(17),CYN if sel else DG if CON=='Network' and n in GRAY else LG,True); return
@@ -81,20 +81,20 @@ def choice(s,title,q,opts,cur,hl):     # GUI Demo's listdlg(), pick one
     s.put(r0+h-3,6,'OK'.center(13),LG,True); s.put(r0+h-3,21,'Cancel'.center(13),LG,True)
     s.put(22,2,' '*36,MG); s.put(22,12,'RETURN Picks One.',MG); return s
 def put(n,v): i=[i for i,q in enumerate(R) if q and q[2]==n][0]; R[i]=R[i][:3]+(v,)+R[i][4:]
+NETHINT='Slower: art plays as on a modem.'
 def setcon(v):
     global CON
     CON=v; put('Connect With',v)
+    i=[i for i,q in enumerate(R) if q and q[2]=='Baud Rate'][0]
+    R[i]=R[i][:4]+(NETHINT if v=='Network' else 'Garbled text? Pick a slower speed.',)
 if __name__=='__main__':
     at=lambda g:[i for i,q in enumerate(R) if q and q[1:]==('h',g)][0]
-    MO=['SwiftLink $DE00','SwiftLink $DF80','UP9600','Zimodem','Normal Modem']; Q='Connect to the boards with:'
-    if len(sys.argv)>2:                # only the connection, for that talk
-        put('Display Speed','Full'); setcon('Network'); a=config(0,'Connect With'); b=choice(config(0,'Connect With'),'Connect With',Q,['Network']+MO,0,0)
-        setcon('UP9600'); T='Test Modem'
-        pics=[('1. With a modem picked',config(0,'Network Fallback')),('2. With Network picked',a),('3. RETURN on Test Modem',testing(config(0,T))),('4. It is what you picked',passed(config(0,T))),("5. It isn't",wrong(config(0,T)))]
-        sheet([(t,x.img()) for t,x in pics],sys.argv[2]); put('Display Speed','2400')
-    end=len(R)-VIS; ch=('Display Speed',); tops=(0,at('Ultimate'),at('Look'),end)
-    p=[config(tops[0],'Display Speed',ch),config(tops[1],'List Columns',ch),config(tops[2],'Delay',ch),config(tops[3],'ANSI Music',ch)]
-    shown=set()
+    MO=['SwiftLink $DE00','SwiftLink $DF80','UP9600','Zimodem','Normal Modem']; T='Test Modem'
+    sheet([('1. With a modem picked',config(0,'Network Fallback').img()),('2. RETURN on Test Modem',testing(config(0,T)).img()),('3. It is what you picked',passed(config(0,T)).img()),("4. It isn't",wrong(config(0,T)).img())],sys.argv[2])
+    end=len(R)-VIS; tops=(0,at('Ultimate'),at('Look'),end); shown=set()
     for t in tops: shown|=set(range(t,t+VIS))
     print(len(R),'rows; not in any picture:',[R[i] for i in range(len(R)) if i not in shown and R[i]])
-    sheet([(t,x.img()) for t,x in zip(('1. The top. Display Speed was changed','2. Further down','3. Further still','4. The end'),p)],sys.argv[1])
+    setcon('Network'); put('Baud Rate','2400'); a=config(0,'Baud Rate',('Baud Rate',)).img()
+    b=choice(config(0,'Baud Rate',('Baud Rate',)),'Baud Rate','Pick the baud rate.',['Auto (Full Speed)','38400','19200','9600','2400','1200','300'],4,4).img()
+    ch=('Baud Rate',)
+    sheet([('1. The top, on the network, slowed down',a),('2. RETURN on Baud Rate',b),('3. Further down',config(tops[1],'List Columns',ch).img()),('4. Further still',config(tops[2],'Delay',ch).img()),('5. The end',config(end,'ANSI Music',ch).img())],sys.argv[1])
