@@ -29,7 +29,7 @@ def table(bs,sel,call=0,**kw):
         row(s,4+i,1,f"{b[0]:<22.22} {b[2]:>5} {b[3]:<4}  {b[4]}",38,first+i==sel,b[5])
     if len(bs)<n: s.put(4+len(bs),1,'+ Add a Board',LBLU)
     if len(bs)+1>n: scroll(s,4,n,first,len(bs)+1)
-    b=bs[sel]; hint(s,b[1],'By Modem' if b[6] or kw.get('reu')=='No REU' else 'Network'); return s.img()
+    b=bs[sel]; hint(s,b[1],'Modem' if b[6] or kw.get('reu')=='No REU' else 'Network'); return s.img()
 def two(bs,sel):
     s=S(); frame(s,'All Boards','Page 1/1')
     for i,b in enumerate(bs+[('+ Add a Board',)]):
