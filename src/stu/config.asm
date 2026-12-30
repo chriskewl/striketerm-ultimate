@@ -280,7 +280,7 @@ cfret   rts
         bne -
 ++      sty cfmbaud             ; (anything else: 38400)
         rts
-cpsp    !raw "3196"
+cpsp    !raw "3192"
 +       cmp #'v'                ; view: c64u / standard
         bne +
         ldy #0

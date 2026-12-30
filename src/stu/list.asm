@@ -140,11 +140,11 @@ ldial   jsr lonadd
         jmp bldial
 +
 ledit   jmp edit
-lquick  lda online
+lquick  lda online              ; F3: Quick, or Term (the board's own screen)
         ora haveterm
         bne +
         jmp address
-+       jmp session
++       jmp backterm
 lconf   jmp config
 labout  jmp about
 lhelp   jmp help
