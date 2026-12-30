@@ -1,5 +1,5 @@
 # Help, About, Quit and the crash screen to GUI Standard v1.2: python3 tools/guimock12.py help.png about.png quit.png
-import sys,os,segno
+import sys,os,segno,segno.consts
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'guimock11.py')).read().split("\nif __name__=='__main__'")[0])
 def pagebar(s,n,of,back):
     s.bar(23,[('c',f'Page {n}/{of}',LBLU)])
@@ -61,7 +61,7 @@ def crash():
     s.put(0,3,' StrikeTerm Ultimate Crash Report ',LRED,True)
     for r,t,k in ((3,'Scan QR code to',YEL),(4,'report crash.',YEL),(6,"Can't scan?",LG),(7,'Copy red lines to:',LG),(9,'s.chriskewl.com',CYN),(10,'/xxxx',CYN),(12,'v0.5  Build 68',LRED),(13,'2027-01-09',LRED),(14,'21:40',LRED),(16,'PC   3A1C',LRED),(17,'A 00 X 3F Y 00',LRED),(18,'SP E9  P B0',LRED),(19,'Dialing (DL)',LRED)): s.put(r,20,t,k)
     s.put(22,6,'Restart'.center(13),CYN,True); s.put(22,21,'Quit'.center(13),LG,True); im=s.img()
-    qr(im,[('https://s.chriskewl.com/xxxx?e=','byte'),('0.5-68-DL-3A1C-003F00-E9-B0','alphanumeric')],S.X+16,S.Y+24); return im
+    qr(im,[('https://s.chriskewl.com/xxxx?e=',segno.consts.MODE_BYTE),('0.5-68-DL-3A1C-003F00-E9-B0',segno.consts.MODE_ALPHANUMERIC)],S.X+16,S.Y+24); return im
 if __name__=='__main__':
     sheet([(f'{n}. Help, page {n}',help_(n).img()) for n in (1,2,3,4)],sys.argv[1])
     sheet([('1. F6 About',about1()),('2. The family',family()),
