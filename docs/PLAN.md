@@ -547,8 +547,13 @@ The board list says that name. Its own name isn't settled ("a network isn't a
 modem"); offered: the group Connection, the setting Connect With, first in
 CONFIG (docs/mockups/gui-connection.png). Baud Rate: Auto by default, slower
 when text is garbled; gray with Network. STU still looks at the wiring, to say
-so when the pick doesn't match. Open: boards losing their own Network / Modem
-choice (modem=yes). Turbo56K is what a board speaks, not a modem: a board
+so when the pick doesn't match. Boards lose their own Network / Modem
+choice (modem=yes): one list, each board once (Chris, Dec 29); Modem Commands
+shows only with a modem picked. Two more from Chris: Network Fallback (a
+checkbox; "Fall Back to Network" is too long): a board the modem can't do
+(RetroBBS without a Zimodem) goes by the network; gray without an Ultimate.
+Asked: also when the modem doesn't answer. Test Modem: a button that checks
+the modem is the type picked, and never falls back. Turbo56K is what a board speaks, not a modem: a board
 Type, when it comes.
 CONFIG to v1.2: tools/guimock4.py, docs/mockups/gui-config.png (sent Dec 29,
 not approved). New in it, from the standard: Ask to Remove, Hint Position,
