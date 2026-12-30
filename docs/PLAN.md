@@ -783,4 +783,6 @@ read, scanned; Use Once with Flow Control (WiModem), Enter Commands (ANSI, named
 Joining, a wrong password, Save and a speed change: in VICE only, with pretend modems; to try
 with Chris typing his password. The Zimodem was found set to R0 (CR only; not known by what):
 STU's search takes "OK" after CR or LF now, and a call sends a Zimodem ATF0R1.
-Save keeps all the modem has at the moment, RTS/CTS left on by a call too: the page shows it.
+Save: ATZ first (back to its saved settings; both kinds stay on WiFi and at their speed, tried on
+both, and in 3.7.1's source), then the changes, then AT&W: nothing a call has set gets saved.
+The Zimodem's ATZ gives F0 R1: that's what is saved in it now, not F4 (ZIMODEM.md says F4).

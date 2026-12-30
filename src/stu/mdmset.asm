@@ -433,7 +433,12 @@ msch    ldx #9
 ; ------------------------------------------------------------------ apply
 ; msapply: the changes to the modem (A: mspend)
 msapply sta mspend
-        jsr msnchg
+        and #2                  ; to save: back to what it has saved first, so
+        beq +                   ; it keeps the changes made here and no more
+        lda #<t_msz             ; (not what a call has set: ATF0, AT&K1). The
+        ldy #>t_msz             ; line and its speed stay as they are
+        jsr msask
++       jsr msnchg
         bne *+5
         jmp msflowa
         lda #<t_msjoin          ; the network
@@ -452,7 +457,15 @@ msapply sta mspend
         jsr msdrain             ; (each time a while to get in)
         lda mscan
         bne msnoin
+        lda msspd               ; (what it reads takes these two's place)
+        pha
+        lda msflo
+        pha
         jsr msread1
+        pla
+        sta msflo
+        pla
+        sta msspd
         ldx #$ff
 --      inx
         lda msssid, x
