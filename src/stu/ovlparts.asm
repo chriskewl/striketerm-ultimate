@@ -34,6 +34,7 @@
 ;   17    $2d00  its words                      CFTXT
 ;   18    $3600  what talks to the modem        CFMODS (the modules' code
 ;                kept at $f000 here meanwhile)
+;   19    $3f00  Save Whole Call                OVL
 ;   14    $1200  Config's words                 CFTXT (the ANSI font's place)
 ; (part 8 has the Status Bar Editor too, at OVL + $400)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
@@ -44,6 +45,9 @@
         * = OVL
         !if PART = 16 {
         jmp mset_               ; (Modem Setup)
+        } else {
+        !if PART = 19 {
+        jmp sespag_             ; (Save Whole Call)
         } else {
         !if PART >= 17 {       ; (its words, and what talks to the modem)
         rts
@@ -93,9 +97,10 @@
         }
         }
         }
+        }
         !word end_of_program    ; (PARTID: the build this file belongs to)
 
-        !if PART >= 16 {       ; Modem Setup: three parts that use each
+        !if (PART >= 16) and (PART < 19) { ; Modem Setup: three parts that use each
         !if PART = 16 {         ; other's labels, so each is assembled with
         !pseudopc OVL + 5 {     ; the others after it (the script cuts them
 !source "mdmset.asm"            ; off)
@@ -133,6 +138,11 @@ msetend
         } else {
         !if PART = 15 {
 !source "mdmtest.asm"
+        }
+        !if PART = 19 {
+!source "bufsave.asm"
+        }
+        !if (PART = 15) or (PART = 19) {
         } else {
         !if PART = 14 {
 blist_
@@ -148,9 +158,6 @@ sespag_
 !source "usrmodem.asm"
         } else {
         !if PART = 11 {
-        jmp sestim_             ; (OVL + 5, 8, 11: the parts of it)
-        jmp caplin_
-        jmp buflin_
 !source "sesspage.asm"
         } else {
         !if PART = 10 {
@@ -800,7 +807,7 @@ pghelp2
 !source "petfast.asm"
         }
 pgend
-        !if PART < 16 {
+        !if (PART < 16) or (PART = 19) {
         !if pgend - OVL > OVLEND - OVL { !error "a part of stu.ovl is too big for OVL" }
         !fill OVLEND - pgend, 0 ; (each OVL's size)
         }

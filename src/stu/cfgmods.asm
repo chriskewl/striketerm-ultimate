@@ -450,7 +450,7 @@ mdhelp  cpx #CF_SPD             ; (the network has no modem line)
         ldy chelphi, x
         ldx #22
         jmp hint
-t_ch9  !raw "Off: CTRL F1 brings the bars in.", 0
+t_ch9  !raw "Off: C= SHIFT F1 brings them in.", 0
 t_ch10  !raw "Standard runs at 1 MHz.", 0
 t_ch11  !raw "The PC's 16 colors, or the C64's.", 0
 t_ch12  !raw "What shows after a transfer.", 0

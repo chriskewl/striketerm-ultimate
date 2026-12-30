@@ -1245,7 +1245,7 @@ tsnoat  lda online
         jmp lost                ; the board hung up
 tkey    jsr rwkey
         bcc +
-        jmp sbedit              ; CTRL + F3: the Status Bar Editor
+        jmp sbedit              ; C= SHIFT + F3: the Status Bar Editor
 +
         jsr GETIN
         beq tloop
@@ -1861,53 +1861,36 @@ session lda #$0b                ; black while switching (SIDAmp's way)
         beq +
         jsr savet
 +
-sessin  jsr sesspage
-        lda #$1b
-        sta $d011
---      jsr sesstime
--       jsr GETIN
+sessin  lda #0
+sessin1 sta spfirst
+        lda #11                 ; (sesspage.asm: A = the key that left it)
+        jsr partload
+        bcs sslist
+        jsr OVL
+        cmp #1                  ; Save Whole Call (bufsave.asm)
         bne +
-        lda online              ; keep reading, so the board's screen
-        beq --                  ; keeps up underneath? (0.1: no)
-        jmp --
-+       cmp #$85                ; F1: back to the board
-        beq backterm
-        cmp #$8b                ; F6: hang up (Yes / No)
+        lda #19
+        jsr partload
+        jsr OVL
+        lda #1
+        bne sessin1
++       cmp #$88
         bne +
-        lda online
-        beq --
-        jsr askup
-        bcs ++
-        jsr hangup
-++      jsr sesspage
-        jmp --
-+       cmp #$88                ; F7: capture on / off
+        jmp help
++       cmp #$8a                ; F4, offline: Redial
         bne +
-        jsr captoggle
-        jsr capline
-        jmp --
-+       cmp #$87                ; F5: the call's bytes to a file
-        bne +
-        jsr bufsave
-        jsr bufline
-        jmp --
+        jmp connect
 +       cmp #$86                ; F3: file transfers (xfer.asm)
         bne +
-        lda online
-        beq --
         jsr xfer
         lda xterm               ; (F3 Board there, or Back to Board)
         bne backterm
-++      lda #0                  ; (the session page's own UCI calls reuse
-        sta xrxn                ; RXBUF: what was left there is gone)
-        jsr sesspage
-        jmp --
-+       cmp #$8c                ; F8: the board list
-        bne +
-        jmp boardlist
-+       jsr hotkey              ; 1-4: a hotkey sent, back to the board
-        bcs --
-        jmp backterm
+        sta xrxn                ; (the page's own UCI calls reuse RXBUF:
+        jmp sessin              ; what was left there is gone)
++       cmp #$89                ; F2: the board list
+        bne backterm
+sslist  jmp boardlist
+spfirst !byte 0
 
 backterm
         lda haveterm
@@ -1916,21 +1899,6 @@ backterm
 +       jsr restt
         jmp terminal
 
-; the session page, drawn by stu.ovl's part 11 (sesspage.asm)
-sesspage ldx #<OVL
-        beq +
-sesstime ldx #<(OVL + 5)
-        bne +
-capline ldx #<(OVL + 8)
-        bne +
-bufline ldx #<(OVL + 11)
-+       stx sespj + 1
-        lda #11
-        jsr partload
-        bcs +
-sespj   jmp OVL
-+       rts
-        !if <OVL { !error "sesspage's beq" }
 secs    !byte 0
 mins    !byte 0
 hrs     !byte 0
@@ -1951,19 +1919,6 @@ div24   stx dvsr
         bne -
         rts
 dvsr    !byte 0
-
-; two: A (0-99) as two digits at prow/pcolm
-two     ldx #$2f
-        sec
--       inx
-        sbc #10
-        bcs -
-        adc #$3a
-        pha
-        txa
-        jsr putc
-        pla
-        jmp putc
 
 ; ------------------------------------------------------------------ connection lost
 lost    jsr capoff              ; (the line's gone: a capture ends)
@@ -2168,7 +2123,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 19                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 20                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page, the call (dial),
@@ -2444,7 +2399,7 @@ t_utf8s !raw "UTF8", 0
 t_vt102 !raw "VT102", 0
 t_vt52  !raw "VT52", 0
 t_ansiu !raw "ANSI UTF-8", 0
-t_columns !raw " columns", 0
+t_columns !raw " Columns", 0
 ; blsave (the board list's *): "Saving..." on its hint line, the file
 ; written, the list again
 blsave  lda ok_uci

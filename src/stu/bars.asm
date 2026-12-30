@@ -21,7 +21,7 @@ SDCOLS  = 48                    ; their colors: one for each 4 lines
 bmode   !byte B_OFF             ; the bars in force (cfbar, where it can be)
 bmsd    !byte 0                 ; 1: the side borders'
 bmgv    !byte 255               ; the Border Gap in force
-barlast !byte B_TOP             ; Off: the ones before it (CTRL + F1's)
+barlast !byte B_TOP             ; Off: the ones before it (C= SHIFT F1's)
 slon    !byte 0                 ; 1: an interrupt a line (the side borders)
 tickf   !byte 0                 ; a second went by (sides, rows)
 
@@ -34,7 +34,7 @@ bmcalc  lda cfgap
 +       ldx cfbar
         lda interm
         beq bmown
-        lda rwon                ; the board's screen: none (CTRL + F1), or
+        lda rwon                ; the board's screen: none (C= SHIFT F1), or
         bne +                   ; with Off, the last ones there were
         ldx #B_OFF
         bne bmset
@@ -554,7 +554,7 @@ imode   ldx btype
 ; The rows under the bars are kept in the REU and put back before the
 ; board prints, so what it sends lands where it should; the bars go back
 ; on after.
-rwon    !byte 0                 ; 1: the bars wanted, any of them (CTRL + F1)
+rwon    !byte 0                 ; 1: the bars wanted, any of them (C= SHIFT F1)
 rwdr    !byte 0                 ; 1: on the screen
 rwheld  !byte 0
 rwkc    !byte CYAN              ; the keys' color (the editor: PURPLE)
@@ -566,8 +566,8 @@ rwy     !byte 0
 rwn     !byte 0
 rwsav   !fill 3, 0
 
-; rwscan (the interrupt, after the keys): CTRL + F1 or F3 on the board's
-; screen, once a press, noted, so a short one counts while the board draws
+; rwscan (the interrupt, after the keys): CTRL + F1 to F7, C= SHIFT + F1 or
+; F3 on the board's screen, once a press, noted, so a short one counts while the board draws
 ; (at 1 MHz that takes a while). The KERNAL gives no codes for them, so
 ; nothing goes to the board
         !ifdef UPTEST {         ; (keys typed by the test: 1 waits a third of
@@ -584,6 +584,15 @@ rwscan  lda $a2                 ; a second, 2 the next with C=)
         sta $028d
         lda upkt + 1, x
         inc upkn
++       cmp #4                  ; (4, matrix code, $028d: a key it has no code for)
+        bne +
+        lda upkt + 1, x
+        sta $cb
+        lda upkt + 2, x
+        sta $028d
+        inc upkn
+        inc upkn
+        bne upk9
 +       cmp #1
         beq upk9
         sta $0277
@@ -598,14 +607,25 @@ rwscan2 lda $028d
         } else {
 rwscan  lda $028d
         }
-        and #4
-        beq rwk0
-        lda $cb
-        sec
-        sbc #3                  ; 1 F1, 2 F3
-        beq rwk0
-        cmp #3
+        and #$07
+        ldx #$10                ; (CTRL: a hotkey, $11 to $14)
+        cmp #$04
+        beq +
+        ldx #0                  ; C= SHIFT: F1 1, F3 2
+        cmp #$03
+        bne rwk0
++       stx rwtmp
+        ldx $cb
+        cpx #3                  ; (3 F7, 4 F1, 5 F3, 6 F5)
+        bcc rwk0
+        cpx #7
         bcs rwk0
+        lda rwcode - 3, x
+        ora rwtmp
+        cmp #3                  ; (C= SHIFT F5, F7: nothing)
+        beq rwk0
+        cmp #4
+        beq rwk0
         ldx rwheld
         bne rwk9
         inc rwheld
@@ -613,20 +633,28 @@ rwscan  lda $028d
         beq rwk9
         sta rwpend
         rts
+rwcode  !byte 4, 1, 2, 3
+rwtmp   !byte 0
 rwk0    lda #0
         sta rwheld
 rwk9    rts
 rwpend  !byte 0
 
-; rwkey (the terminal): CTRL + F1: the bars off, or on again (wherever they
-; are); CTRL + F3: carry set (the editor)
+; rwkey (the terminal): C= SHIFT + F1: the bars off, or on again (wherever
+; they are); C= SHIFT + F3: carry set (the editor); CTRL + F1, F3, F5, F7:
+; Hotkeys 1 to 4
 rwkey   lda rwpend
         beq rwk1
         ldx #0
         stx rwpend
         cmp #2
-        bcs rwk2
-        lda rwon
+        beq rwk2                ; (carry set)
+        bcc +
+        adc #'0' - $11          ; (C set)
+        jsr hotkey
+        clc
+        rts
++       lda rwon
         eor #1
         sta rwon
         bne rwk1
@@ -945,7 +973,7 @@ t_bd3   !raw "If your TV hides some, try the next.", 0
 t_bdt0  !raw "In the top and bottom borders.", 0
 t_bdt1  !raw "In the side borders, read across.", 0
 t_bdt2  !raw "In the side borders, turned.", 0
-t_bdt3  !raw "On the screen. CTRL+F1 hides them.", 0
+t_bdt3  !raw "On the screen. C= SHIFT F1: hide.", 0
 t_bdt4  !raw "No bars. C=F1 opens the menu.", 0
 
 ; the Status Bar Editor (baredit.asm): stu.ovl's part 8, past C64 80's code. barcfg:
