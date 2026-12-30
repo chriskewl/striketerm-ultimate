@@ -566,6 +566,11 @@ Setting up the modem itself is in 0.5 (Chris, Dec 29), as a module for each
 modem type: its settings, and how it's told and asked them (WiFi network and
 password, speed, flow control; WiModem AT*..., Zimodem ATW / ATB / ATF). No
 answer in Test Modem: say what to try.
+Download names (Chris, Dec 29, WORD BBS): a SID (ride.sid) was saved as
+ride.prg. gwatch (watch.asm) only knows .prg, .seq and .usr names on the
+screen, so it took another one shown before. To do in 0.5: .sid and the other
+usual types too, kept in the name (ride.sid.prg); and what starts with PSID or
+RSID is a .sid, whatever the screen said.
 Chris, Dec 29: finish the testing before building the new screens.
 Session page to v1.2: tools/guimock7.py, docs/mockups/gui-session.png (sent Dec
 29, not approved): F1 Term, F3 Xfer, F2 List, F4 Hang Up; Capture a checkbox,
