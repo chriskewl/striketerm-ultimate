@@ -601,7 +601,8 @@ the number alone beside a long name; sprite 4 (REC's) moves beside the name whil
 capturing. The network: only when Baud Rate slows it down. The bar's F3 says Files.
 Status Bar Editor, Quick, dialing, scrollback to v1.2: tools/guimock11.py,
 docs/mockups/gui-bar-editor.png and gui-quick-scroll.png (sent Dec 30, not approved):
-the editor's rows 0 and 24 stay free (the bars can be there), the sides dimmed without the
+the editor's ball goes with the cursor (Chris, Dec 30): leaving keeps the one lit, F3 Undo
+brings back the one before; its rows 0 and 24 stay free (the bars can be there), the sides dimmed without the
 turbo; Quick gets a Type (new: 0.45's calls are always C64, 40 columns); dialing and no
 answer are boxes over the board list; scrollback's bar names its keys.
 Board editor to v1.2: tools/guimock6.py, docs/mockups/gui-edit-board.png (approved

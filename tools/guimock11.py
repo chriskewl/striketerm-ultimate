@@ -26,17 +26,18 @@ def rows(s):
     for x,t,l in ((1,'C=F1','Menu'),(11,'C=F3','Files'),(21,'C=F5','Scroll'),(32,'C=F7','End')): s.put(24,x,t,CYN,True); s.put(24,x+4,l,CYN)
     return s
 PL=['Top and Bottom','Sides, Horizontal','Sides, Vertical','First and Last Row','Off']
-def editor(cur=0,was=0,turbo=1):          # rows 0 and 24 stay free: the bars can be there
+def editor(cur=0,was=0,turbo=1):          # rows 0 and 24 stay free: the bars can be there. The ball goes with the cursor (Chris, Dec 30); was: before, for Undo
     s=S(); s.put(1,8,'StrikeTerm ',WHT); s.put(1,19,'Ultimate ',YEL); s.put(1,28,'v0.5',WHT); s.bar(2,[('c','Status Bar Editor',WHT)])
     s.put(4,3,'Where the Bars Go',WHT)
+    if cur!=was: s.put(4,1,'*',YEL)
     for i,o in enumerate(PL):
         no=not turbo and i in(1,2); on=i==cur; s.put(6+i,5,'( )',CYN if on else DG if no else MG,on); s.put(6+i,9,o,WHT if on else DG if no else LG)
-        if i==was: s.cell(6+i,6,0xdd if on else 0xc0,CYN if on else LGRN)
+        if i==cur: s.cell(6+i,6,0xdd,CYN)
         if no: s.put(6+i,28,'Turbo Only',DG)
     g=cur not in(3,4); s.put(12,3,'Border Gap',LG if g else DG); s.put(12,20,'< Half >',MG if g else DG); s.put(12,22,'Half',LG if g else DG)
     s.put(15,3,'Can you read both bars?',WHT); s.put(16,3,'If your TV hides part of one, try',LG); s.put(17,3,'the next choice or another gap.',LG)
-    h='RETURN accepts this one.'; s.put(20,20-(len(h)+1)//2,h,MG); s.bar(21,[('l','Terminal',LBLU)]+([('r','1 MHz',LBLU)] if not turbo else []))
-    for x,c,t in ((1,'F1','Accept'),(11,'<>','Gap'),(21,'F5','Back'),(31,'F7','Help')): s.put(22,x,c,CYN,True); s.put(22,x+3,t,WHT)
+    h='RETURN or F5 goes back with this.'; s.put(20,20-(len(h)+1)//2,h,MG); s.bar(21,[('l','Terminal',LBLU)]+([('r','1 MHz',LBLU)] if not turbo else []))
+    for x,c,t,on in ((1,'<>','Gap',cur not in(3,4)),(11,'F3','Undo',cur!=was),(21,'F5','Back',1),(31,'F7','Help',1)): s.put(22,x,c,CYN if on else DG,True); s.put(22,x+3,t,WHT if on else DG)
     return s
 def quick(edit='bbs.example.com:6400'):
     s=S(); frame(s,'All Boards','Board 9/25')
