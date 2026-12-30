@@ -538,6 +538,9 @@ Standard v1.0 (mailbox/shared/gui-standard: STANDARD.md, ck.fnt, GUI Demo).
 Mockups first (tools/guimock.py, docs/mockups/gui-*.png), then building.
 Start-up screen approved Dec 29 (docs/LOGO.md). Board list to v1.2:
 tools/guimock3.py, docs/mockups/gui-board-list.png (sent Dec 29, not approved).
+The GUI Standard is about to change (Chris, Dec 29): the top line's speed and
+REU (64 MHz, REU 16MB) are off by default, with a Config setting to turn them
+on. Its name and place: from the standard when it's updated.
 
 Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
 1. Files without the command interface: the same routines through the KERNAL

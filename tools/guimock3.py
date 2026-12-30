@@ -5,12 +5,13 @@ RC='bbs.retrocampus.com'; CW='cottonwoodbbs.dyndns.org'; TP='tacopronto.bbs.io';
 # name, address, port, type, columns, favorite, by modem
 L=[('Cottonwood BBS',CW,6502,'C64',40,0,0),('Particles! BBS','particlesbbs.dyndns.org',6400,'C64',40,0,0),('The Oasis BBS','oasisbbs.hopto.org',6400,'C64',40,0,0),('The Cabin BBS','thecabinbbs.com',6400,'C64',40,0,0),('Citadel 64','citadel64.thejlab.com',6400,'C64',40,0,0),('C64U Club','c64u.club',6400,'C64',40,0,0),('Taco Pronto',TP,2064,'C64',40,0,0),('RetroBBS','',6402,'C64',40,0,0),('RetroCampus ANSI',RC,8088,'ANSI',80,1,0),('RetroCampus PETSCII',RC,6510,'C64',40,1,0),('RetroCampus Linux',RC,8086,'UTF8',80,1,0),('Clutch BBS','clutchbbs.com',23,'ANSI',80,0,0),('WORD BBS',WB,64128,'C64',40,0,0),('STU Board 1','',6464,'C64',40,1,0),('STU Board 2','',6465,'C64',40,1,0),('Taco Pronto 80',TP,2128,'C64',80,0,0),('Cottonwood Modem',CW,6502,'C64',40,0,1),('RetroCampus Modem',RC,6510,'C64',40,0,1),('STU Board Modem','',6464,'C64',40,0,1),('Modem Commands','at',23,'ANSI',80,0,1),('WORD BBS Modem',WB,64128,'C64',40,0,1),('RetroCampus ANSI Modem',RC,8088,'ANSI',80,0,1),('Modem PETSCII Test','at',23,'C64',40,0,1),('LU4FBU RetroBBS Modem','',6400,'C64',40,0,1),('Vaporatorius 64 Modem','',6400,'C64',40,0,1)]
 SHIP=[b for b in L if not b[6] and b[0] not in('RetroBBS','STU Board 1','STU Board 2')]
+FACTS=0      # the top line's speed and REU: off by default, a Config setting turns them on (Chris, Dec 29)
 def hint(s,name,fact):            # name from column 2, fact ending in column 37 (GUI Standard, Hint line)
     assert len(name)+len(fact)+1<=36
     s.put(21,2,name,LG); s.put(21,38-len(fact),fact,MG)
 def frame(s,left,right,call=0,cpu='64 MHz',reu='16MB'):
     s.top('Board List')
-    s.put(0,1,cpu.ljust(6),DG); s.put(0,32,reu.rjust(7),DG)
+    s.put(0,1,cpu.ljust(6) if FACTS else ' '*6,DG); s.put(0,32,(reu if FACTS else '').rjust(7),DG)
     s.bar(22,[('l',left,LBLU),('r',right,LBLU)])
     k=[[(1,'F1','Dial',1),(11,'F3','Online' if call else 'Quick',1),(21,'F5','Config',1),(31,'F7','Help',1)],
        [(1,'F2','Edit',1),(11,'F4','Favs',1),(21,'F6','About',1),(31,'F8','Quit',1)]]
