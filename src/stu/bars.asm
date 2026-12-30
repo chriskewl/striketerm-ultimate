@@ -107,8 +107,7 @@ sbgeo   sta bmgv
         sec
         sbc #7
 +       sta sbl2 + 1
-        clc
-        adc #12
+        lda sgl3, x
         sta sbl3 + 1
         lda sgyi, x
         sta sbsyi + 1
@@ -128,6 +127,8 @@ sgl1    !byte 254, <258, <262   ; the bottom band's first line
 sgl1h   !byte 0, 1, 1           ; (past 255)
 sgy     !byte 253, 1, 5         ; its sprites' y
 sgl2    !byte <263, <267, <271  ; the line under it
+sgl3    !byte <286, <282, <283  ; the sprites done, and past the line their
+                                ; next y would start them again on (256 on)
 sgyi    !byte 28, 24, 20        ; the info line's sprites' y
 sgit    !byte 38, 34, 30        ; the line before its first (1 MHz: over
                                 ; a line to set 8 colors; that row is empty)

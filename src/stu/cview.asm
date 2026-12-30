@@ -23,6 +23,10 @@ sd2     = $1e                   ; bank 2)
 SPR3    = $c400                 ; sprite data, VIC bank 3 (menus, C64)
 SPR2    = $8400                 ; and bank 2 (ANSI): 8 x 64 bytes each
 SPRP    = (SPR3 & $3fff) / 64   ; the sprites' pointer values ($10-$17)
+SPB3    = $d400                 ; without the turbo the bar's own (sdraw.asm)
+SPB2    = $8600
+SPB3P   = (SPB3 & $3fff) / 64
+SPB2P   = (SPB2 & $3fff) / 64
 SBROWS  = 9                     ; the font's rows
 SBR     = 11                    ; sbuf's rows (the info line's 11; the
                                 ; bar's 10: highlights 0-8, text 1-9)
@@ -149,16 +153,36 @@ sbsetup lda #0                  ; (always: ANSI's backgrounds may have been
         lda #$ff                ; line moved them to the top): the sprites on
         sta $d015
         ldx #7
+        lda sbsep               ; its own sprites, or the info line's
+        beq sbptr
+        lda #SPB3P - SPRP
+        ldy #SPB2P - SPRP
+        bne sbptr2
+sbpr    rts
+; sbptr: the pointers: the sprites both bars share; sbptr2: from there on
+; (A bank 3's, Y bank 2's)
+sbptr   ldx #7
+        lda #0
+        tay
+sbptr2  sta sbpt3 + 1
+        sty sbpt2 + 1
 -       txa
         clc
         adc #SPRP
+        tay
+        clc
+sbpt3   adc #0
         sta $c3f8, x            ; (bank 3's screen, $c000)
-        ldy x2off               ; (not during a transfer: its code is there)
+        lda x2off               ; (not during a transfer: its code is there)
         bne sbp2
+        tya
+        clc
+sbpt2   adc #0
         sta $83f8, x            ; (bank 2's, ANSI's colors, $8000)
 sbp2    dex
         bpl -
-sbpr    rts
+        rts
+sbsep   !byte 0                 ; 1 or 2: the bar's sprites are its own
 sbset   !byte 0                 ; 1: set up ahead
 sbgo    lda $d021
         sta sv21
@@ -176,6 +200,7 @@ sbgo    lda $d021
         sta sband
         lda $d011               ; text mode for the open border (a bitmap's
         and #$5f                ; idle color is black); bit 7 clear: read
+        sta uopn                ; (mnout's too, from here on)
         sta $d011               ; past line 255 it's the raster's, written
                                 ; it would move the next interrupt
         lda sbl1h               ; (past 255, where the band ends, first)
@@ -194,9 +219,18 @@ sbl2    cmp #<SBEND             ; sprites black (the rows under: the info
         bcc -                   ; line's, unseen)
         lda #BLACK
         sta $d020
-        !for i, 0, 7 {
+        ldx sbsep               ; (its own have nothing there: the info
+        beq +                   ; line's colors now, no line to meet later)
+        ldx #7
+-       lda tcol, x
+        sta $d027, x
+        dex
+        bpl -
+        bmi ++
++       !for i, 0, 7 {
         sta $d027 + i
         }
+++
         lda sv21
         sta $d021
         lda $02a6               ; NTSC: past its last shown line already
@@ -216,22 +250,27 @@ sbsyi   lda #SYI
         bpl -
         lda txh
         sta $d010
-        rts
+        lda sbsep
+        beq +
+        jmp sbptr
++       rts
 sbl1    !byte <SBLINE
 sbl1h   !byte 1
 
 ; itop: the info line's interrupt: its color on, then under it the sprites
 ; off, for ANSI's backgrounds or nothing
-itop    lda $d012               ; (called a few lines early: the colors
+itop    lda sbsep
+        bne itop2
+-       lda $d012               ; (called a few lines early: the colors
 sbit    cmp #ITOP               ; go on at the start of its first line)
-        bcc itop
+        bcc -
         !for i, 0, 7 {
         lda tcol + i
         sta $d027 + i
         }
--       lda $d012
+itop2   lda $d012
 sbie    cmp #IEND
-        bcc -
+        bcc itop2
         lda #0
         sta $d015
         rts
@@ -244,7 +283,14 @@ sbtop   lda $d011
         ora #$08
         ora vbmm
         sta $d011
+        ldx bmode               ; uopn: what opens the bottom border, if
+        bne +                   ; there's a bar in it; else as it is
+        ldx svon
+        bne +
+        and #$f7
++       sta uopn
         rts
+uopn    !byte $1b
 vbmm    !byte 0                 ; $20 while ANSI's bitmap is the screen
 
 ; ------------------------------------------------------------------ the turbo
@@ -289,6 +335,7 @@ cvcheck lda cvready
         inc tw
         cpx #40
         bcc +
+        inc sdirty              ; (the bar's sprites: sdraw)
         lda #1
         sta cview
 +       rts
@@ -592,75 +639,6 @@ swidth  sta sz
 +       rts
 sw      !byte 0
 
-; chip: the text at A/Y highlighted from pixel X: a block (rows 0-8, 2
-; pixels either side) with the text cut out of it; sx after it. cmax
-; (normally 192) clips it
-chip    stx cx
-        jsr swidth
-        lda cx                  ; the block: cx to cx + sw + 2
-        clc
-        adc sw
-        adc #3
-        cmp cmax
-        bcc +
-        lda cmax
-+       sta cx1
-        ldx cx
--       txa                     ; pixel x: its byte and bit, all 9 rows
-        lsr
-        lsr
-        lsr
-        tay
-        txa
-        and #7
-        sta cb
-        stx cxx
-        ldx cb
-        lda cbit, x
-        sta cb
-        sty cbyte
-        ldx #0
---      lda srlo, x             ; each row of the highlight
-        clc
-        adc cbyte
-        sta sd3
-        lda srhi, x
-        adc #0
-        sta sd3 + 1
-        ldy #0
-        lda (sd3), y
-        ora cb
-        sta (sd3), y
-        inx
-        cpx chiph
-        bne --
-        ldx cxx
-        inx
-        cpx cx1
-        bne -
-        lda cx                  ; the text, cut out
-        clc
-        adc #2
-        sta sx
-        lda cx1
-        sta sxmax
-        lda sz
-        ldy sz + 1
-        jsr stxt
-        lda cx1
-        sta sx
-        lda #192
-        sta cmax
-        rts
-cx      !byte 0
-cx1     !byte 0
-cxx     !byte 0
-cb      !byte 0
-cmax    !byte 192
-cbyte   !byte 0
-chiph   !byte 9                 ; the highlights' rows (bar 9, info 11)
-cbit    !byte $80, $40, $20, $10, $08, $04, $02, $01
-
 ; ibuild: the info line (the top border): the board highlighted (green
 ; online, red offline), REC while capturing, the mode, the time online.
 ; Nothing when there's no call
@@ -792,102 +770,6 @@ IBUF    = $0334                 ; (the cassette buffer: free)
 idirty  !byte 1
 interm  !byte 0                 ; 1: the board's screen is showing
 
-; sdraw: sbuf (24 bytes a row, 9 rows) -> both copies of the sprite data
-; (sprite s: bytes s * 3 .. s * 3 + 2 of each row): the bar's rows 0-8;
-; sdrawi: the info line's, 12-20
-sdraw   lda sbg2                ; (the interrupt paints the bar this color)
-        sta sbg
-        lda #0                  ; the bar: sprite rows 0-8 from sbuf 0-8
-        ldx #23                 ; and row 9 empty (itop; the side bars leave
--       sta sbuf + 9 * 24, x    ; theirs there)
-        dex
-        bpl -
-        ldx #10
-        ldy #0
-        beq +
-sdrawi  lda #IROW * 3           ; the info line: rows 10-20 from sbuf 0-10
-        ldx #11
-        ldy #0
-+       sta sdy0
-        stx sdn
-        sty sdx0
-        lda #0
-        sta ss
-sdlp
---      lda ss                  ; sprite ss: sd3 / sd2 = its data
-        lsr
-        lsr
-        sta sd3 + 1
-        lda ss
-        and #3
-        asl
-        asl
-        asl
-        asl
-        asl
-        asl
-        sta sd3
-        sta sd2
-        lda sd3 + 1
-        clc
-        adc #>SPR3
-        sta sd3 + 1
-        sec
-        sbc #(SPR3 - SPR2) >> 8 ; (bank 2's copy: $4000 lower; not during
-        ldx x2off               ; a transfer, whose code is there: bank 3
-        beq +                   ; twice instead)
-        lda sd3 + 1
-+       sta sd2 + 1
-        lda ss                  ; its bytes in each sbuf row: from ss * 3
-        asl
-        adc ss
-        sta sdb
-        lda sdy0
-        sta sdy
-        ldx sdx0
--       lda srlo, x             ; sbuf row x
-        clc
-        adc sdb
-        sta sz
-        lda srhi, x
-        adc #0
-        sta sz + 1
-        stx sdr
-        ldy #2
-sdcp    lda (sz), y
-        sta sd3b, y
-        dey
-        bpl sdcp
-        ldy sdy
-        lda sd3b
-        sta (sd3), y
-        sta (sd2), y
-        iny
-        lda sd3b + 1
-        sta (sd3), y
-        sta (sd2), y
-        iny
-        lda sd3b + 2
-        sta (sd3), y
-        sta (sd2), y
-        iny
-        sty sdy
-        ldx sdr
-        inx
-        cpx sdn
-        bne -
-        inc ss
-        lda ss
-        cmp #8
-        beq +
-        jmp --
-+       rts
-sdn     !byte 0
-sdx0    !byte 0
-sdb     !byte 0
-sdy     !byte 0
-sdr     !byte 0
-sd3b    !byte 0, 0, 0
 srlo    !for r, 0, SBR - 1 { !byte <(sbuf + r * 24) }
 srhi    !for r, 0, SBR - 1 { !byte >(sbuf + r * 24) }
 sdy0    !byte 0

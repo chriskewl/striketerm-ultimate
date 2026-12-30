@@ -72,6 +72,7 @@ wsset   !byte 0                 ; 1: the next save (inisave) is the settings
 
 ; capply: the settings put to work
 capply  jsr palmap               ; (ANSI's colors: palette.asm)
+        inc sdirty              ; (the bar's sprites: sdraw)
         inc idirty              ; (the info line shows the baud rate)
         lda cfcur
         sta curon

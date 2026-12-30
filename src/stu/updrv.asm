@@ -135,7 +135,7 @@ u01     lda #0
         lda #$98
         sta $dd0d
         pla
-        jmp mnr                 ; into the ring
+        jmp mnr9                ; into the ring
         !if * > $0400 { !error "UP9600: part C too long" }
         !fill $0400 - *, 0
         }

@@ -106,7 +106,8 @@ bgscroll
         jmp bgall
 
 ; bgall: every band to be drawn again
-bgall   ldx #4
+bgall   inc sdirty              ; (what's at OVL changed: sdraw)
+        ldx #4
         lda #1
 -       sta bgdirty, x
         dex

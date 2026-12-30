@@ -201,3 +201,26 @@ the whole bar visible, else where the line is today.
 - Sprite 0 smears in the right border (SIDAmp: its data is fetched there); 2,
   6 and 7 don't. Look again when the bars move.
 - The hub's screenshots ran during every test and did no harm.
+
+## Without the turbo: no flicker (Dec 30, 2026)
+
+Chris saw both bars flicker on his stock C64 with a UP9600. A byte coming in
+at 9600 holds the CPU up for about 260 cycles (4 lines) at 1 MHz: one
+interrupt as it ends, another as the next starts. In VICE, with text pouring
+in, the bottom border was opened too late in 31% of the frames (none with the
+line quiet), and the info line's colors came up to 6 lines late.
+- The bottom border must be opened between line 248 and line 251's cycle 16.
+  The interrupt is at line 247 now and does that before anything else (irqr,
+  uopn: what $d011 gets). A UP9600's interrupts look at the line and open it
+  themselves if they're in the way (mnr9, mnout).
+- The two bars have sprites of their own (sdraw.asm, sbsep): the colors no
+  longer change on one exact line. Bank 3's are at $d400, under the I/O chips
+  (the side bars', which need the turbo); bank 2's, ANSI's, at $8600 (OVL,
+  only while the terminal has nothing there). With the turbo all is as it was.
+- NTSC: the info line's interrupt was sometimes set for a line gone by, and
+  the frame went without any: it's at line 46 now. Interrupts due while one
+  is still going are forgotten once a frame, or one late frame made all the
+  next ones late, until the stack was full (NTSC, no Border Gap).
+Measured in VICE (every write to $d011 and its line): 0 late of 700-1500
+frames each, PAL and NTSC, all three Border Gaps, PETSCII and ANSI, UP9600 at
+9600.

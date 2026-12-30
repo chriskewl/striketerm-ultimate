@@ -394,6 +394,12 @@ irqcia  cli                     ; acknowledged and opened up, so the border
         jmp $ea31               ; changes can cut in and stay on their line
 +       sta $d019
         ldx rphase
+        bne +
+        lda cview               ; line 247, 1 MHz: the bottom border opened
+        bne +                   ; first of all (docs/BARS.md)
+        lda uopn
+        sta $d011
++
         cpx #8                  ; 8: line 30 (after the top border)
         bne +
         jmp irq30
@@ -427,7 +433,12 @@ irqit   lda #ITOP - 6           ; line 21: the info line (sbgeo: its place)
         ldx bmsd
         beq +
         lda #43                 ; (or the side bars' set-up)
++       ldx sbsep               ; (1 MHz: no line to meet, only its end:
+        beq +                   ; NTSC's was past already, now and then, and
+        lda #46                 ; the frame went without its interrupts)
 +       sta $d012
+        ldx #1                  ; (lines passed meanwhile: forgotten, or one
+        stx $d019               ; late frame makes all the next ones late)
         ldx #8
         stx rphase
         cli                     ; then the keys (SCNKEY: up to 16 lines at
@@ -473,9 +484,9 @@ irqp2   dex
 +       lda splitd              ; below the box: the board's font again
         sta $d018
 irq251  lda #249
-        ldx cview               ; (1 MHz: over 2 lines to get there, and the
-        bne *+4                 ; border's opened by 250)
-        lda #248
+        ldx cview               ; (1 MHz: over a line to get there, and the
+        bne *+4                 ; border's opened by 250, a UP9600's byte in
+        lda #247                ; between or not; before 248 it'd close)
         ldx bgused              ; (sooner after ANSI's backgrounds: sbar)
         beq +
         lda #240
@@ -3235,6 +3246,7 @@ hitail
         !pseudopc HICODE {
 !source "config.asm"
 !source "watch.asm"             ; (what the terminal watches for)
+!source "sdraw.asm"             ; (the bars' text to their sprites)
 !source "notes.asm"             ; (a board's notes and hotkeys)
 !source "ansi256.asm"           ; (ANSI's 256 colors as its 16)
 !source "acolors.asm"

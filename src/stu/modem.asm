@@ -56,12 +56,25 @@ mnr     ldx mwp                 ; (a UP9600's come here too)
         bcc mnout
         lda #$01
 mnc     sta $de02
-mnout   pla
+mnout   bit mon                 ; the user port's: held up at the picture's
+        bvc +                   ; end, it opens the bottom border itself (the
+        ldx $d012               ; bars' interrupt may come too late)
+        cpx #248
+        bcc +
+        ldx uopn
+        stx $d011
++       pla
         sta $01
         pla
         tax
         pla
 mnret   rti
+mnr9    ldx $d012               ; (a UP9600's: mnout's border, looked at here
+        cpx #248                ; too: the next byte's start can cut in
+        bcc mnr                 ; before mnout)
+        ldx uopn
+        stx $d011
+        bne mnr                 ; (always)
 
 ; a UP9600's code for the call (up9600.asm, copied by the call): where it
 ; goes, and what doesn't fit there
