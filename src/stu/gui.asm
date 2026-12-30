@@ -405,6 +405,7 @@ gknext  ldy #0
         lda #23
         adc #0
         sta prow
+gkcap   = * + 1                 ; (its caps: yellow while typing)
         ldx #CYAN
         lda (zs), y
         and #$40
@@ -433,8 +434,8 @@ gknext  ldy #0
         lda gdw
         sta pcolm
         lda pcl
-        cmp #CYAN
-        bne +
+        cmp #DGREY
+        beq +
         lda #WHITE
         sta pcl
 +       lda #2
@@ -748,8 +749,11 @@ gdw     !byte 0
 ; the choices' texts at gpo (their addresses), gpn of them; A the one it is
 ; now. A = the one picked, or carry set: Cancel. (The caller draws the
 ; screen again)
-gpick   sta gpcur
-        sta gpsel
+gpick   sta gpcur               ; ($ff: none of them)
+        cmp #$ff
+        bne +
+        lda #0
++       sta gpsel
         jsr gddim
         lda gpn
         clc

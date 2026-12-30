@@ -243,9 +243,7 @@ cdis    cpx #CFN
         bne +
         lda ok_uci              ; (no network to fall back on)
         beq cdyes
-+       cpx #CF_MSET            ; (Modem Setup: to come)
-        beq cdyes
-        lda ckind, x
++       lda ckind, x
         and #$10
         beq +
         lda cfcon
@@ -290,6 +288,10 @@ cpress  ldx cfld
         bne +
         jsr cback
         jmp cfmtst
++       cpx #CF_MSET            ; Modem Setup
+        bne +
+        jsr cback
+        jmp cfmset
 +       cpx #CF_BAR
         beq *+5
         jmp ckeys

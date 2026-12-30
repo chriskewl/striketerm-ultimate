@@ -30,6 +30,10 @@
 ;   12    $0000  the user port's modem          OVL
 ;   13    $0900  the board list                 OVL
 ;   15    $1b00  Test Modem                     OVL
+;   16    $2400  Modem Setup                    OVL
+;   17    $2d00  its words                      CFTXT
+;   18    $3600  what talks to the modem        CFMODS (the modules' code
+;                kept at $f000 here meanwhile)
 ;   14    $1200  Config's words                 CFTXT (the ANSI font's place)
 ; (part 8 has the Status Bar Editor too, at OVL + $400)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
@@ -38,6 +42,14 @@
 !source "macros.asm"
 
         * = OVL
+        !if PART = 16 {
+        jmp mset_               ; (Modem Setup)
+        } else {
+        !if PART >= 17 {       ; (its words, and what talks to the modem)
+        rts
+        nop
+        nop
+        } else {
         !if PART = 15 {
         jmp mtest_              ; (Test Modem)
         } else {
@@ -79,8 +91,46 @@
         }
         }
         }
+        }
+        }
         !word end_of_program    ; (PARTID: the build this file belongs to)
 
+        !if PART >= 16 {       ; Modem Setup: three parts that use each
+        !if PART = 16 {         ; other's labels, so each is assembled with
+        !pseudopc OVL + 5 {     ; the others after it (the script cuts them
+!source "mdmset.asm"            ; off)
+!source "mdmsub.asm"
+msetend
+        }
+        !fill OVLEND - *, 0
+        }
+        !if PART != 18 {
+        !pseudopc CFTXT {
+!source "mdmwrd.asm"
+mswrdend
+        }
+        !if PART = 17 { !fill OVLEND - *, 0 }
+        }
+        !pseudopc CFMODS {
+!source "mdmtlk.asm"
+        }
+        !if PART = 18 { !fill OVLEND - *, 0 }
+        !if PART = 18 {
+        !pseudopc CFTXT {
+!source "mdmwrd.asm"
+mswrdend
+        }
+        }
+        !if PART != 16 {
+        !pseudopc OVL + 5 {
+!source "mdmset.asm"
+!source "mdmsub.asm"
+msetend
+        }
+        }
+        !if msetend > OVLEND { !error "Modem Setup is too big for OVL" }
+        !if mswrdend > CFTXT + $6c0 { !error "Modem Setup's words are over their room" }
+        } else {
         !if PART = 15 {
 !source "mdmtest.asm"
         } else {
@@ -737,6 +787,7 @@ pghelp2
         }                       ; (all but the board list)
         }                       ; (all but Config's words)
         }                       ; (all but Test Modem)
+        }                       ; (all but Modem Setup)
 
         !if PART = 0 {          ; (About's: the user port's modem drivers)
         !if * > UPIMG { !error "About runs into the modem drivers (UPIMG)" }
@@ -749,7 +800,7 @@ pghelp2
 !source "petfast.asm"
         }
 pgend
+        !if PART < 16 {
         !if pgend - OVL > OVLEND - OVL { !error "a part of stu.ovl is too big for OVL" }
-        !if PART < 15 {        ; (all but the last padded: each OVL's size)
-        !fill OVLEND - pgend, 0
+        !fill OVLEND - pgend, 0 ; (each OVL's size)
         }

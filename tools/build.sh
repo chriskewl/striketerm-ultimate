@@ -24,8 +24,8 @@ fi
 # program's labels, which ACME writes as ACME source
 ovlparts() {
     ( cd "$HERE/src/stu" && cp "$1" stusyms.asm && : > "$2"; s=$?
-      for n in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
-          [ $s = 0 ] && acme -f plain -DPART=$n -o "$2.p" ovlparts.asm && cat "$2.p" >> "$2" || s=1; done
+      for n in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do
+          [ $s = 0 ] && acme -f plain -DPART=$n -o "$2.p" ovlparts.asm && head -c 2304 "$2.p" >> "$2" || s=1; done
       rm -f stusyms.asm "$2.p"; exit $s )
 }
 # xfr: stu.xfr, the file transfers: the core, then the protocol

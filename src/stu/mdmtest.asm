@@ -1,5 +1,6 @@
 ; StrikeTerm Ultimate - Test Modem (Config, Connection): part 15 of stu.ovl.
 ; The modem picked looked for: its port, its wiring, an answer, what it is.
+; Modem Setup starts with it too (mtset 1: on to mdmset.asm then).
 ; Back to Config after (cfmsg: how it went), whose words (cfgtab.asm) are still
 ; at CFTXT. Never falls back on the network
 ; by Chris Kewl
@@ -61,8 +62,7 @@ mtuser  ldx #1                  ; the user port's
         beq mtnone
 mtstop  jsr mtoff
         lda #4                  ; "Test Canceled"
-mtback  sta cfmsg
-        jmp config
+mtback  jmp cfmtb
 mtoff   jsr moff
         lda mtonl
         sta online
@@ -78,6 +78,10 @@ mtnone  jsr mtoff
 
 mtwhat  ldx #3
         jsr mtstep
+        lda mtset               ; (Modem Setup goes on with it open)
+        beq +
+        jmp msgo
++
         jsr mtati
         jsr mtoff
         ldx #5                  ; what it is: a Zimodem, a UP9600, or normal
@@ -115,8 +119,6 @@ mtpass  ldx #0                  ; "Passed: UP9600"
         bne -
         lda #3
         jmp mtback
-+       lda #0
-        jmp mtback
 
 ; mtnm: dp = the name of the type picked
 mtnm    lda cfcon
@@ -128,7 +130,9 @@ mtnm1   asl
         sta dp + 1
         rts
 ; mtttl: mtb = "Testing: UP9600"
-mtttl   ldx #0
+mtttl   lda mtset               ; (Modem Setup's: there already)
+        bne ++
+        tax
 -       lda t_mttst, x
         beq +
         sta mtb, x
@@ -140,11 +144,11 @@ mtttl   ldx #0
         ldy #0
 -       lda (dp), y
         sta mtb, x
-        beq +
+        beq ++
         inx
         iny
         bne -
-+       rts
+++      rts
 ; mtask: the box at A/Y put together: 1 the title, 2 the type picked, 3 the
 ; one it is, for a sentence, 4 and for a button; then asked. A, carry as gdlg's
 mtask   sta zs
@@ -335,7 +339,6 @@ mta1    lda $a2
         bne -
         beq mta1
 
-mtonl   !byte 0
 mtwho   !byte 0
 mtis    !byte 0
 mts     !byte 0

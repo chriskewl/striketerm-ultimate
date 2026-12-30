@@ -2027,8 +2027,11 @@ cfkeep  lda cfin
         ldx #10                 ; the words: part 14 (rph's)
         lda rph
         sta cfdt + 13
+        sta cfdt + 23
+        sta cfdt + 28
+        sta cfdt + 33
         lda #$91
-        bne cfdma
+        jmp cfdma
 ; cfgsv: the settings written, and Config again (cfmsg: how it went)
 cfgsv   lda ok_uci
         sec
@@ -2039,13 +2042,64 @@ cfgsv   lda ok_uci
         adc #0
         sta cfmsg
         jmp config
-cfmtst  lda #15                 ; Config's Test Modem
+; Config's Modem Setup: the modem found first (Test Modem's part), then its
+; own (msgo); cfmset1: found again after a change
+cfmset  lda #0
+        sta mspend
+cfmset1 ldx #t_msrd1 - t_msrd - 1
+-       lda t_msrd, x
+        sta CFTXT + $6c0, x     ; (that part's title)
+        dex
+        bpl -
+        lda #1
+        !byte $2c
+cfmtst  lda #0                  ; Config's Test Modem
+        sta mtset
+        lda #15
+        !byte $2c
+msgo    lda #16
         jmp ovpart2
+cfmtb   ldx mtset               ; back to Config (A: cfmsg)
+        beq +
+        jsr cfwords
+        lda #0
+        sta mtset
++       sta cfmsg
+        jmp config
+; mswords: Modem Setup's words and the rest of it in, the modules' code to
+; the REU; cfwords: Config's own again
+mswords lda cfwin
+        bne +
+        inc cfwin
+        ldx #25
+        lda #$90
+        jsr cfdma
++       ldx #20
+        jsr cfget
+        ldx #30
+        bne cfget
+cfwords lda cfwin
+        beq +
+        dec cfwin
+        ldx #25
+        jsr cfget
+        ldx #10
+cfget   lda #$91
+        jmp cfdma
++       rts
+cfwin   !byte 0                 ; 1: Modem Setup's words are in
+mtset   !byte 0                 ; 1: Modem Setup
+mtonl   !byte 0                 ; (online, before the modem was opened)
+mspend  !byte 0                 ; Modem Setup: 1 back after a change, 2 to save
+t_msrd  !raw "Reading Modem", 0
+t_msrd1
 cfexit  jsr cfrest
         jmp boardlist
 cfrest  lda cfin
         beq cfr9
         dec cfin
+        lda #0
+        sta cfwin
         lda #$91
 cfdma0  pha                     ; the board screen's keep and the ANSI font's
         ldx #0                  ; first 7 pages, to the REU or back (A)
@@ -2073,6 +2127,9 @@ cfdt    !byte >CFMODS, 0, $a8, 1, 8
         !byte >CFMODS, 5, CFKREU, 0, 8
         !byte >CFTXT, 5, >(2 * (OVLEND - OVL)), 1, 7 ; (5: its first bytes)
         !byte >CFTXT, 0, $a1, 1, 7
+        !byte >CFTXT, 5, >(5 * (OVLEND - OVL)), 1, 7
+        !byte >CFMODS, 0, $f0, 1, 8 ; (the modules' code's keep)
+        !byte >CFMODS, 5, >(6 * (OVLEND - OVL)), 1, 8
 CFTXT   = $7800
 cfr9    rts
 cfin    !byte 0
@@ -2111,7 +2168,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 16                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 19                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page, the call (dial),
