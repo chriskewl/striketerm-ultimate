@@ -606,7 +606,10 @@ brings back the one before (an exception to the standard, STU's own; SIDAmp not 
 turbo; Quick gets a Type (new: 0.45's calls are always C64, 40 columns); dialing and no
 answer are boxes over the board list; scrollback's bar names its keys.
 Help, About, Quit, the crash screen to v1.2: tools/guimock12.py, docs/mockups/gui-help.png,
-gui-about.png, gui-quit-crash.png (sent Dec 30, not approved). Testers: Joe and Leif
+gui-about.png, gui-quit-crash.png (approved Dec 30: all the screens are settled, building
+can start). Crash code asked of the server chat Dec 30 (mailbox ..._striketerm_crashpage);
+screen codes: BL list, EB board editor, QK Quick, DL dialing, TM terminal, SB scrollback,
+SS session, FL files, FP picker, XF transfer, MS modem setup, BE bar editor. Testers: Joe and Leif
 stay out until Chris has asked each how he wants to be named (handle or real name). To settle: the testers'
 names and links (About 1 as SIDAmp's; the family page as 0.45's, round boxes: their corners
 in four of ck.fnt's media icons' places, STU's copy only); STU's own crash link (a crash-tagged s.chriskewl.com code).
