@@ -1,6 +1,6 @@
 # Chris Kewl CBM Module Standard
 
-**Draft 1**, December 30, 2026. Nothing here is built or decided yet, and no other project has been told. It starts from StrikeTerm Ultimate's modules (`src/modules/stmapi.asm`, API 1) and makes them something SIDAmp and UltiPix could load too.
+**Draft 1**, December 30, 2026. Nothing here is built or decided yet. SIDAmp is asked first (December 30); UltiPix hasn't seen it. It starts from StrikeTerm Ultimate's modules (`src/modules/stmapi.asm`, API 1) and makes them something SIDAmp and UltiPix could load too.
 
 ## The idea
 
