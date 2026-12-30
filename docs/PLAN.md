@@ -536,6 +536,8 @@ dist/boardlist.ini. Joe (wordbbs) said yes on issue 1, Dec 28.
 0.5 is the GUI release (Chris, Dec 28): everything on screen moves to the GUI
 Standard v1.0 (mailbox/shared/gui-standard: STANDARD.md, ck.fnt, GUI Demo).
 Mockups first (tools/guimock.py, docs/mockups/gui-*.png), then building.
+Start-up screen approved Dec 29 (docs/LOGO.md). Board list to v1.2:
+tools/guimock3.py, docs/mockups/gui-board-list.png (sent Dec 29, not approved).
 
 Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
 1. Files without the command interface: the same routines through the KERNAL
