@@ -29,7 +29,7 @@ def about1():                          # laid out as SIDAmp's (Chris, Dec 30)
     s=newpage('About'); X=17
     for r,t,k in ((3,'StrikeTerm',WHT),(4,'Ultimate',YEL),(5,'A Terminal for the C64',LBLU),(6,'by Chris Kewl',LG),(7,'Build 104',DG),(8,'2027-01-09 21:40',DG),(10,'Free Software:',DG),(11,LIC,LG),(15,'Info and Updates:',LG),(16,'chriskewl.com',CYN)): s.put(r,X,t,k)
     s.put(4,X+9,'v0.5',LG); s.put(18,2,'Scan with Your',DG); s.put(19,3,'Phone Camera',DG)
-    pagebar(s,1,4,'F6'); im=s.img(); qr(im,'https://chriskewl.com',S.X+8,S.Y+24); return im
+    pagebar(s,1,4,'F6'); im=s.img(); qr(im,'https://chriskewl.com',S.X+12,S.Y+24); return im
 F=bytearray(F)                         # STU's copy of ck.fnt: round corners in four of the media icons' places (STU has no use for those)
 RC4=(0x6c,0x7b,0x7c,0x7e)
 for v,g in zip(RC4,('000000070f1c1818','000000e0f0381818','18181c0f07000000','181838f0e0000000')): F[v*8:v*8+8]=bytes.fromhex(g)
