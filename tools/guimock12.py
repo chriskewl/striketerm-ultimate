@@ -68,9 +68,9 @@ def crash():
     for r,c,v in ((0,0,0x70),(0,39,0x6e),(24,0,0x6d),(24,39,0x7d)): s.cell(r,c,v,LRED)
     s.put(0,3,' StrikeTerm Ultimate Crash Report ',LRED,True)
     for r,t,k in ((4,'Scan QR code to',YEL),(5,'report crash.',YEL),(7,"Can't scan?",LG),(8,'Type details at:',LG),(10,'s.chriskewl.com',CYN),(11,'/acb4',CYN)): s.put(r,20,t,k)
-    for r,L_ in ((14,('Version','0.5')),(15,('Build','68')),(16,('PC','3A1C','SP','E9','P','B0')),(17,('A','00','X','3F','Y','00')),(18,('Dialing (DL)',))):   # names orange, values light red (the standard, Dec 30)
+    for r,L_ in ((14,('Version','0.5')),(15,('Build','68')),(16,('PC','3A1C','SP','E9','P','B0')),(17,('A','00','X','3F','Y','00')),(18,('Dialing','(DL)'))):   # names orange, values light red (the standard, Dec 30)
         c=20
-        for n_,t in enumerate(L_): k=LRED if n_%2 or len(L_)==1 else ORG; s.put(r,c,t,k); c+=len(t)+1
+        for n_,t in enumerate(L_): k=LRED if n_%2 else ORG; s.put(r,c,t,k); c+=len(t)+1
     s.put(22,6,'Restart'.center(13),CYN,True); s.put(22,21,'Quit'.center(13),LG,True); im=s.img()
     qr(im,[('https://s.chriskewl.com/acb4?e=',segno.consts.MODE_BYTE),('0.5-68-DL-3A1C-003F00-E9-B0',segno.consts.MODE_ALPHANUMERIC)],S.X+16,S.Y+24); return im
 if __name__=='__main__':
