@@ -763,6 +763,16 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
 
 Built, Dec 30: the shared screen parts (gui.asm) and the board list (list.asm,
 stu.ovl's part 13), tested in VICE (PAL) and on the Gold; F3 Term goes to
-the board's own screen. The other pages still have 0.45's layout. Next: Config
-and Modem Setup. The standard's CPU and REU checkbox (Look, last, off; "Shows
-them on the top line.") goes in with Config.
+the board's own screen. The other pages still have 0.45's layout.
+
+Built, Dec 30: Config (cfgpage.asm, its words by tools/cfgtab.py in part 14, at
+CFTXT; stu.ini's words in cfgini.asm) and Test Modem (mdmtest.asm, part 15).
+Connect With is for every board; modem= in stu.ini and modem=yes in
+boardlist.ini are left out, so it's Network until picked. The date in the
+corner goes by Date Style (12-30-2026), with no weekday: no room. Tried on the
+Gold: network, normal modem, fallback, a SwiftLink that isn't there. Not
+tried: a SwiftLink that is (acopen now reads its command register back), the
+stock C64. Next: Modem Setup (its row is gray), then Session, Files, the board
+editor. The modules' own pages still draw themselves the old way.
+Chris, Dec 30: a module standard SIDAmp and UltiPix could use too:
+docs/MODULE-STANDARD.md, draft 1, for him to read; not sent to anyone.
