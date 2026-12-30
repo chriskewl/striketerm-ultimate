@@ -1,222 +1,137 @@
-; StrikeTerm Ultimate - the CONFIG page: part 3 of stu.ovl (run at
-; OVL from the REU). The settings themselves, capply, the ini's [config]
-; reading (cfkey) and writing (cwrite) stay in config.asm (resident)
+; StrikeTerm Ultimate - Config, to the GUI Standard: part 2 of stu.ovl (run
+; at OVL from the REU). One list of settings in groups that scrolls; each
+; works as soon as it's changed (cfset, config.asm), a yellow * by the ones
+; not saved yet. Their names and choices are in cfgtab.asm (part 14, at
+; CFTXT), their hints with the modules' code (cfgmods.asm, at CFMODS)
 ; by Chris Kewl
 
-; cfgmods.asm's entries (stu.ovl's 10th part, at CFMODS)
+!source "cfgsyms.asm"
 MD_INIT = CFMODS
-MD_ROW  = CFMODS + 3
+MD_NAME = CFMODS + 3
 MD_TOG  = CFMODS + 6
 MD_HAS  = CFMODS + 9
 MD_RUN  = CFMODS + 12
-MD_TIP  = CFMODS + 15
+MD_GET  = CFMODS + 15
 MD_SAVE = CFMODS + 18
 MD_HELP = CFMODS + $24          ; (after the module services)
 MD_BACK = CFMODS + $27
 
-; ------------------------------------------------------------------ the screen
-cfgpage ldx #CFN - 1             ; a copy to change: <- leaves it as it was
--       lda cfcur, x            ; (both in the fields' order)
-        sta ccur, x
-        dex
-        bpl -
-        lda #0
-        sta ccol
-        jsr MD_INIT             ; the modules (cfgmods.asm, at CFMODS): their
-        sta cnmod               ; count, the field and top to show
+CWTOP   = 3                     ; the list: rows 3-20
+CWIN    = 18
+CFNAME  = 3                     ; names from column 3, values from 20
+CFV     = 20
+CDW     = 15                    ; a value's width, in its [ ]
+K_DROP  = 0                     ; what a setting is (ckind; its high bits:
+K_CHK   = 1                     ; what it needs: $08 no modem call on, $10 a
+K_CHKI  = 2                     ; modem picked, $20 the turbo, $40 the
+K_NUM   = 3                     ; palette, $80 a saver)
+K_LINK  = 4
+K_ACT   = 5
+
+        !if (>t_csaved) != (>t_cput) { !error "Config's messages: over a page" }
+cfgpage jsr MD_INIT             ; the modules: their count, the field and top
+        sta cnmod               ; to show
         stx cfld
         sty ctop
-        clc                     ; the last field: CFN - 1 + the count
-        adc #CFN - 1
-        sta cflast
-        ldx #0                  ; not an Ultimate 64 / C64U (no turbo): its
-        lda ok_turbo            ; group (View, ANSI Colors) not shown, the
-        bne +                   ; rows after it CUROWS up
-        ldx #CUROWS
-+       stx cuh
-        lda cnmod               ; the list's rows: CMROW + the count (1 at
-        bne +                   ; least: "None" when there are none),
-        lda #1                  ; less the window's: cvmax
+        ldy #0                  ; their rows: On or Off, then its settings
+        ldx #0                  ; ($80), if it has any
+-       cpx cnmod
+        beq +
+        txa
+        sta cmtab, y
+        iny
+        sty cft
+        stx cfx
+        jsr MD_HAS
+        php
+        ldx cfx
+        ldy cft
+        plp
+        beq ++
+        txa
+        ora #$80
+        sta cmtab, y
+        iny
+++      inx
+        bne -
++       tya
+        clc
+        adc #CFN
+        sta cfend
+        tya
+        bne +
+        lda #1                  ; (none: a line saying so)
 +       clc
-        adc #CMROW - CWIN
+        adc #CMROW
+        sta clines
         sec
-        sbc cuh
+        sbc #CWIN
         sta cvmax
         jsr cls
         jsr header
-        lda #<t_cfgt
-        sta dp
-        lda #>t_cfgt
-        sta dp + 1
-        ldx #1
-        lda #WHITE
-        jsr bar
+credraw jsr ctitle
         jsr cfall
-        jsr chelp
-        lda #<t_cfall           ; (or "Unsaved Changes", when so)
-        ldy #>t_cfall
-        ldx cfdirty
+        jsr cinfo
+        lda cfmsg               ; back from saving: how it went
+        beq ckeys
+        ldx #LGREEN
+        ldy #<t_csaved
+        cmp #1
         beq +
-        lda #<t_cunsv
-        ldy #>t_cunsv
-+       sta dp
-        sty dp + 1
-        ldx #22
-        lda #LBLUE
-        jsr bar
-        lda #<cfcaps
-        ldy #>cfcaps
-        jsr keycaps
-ckeys   jsr GETIN
-        beq ckeys
-        cmp #$11                ; CRSR down / up: the next field
-        bne +
-        lda cfld
-        cmp cflast
-        beq ckeys
-        sta clast
-        inc cfld
-        ldx cuh                 ; (no Ultimate: past its group)
-        beq +++
-        ldx cfld
-        cpx #CF_VIEW
-        bne +++
-        ldx #CF_PAL + 1
-        stx cfld
-+++     cmp #CF_SAV             ; (the rest of its group: no saver, no use)
-        beq *+5
-        jmp cmoved
-        ldx csav
-        cpx #3
-        beq *+5
-        jmp cmoved
-        lda #CF_SVT + 1
-        sta cfld                ; (past them: unless nothing's after
-        lda cflast              ; it, then staying on the saver)
-        cmp cfld
-        bcs *+7
-        lda #CF_SAV
-        sta cfld
-        jmp cmoved
-+       cmp #$91
-        bne +
-        lda cfld
-        beq ckeys
-        sta clast
-        dec cfld
-        ldx cuh                 ; (no Ultimate: past its group)
-        beq +++
-        ldx cfld
-        cpx #CF_PAL
-        bne +++
-        ldx #CF_VIEW - 1
-        stx cfld
-+++     cmp #CF_SVT + 1
-        beq *+5
-        jmp cmoved
-        ldx csav
-        cpx #3
-        beq *+5
-        jmp cmoved
-        lda #CF_SAV
-        sta cfld
-        jmp cmoved
-+       cmp #$8c                ; F8 (or <-): back, the changes used for
-        beq ++                  ; now (not written: F1 does that)
-        cmp #$5f
-        bne +
-++
-cleave  ldx #CFN - 1            ; anything changed? (then unsaved: F7's red *)
-cdiff   lda ccur, x
-        cmp cfcur, x
-        beq csame
-        lda #1
-        sta cfdirty
-csame   dex
-        bpl cdiff
-        jsr cuse
-        lda #0                  ; (the modules' On / Off: kept, not written)
-        jsr MD_SAVE
-        jmp cfexit              ; (the board screen's keep back: stu.asm)
-+       cmp #$85                ; F1: save, and use
-        bne +
-        jmp csave
-+       ldx cfld                ; a module's row: its own keys
-        cpx #CFN
-        bcc +
-        jmp cmodk
-+       cpx #CF_BAR             ; Status Bar: RETURN its editor
-        bne ++
-        cmp #$0d
+        ldx #LRED
+        ldy #<t_cnsave
++       lda #0
+        sta cfmsg
+        lda #>t_csaved
+        jsr cmsg
+ckeys   lda cmson               ; (a message: 3 seconds, or a key)
         beq +
-        jmp ckeys
-+       jsr cuse
-        lda cfld
-        ldy ctop
-        jsr MD_BACK
-        jmp barcfg
-++      cmp #$0d                ; RETURN, space, CRSR right: the next
-        beq cnext               ; value; CRSR left: the one before
-        cmp #' '
-        beq cnext
-        cmp #$1d
-        beq cnext
-        cmp #$9d
-        beq cprev
-        jmp ckeys
-cnext   ldx cfld                ; (the speeds: listed fast to slow, so
-        cpx #CF_SPD             ; next is slower: RIGHT goes up)
-        beq cprv
-        cpx #CF_MBAUD
-        beq cprv
-cnxt    lda ccur, x
-        clc
-        adc #1
-        cmp cfcount, x
-        bcc +
-        lda #0
-+       jmp cset
-cprev   ldx cfld
-        cpx #CF_SPD
-        beq cnxt
-        cpx #CF_MBAUD
-        beq cnxt
-cprv    lda ccur, x
+        lda $a2
         sec
-        sbc #1
-        bcs cset
-        lda cfcount, x
-        sec
-        sbc #1
-cset    ldy cfld                ; (no turbo: the view stays standard;
-        cpy #CF_VIEW            ; no palette: the C64's colors)
-        bne +
-        ldy ok_turbo
-        bne +
-        jmp ckeys
-+       cpy #CF_PAL
-        bne +
-        ldy palok
-        bne +
-        jmp ckeys
-+       sta ccur, x
-        lda cfld
-        sta cfx
-        jsr cfield
-        lda cfld                ; the saver: its delay grey or not
-        cmp #CF_SAV
-        bne +
-        lda #CF_DEL
-        sta cfx
-        jsr cfield
-        inc cfx
-        jsr cfield
-        jsr chelp
-+       jmp ckeys
-cmoved  lda #0                  ; (a module's button: off again)
-        sta ccol
-        jsr cseen               ; (scrolled: everything again)
+        sbc cmst
+        cmp #180
         bcc +
+        jsr cbar
++       jsr GETIN
+        beq ckeys
+        ldx cmson
+        beq +
+        pha
+        jsr cbar
+        pla
++       ldx #ckte - cktab - 1
+-       cmp cktab, x
+        beq +
+        dex
+        bpl -
+        bmi ckeys
++       txa
+        asl
+        tax
+        lda ckgo + 1, x
+        pha
+        lda ckgo, x
+        pha
+        rts
+cktab   !byte $11, $91, '+', '-', $85, $86, $87, $5f, $03, $88, $0d, $20, $1d, $9d
+ckte
+ckgo    !word cdown - 1, cup - 1, cgnext - 1, cgprev - 1, csave - 1, cundo - 1
+        !word cleave - 1, cleave - 1, cleave - 1, chelpk - 1, cpress - 1, cpress - 1
+        !word cright - 1, cleft - 1
+
+; ------------------------------------------------------------------ moving
+cdown   ldx cfld
+        jsr cnext
+        bcs ckeysj
+cgoto   stx cfx                 ; to field X
+        jsr ctopf
+cgo     lda cfld
+        sta clast
+        lda cfx
+        sta cfld
+        cpy ctop                ; (Y: the top to show it with)
+        beq +
+        sty ctop
         jsr cfall
         jmp ++
 +       lda clast
@@ -225,79 +140,412 @@ cmoved  lda #0                  ; (a module's button: off again)
         lda cfld
         sta cfx
         jsr cfield
-++      jsr chelp
-        jmp ckeys
-
-; ------------------------------------------------------------------ the list
-; SIDAmp-CBM's way: the settings in groups (a name, its settings under it,
-; a line between), a window of CWIN rows over the list, and the scroll bar
-CWTOP   = 3                     ; the window: rows 3-19 (20 blank, a break
-CWIN    = 17                    ; before the tooltip)
-CFNAME  = 3                     ; settings' names from column 3 (the groups'
-                                ; names at 1, on rows of their own)
-CFV2    = 17                    ; values from column 17 (< at 16)
-
-; cvis: virtual row A on the screen? carry clear and A the screen's row
-cvis    sec
-        sbc ctop
-        bcc +
-        cmp #CWIN
-        bcs ++
-        adc #CWTOP
-        clc
-        rts
-+       sec
-++      rts
-
-; cseen: the window moved so field cfld shows (its group's name too, when
-; it's the group's first); carry set if it moved
-cseen   ldx cfld
-        cpx cflast              ; the last field: the list's end shows
-        bne +
-        lda cvmax
-        cmp ctop
-        beq ++
-        jmp cstop
-+       jsr cfrowx
-        cmp ctop
+++      jsr cinfo
+ckeysj  jmp ckeys
+cup     ldx cfld
+-       dex
+        bmi ckeysj
+        jsr cdis
+        bcs -
+        bcc cgoto
+; cnext: X = the next one after X that can be changed; carry set: none
+cnext   inx
+        cpx cfend
         bcs +
-        sec                     ; above: the line before it at the top
-        sbc #1
-        bcs cstop
-        lda #0
-cstop   sta ctop
-        sec
-        rts
-+       sec
-        sbc ctop
-        cmp #CWIN
+        jsr cdis
+        bcs cnext
++       rts
+cgprev  jsr cgof                ; (past a group that's all gray)
+-       dey
+        bmi ckeysj
+        jsr cgfind
+        bcs +
+        cpy cgx
+        beq cgset
++       ldy cgx
+        jmp -
+cgnext  jsr cgof
+        iny
+        jsr cgfind
+        bcs ckeysj              ; (no modules)
+; cgset: to field cfx, in group Y: its name at the top (or the list's end)
+cgset   lda cgrow, y
+        cmp cvmax
         bcc +
-        jsr cfrowx              ; below: it on the window's last row
+        lda cvmax
++       tay
+        jmp cgo
+; cgfind: cfx = the first field in group Y or after it, Y its group; carry
+; set: none
+cgfind  sty cgx
+        ldx #$ff
+-       jsr cnext
+        bcs +
+        stx cfx
+        jsr cgofx
+        cpy cgx
+        bcc -
+        clc
++       rts
+; cgof: Y = the group of field cfld (cgofx: X)
+cgof    ldx cfld
+cgofx   ldy #CGN - 1
+        cpx #CFN
+        bcs +
+        ldy cfgrp, x
++       rts
+; ctopf: Y = the top to have so field X shows, its group's name too if it's
+; the group's first (its last: all that's under it)
+ctopf   jsr cfrowx
+        sta cft
+        ldy ctop
         sec
         sbc #CWIN - 1
-        jmp cstop
-+
-++      clc
+        bcc +
+        cmp ctop
+        bcc +
+        tay
++       txa
+        pha
+        jsr cnext
+        pla
+        tax
+        bcc +
+        ldy cvmax
+        rts
++       sty cfy
+        jsr cgofx
+        lda cgrow, y
+        clc
+        adc #2
+        cmp cft
+        bne +
+        sbc #2
+        sta cft
++       ldy cfy
+        lda cft
+        cmp ctop
+        bcs +
+        tay
++       rts
+; cfrowx: A = field X's row in the list
+cfrowx  cpx #CFN
+        bcs +
+        lda cfrow, x
+        rts
++       txa
+        clc
+        adc #CMROW - CFN
+        rts
+; cdis: carry set if field X can't be changed now. X, Y kept
+cdis    cpx #CFN
+        bcs cdno
+        cpx #CF_FALL
+        bne +
+        lda ok_uci              ; (no network to fall back on)
+        beq cdyes
++       lda ckind, x
+        and #$10
+        beq +
+        lda cfcon
+        beq cdyes
++       lda ckind, x
+        and #$08
+        beq +
+        lda mon
+        bne cdyes
++       lda ckind, x
+        and #$20
+        beq +
+        lda ok_turbo
+        beq cdyes
++       lda ckind, x
+        and #$40
+        beq +
+        lda palok
+        beq cdyes
++       lda ckind, x
+        bpl cdno
+        lda cfdel
+        beq cdyes
+cdno    clc
+        rts
+cdyes   sec
         rts
 
-; cfall: the window: the groups' names, the settings, the scroll bar
-cfall   lda #2                  ; (rows 2-20 cleared)
-        sta prow
--       lda #0
-        sta pcolm
-        lda #32
-        ldx #40
-        jsr fillrow
-        inc prow
+; ------------------------------------------------------------------ changing
+cpress  ldx cfld
+        cpx #CFN
+        bcc *+5
+        jmp cpmod
+        lda ckind, x
+        and #$07
+        beq cpick
+        cmp #K_NUM
+        bcc cflip
+        bne *+5
+        jmp cright
+        cpx #CF_BAR
+        beq *+5
+        jmp ckeys
+        jsr cback               ; the Status Bar Editor
+        jmp barcfg
+cflip   lda cfset, x
+        eor #1
+cset    sta cfset, x            ; field X is A now: at work at once
+        jsr capply
+        jsr palc64              ; (the screen's own colors as they were)
+        lda #1
+        sta idirty
+        ldx cfld
+        cpx #CF_CON             ; (these gray others)
+        beq cwhole
+        cpx #CF_DEL
+        beq cwhole
+        cpx #CF_TOP
+        bne +
+        ldx #0
+        jsr clrin
+        jsr header
++       lda cfld
+        sta cfx
+        jsr cfield
+        jmp ++
+cwhole  jsr cfall
+++      jsr cinfo
+        jmp ckeys
+cpick   lda cnamelo, x          ; a list: its box
+        sta gpt
+        lda cnamehi, x
+        sta gpt + 1
+        lda coptlo, x
+        sta gpo
+        lda copthi, x
+        sta gpo + 1
+        lda cfcount, x
+        sta gpn
+        cpx #CF_SPD             ; (the network's Auto: Full Speed)
+        bne +
+        lda cfcon
+        bne +
+        lda #<co_bnet
+        sta gpo
+        lda #>co_bnet
+        sta gpo + 1
++       jsr cquest
+        ldx cfld
+        lda cfset, x
+        jsr gpick
+        ldx cfld
+        bcs +
+        sta cfset, x
++       jsr capply
+        jsr palc64
+        lda #1
+        sta idirty
+        jsr header              ; (the box dimmed it all)
+        jmp credraw
+cpmod   jsr cmodx               ; a module's: On or Off, or its page
+        bmi +
+        jsr MD_TOG
+        jmp cset2
++       and #$7f
+        tax
+        lda cfld
+        ldy ctop
+        jmp MD_RUN
+cset2   lda cfld
+        sta cfx
+        jsr cfield
+        jsr cinfo
+        jmp ckeys
+cright  ldx cfld                ; right and left: a list's or a number's
+        jsr cstep               ; next, or the one before
+        bcs +
+        lda cfset, x
+        adc #1
+        cmp cfcount, x
+        bcs +
+        jmp cset
+cleft   ldx cfld
+        jsr cstep
+        bcs +
+        lda cfset, x
+        beq +
+        sbc #0
+        jmp cset
++       jmp ckeys
+cstep   cpx #CFN
+        bcs +
+        lda ckind, x
+        and #$07
+        beq ++
+        cmp #K_NUM
+        beq ++
+        sec
+        rts
+++      clc
++       rts
+cundo   ldx cfld                ; F3: as it was saved
+        jsr cchg
+        bne *+5
+        jmp ckeys
+        cpx #CFN
+        bcs +
+        lda cfsnap, x
+        cpx #CF_BAR
+        bne *+8
+        ldy cfsnap + CFN
+        sty cfgap
+        sta cfset, x
+        jsr capply
+        jsr palc64
+        ldx #0
+        jsr clrin
+        jsr header
+        jsr cfall
+        jmp ++
++       jsr cmodx
+        jsr MD_TOG
+        lda cfld
+        sta cfx
+        jsr cfield
+++      jsr cinfo
+        ldx #LGREEN
+        ldy #<t_cput
+        lda #>t_cput
+        jsr cmsg
+        jmp ckeys
+; cchg: Z clear if field X is changed since it was saved. X kept
+cchg    cpx #CFN
+        bcs +
+        lda cfset, x
+        eor cfsnap, x
+        bne cchg9
+        cpx #CF_BAR             ; (its gap too)
+        bne cchg8
+        lda cfgap
+        eor cfsnap + CFN
+        rts
++       stx cft
+        lda cmtab - CFN, x
+        bmi cchg8
+        tax
+        jsr MD_GET
+        tya
+        ldx cft
+        cmp #0
+        rts
+cchg8   lda #0
+cchg9   rts
+; cmodx: A, X = the module field cfld is on (A, N: $80 its settings)
+cmodx   ldx cfld
+        lda cmtab - CFN, x
+        tax
+        rts
+
+; ------------------------------------------------------------------ leaving
+cback   lda cfld                ; (Config comes back here)
+        ldy ctop
+        jmp MD_BACK
+csave   ldx #YELLOW             ; F1: saved, and stays
+        ldy #<t_csving
+        lda #>t_csving
+        jsr cmsg
+        jsr cback
+        lda #1
+        jsr MD_SAVE
+        jmp cfgsv               ; (stu.asm: the writer takes this place)
+cleave  lda #0                  ; F5, <-, RUN/STOP: the changes stay on
+        jsr MD_SAVE
+        jmp cfexit
+chelpk  lda #0
+        jsr MD_SAVE
+        jsr cfrest
+        jmp help
+
+; ------------------------------------------------------------------ the screen
+ctitle  lda #<t_cfgt
+        sta dp
+        lda #>t_cfgt
+        sta dp + 1
+        ldx #1
+        lda #WHITE
+        jmp bar
+
+; cinfo: the hint, the status bar, the keys
+cinfo   ldx cfld
+        cpx #CFN
+        bcc +
+        jsr cmodx
+        asl
+        lda #0
+        adc #CFN
+        tax
++       jsr MD_HELP
+        lda #<k_ckeys
+        ldy #>k_ckeys
+        jsr gkeys
+        ldx cfld
+        jsr cchg
+        beq +
+        lda #<k_cundo
+        ldy #>k_cundo
+        jsr gkeys
++
+; cbar: the status bar: the group, and which
+cbar    lda #0
+        sta cmson
+        jsr cgof
+        lda cgnlo, y
+        sta dp
+        lda cgnhi, y
+        sta dp + 1
+        lda #LBLUE
+cbarl   sta cft
+        ldx #23
+        jsr barbeg
+        ldy #0
+        lda cft
+        jsr baritem
+        jsr cgof
+        tya
+        clc
+        adc #'1'
+        sta t_cgrpn
+        lda #<t_cgrp
+        sta dp
+        lda #>t_cgrp
+        sta dp + 1
+        ldy #2
+        lda #LBLUE
+        jsr baritem
+        jmp barend
+; cmsg: a message in the group's place: A/Y (high, low) its text, X its color
+cmsg    sty dp
+        sta dp + 1
+        txa
+        jsr cbarl
+        lda #1
+        sta cmson
+        lda $a2
+        sta cmst
+        rts
+
+; cfall: the whole list, and its scroll bar
+cfall   lda #CWTOP
+-       tax
+        jsr clrin
         lda prow
-        cmp #21
+        clc
+        adc #1
+        cmp #CWTOP + CWIN
         bne -
         ldx #0                  ; the groups' names
 -       stx cgx
-        jsr cgrowx
+        lda cgrow, x
         jsr cvis
         bcs +
-        sta prow
         lda #1
         sta pcolm
         lda #WHITE
@@ -310,19 +558,16 @@ cfall   lda #2                  ; (rows 2-20 cleared)
         jsr prints
 +       ldx cgx
         inx
-        cpx #7
+        cpx #CGN
         bne -
-        lda cnmod               ; no modules: a line saying so
+        lda cnmod
         bne +
         lda #CMROW
-        sec
-        sbc cuh
         jsr cvis
         bcs +
-        sta prow
         lda #CFNAME
         sta pcolm
-        lda #MGREY
+        lda #DGREY
         sta pcl
         lda #<t_cnomod
         sta dp
@@ -334,423 +579,291 @@ cfall   lda #2                  ; (rows 2-20 cleared)
 -       jsr cfield
         inc cfx
         lda cfx
-        cmp cflast
+        cmp cfend
         bcc -
-        beq -
-csbar   lda #CWTOP              ; the scroll bar
+        lda #CWIN
+        sta gsbn
+        lda ctop
+        ldx clines
+        ldy #CWTOP
+        jsr scrlbar
+        lda #16
+        sta gsbn
+        rts
+; cvis: row A of the list on the screen? carry clear, prow set
+cvis    sec
+        sbc ctop
+        bcc +
+        cmp #CWIN
+        bcs ++
+        adc #CWTOP
         sta prow
--       lda #39
-        sta pcolm
-        lda #DGREY
-        sta pcl
-        lda #$66                ; (the track)
-        jsr putc
-        inc prow
-        lda prow
-        cmp #CWTOP + CWIN
-        bne -
-        lda ctop                ; the marker: ctop * (CWIN - 1) / cvmax,
-        ldx #0                  ; as a count
-        stx cgx
-        tay
-        beq ++
--       lda cgx
         clc
-        adc #CWIN - 1
-        sta cgx
-        dey
-        bne -
-++      lda cgx
-        ldx #CWTOP
--       cmp cvmax
-        bcc +
-        sbc cvmax
-        inx
-        bne -
-+       cpx #CWTOP + CWIN
-        bcc +
-        ldx #CWTOP + CWIN - 1
-+       stx prow
-        lda #39
-        sta pcolm
-        lda #MGREY
-        sta pcl
-        lda #$a0                ; (the marker)
-        jsr putc
-cfb9    rts
+        rts
++       sec
+++      rts
 
-ctop    !byte 0
-cnmod   !byte 0                 ; the modules (cfgmods.asm)
-cflast  !byte 0                 ; the last field
-cvmax   !byte 0                 ; the list's rows less the window's
-ccol    !byte 0                 ; a module's row: 0 On / Off, 1 its button
-cgx     !byte 0
-cgrow   !byte 0, 6, 10, 16, 20, 23, 28 ; the groups' rows
-CUROWS  = 4                     ; (the Ultimate's, its blank line: 6-9)
-CMROW   = 29                    ; (the modules' first)
-cgnlo   !byte <t_cgterm, <t_cgult, <t_cgmdm, <t_cgxfr, <t_cglist, <t_cgsav, <t_cgmods
-cgnhi   !byte >t_cgterm, >t_cgult, >t_cgmdm, >t_cgxfr, >t_cglist, >t_cgsav, >t_cgmods
-t_cgterm !raw "Terminal", 0
-t_cglist !raw "Board List", 0
-t_cgsav !raw "Screen Saver", 0
-t_cgxfr !raw "Transfers", 0
-t_cgult !raw "Ultimate", 0
-t_cgmdm !raw "Modem", 0
-t_cgmods !raw "Modules", 0
-t_cnomod !raw "None (modules/)", 0
-
-; cfield: field cfx's line (SIDAmp-CBM's look: the one on has its name in a
-; cyan bar up to its value, the value reversed in pink between < >)
+; cfield: field cfx's line, if it shows
 cfield  ldx cfx
-        cpx #CFN
-        bcc +
-        txa                     ; a module's row: cfgmods.asm draws it
         jsr cfrowx
         jsr cvis
-        bcs cfm9
-        pha
-        jsr cmodx2
-        ldy #0
-        lda cfx
-        cmp cfld
-        bne ++
-        iny
-        lda ccol
-        beq ++
-        ldy #3
-++      pla
-        jmp MD_ROW
-cfm9    rts
-+       jsr cfrowx
-        jsr cvis                ; (scrolled off: not drawn)
-        bcc +
-        rts
-+       sta prow
-        lda #CFNAME - 1         ; (the group's name left as it is)
-        sta pcolm
-        lda #32
-        ldx #39 - CFNAME + 1
-        jsr fillrow
+        bcc *+5
+        jmp ++
+        ldx prow
+        jsr clrin
+        ldy #0                  ; csel: 0, or $80 with the cursor on it
         ldx cfx
+        cpx cfld
+        bne +
+        ldy #$80
++       sty csel
+        jsr cdis
+        lda #0
+        rol
+        sta coff                ; 1: gray
+        jsr cchg
+        beq +
+        lda #1
+        sta pcolm
+        lda #YELLOW
+        sta pcl
+        lda #'*'
+        jsr putc
++       ldx cfx
+        cpx #CFN
+        bcs cfmod
         lda cnamelo, x
         sta dp
         lda cnamehi, x
         sta dp + 1
-        cpx cfld
-        beq *+5
-        jmp cfnl
-        lda #CFNAME             ; the one on: the cyan bar to the value
-        sta pcolm
-        lda #CYAN
-        sta pcl
-        lda #$a0
-        ldx #CFV2 - 1 - CFNAME
-        jsr fillrow
-        lda #$80
-        sta prev
-        lda #CFNAME
-        sta pcolm
-        jsr prints
-        lda #0
-        sta prev
-        jmp cfval
-cfnl    lda #LGREY
-        jsr cgrey
-        sta pcl
-        lda #CFNAME
-        sta pcolm
-        jsr prints
-cfval   jsr cvalue              ; the value (carry set: grey, can't change)
+        lda ckind, x
+        and #$07
+        sta ckd
+        cmp #K_ACT
+        beq cfact
+        jsr cflab
         ldx cfx
-        bcs cfgv
-        cpx cfld
-        bne cfnv
-        lda #CFV2 - 1           ; the one on: <value> reversed in pink
-        sta pcolm
-        lda #LRED
-        sta pcl
-        lda #$80
-        sta prev
-        lda #'<' | $80
-        jsr putc
-        jsr cfend
-        lda #'>' | $80
-        jsr putc
-        lda #0
-        sta prev
-        rts
-cfend   jsr prints
-        lda plen
-        clc
-        adc #CFV2
-        sta pcolm
-        rts
-cfnv    cpx #CF_BAR             ; (the editor: < > always, it's a button)
-        bne +
-        lda #CFV2 - 1
-        sta pcolm
-        lda #WHITE
-        sta pcl
-        lda #'<'
-        jsr putc
-        jsr cfend
-        lda #'>'
-        jmp putc
-+       lda #WHITE
-        !byte $2c
-cfgv    lda #DGREY
-        sta pcl
-        lda #CFV2
-        sta pcolm
-        jmp prints
-
-; cvalue: dp = field cfx's value's text; carry set when it's grey (no
-; turbo, no palette, the delay with no saver)
-cvalue  ldx cfx
-        cpx #CF_VIEW            ; the view, on a machine without the turbo
-        bne +
-        lda ok_turbo
-        bne +
-        lda #<t_cvnone
-        ldy #>t_cvnone
-        bne cvgrey
-+       cpx #CF_PAL             ; the colors, without the palette
-        bne +
-        lda palok
-        bne +
-        lda #<t_cpnone
-        ldy #>t_cpnone
-cvgrey  sta dp
-        sty dp + 1
-        sec
-        rts
-+       lda cfbase, x           ; the value's text: table cfbase + value
-        clc
-        adc ccur, x
+        lda ckd
+        bne *+5
+        jmp cfdrop
+        cmp #K_NUM
+        bne *+5
+        jmp cfnum
+        cmp #K_LINK
+        beq cflink
+        ldy cfset, x            ; [ ] or [v] (Off is 1, for some)
+        cmp #K_CHKI
+        bne cfchk
+        tya
+        eor #1
         tay
-        lda cvallo, y
-        sta dp
-        lda cvalhi, y
-        sta dp + 1
-        cpx #CF_DEL             ; (the last two, with no saver: grey)
-        bcc +
-        ldy csav
-        cpy #3
-        bne +
-        sec
-        rts
-+       clc
-        rts
-
-; cgrey (cfield): the delay, with no saver: dark grey (A: the color)
-cgrey   cpx #CF_DEL
-        bcc +
-        ldy csav
-        cpy #3
-        bne +
-        lda #DGREY
-+       rts
-
-; chelp: a line about the field
-chelp   ldx cfld                ; a module's: its own line
-        cpx #CFN
-        bcc +
-        jsr cmodx
-        ldy ccol
-        jmp MD_TIP
-+       ldy csav                ; a setting's: cfgmods.asm has them
-        jmp MD_HELP
-
-; csave: the copy becomes the settings, put to work, and written to the file
-csave   jsr cuse
-        lda #1                  ; modules.ini, if a module changed
-        jsr MD_SAVE
-        jsr cfrest              ; (the board screen's keep back: stu.asm)
-        inc wsset               ; (esaved: the settings file, stu.ini)
-        jmp esaved              ; (the edit screen's: saving, or its error)
-
-; cmodk: a module's row: CRSR right its button (if it has a page), left
-; its On / Off; RETURN / space: On <-> Off, or its page (CONFIG's changes
-; used first, as F8 does: its part goes while the page shows)
-cmodk   cmp #$1d
-        bne +
-        jsr cmodx
-        jsr MD_HAS
-        beq cmk9
-        lda #1
-        bne cmset
-+       cmp #$9d
-        bne +
-        lda #0
-cmset   sta ccol
-        jmp cmodd
-+       cmp #$0d
+cfchk   lda #32                 ; Y: on or not
+        cpy #0
         beq +
-        cmp #' '
-        bne cmk9
-+       jsr cmodx
-        lda ccol
-        bne crun
-        jsr MD_TOG
-cmodd   lda cfld
-        sta cfx
-        jsr cfield
-        jsr chelp
-cmk9    jmp ckeys
-crun    jsr cuse
-        jsr cmodx
-        lda cfld
-        ldy ctop
-        jmp MD_RUN
-; cmodx: X = the module cfld is on; cmodx2: the one cfx is on
-cmodx   lda cfld
-        bne +
-cmodx2  lda cfx
-+       sec
-        sbc #CFN
+        lda #$7a
++       pha
+        lda #$1b
+        ldx #MGREY
+        jsr cput
+        pla
+        ldx #LGREEN
+        jsr cput
+        lda #$1d
+        ldx #MGREY
+        jmp cput
+++      rts
+cfmod   lda cmtab - CFN, x      ; a module's
+        pha
+        and #$80
+        sta ckd
+        pla
+        and #$7f
         tax
+        lda ckd
+        jsr MD_NAME
+        lda #<tbuf
+        sta dp
+        lda #>tbuf
+        sta dp + 1
+        jsr cflab
+        lda ckd
+        bmi cfconf
+        ldx cfx
+        lda cmtab - CFN, x
+        tax
+        jsr MD_GET
+        tay
+        jmp cfchk
+cfact   lda #CFV                ; a button
+        sta pcolm
+        lda #LGREY
+        jsr cpcl
+        lda #$a0
+        ldx #17
+        jsr fillrow
+        lda #CFV + 4
+        sta pcolm
+        +rev $80
+        jsr prints
+        +rev 0
         rts
-; cfrowx: field X's row in the list (the modules' from CMROW)
-cfrowx  cpx #CFN
-        bcs +++
-        lda cfrow, x
-        cpx #CF_VIEW            ; (no Ultimate: its own off the list, the
-        bcc ++                  ; ones after it up)
-        cpx #CF_PAL + 1
-        bcs +
-        ldy cuh
-        beq ++
-        lda #$f0
-        rts
-+       sec
-        sbc cuh
-++      rts
-+++     txa
+cflink  cpx #CF_BAR
+        beq cfdrop
+cfconf  lda #<t_cconf
+        sta dp
+        lda #>t_cconf
+        sta dp + 1
+        lda #$5b
+        bne cfframe
+cfdrop  jsr coptt
+        lda #$60
+        ldx cfx
+        cpx #CF_BAR
+        bne cfframe
+        lda #$5b
+cfframe pha                     ; [the text at dp, and arrow A]
+        lda #$1b
+        ldx #MGREY
+        jsr cput
+        lda #LGREY
+        jsr cpcl
+        lda csel
+        ora #32
+        ldx #CDW + 1
+        jsr fillrow
+        lda #CFV + 1
+        sta pcolm
+        lda csel
+        sta prev
+        jsr prints
+        +rev 0
+        lda #CFV + CDW + 2
+        sta pcolm
+        pla
+        ldx #DGREY
+        jsr cput
+        lda #$1d
+        ldx #MGREY
+        jmp cput
+cfnum   jsr coptt               ; < a number >
+        lda #'<'
+        ldx #MGREY
+        jsr cput
+        lda #32
+        jsr cput
+        lda #LGREY
+        jsr cpcl
+        lda csel
+        sta prev
+        jsr prints
+        +rev 0
+        lda pcolm
         clc
-        adc #CMROW - CFN
-        sec
-        sbc cuh
+        adc plen
+        sta pcolm
+        lda #32
+        jsr cput
+        lda #'>'
+        ldx #MGREY
+        jmp cput
+; coptt: dp = field X's value's text
+coptt   lda coptlo, x
+        sta zs
+        lda copthi, x
+        sta zs + 1
+        lda cfset, x
+        asl
+        tay
+        lda (zs), y
+        sta dp
+        iny
+        lda (zs), y
+        sta dp + 1
         rts
-; cgrowx: group X's row (the Ultimate's, not shown: off the list)
-cgrowx  lda cgrow, x
-        cpx #1
-        bcc ++
+; cflab: the name at dp, and on to its value
+cflab   lda #CFNAME
+        sta pcolm
+        ldx #WHITE
+        lda csel
         bne +
-        ldy cuh
-        beq ++
-        lda #$f0
+        ldx #LGREY
+        lda coff
+        beq +
+        ldx #DGREY
++       stx pcl
+        jsr prints
+        lda #CFV
+        sta pcolm
         rts
-+       sec
-        sbc cuh
-++      rts
+; cput: screen code A in color X (lit or gray, if the field is)
+cput    pha
+        txa
+        jsr cpcl
+        pla
+        ora csel
+        jmp putc
+cpcl    ldx csel
+        beq +
+        lda #CYAN
++       ldx coff
+        beq +
+        lda #DGREY
++       sta pcl
+        rts
 
-; cuse: the copy becomes the settings, put to work
-cuse    ldx #CFN - 1
--       lda ccur, x
-        sta cfcur, x
-        dex
-        bpl -
-        jmp capply
+; cquest: gpq: "Pick the baud rate." (a few have their own)
+cquest  ldx cfld
+        ldy #<t_cqcon
+        lda #>t_cqcon
+        cpx #CF_CON
+        beq +
+        ldy #<t_cqaft
+        cpx #CF_LAST
+        beq +
+        lda gpt
+        sta dp
+        lda gpt + 1
+        sta dp + 1
+        ldy #0
+-       lda (dp), y
+        beq ++
+        iny                     ; (capitals of words go, not ANSI's)
+        cmp #'A'
+        bcc +++
+        cmp #'Z' + 1
+        bcs +++
+        pha
+        lda (dp), y
+        cmp #'a'
+        pla
+        bcc +++
+        ora #$20
++++     sta cqb + 8, y
+        bne -
+++      lda #'.'
+        sta cqb + 9, y
+        lda #0
+        sta cqb + 10, y
+        ldy #<cqb
+        lda #>cqb
++       sty gpq
+        sta gpq + 1
+        rts
 
-; cwrite (inisave): the [config] section
-
-ccur    !byte 0                 ; the copy being changed (cursor, view,
-        !byte 0
-cbst    !byte 0
-cspd    !byte 0
-cview2  !byte 0                 ; bar: in the fields' order)
-cpal    !byte 0
-cmodem  !byte 0
-cmbaud  !byte 0
-cmflow  !byte 0
-cmnoc   !byte 0
-caft    !byte 0
-cauto   !byte 0
-clist   !byte 0
-csav    !byte 0
-cdel    !byte 0
-        !byte 0                 ; (In Terminal)
 cfld    !byte 0
-cuh     !byte 0                 ; 0, or CUROWS: no Ultimate group
 cfx     !byte 0
+cft     !byte 0
+cfy     !byte 0
 clast   !byte 0
-
-cfrow   !byte 1, 2, 3, 4, 7, 8, 11, 12, 13, 14, 17, 18, 21, 24, 25, 26 ; (the list's rows:
-                                ; cgrow, the groups' names)
-cfcount !byte 3, 1, 2, 7, 2, 2, 4, 4, 2, 2, 2, 2, 2, 4, 5, 2 ; values a field has
-cfbase  !byte 0, 37, 38, 7, 3, 14, 29, 8, 33, 35, 27, 5, 16, 18, 22, 40 ; its first in cvallo
-                                ; / cvalhi (port speed: the baud rates')
-cvallo  !byte <t_coff, <t_csteady, <t_cblink, <t_cv64, <t_cvstd, <t_con, <t_coff
-        !byte <t_sfull, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
-        !byte <t_cpc, <t_cc64, <t_call, <t_cfavs, <t_cstu, <t_crb64, <t_cclock, <t_cnone
-        !byte <t_cd1, <t_cd2, <t_cd5, <t_cd10, <t_cd30, <t_cbtb, <t_cres
-        !byte <t_coff, <t_cde00, <t_cdf80, <t_cup96, <t_crts, <t_cnone, <t_chide, <t_cshow
-        !byte <t_cbedit, <t_cshow, <t_chide, <t_coff, <t_con
-cvalhi  !byte >t_coff, >t_csteady, >t_cblink, >t_cv64, >t_cvstd, >t_con, >t_coff
-        !byte >t_sfull, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
-        !byte >t_cpc, >t_cc64, >t_call, >t_cfavs, >t_cstu, >t_crb64, >t_cclock, >t_cnone
-        !byte >t_cd1, >t_cd2, >t_cd5, >t_cd10, >t_cd30, >t_cbtb, >t_cres
-        !byte >t_coff, >t_cde00, >t_cdf80, >t_cup96, >t_crts, >t_cnone, >t_chide, >t_cshow
-        !byte >t_cbedit, >t_cshow, >t_chide, >t_coff, >t_con
-cnamelo !byte <t_cfcur, <t_cfbar, <t_cfbst, <t_cfspd, <t_cfview, <t_cfpal, <t_cfmdm, <t_cfmsp, <t_cfmfl, <t_cfnoc, <t_cfaft, <t_cfauto, <t_cflist, <t_cfsav, <t_cfdel, <t_cfsvt
-cnamehi !byte >t_cfcur, >t_cfbar, >t_cfbst, >t_cfspd, >t_cfview, >t_cfpal, >t_cfmdm, >t_cfmsp, >t_cfmfl, >t_cfnoc, >t_cfaft, >t_cfauto, >t_cflist, >t_cfsav, >t_cfdel, >t_cfsvt
-
-cfcaps  !byte 23, 0, 3
-        !word t_f1, t_save
-        !byte 24, 0, 5
-        !word t_crsr, t_fieldw
-        !byte 24, 15, 7
-        !word t_return, t_changw
-        !byte 24, 32, 3
-        !word t_f8, t_backw
-        !byte 0
-t_cfgt  !raw "Config", 0
-t_changw !raw "Change", 0
-t_cfall !raw "Terminal Defaults", 0
-t_cunsv !raw "Unsaved Changes", 0
-t_cfcur !raw "Cursor", 0
-t_cfview !raw "View", 0
-t_coff  !raw "Off", 0
-t_con   !raw "On", 0
-t_csteady !raw "Steady", 0
-t_cblink !raw "Blinking", 0
-t_cv64  !raw "Ultimate, Max Speed", 0
-t_cvstd !raw "Standard, 1 MHz", 0
-t_cvnone !raw "Standard (No Turbo)", 0
-t_cfspd !raw "Display Speed", 0
-t_cfpal !raw "ANSI Colors", 0
-t_cpc   !raw "PC Colors", 0
-t_cc64  !raw "C64 Colors", 0
-t_cpnone !raw "C64 (Default Palette)", 0
-t_sfull !raw "Full", 0
-t_cflist !raw "Start List", 0
-t_call  !raw "All", 0
-t_cfavs !raw "Favorites", 0
-t_cfsav !raw "Style", 0
-t_cfdel !raw "Delay", 0
-t_cfsvt !raw "In Terminal", 0
-t_cstu  !raw "Logo", 0
-t_crb64 !raw "Rainbow 64", 0
-t_cclock !raw "Clock", 0
-t_cnone !raw "None", 0
-t_cd1   !raw "1 Minute", 0
-t_cd2   !raw "2 Minutes", 0
-t_cd5   !raw "5 Minutes", 0
-t_cd10  !raw "10 Minutes", 0
-t_cd30  !raw "30 Minutes", 0
-t_cfaft !raw "When Done", 0
-t_cbtb  !raw "Back to Board", 0
-t_cres  !raw "Show Results", 0
-t_cfauto !raw "Auto-Start", 0
-t_cfmdm !raw "Interface", 0
-t_cfmsp !raw "Baud Rate", 0
-t_cfmfl !raw "Flow Control", 0
-t_cfnoc !raw "NO CARRIER", 0
-t_chide !raw "Hide", 0
-t_cshow !raw "Show", 0
-t_crts  !raw "RTS/CTS", 0
-t_cde00 !raw "ACIA at $DE00", 0
-t_cdf80 !raw "ACIA at $DF80", 0
-t_cup96 !raw "User Port", 0
-
-!source "keycaps.asm"
+ctop    !byte 0
+cnmod   !byte 0
+cfend   !byte 0                 ; how many fields
+clines  !byte 0                 ; the list's rows
+cvmax   !byte 0                 ; the last top
+cgx     !byte 0
+csel    !byte 0
+coff    !byte 0
+ckd     !byte 0
+cmson   !byte 0
+cmst    !byte 0
+cmtab   !fill 10, 0

@@ -4,7 +4,7 @@
 ; edits the board's record in RECBUF (ebuf); F1 saves it to the file,
 ; F7 twice takes it away, <- goes back without saving. The last line of the
 ; list (Add a board) makes a new one.
-NFIELDS = 12                    ; rows: erow (the board 3-9, notes 11,
+NFIELDS = 11                    ; rows: erow (the board 3-9, notes 11,
                                 ; hotkeys 13-16)
 EVAL    = 11                    ; values from column 11
 EWIDE   = 27                    ; columns a value shows in
@@ -178,13 +178,7 @@ ekeys   jsr GETIN
         jmp ekeys
 +       ldx efld
         lda ekind, x
-        cmp #4                  ; connect: the network <-> the modem
-        bne +
-        lda ebuf + R_MODEM
-        eor #1
-        sta ebuf + R_MODEM
-        jmp eshow
-+       cmp #2
+        cmp #2
         beq +
         lda ebuf + R_TYPE       ; columns: 40 or 80 on a C64 board (ANSI's
         bne ++++                ; are 80)
@@ -338,17 +332,6 @@ efield  ldx efx
         cmp #2
         bcs *+5
         jmp eftext
-        cmp #4                  ; connect: Network / Modem
-        bne ++++
-        lda #<t_cnet
-        ldy #>t_cnet
-        ldx ebuf + R_MODEM
-        beq +
-        lda #<t_cmdm
-        ldy #>t_cmdm
-+       sta dp
-        sty dp + 1
-        jmp efvp
 ++++    cmp #2
         bne +
         lda ebuf + R_TYPE       ; type: the kind's name
@@ -515,7 +498,7 @@ emsg    pha                     ; a message under the fields: A/X
 +       lda port
         ora port + 1
         bne +
-        lda ebuf + R_MODEM      ; (a modem's: none, for a phone number)
+        lda cfcon               ; (a modem's: none, for a phone number)
         bne +
         lda #23
         sta port
@@ -595,14 +578,14 @@ eport   !fill 8, 0
 ; the fields: name, host, port, type, columns, save to, notes, hotkeys 1-4
 ; (0 text, 1 digits, 2 type: C64 / ANSI / ANSI UTF-8, 3 columns: shown,
 ; set by the type)
-ekind   !byte 0, 0, 1, 4, 2, 3, 0, 0, 0, 0, 0, 0
-emax    !byte NAMEMAX, HOSTMAX, 5, 0, 0, 0, SAVEMAX, NOTEMAX, KEYMAX, KEYMAX, KEYMAX, KEYMAX
-eofs    !byte R_NAME, R_HOST, $ff, R_MODEM, R_TYPE, R_COLS, R_SAVE, R_NOTE, R_KEY1, R_KEY2, R_KEY3, R_KEY4
-erow    !byte 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15, 16
-enamelo !byte <t_fname, <t_fhost, <t_fport, <t_fconn, <t_ftype, <t_fcols, <t_fsave, <t_fnote, <t_fk1, <t_fk2, <t_fk3, <t_fk4
-enamehi !byte >t_fname, >t_fhost, >t_fport, >t_fconn, >t_ftype, >t_fcols, >t_fsave, >t_fnote, >t_fk1, >t_fk2, >t_fk3, >t_fk4
-ehelplo !byte <t_hlname, <t_hlhost, <t_hlport, <t_hlconn, <t_hltype, <t_hlcols, <t_hlsave, <t_hlnote, <t_hlkey, <t_hlkey, <t_hlkey, <t_hlkey
-ehelphi !byte >t_hlname, >t_hlhost, >t_hlport, >t_hlconn, >t_hltype, >t_hlcols, >t_hlsave, >t_hlnote, >t_hlkey, >t_hlkey, >t_hlkey, >t_hlkey
+ekind   !byte 0, 0, 1, 2, 3, 0, 0, 0, 0, 0, 0
+emax    !byte NAMEMAX, HOSTMAX, 5, 0, 0, SAVEMAX, NOTEMAX, KEYMAX, KEYMAX, KEYMAX, KEYMAX
+eofs    !byte R_NAME, R_HOST, $ff, R_TYPE, R_COLS, R_SAVE, R_NOTE, R_KEY1, R_KEY2, R_KEY3, R_KEY4
+erow    !byte 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15
+enamelo !byte <t_fname, <t_fhost, <t_fport, <t_ftype, <t_fcols, <t_fsave, <t_fnote, <t_fk1, <t_fk2, <t_fk3, <t_fk4
+enamehi !byte >t_fname, >t_fhost, >t_fport, >t_ftype, >t_fcols, >t_fsave, >t_fnote, >t_fk1, >t_fk2, >t_fk3, >t_fk4
+ehelplo !byte <t_hlname, <t_hlhost, <t_hlport, <t_hltype, <t_hlcols, <t_hlsave, <t_hlnote, <t_hlkey, <t_hlkey, <t_hlkey, <t_hlkey
+ehelphi !byte >t_hlname, >t_hlhost, >t_hlport, >t_hltype, >t_hlcols, >t_hlsave, >t_hlnote, >t_hlkey, >t_hlkey, >t_hlkey, >t_hlkey
 
 t_editt !raw "Edit Board", 0
 t_newt  !raw "New Board", 0
@@ -631,9 +614,6 @@ t_change !raw "(RETURN changes)", 0
 t_fname !raw "Name", 0
 t_fhost !raw "Host", 0
 t_fport !raw "Port", 0
-t_fconn !raw "Connect", 0
-t_cnet  !raw "Network", 0
-t_cmdm  !raw "Modem", 0
 t_ftype !raw "Type", 0
 t_fcols !raw "Columns", 0
 
@@ -649,7 +629,6 @@ t_hlname !raw "What the list calls it.", 0
 t_hlhost !raw "Its address, as bbs.example.com.", 0
 t_hlport !raw "Telnet's is 23; C64 boards often 6400.", 0
 t_hltype !raw "C64 PETSCII, ANSI PC, VT UNIX.", 0
-t_hlconn !raw "Modem: dials ATDT host:port.", 0
 t_hlcols !raw "C64: 40, or 80 for C128 boards.", 0
 t_hlsave !raw "Where its downloads go.", 0
 t_dfdef !raw "downloads/ (default)", 0

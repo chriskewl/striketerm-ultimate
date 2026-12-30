@@ -203,9 +203,15 @@ upwait  clc
 ; the normal way; carry set if none answers
 upfind  lda #0
         sta upway
+        lda cfcon               ; (Normal Modem picked: that way only)
+        cmp #5
+        beq +
         jsr upwire
         beq +
-        lda UPV + 11            ; (the last call's speed first)
+        lda UPV + 11            ; (the one picked, or the last call's first)
+        ldx cfspd
+        beq *+5
+        lda upprf, x
         ldx #4
         jsr uplst
         lda #4
@@ -226,9 +232,12 @@ upfind  lda #0
         lda #8
 +       pha
         tax
-        lda UPV + 11            ; (the last call's speed first)
+        lda UPV + 11            ; (the one picked, or the last call's first)
         sec
         sbc #4
+        ldy cfspd
+        beq *+5
+        lda upprn, y
         jsr uplst
         pla
 ; upf0: AT at each of A speeds; carry set if none answers
@@ -280,6 +289,8 @@ upspd   !byte 0
 upn     !byte 0
 upway   !byte 0                 ; 0 a UP9600, 1 normal
 uplat   !byte 69, 0
+upprf   !byte 0, 9, 9, 0, 1, 2, 3 ; Baud Rate's place in a UP9600's speeds,
+upprn   !byte 0, 6, 5, 4, 0, 1, 2 ; and in a normal one's
 LATN    = 117
 LATT    = 11
 

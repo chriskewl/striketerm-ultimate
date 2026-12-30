@@ -55,8 +55,9 @@ adkeys
         jmp --
 adone   lda ilen
         beq --
-        lda #0                  ; a C64 board, 40 columns, the network
+        lda cfcon               ; a C64 board, 40 columns
         sta bmodem
+        lda #0
         sta bcset
         sta btype
         lda #40
@@ -234,8 +235,7 @@ wsdone  php                     ; (an error: its text kept, not the
         lda inifn               ; which file?
         cmp #<s_ini
         bne wsbrd
-        lda #0                  ; the settings: in use = saved now
-        sta cfdirty
+        jsr cfkeepd             ; the settings: in use = saved now
         clc
         rts
 wsbrd   lda #1                  ; the boards: from a file now
@@ -379,14 +379,6 @@ wnocs   lda #<s_wsave
         lda #<s_wfav
         ldy #>s_wfav
         jsr wline
-+       lda wsi                 ; (modem=yes: called by modem)
-        jsr recptr
-        ldy #R_MODEM
-        lda (dp), y
-        beq +
-        lda #<s_wmdm
-        ldy #>s_wmdm
-        jsr wline
 +       jsr wsend
         bcs wbout
         jsr wstart              ; (its notes and hotkeys, the ones it has:
@@ -426,167 +418,83 @@ s_wk2   !raw "key2=", 0
 s_wk3   !raw "key3=", 0
 s_wk4   !raw "key4=", 0
 
-; cwrite (inisave): the [config] section (moved here from config.asm:
-; only the writer uses it)
+; cwrite (inisave): the [config] section, by cfgini.asm's table; carry set on
+; an error
 cwrite  jsr wstart
         lda #<s_cfsec
         ldy #>s_cfsec
         jsr wadd
-        lda #<s_cfcur
-        ldy #>s_cfcur
+        lda #<cfitab
+        sta cwp
+        lda #>cfitab
+        sta cwp + 1
+cw1     jsr cwget               ; its place in cfset
+        bmi cwend
+        tax
+        lda cfset, x
+        sta cwv
+        jsr cwinc
+        jsr cwnx                ; its key
         jsr wadd
-        ldx cfcur
-        lda cwcurlo, x
-        ldy cwcurhi, x
-        jsr wline
-        lda #<s_cfview
-        ldy #>s_cfview
+        lda #'='
+        jsr addch
+-       jsr cwnx                ; its value's word
+        dec cwv
+        bpl -
         jsr wadd
-        ldx cfview
-        lda cwviewlo, x
-        ldy cwviewhi, x
-        jsr wline
-        lda #<s_cfbar
-        ldy #>s_cfbar
-        jsr wadd
-        ldx cfbar
-        lda cwbarlo, x
-        ldy cwbarhi, x
-        jsr wline
-        lda #<s_cfgap
-        ldy #>s_cfgap
-        jsr wadd
-        ldx cfgap
-        lda cwgaplo, x
-        ldy cwgaphi, x
-        jsr wline
-        ldx cfbst               ; (barstart: only when hidden)
-        beq +
-        lda #<s_cfbst
-        ldy #>s_cfbst
-        jsr wline
-+
-        lda #<s_cfspd
-        ldy #>s_cfspd
-        jsr wadd
-        ldx cfspd
-        lda cwspdlo, x
-        ldy cwspdhi, x
-        jsr wline
-        lda #<s_cfpal
-        ldy #>s_cfpal
-        jsr wadd
-        lda #<s_cpc
-        ldy #>s_cpc
-        ldx cfpal
-        beq +
-        lda #<s_cc64
-        ldy #>s_cc64
-+       jsr wadd
         jsr wnl
-        lda #<s_cflist
-        ldy #>s_cflist
-        jsr wadd
-        lda #<s_all
-        ldy #>s_all
-        ldx cflist
+-       jsr cwget               ; on past the rest
         beq +
-        lda #<s_favs
-        ldy #>s_favs
-+       jsr wadd
-        jsr wnl
-        lda #<s_cfsav
-        ldy #>s_cfsav
-        jsr wadd
-        ldx cfsav
-        lda svinilo, x
-        ldy svinihi, x
-        jsr wline
-        lda #<s_cfdel
-        ldy #>s_cfdel
-        jsr wadd
-        ldx cfdel
-        lda cwdello, x
-        ldy cwdelhi, x
-        jsr wline
-        lda #<s_cfaft
-        ldy #>s_cfaft
-        jsr wadd
-        lda #<s_aboard
-        ldy #>s_aboard
-        ldx cfaft
-        beq +
-        lda #<s_results
-        ldy #>s_results
-+       jsr wadd
-        jsr wnl
-        lda #<s_cfauto
-        ldy #>s_cfauto
-        jsr wadd
-        lda #<s_on
-        ldy #>s_on
-        ldx cfauto
-        beq +
-        lda #<s_off
-        ldy #>s_off
-+       jsr wadd
-        jsr wnl
-        jsr wsend               ; (a command holds 255 bytes at most)
-        bcc +
+        jsr cwnx
+        jmp -
++       jsr cwinc
+        lda cmdlen              ; (a command holds 255 bytes at most)
+        cmp #180
+        bcc cw1
+        jsr wsend
+        bcs +
+        jsr wstart
+        jmp cw1
+cwend   jmp wsend
++       rts
+cwget   lda cwp                 ; A = the table's byte here
+        sta zs
+        lda cwp + 1
+        sta zs + 1
+        ldy #0
+        lda (zs), y
         rts
-+       jsr wstart
-        lda #<s_cfmdm
-        ldy #>s_cfmdm
-        jsr wadd
-        ldx cfmodem
-        lda cwmdmlo, x
-        ldy cwmdmhi, x
-        jsr wline
-        lda #<s_cfmsp
-        ldy #>s_cfmsp
-        jsr wadd
-        ldx cfmbaud
-        lda cwspdlo + 1, x      ; (the baud rates' texts, from 38400)
-        ldy cwspdhi + 1, x
-        jsr wline
-        lda #<s_cfmfl
-        ldy #>s_cfmfl
-        jsr wadd
-        lda #<s_rts
-        ldy #>s_rts
-        ldx cfmflow
-        beq +
-        lda #<s_none
-        ldy #>s_none
-+       jsr wadd
-        jsr wnl
-        ldx cfmnoc              ; (nocarrier: only when shown; hidden's
-        beq +                   ; the default)
-        lda #<s_cfnoc
-        ldy #>s_cfnoc
-        jsr wline
-+       ldx cfsvt               ; (terminalsaver: only when on)
-        beq +
-        lda #<s_cfsvt
-        ldy #>s_cfsvt
-        jsr wline
-+       jmp wsend
+cwnx    jsr cwget               ; A/Y = the word here, cwp past it
+        ldy #$ff
+-       iny
+        lda (zs), y
+        bne -
+        tya
+        ldx zs
+        stx cwq
+        ldx zs + 1
+        stx cwq + 1
+        sec
+        adc cwp
+        sta cwp
+        bcc +
+        inc cwp + 1
++       lda cwq
+        ldy cwq + 1
+        rts
+cwinc   inc cwp
+        bne +
+        inc cwp + 1
++       rts
+cwp     !word 0
+cwq     !word 0
+cwv     !byte 0
+s_cfsec !raw $0a, "[config]", $0a, 0
+
+
 ; wline: the text at A/Y and a new line
 wline   jsr wadd
         jmp wnl
-cwmdmlo !byte <s_off, <s_de00, <s_df80, <s_up96
-cwmdmhi !byte >s_off, >s_de00, >s_df80, >s_up96
-s_cfmdm !raw "modem=", 0
-s_cfmsp !raw "portspeed=", 0
-s_cfmfl !raw "flowcontrol=", 0
-s_rts   !raw "rtscts", 0
-s_cfnoc !raw "nocarrier=show", 0
-s_cfsvt !raw "terminalsaver=on", 0
-s_de00  !raw "de00", 0
-s_df80  !raw "df80", 0
-s_up96  !raw "up9600", 0
-
-
 ; wstart: start a WRITE_DATA; wadd: the 0-terminated text at A/Y; wfield:
 ; record wsi's text at offset A; wnl: a new line; wsend: send it (carry set
 ; on an error); wtext: all four for the text at A/Y
@@ -681,7 +589,6 @@ s_wcols !raw "columns=", 0
 s_wsave !raw "saveto=", 0
 s_wcset !raw "charset=", 0
 s_wfav  !raw "favorite=yes", 0
-s_wmdm  !raw "modem=yes", 0
 s_utf8  !raw "UTF-8", 0
 s_vt102 !raw "VT102", 0
 s_vt52  !raw "VT52", 0

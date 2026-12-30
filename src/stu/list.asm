@@ -581,25 +581,13 @@ linfo   jsr lonadd
         ldy #>t_lhadd
         ldx #LHINT
         jmp hint
-+       ldx #LHINT
-        jsr clrin
-        lda sel
++       lda sel
         jsr bmapr
         lda cfcols
         bne linfo2
-        ldx #<t_lnet
-        ldy #>t_lnet
-        tya
-        pha
-        ldy #R_MODEM
-        lda (dp), y
-        beq +
-        pla
-        ldy cfmodem
+        ldy cfcon               ; how it's called: Config's Connect With
         ldx lmdlo, y
         lda lmdhi, y
-        pha
-+       pla
         jmp lifact
 linfo2  jsr lkind               ; "C64, 40 Col"
         ldx #0
@@ -653,34 +641,10 @@ lifact  stx zs                  ; the fact, ending in column 37
         bne -
 +       lda #0
         sta tbuf, x
-        stx lwid
-        lda #2
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        jsr tbprint
-        lda zs
-        sta dp
-        lda zs + 1
-        sta dp + 1
-        ldy #$ff
--       iny
-        lda (dp), y
-        bne -
-        sty llen
-        lda #38
-        sec
-        sbc llen
-        sta pcolm
-        sbc #3
-        cmp lwid
-        bcc +
-        lda #MGREY
-        sta pcl
-        jmp prints
-+       rts
-lmdlo   !byte <t_lmodem, <t_lswift, <t_lswift, <t_lup96
-lmdhi   !byte >t_lmodem, >t_lswift, >t_lswift, >t_lup96
+        ldx #LHINT
+        jmp hintnf
+lmdlo   !byte <t_lnet, <t_lswde, <t_lswdf, <t_lup96, <t_lzimo, <t_lnorm
+lmdhi   !byte >t_lnet, >t_lswde, >t_lswdf, >t_lup96, >t_lzimo, >t_lnorm
 
 ; lstat: the status bar: which list, or the call that's open, or what's
 ; typed to look for; and where in the list this is
@@ -858,8 +822,10 @@ t_lfavt !raw "Board List: Favorites", 0
 t_ladd  !raw "+ Add a Board", 0
 t_lhadd !raw "RETURN adds a board to the list.", 0
 t_lnet  !raw "Network", 0
-t_lmodem !raw "Modem", 0
-t_lswift !raw "SwiftLink", 0
+t_lswde !raw "SwiftLink $DE00", 0
+t_lswdf !raw "SwiftLink $DF80", 0
+t_lzimo !raw "Zimodem", 0
+t_lnorm !raw "Normal Modem", 0
 t_lup96 !raw "UP9600", 0
 t_lcol  !raw ", ?0 Col", 0
 t_lboard !raw "Board ", 0

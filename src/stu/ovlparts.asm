@@ -29,6 +29,7 @@
 ;   12    $ec00  the user port's modem          OVL ($400 at most: SVREU)
 ; and from here on in a bank of their own (scroll.asm's rph), from its start:
 ;   13    $0000  the board list                 OVL
+;   14    $0900  Config's words                 CFTXT (the ANSI font's place)
 ; (part 8 has the Status Bar Editor too, at OVL + $400)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
 
@@ -36,7 +37,7 @@
 !source "macros.asm"
 
         * = OVL
-        !if PART = 13 {
+        !if PART >= 13 {
         jmp blist_              ; (the board list)
         } else {
         !if PART >= 11 {
@@ -75,6 +76,12 @@
         }
         !word end_of_program    ; (PARTID: the build this file belongs to)
 
+        !if PART = 14 {
+blist_
+        !pseudopc CFTXT {
+!source "cfgtab.asm"
+        }
+        } else {
         !if PART = 13 {
 !source "list.asm"
         } else {
@@ -720,6 +727,7 @@ pghelp2
         }                       ; (all but the session page)
         }                       ; (all but the user port's modem)
         }                       ; (all but the board list)
+        }                       ; (all but Config's words)
 
         !if PART = 0 {          ; (About's: the user port's modem drivers)
         !if * > UPIMG { !error "About runs into the modem drivers (UPIMG)" }
@@ -734,6 +742,6 @@ pghelp2
 pgend
         !if PART = 12 { !if pgend - OVL > $400 { !error "the user port's part runs into SVREU" } }
         !if pgend - OVL > OVLEND - OVL { !error "a part of stu.ovl is too big for OVL" }
-        !if PART < 13 {        ; (all but the last padded: each OVL's size)
+        !if PART < 14 {        ; (all but the last padded: each OVL's size)
         !fill OVLEND - pgend, 0
         }

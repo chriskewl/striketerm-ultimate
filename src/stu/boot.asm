@@ -785,42 +785,14 @@ fonts   lda #$31                ; character ROM at $d000 (I/O off; BASIC
         inx
         bne -
         jsr ckpatch             ; (the shared font's own)
+        ldx #7                  ; (a list's ball, and it reversed: where the
+-       lda ckball, x           ; lines' reversed ones would be)
+        sta FONT_UI + $c0 * 8, x
+        eor #$ff
+        sta FONT_UI + $dd * 8, x
+        dex
+        bpl -
         lda #$36                ; (BASIC stays out)
         sta $01
         rts
-
-; cfflow, cfnoc (config.asm's reading of stu.ini, only at start-up,
-; out of room there):
-; flowcontrol= rtscts / none, nocarrier= hide / show
-cfflow  lda #'n'
-        ldx #cfmflow - cfcur
-        bne +
-cfnoc   lda #'s'
-        ldx #cfmnoc - cfcur
-+       ldy #0
-        cmp cval1
-        bne +
-        iny
-+       tya
-        sta cfcur, x
-        rts
-; cfbars: bargap= none / half / full, barstart= show / hide: by the value
-cfbars  ldy #0
-        lda cval1
-        cmp #'n'
-        beq ++
-        iny
-        iny
-        cmp #'f'
-        beq ++
-        dey
-        cmp #'h'
-        bne +
-        lda cval2
-        cmp #'a'
-        bne +++
-++      sty cfgap
-        rts
-+       dey
-+++     sty cfbst
-        rts
+ckball  !byte $00, $3c, $7e, $7e, $7e, $7e, $3c, $00

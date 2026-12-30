@@ -94,7 +94,107 @@ tbuf    !fill 42, 0
 ; header: the top line
 header  lda #<gt_head
         ldy #>gt_head
-        jmp gtext
+        jsr gtext
+; hfacts: its two ends: the CPU's speed and the REU's size (Config: CPU and
+; REU)
+hfacts  lda #0
+        sta prow
+        sta num + 1
+        sta num + 2
+        lda #DGREY
+        sta pcl
+        lda cftop
+        bne *+3
+        rts
+        lda ok_turbo
+        beq hf1
+        lda cfview
+        bne hf1
+        lda hfmhz
+        bne ++
+        sei                     ; 327,680 cycles: 81 lines at 64 MHz, 108 at
+-       lda $d012               ; 48
+        cmp #16
+        bne -
+        ldx #0
+        ldy #0
+-       dex
+        bne -
+        dey
+        bne -
+        lda $d012
+        cli
+        ldy #64
+        cmp #16 + 95
+        bcc +
+        ldy #48
++       tya
+        sta hfmhz
+        !byte $2c
+hf1     lda #1
+++      sta num
+        jsr hfnum
+        ldx #1
+        stx pcolm
+        lda #<t_mhz
+        ldy #>t_mhz
+        jsr hfadd
+        jsr tbprint
+        lda rph                 ; (half its 64K banks)
+        ldy #0
+        sty num + 1
+        cmp #8
+        bcs +
+        lsr                     ; * 128
+        ror num
+        sta num + 1
+        lda num
+        and #$80
+        sta num
+        lda #<t_kb
+        ldy #>t_kb
+        bne ++
++       lsr
+        lsr
+        lsr
+        sta num
+        lda #<t_mb
+        ldy #>t_mb
+++      pha
+        tya
+        pha
+        jsr hfnum
+        pla
+        tay
+        pla
+        jsr hfadd
+        stx plen
+        lda #39
+        sec
+        sbc plen
+        sta pcolm
+        jmp tbprint
+hfr     rts
+hfmhz   !byte 0
+hfnum   ldx #0                  ; num in digits, to tbuf
+        stx gtx
+        jsr numstr
+        lda #<numtxt
+        ldy #>numtxt
+        ldx gtx
+hfadd   sta dp                  ; the text at A/Y to tbuf from X
+        sty dp + 1
+        ldy #0
+-       lda (dp), y
+        sta tbuf, x
+        beq +
+        inx
+        iny
+        bne -
++       rts
+t_mhz   !raw " MHz", 0
+t_kb    !raw "KB", 0
+t_mb    !raw "MB", 0
 gt_head !byte 0, 8, WHITE
 t_name1 !raw "StrikeTerm", 0
         !byte 0, 19, YELLOW
@@ -203,23 +303,89 @@ baritem sta pcl
         jmp putc
 bl0     !byte 0
 
-; hint: the text at A/Y centered on row X (blank first), as a hint
+; hint: the text at A/Y on row X (blank first), as a hint: centered or
+; left, plain or on a strip (Config's Look)
 hint    sta dp
         sty dp + 1
-        jsr clrin
+        lda #MGREY
+        jsr hstrip
         ldy #$ff
 -       iny
         lda (dp), y
         bne -
         sty plen
+        lda #2
+        ldy cfhpos
+        bne +
         lda #39
         sec
         sbc plen
         lsr
-        sta pcolm
-        lda #MGREY
++       ldy #MGREY
+hprint  sta pcolm
+        sty pcl
+        lda cfhsty
+        beq +
+        +rev $80
++       jsr prints
+        +rev 0
+        rts
+; hstrip: row X blank, or (inverted) a strip in color A
+hstrip  ldy cfhsty
+        beq clrin
         sta pcl
-        jmp prints
+        stx prow
+        lda #1
+        ldx #38
+hstr1   sta pcolm
+        lda #$a0
+        jmp fillrow
+; hintnf: row X: the name in tbuf at the left, the fact at zs at the right
+; (left out if the name's too long)
+hintnf  lda #LGREY
+        jsr hstrip
+        lda #<tbuf
+        sta dp
+        lda #>tbuf
+        sta dp + 1
+        lda #2
+        ldy #LGREY
+        jsr hprint
+        ldx plen
+        inx
+        inx
+        stx gtx                 ; (the name's end)
+        lda zs
+        sta dp
+        lda zs + 1
+        sta dp + 1
+        ldy #$ff
+-       iny
+        lda (dp), y
+        bne -
+        sty plen
+        lda #38
+        sec
+        sbc plen
+        tay
+        dey
+        cpy gtx
+        bcs *+3
+        rts
+        ldx cfhsty
+        beq +
+        ldx #MGREY              ; (its strip, from a column before it)
+        stx pcl
+        sta gtx
+        sec
+        lda plen
+        adc #1
+        tax
+        tya
+        jsr hstr1
+        lda gtx
++       ldy #MGREY
+        jmp hprint
 clrin   stx prow                ; row X blank, columns 1 to 38
         lda #1
         sta pcolm
@@ -278,38 +444,28 @@ gknext  ldy #0
         jmp gknext
 gkend   rts
 
-; scrlbar: a list's scroll bar, 16 rows of column 39 from row Y on: X lines
-; in all, the first one showing A; as much of it lit as shows. Nothing if
-; they all fit
-SBN     = 16
-scrlbar cpx #SBN + 1
+; scrlbar: a list's scroll bar, gsbn rows (16, unless set) of column 39 from
+; row Y on: X lines in all, the first one showing A; as much of it lit as
+; shows. Nothing if they all fit
+gsbn     !byte 16
+scrlbar cpx gsbn
+        beq gkend
         bcc gkend
         sta gsa
         stx gsn
         sty prow
-        lda #<(SBN * SBN)       ; (256) its length: 16 * 16 / lines, rounded
-        sta num
-        lda #>(SBN * SBN)
-        jsr gsdiv
+        lda gsbn                 ; its length: rows * rows / lines, rounded
+        jsr gsmul
         sta gsl
-        lda gsa                 ; where: the first * 16 / lines, rounded
-        ldy #0
-        sty num + 1
-        ldx #4
--       asl
-        rol num + 1
-        dex
-        bne -
-        sta num
-        lda num + 1
-        jsr gsdiv
+        lda gsa                 ; where: the first * rows / lines, rounded
+        jsr gsmul
         sta gsw
         lda gsa                 ; (at the end: right down)
         clc
-        adc #SBN
+        adc gsbn
         cmp gsn
         bcc +
-        lda #SBN
+        lda gsbn
         sec
         sbc gsl
         sta gsw
@@ -334,19 +490,25 @@ scrlbar cpx #SBN + 1
         inc prow
         ldx gdi
         inx
-        cpx #SBN
+        cpx gsbn
         bne -
         rts
-; gsdiv: (num, A its high byte) / lines, to the nearest
-gsdiv   sta num + 1
-        lda gsn
+; gsmul: A * gsbn / lines, to the nearest
+gsmul   sta gsw
+        lda gsn                 ; (half of them first: rounded)
         lsr
+        sta num
+        lda #0
+        sta num + 1
+        ldx gsbn
+-       lda num
         clc
-        adc num
+        adc gsw
         sta num
         bcc +
         inc num + 1
-+       ldx #0
++       dex
+        bne -
 -       lda num
         sec
         sbc gsn
@@ -373,14 +535,7 @@ gsw     !byte 0
 ;   the title, 0; each button's text, 0; its texts, as gtext's
 gdlg    sta gd
         sty gd + 1
-        ldx #0                  ; dimmed
-        lda #DGREY
--       sta COLRAM, x
-        sta COLRAM + $100, x
-        sta COLRAM + $200, x
-        sta COLRAM + $2e8, x
-        inx
-        bne -
+        jsr gddim
         jsr gdptr               ; (zs)
 -       lda (zs), y
         sta gdr, y
@@ -389,7 +544,20 @@ gdlg    sta gd
         bne -
         tya
         jsr zsadd
-        lda gdr                 ; the frame: 34 wide, from column 3
+        jsr gdbox
+        jsr gdtxt               ; the title
+        jsr gdttl
+        jmp gdlg1
+gddim   ldx #0                  ; the screen dimmed
+        lda #DGREY
+-       sta COLRAM, x
+        sta COLRAM + $100, x
+        sta COLRAM + $200, x
+        sta COLRAM + $2e8, x
+        inx
+        bne -
+        rts
+gdbox   lda gdr                 ; the frame: 34 wide, from column 3
         sta prow
         lda #$70
         ldx #$6e
@@ -416,14 +584,13 @@ gdlg    sta gd
         inc prow
         lda #$6d
         ldx #$7d
-        jsr gdline
-        lda gdr                 ; the title
+        jmp gdline
+gdttl   lda gdr                 ; (the title, at dp)
         sta prow
-        jsr gdtxt
         lda gdk
         ldy #1
-        jsr baritem
-        lda zs                  ; its texts, past the buttons'
+        jmp baritem
+gdlg1   lda zs                  ; its texts, past the buttons'
         sta gdb
         lda zs + 1
         sta gdb + 1
@@ -576,3 +743,188 @@ gdn     !byte 0
 gdb     !word 0
 gdi     !byte 0
 gdw     !byte 0
+
+; gpick: a box to pick one of a list: its title at gpt, what it asks at gpq,
+; the choices' texts at gpo (their addresses), gpn of them; A the one it is
+; now. A = the one picked, or carry set: Cancel. (The caller draws the
+; screen again)
+gpick   sta gpcur
+        sta gpsel
+        jsr gddim
+        lda gpn
+        clc
+        adc #8
+        sta gdh
+        lda #23
+        sec
+        sbc gdh
+        lsr
+        sta gdr
+        lda #WHITE
+        sta gdk
+        jsr gdbox
+        lda gpt
+        sta dp
+        lda gpt + 1
+        sta dp + 1
+        jsr gdttl
+        ldx gdr
+        inx
+        inx
+        stx prow
+        lda #5
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        lda gpq
+        sta dp
+        lda gpq + 1
+        sta dp + 1
+        jsr prints
+        lda #<t_gpok
+        sta gdb
+        lda #>t_gpok
+        sta gdb + 1
+        lda #2
+        sta gdn
+        lda #<t_gph
+        ldy #>t_gph
+        ldx #22
+        jsr hint
+gplist  lda #$ff                ; in the list: no button lit
+        sta gdsel
+gpdraw  jsr gdbut
+gprows  jsr gpall
+gpkeys  jsr GETIN
+        beq gpkeys
+        cmp #$5f
+        beq gpcan
+        cmp #$03
+        beq gpcan
+        ldx gpsel
+        ldy gdsel
+        bpl gpbkey
+        cmp #$91
+        beq gpkup
+        cmp #$11
+        beq gpkdn
+        cmp #$0d
+        bne gpkeys
+        stx gpcur               ; picked: the ball there, OK lit
+gptobut lda #$ff
+        sta gpsel
+        lda #0
+gpbset  sta gdsel
+        jmp gpdraw
+gpkup    dex
+        bmi gpkeys
+        stx gpsel
+        bpl gprows
+gpkdn  inx
+        cpx gpn
+        beq gptobut
+        stx gpsel
+        bne gprows
+gpbkey  cmp #$91                ; on the buttons
+        bne +
+        lda gpcur
+        sta gpsel
+        bpl gplist
++       cmp #$9d
+        bne +
+        lda #0
+        beq gpbset
++       cmp #$1d
+        bne +
+        lda #1
+        bne gpbset
++       cmp #$0d
+        bne gpkeys
+        tya
+        bne gpcan
+        lda gpcur
+        clc
+        rts
+gpcan   sec
+        rts
+gpall   ldx #0                  ; the choices
+-       stx gdi
+        txa
+        sec
+        adc gdr
+        adc #3
+        sta prow
+        lda #5
+        sta pcolm
+        ldx #MGREY
+        ldy #0
+        lda gdi
+        cmp gpsel
+        bne +
+        ldx #CYAN
+        ldy #$80
++       stx pcl
+        sty prev
+        lda #'('
+        ora prev
+        jsr putc
+        ldx gdi
+        lda #32
+        cpx gpcur
+        bne ++
+        lda #$c0                ; (the ball, green; lit: reversed)
+        ldy prev
+        beq +++
+        lda #$5d
+        bne +++
+++      ldy #0
+        beq ++++
++++     ldy prev
+        bne ++++
+        ldy #LGREEN
+        sty pcl
+++++    ora prev
+        jsr putc
+        ldy prev
+        bne +
+        ldy #MGREY
+        sty pcl
++       lda #')'
+        ora prev
+        jsr putc
+        inc pcolm
+        ldx #LGREY
+        lda prev
+        beq +
+        ldx #WHITE
++       stx pcl
+        +rev 0
+        lda gpo
+        sta zs
+        lda gpo + 1
+        sta zs + 1
+        lda gdi
+        asl
+        tay
+        lda (zs), y
+        sta dp
+        iny
+        lda (zs), y
+        sta dp + 1
+        jsr prints
+        ldx gdi
+        inx
+        cpx gpn
+        beq *+5
+        jmp -
+        rts
+gpt     !word 0
+gpq     !word 0
+gpo     !word 0
+gpn     !byte 0
+gpcur   !byte 0
+gpsel   !byte 0
+t_gpok  !raw "OK", 0, "Cancel", 0
+t_gph   !raw "RETURN Picks One.", 0
+
+!source "cfgini.asm"

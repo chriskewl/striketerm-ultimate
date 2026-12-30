@@ -932,17 +932,11 @@ rwc64   cmp #$41                ; the C64's letters, in the case the screen
 rwch9   !byte 0
 
 ; ------------------------------------------------------------------ CONFIG's texts for them (its parts are full), and the editor's
-t_cfbar !raw "Status Bar", 0
-t_cbedit !raw "Edit", 0
-t_cfbst !raw "Bars at Start", 0
 t_cbtop !raw "Top and Bottom", 0
 t_cbsh  !raw "Sides, Horizontal", 0
 t_cbsv  !raw "Sides, Vertical", 0
 t_cbrow !raw "First and Last Row", 0
 t_cghalf !raw "Half", 0
-t_chbar !raw "RETURN: where they go, and the gap.", 0
-t_chbst !raw "Hide: CTRL+F1 shows them in a call.", 0
-t_chsvt !raw "On: on the board's screen too.", 0
 ; the editor's (its part is full)
 t_bd1   !raw "The bars as a call shows them, with:", 0
 t_bd2   !raw "Can you read all of the bars?", 0
@@ -953,18 +947,6 @@ t_bdt1  !raw "In the side borders, read across.", 0
 t_bdt2  !raw "In the side borders, turned.", 0
 t_bdt3  !raw "On the screen. CTRL+F1 hides them.", 0
 t_bdt4  !raw "No bars. C=F1 opens the menu.", 0
-
-; and stu.ini's (the writer's part is full too)
-s_cfgap !raw "bargap=", 0
-s_cfbst !raw "barstart=hide", 0
-s_horiz !raw "horizontal", 0
-s_vert  !raw "vertical", 0
-s_rows  !raw "rows", 0
-s_half  !raw "half", 0
-cwgaplo !byte <s_none, <s_half, <s_full
-cwgaphi !byte >s_none, >s_half, >s_full
-cwbarlo !byte <s_on, <s_horiz, <s_vert, <s_rows, <s_off
-cwbarhi !byte >s_on, >s_horiz, >s_vert, >s_rows, >s_off
 
 ; the Status Bar Editor (baredit.asm): stu.ovl's part 8, past C64 80's code. barcfg:
 ; from CONFIG, and back where it was; sbedit: from the board's screen

@@ -34,8 +34,8 @@ svbmm   !byte 0
 svpal   !byte 0
 
 ; svdlo / svdhi: Saver Delay in seconds (1, 2, 5, 10, 30 minutes)
-svdlo   !byte <60, <120, <300, <600, <1800
-svdhi   !byte >60, >120, >300, >600, >1800
+svdlo   !byte 0, <60, <120, <300, <600, <1800
+svdhi   !byte 0, >60, >120, >300, >600, >1800
 
 ; svframe (the raster interrupt, once a frame)
 svframe lda svon
@@ -75,10 +75,8 @@ svcheck lda online              ; a live call's own screen: never (its
         beq +
         lda cfsvt               ; (but with CONFIG's In Terminal)
         beq svreset
-+       lda cfsav               ; CONFIG: None
-        cmp #3
++       ldx cfdel               ; Config: Off
         beq svnot
-        ldx cfdel
         lda svsec + 1
         cmp svdhi, x
         bcc svnot

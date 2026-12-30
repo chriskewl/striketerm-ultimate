@@ -228,6 +228,10 @@ wlog = $06
         tay
         sta (wlog), y
         }
+        lda cfsav0              ; (0.45's saver=none)
+        bne +
+        sta cfdel
++       jsr cfkeepd             ; (what's saved)
         jsr capply              ; the settings from the file at work
         lda cflist              ; (CONFIG: all the boards, or favorites)
         sta favon
@@ -938,6 +942,7 @@ numtxt  !fill 10, 0
 ; ------------------------------------------------------------------ board list
 ; the list's screen: stu.ovl's part 13 (list.asm); what it hands on here
 boardlist
+        jsr cfdif               ; (settings not saved?)
         lda #13
         jmp ovpart2
 ; bldial: the board the cursor's on called (a call open: hung up first, if
@@ -1094,9 +1099,7 @@ selboard
         ldy #R_CSET
         lda (dp), y
         sta bcset
-        ldy #R_MODEM
-        lda (dp), y
-        !ifdef UPTEST { lda #1 }
+        lda cfcon               ; by modem, or the network (Connect With)
         sta bmodem
         jmp bxtake              ; (its notes and hotkeys: notes.asm)
 
@@ -1411,7 +1414,7 @@ netread
 +
         }
         ldy #240                ; CONFIG's baud rate: no more than allowed
-        lda cfspd
+        lda cfthr
         beq +
         ldy allow
         bne +
@@ -2012,38 +2015,63 @@ ovpart2 pha
 ; 1, $a800: after the modules' list); cfrest puts it back, cfexit too and goes to the board list
 CFKREU  = >($8000 + 9 * (OVLEND - OVL))
 cfkeep  lda cfin
-        bne cfr9
+        beq +
+        rts
++
         inc cfin
-        ldx #$a8
         lda #$90
         jsr cfdma0
-        ldx #CFKREU
-        ldy #0
-        sty REUADR + 2
-        ldy #5
+        ldx #5                  ; the code (bank 0)
+        lda #$91
+        jsr cfdma
+        ldx #10                 ; the words: part 14 (rph's)
+        lda rph
+        sta cfdt + 13
         lda #$91
         bne cfdma
+; cfgsv: the settings written, and Config again (cfmsg: how it went)
+cfgsv   lda ok_uci
+        sec
+        beq +
+        inc wsset
+        jsr wrsave
++       lda #1
+        adc #0
+        sta cfmsg
+        jmp config
 cfexit  jsr cfrest
         jmp boardlist
 cfrest  lda cfin
         beq cfr9
         dec cfin
-        ldx #$a8
         lda #$91
-cfdma0  ldy #1
-        sty REUADR + 2
-        dey
-cfdma   stx REUADR + 1
-        sty REUADR
-        ldx #0
-        stx REUC64
-        stx REULEN
-        stx REUCTL
-        ldx #>CFMODS
-        stx REUC64 + 1
-        ldx #8
-        stx REULEN + 1
+cfdma0  pha                     ; the board screen's keep and the ANSI font's
+        ldx #0                  ; first 7 pages, to the REU or back (A)
+        jsr cfdma
+        ldx #15
+        pla
+cfdma   pha
+        ldy #0
+-       lda cfdt, x
+        sta REUC64 + 1, y       ; (the C64's page, the REU's 0 and page, its
+        inx                     ; bank; then how many pages)
+        iny
+        cpy #4
+        bne -
+        lda cfdt, x
+        sta REULEN + 1
+        lda #0
+        sta REUC64
+        sta REULEN
+        sta REUCTL
+        pla
         sta REUCMD
+        rts
+cfdt    !byte >CFMODS, 0, $a8, 1, 8
+        !byte >CFMODS, 5, CFKREU, 0, 8
+        !byte >CFTXT, 5, >(OVLEND - OVL), 1, 7 ; (5: its first bytes)
+        !byte >CFTXT, 0, $a1, 1, 7
+CFTXT   = $7800
 cfr9    rts
 cfin    !byte 0
 address lda #4                  ; (F5: any address: the writer's part of
@@ -2081,7 +2109,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 14                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 15                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page, the call (dial),
@@ -2278,7 +2306,13 @@ qsave   lda #<d_qsave
         cmp #1
         beq qgo
         bcs qstay
-        inc wsset               ; (the settings file)
+        lda mdunsv              ; (the modules' too)
+        beq +
+        jsr cfkeep
+        jsr CFMODS
+        lda #1
+        jsr CFMODS + 18
++       inc wsset               ; (the settings file)
         jsr wrsave
         jmp qgo
 qnocall lda cfdirty

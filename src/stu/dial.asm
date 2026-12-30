@@ -38,7 +38,12 @@ dial    lda #$ff
         jmp dmodem
 
 ; ------------------------------------------------------------------ the network
-dnet    +put 9, 2, LGREY, bhost
+dnet    lda #0                  ; (Baud Rate slows it down, unless it's the
+        ldx cfcon               ; modem's)
+        bne +
+        lda cfspd
++       sta cfthr
+        +put 9, 2, LGREY, bhost
         lda pcolm
         clc
         adc plen
@@ -117,13 +122,9 @@ dgood   lda #1
         jmp terminal
 
 ; ------------------------------------------------------------------ the modem
-dmodem  ldx cfmodem
-        bne +
-        +put 12, 2, YELLOW, t_nomdm
-        +put 13, 2, LGREY, t_nomdm2
-        jmp waitlist
-+       cpx #3
-        bne +
+dmodem  ldx cfcon
+        cpx #3
+        bcc +
         lda #12                 ; (the user port: usrmodem.asm)
         jmp swap
 +       lda #$09                ; (as they are for an ACIA)
@@ -159,7 +160,7 @@ dmodem  ldx cfmodem
         sta mnh
         lda #$20                ; (no carrier yet: the NMI's status)
         sta mst
-        ldx cfmbaud
+        ldx cfspd
         lda dbaud, x
         ldy #3
         sta (zd), y
@@ -194,7 +195,12 @@ dmgo    lda #<t_math            ; a call it's still on (a hang-up it didn't
 -       cmp $a2
         bne -
         jsr upzi
-        lda bhost               ; (address AT: no call, just the modem, for
+        lda upzg                ; (nothing at all to ATI)
+        bne +
+        bit mon
+        bvs +
+        jsr dfall
++       lda bhost               ; (address AT: no call, just the modem, for
         cmp #'a'                ; its own commands)
         beq +
         cmp #'A'
@@ -399,6 +405,23 @@ dfail   lda dp
 +       jmp waitlist
 dnomo   !byte 0
 
+; dfall: the modem doesn't answer at all: the call by the network, if Config's
+; Network Fallback says so (it doesn't come back then)
+dfall   lda cffall
+        and ok_uci
+        beq +
+        lda bhost + 2           ; (not for the modem's own commands)
+        bne ++
++       rts
+++      pla
+        pla
+        jsr moff
+        lda #0
+        sta bmodem
+        sta dnomo
+        +put 11, 2, YELLOW, t_usenet
+        jmp dnet
+
 ; dputs: mputs, a normal user port modem's with a moment after each
 ; character for its echo
 dputs   sta zs
@@ -424,6 +447,7 @@ swapgo  lda #$ff
         lda UPV + 10
         sta dnomo
         beq +
+        jsr dfall               ; (it isn't there: by the network?)
         lda #<t_noans
         sta dp
         lda #>t_noans
@@ -498,7 +522,8 @@ upz1    lda $a2
         ldy #>t_upf0
         jsr dputs
         jmp mquiet
-+       jsr mrget
++       inc upzg
+        jsr mrget
         inc mrp
         jsr rtson
         ldx #3                  ; its last four letters
@@ -534,6 +559,7 @@ upwf    !byte 0                 ; not 0: it's a WiModem: AT*T0, its own telnet
                                 ; off (Chris's black one had it on: only half
                                 ; of it, as the Zimodem's, and files failed)
 t_upt0  !raw "AT*T0", 13, 0
+upzg    !byte 0                 ; not 0: it said something
 upzf    !byte 0                 ; not 0: it's a Zimodem
 upzw    !fill 4, 0
 t_upzi  !raw "C64NZimoWiMo"
@@ -575,7 +601,7 @@ dbaselo !byte $00, $80          ; $DE00, $DF80
 dbasehi !byte $de, $df
 ; its speeds (the control register: the internal clock, 8 bits, one stop;
 ; a SwiftLink's crystal runs twice the 6551's usual)
-dbaud   !byte $1f, $1e, $1c, $18 ; 38400, 19200, 9600, 2400
+dbaud   !byte $1f, $1f, $1e, $1c, $18, $17, $15 ; auto (38400), 38400 ... 300
 dt0     !byte 0
 dtl     !byte 0
 dlen    !byte 0
@@ -587,9 +613,8 @@ t_connt !raw "Connecting", 0
 t_calling !raw "Calling", 0
 t_nouci !raw "No command interface on this machine.", 0
 t_failed !raw "Could not connect:", 0
-t_nomdm !raw "No modem is set up.", 0
-t_nomdm2 !raw "CONFIG, Modem, Interface: which one.", 0
 t_noans !raw "No answer from the modem.", 0
 t_noan2 !raw "Its speed: 2400 at most (UP9600: 9600).", 0
+t_usenet !raw "No modem there. Using Network.", 0
 t_dstop !raw "RUN/STOP stops dialing.", 0
 t_atdt  !raw "ATDT"

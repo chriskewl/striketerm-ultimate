@@ -1,6 +1,6 @@
 ; StrikeTerm Ultimate - the date and time (the Ultimate's real-time
 ; clock) and the network, for the bar on StrikeTerm's own screens:
-; "IP 192.168.1.20" (or "No network" in red) on the left, "Sun Dec 13,
+; "IP 192.168.1.20" (or "No network" in red) on the left, "Sun 12-13-2026,
 ; 7:53 PM" on the right. Asked once a second while a screen waits for keys
 ; (GETIN), not on the board's screen; the bar is drawn again only when
 ; what it says changes
@@ -43,7 +43,8 @@ clkpoll lda interm
         sta clkok
         jmp clknet
 
-; "SUN 2026/12/13 19:53:22" -> "Sun Dec 13, 7:53 PM" in ctxt
+; "SUN 2026/12/13 19:53:22" -> "Sun 12-13-2026, 7:53 PM" in ctxt (Config:
+; Date Style, Time Style)
 clkparse
         lda RXBUF               ; the day: Sun
         sta ctnew
@@ -55,31 +56,24 @@ clkparse
         sta ctnew + 2
         lda #' '
         sta ctnew + 3
-        ldx #9                  ; the month: Dec
-        jsr clk2
-        sec
-        sbc #1
-        sta ctmp                ; (* 3)
-        asl
-        adc ctmp
-        tax
-        lda t_months, x
-        sta ctnew + 4
-        lda t_months + 1, x
-        sta ctnew + 5
-        lda t_months + 2, x
-        sta ctnew + 6
-        lda #' '
-        sta ctnew + 7
-        ldy #8                  ; the day of the month: 13 (no leading 0)
-        lda RXBUF + 12
-        cmp #'0'
+        ldx #0                  ; the date: 12-30-2026, or 2026-12-30
+        lda cfdat
         beq +
-        sta ctnew, y
+        ldx #10
++       ldy #4
+-       stx ctmp
+        lda clkds, x
+        tax
+        lda RXBUF, x
+        cpx #20                 ; (its -)
+        bne +
+        lda #'-'
++       sta ctnew, y
+        ldx ctmp
+        inx
         iny
-+       lda RXBUF + 13
-        sta ctnew, y
-        iny
+        cpy #14
+        bne -
         lda #','
         sta ctnew, y
         iny
@@ -87,6 +81,17 @@ clkparse
         sta ctnew, y
         iny
         sty ctmp
+        lda cftim               ; 24 hour: as it comes
+        beq +
+        ldx #0
+-       lda RXBUF + 15, x
+        sta ctnew, y
+        iny
+        inx
+        cpx #5
+        bne -
+        beq clkend
++
         ldx #15                 ; the hour, 12 to a half day
         jsr clk2
         ldx #'A'
@@ -128,7 +133,7 @@ clkparse
         lda #'M'
         sta ctnew, y
         iny
-        lda #0
+clkend  lda #0
         sta ctnew, y
         lda #1
         sta clkok
@@ -195,9 +200,10 @@ nip     !byte 0
 ctmp    !byte 0
 ctmp2   !byte 0
 campm   !byte 0
-ctxt    !fill 24, 0
-ctnew   !fill 24, 0
-t_months !raw "JanFebMarAprMayJunJulAugSepOctNovDec"
+ctxt    !fill 26, 0
+ctnew   !fill 26, 0
+clkds   !byte 9, 10, 20, 12, 13, 20, 4, 5, 6, 7 ; the Ultimate's "WED 2026/12/30 2..."
+        !byte 4, 5, 6, 7, 20, 9, 10, 20, 12, 13
         !if NOCHECK = 1 {
 t_fakeclk !raw "SUN 2026/12/13 19:53:22"
         }

@@ -8,22 +8,21 @@
 ; (stmapi.asm's S_TEXT ...) are here too.
 ; by Chris Kewl
 
-MDNAME  = 3                     ; (cfgpage.asm's CFNAME)
-MDVAL   = 17                    ; (its CFV2)
-MDCFG   = 22                    ; the Config button
+!source "cfgsyms.asm"           ; (some of the hints are with Config's words)
 MDTAB   = CFMODS + $700         ; the list (modboot's MODTAB: 5 x 32, the
 MDHDR   = MDTAB + $a0           ; count at $f0); a module's first 72 bytes
                                 ; in the room between
 
         jmp mdinit              ; MD_INIT: the list in; A its count, X / Y
                                 ; the field and top to show (after a page)
-        jmp mdrow               ; MD_ROW: module X's row at screen row A,
-                                ; Y: 1 the cursor's on it, 3 on its button
+        jmp mdname              ; MD_NAME: module X's name in tbuf (A not 0:
+                                ; and " Settings")
         jmp mdtog               ; MD_TOG: module X On <-> Off
         jmp mdhas               ; MD_HAS: Z clear if module X has a page
-        jmp mdrun               ; MD_RUN: module X's page (A the field, X
+        jmp mdrun               ; MD_RUN: module X's page (A the field, Y
                                 ; the top, to come back to); doesn't return
-        jmp mdtip               ; MD_TIP: module X's tooltip (Y: 1 its button)
+        jmp mdget               ; MD_GET: A = module X On (1) or not, Y not 0
+                                ; if that's changed since it was saved
         jmp mdsave              ; MD_SAVE: the list kept (A 1: modules.ini
                                 ; too, if something changed)
         ; the services (S_TEXT ... at CFMODS + $15: stmapi.asm)
@@ -32,8 +31,7 @@ MDHDR   = MDTAB + $a0           ; count at $f0); a module's first 72 bytes
         jmp msclear
         jmp mstip
         jmp msrev
-        jmp mdhelp              ; MD_HELP: setting X's tooltip (Y: csav,
-                                ; the saver's style: a line each)
+        jmp mdhelp              ; MD_HELP: field X's hint
         ; MD_BACK: CONFIG comes back at field A, top Y (the Status Bar Editor)
         sta mdfld
         sty mdtop
@@ -58,7 +56,6 @@ mdinit  lda mdback
         sta REUADR
         sta REULEN
         sta REUCTL
-        sta mddirty
         lda #>MODTAB
         sta REUADR + 1
         lda #MODBANK
@@ -67,121 +64,71 @@ mdinit  lda mdback
         sta REULEN + 1
         lda #$91
         sta REUCMD
-        lda MDTAB + $f0
+        lda MDTAB + $f6         ; (the first time: On or Off as it's saved)
+        cmp #$5a
+        beq +
+        jsr mdkeep
++       lda MDTAB + $f0
         ldx #0
         ldy #0
         rts
-
-; mdrow: module X's row at screen row A (Y: 1 the cursor's on it, 3 on its
-; button): the name (a cyan bar to the value, when on it), On / Off (<On>
-; reversed pink, when on it), the Config button (reversed grey, pink when
-; on it)
-mdrow   stx mdi
-        sta prow
-        sty mdst
-        lda #MDNAME - 1         ; (the row's old text away)
-        sta pcolm
-        lda #32
-        ldx #39 - MDNAME + 1
-        jsr fillrow
-        jsr mdhdr               ; its name: at 7 in its header
-        lda dp
-        clc
-        adc #7
-        sta dp
-        lda mdst
-        beq +
-        lda #MDNAME             ; the one on: the cyan bar to the value
-        sta pcolm
-        lda #CYAN
-        sta pcl
-        lda #$a0
-        ldx #MDVAL - 1 - MDNAME
-        jsr fillrow
-        lda #$80
-        sta prev
-        jmp ++
-+       lda #LGREY
-        sta pcl
-++      lda #MDNAME
-        sta pcolm
-        jsr mdname
-        lda #0
-        sta prev
-        jsr mdent               ; On / Off
+; mdkeep: On or Off now is what's saved ($f1-$f5; $f6 $5a: they're there;
+; $f7 a module's own settings changed)
+mdkeep  ldx #0
+        stx mdunsv
+        stx MDTAB + $f7
+        lda #$5a
+        sta MDTAB + $f6
+-       stx mdi
+        jsr mdent
         ldy #M_ON
         lda (zs), y
-        tax
-        lda mdonlo, x
-        sta dp
-        lda mdonhi, x
-        sta dp + 1
-        lda #WHITE
-        sta pcl
-        lda #MDVAL
-        sta pcolm
-        lda mdst
-        cmp #1
-        bne +
-        lda #MDVAL - 1          ; on the value: <value>, reversed pink
-        sta pcolm
-        jsr mdsel
-        jmp ++
-+       jsr prints
-++      jsr mdhas1              ; the Config button
-        beq +
-        lda #MDCFG
-        sta pcolm
-        lda #<t_mdcfg
-        sta dp
-        lda #>t_mdcfg
-        sta dp + 1
-        ldx #MGREY
-        lda mdst
-        cmp #3
-        bne ++
-        ldx #LRED
-++      stx pcl
-        lda #$80
-        sta prev
-        jsr prints
-        lda #0
-        sta prev
-+       rts
-; mdsel: <the text at dp>, reversed pink, at prow / pcolm
-mdsel   lda #LRED
-        sta pcl
-        lda #$80
-        sta prev
-        lda #'<'
-        jsr asc2scr
-        ora #$80
-        jsr putc
-        jsr prints
-        lda pcolm
-        clc
-        adc plen
-        sta pcolm
-        lda #'>'
-        jsr asc2scr
-        ora #$80
-        jsr putc
-        lda #0
-        sta prev
+        ldx mdi
+        sta MDTAB + $f1, x
+        inx
+        cpx MDTAB + $f0
+        bcc -
         rts
-; mdname: the header's name at dp (16 at most) at prow / pcolm
-mdname  ldy #0
+
+; mdname: module X's name (16 at most) in tbuf; A not 0: " Settings" after
+mdname  sta mdst
+        stx mdi
+        jsr mdhdr
+        ldy #7
+        ldx #0
 -       lda (dp), y
         beq +
-        sty mdt
-        jsr asc2scr
-        ora prev
-        jsr putc
-        ldy mdt
+        sta tbuf, x
         iny
-        cpy #16
+        inx
+        cpx #16
         bne -
-+       rts
++       lda mdst
+        beq +
+        cpx #9                  ; (room for it: 17 columns)
+        bcs +
+        ldy #0
+-       lda t_mdset, y
+        sta tbuf, x
+        beq ++
+        iny
+        inx
+        bne -
++       lda #0
+        sta tbuf, x
+++      rts
+
+; mdget: A = module X On, Y not 0 if that's changed
+mdget   stx mdi
+        jsr mdent
+        ldy #M_ON
+        lda (zs), y
+        pha
+        ldx mdi
+        eor MDTAB + $f1, x
+        tay
+        pla
+        rts
 
 ; mdtog: module X On <-> Off
 mdtog   stx mdi
@@ -190,9 +137,20 @@ mdtog   stx mdi
         lda (zs), y
         eor #1
         sta (zs), y
-        lda #1
-        sta mddirty
-        rts
+; mdunsav: anything changed since it was saved: mdunsv
+mdunsav lda MDTAB + $f7
+        sta mdunsv
+        ldx MDTAB + $f0
+        dex
+        bmi +
+-       jsr mdget
+        ldx mdi
+        tya
+        ora mdunsv
+        sta mdunsv
+        dex
+        bpl -
++       rts
 
 ; mdhas: Z clear if module X has a page image (mdhas1: module mdi)
 mdhas   stx mdi
@@ -201,25 +159,6 @@ mdhas1  jsr mdhdr
         lda (dp), y
         and #2
         rts
-
-; mdtip: module X's line (at 23 in its header) as the tooltip; Y 1: its
-; button's
-mdtip   stx mdi
-        sty mdst
-        jsr mdhdr
-        lda dp
-        clc
-        adc #23
-        sta $fb
-        lda dp + 1
-        sta $fc
-        lda mdst
-        beq +
-        lda #<t_mdown
-        sta $fb
-        lda #>t_mdown
-        sta $fc
-+       jmp mstip
 
 ; mdrun: module X's own page: its page image to STMPAGE (OVL: CONFIG's part
 ; goes), its settings to STMSET, run; its settings back, CONFIG again,
@@ -278,11 +217,12 @@ mdrun   sta mdfld
         beq +
         sta (zs), y
         lda #1
-        sta mddirty
+        sta MDTAB + $f7
 +       iny
         inx
         cpx #8
         bne -
+        jsr mdunsav
         lda #1
         sta mdback
         jmp config              ; (CONFIG's part back, where it was)
@@ -327,8 +267,15 @@ mdhdr   jsr mdent
 ; mdsave: the list back to the REU (it holds for this session), and, if
 ; something changed, modules/modules.ini: a line a module, name=on or
 ; name=off, then its 8 settings (,n each). Carry set if it couldn't be
-mdsave  sta mdfile               ; (A: 1 the file too, 0 the REU only)
-        lda #<MDTAB             ; (to the REU)
+mdsave  and mdunsv               ; (A: 1 the file too, 0 the REU only)
+        beq mdstash
+        jsr mdwrite
+        bcc +
+        jsr mdstash
+        sec
+        rts
++       jsr mdkeep
+mdstash lda #<MDTAB             ; (to the REU)
         sta REUC64
         lda #>MDTAB
         sta REUC64 + 1
@@ -344,12 +291,9 @@ mdsave  sta mdfile               ; (A: 1 the file too, 0 the REU only)
         sta REULEN + 1
         lda #$90
         sta REUCMD
-        lda mddirty
-        and mdfile
-        bne +
         clc
         rts
-+       jsr cdhome
+mdwrite jsr cdhome
         bcs mdsfail
         lda #<s_mdmods
         sta zs
@@ -388,8 +332,6 @@ mdsave  sta mdfile               ; (A: 1 the file too, 0 the REU only)
         inc mdi
         bne -
 +       jsr fclose
-        lda #0
-        sta mddirty
         jsr cdhome
         clc
         rts
@@ -488,72 +430,52 @@ msclear lda #2
         cmp #21
         bne -
         rts
-mstip   lda #21                 ; row 21, reversed medium grey (CONFIG's)
-        sta prow
-        lda #1
-        sta pcolm
-        lda #MGREY
-        sta pcl
-        lda #$a0
-        ldx #38
-        jsr fillrow
-        ldx #21
-        ldy #2
-        lda #MGREY
-        jmp msrev
+mstip   lda $fb                 ; (a hint, as Config's)
+        ldy $fc
+        ldx #22
+        jmp hint
 
-; mdhelp: CONFIG's setting X's tooltip (Y: the saver's style, for its own
-; line)
-mdhelp  lda chelplo, x
-        sta $fb
-        lda chelphi, x
-        sta $fc
-        cpx #CF_SAV             ; the saver: a line for each choice
+; mdhelp: field X's hint
+mdhelp  cpx #CF_SPD             ; (the network has no modem line)
         bne +
-        lda chsvlo, y
-        sta $fb
-        lda chsvhi, y
-        sta $fc
-+       jmp mstip
-chelplo !byte <t_chcur, <t_chbar, <t_chbst, <t_chspd, <t_chview, <t_chpal, <t_chmdm, <t_chmsp, <t_chmfl, <t_chnoc, <t_chaft, <t_chauto, <t_chlist, <t_chsav, <t_chdel, <t_chsvt
-chelphi !byte >t_chcur, >t_chbar, >t_chbst, >t_chspd, >t_chview, >t_chpal, >t_chmdm, >t_chmsp, >t_chmfl, >t_chnoc, >t_chaft, >t_chauto, >t_chlist, >t_chsav, >t_chdel, >t_chsvt
-t_chcur !raw "The terminal's cursor.", 0
-t_chview !raw "Ultimate: the turbo at full speed.", 0
-t_chpal !raw "PC: ANSI's 16 exact, via the palette.", 0
-t_chspd !raw "Slower: art plays as on a modem.", 0
-t_chlist !raw "The list shown at start.", 0
-t_chsav !raw "Rainbow 64 when no call is on.", 0
-t_chstu !raw "The STU logo when no call is on.", 0
-t_chclk !raw "The time and date, from the clock.", 0
-chsvlo  !byte <t_chstu, <t_chsav, <t_chclk, <t_chnone
-chsvhi  !byte >t_chstu, >t_chsav, >t_chclk, >t_chnone
-t_chnone !raw "No screen saver.", 0
-t_chdel !raw "How long idle before it starts.", 0
-t_chaft !raw "After a good transfer: the board.", 0
-t_chauto !raw "Starts Zmodem, Kermit, Multi-Punter.", 0
-t_chmdm !raw "As in the Ultimate's menu.", 0
-t_chmsp !raw "A real ACIA's speed: usually 38400.", 0
-t_chmfl !raw "RTS/CTS lets the modem wait.", 0
-t_chnoc !raw "Hides the modem's NO CARRIER.", 0
-
+        lda cfcon
+        bne +
+        ldx #CFN + 2
++       lda chelplo, x
+        ldy chelphi, x
+        ldx #22
+        jmp hint
+t_ch9  !raw "Off: CTRL F1 brings the bars in.", 0
+t_ch10  !raw "Standard runs at 1 MHz.", 0
+t_ch11  !raw "The PC's 16 colors, or the C64's.", 0
+t_ch12  !raw "What shows after a transfer.", 0
+t_ch13  !raw "Starts when the board does.", 0
+t_ch14  !raw "The list STU opens on.", 0
+t_ch15  !raw "1 shows details, 2 more boards.", 0
+t_ch16  !raw "Ask before * removes a favorite.", 0
+t_ch17  !raw "Where hints like this one go.", 0
+t_ch18  !raw "Inverted puts this line on a strip.", 0
+t_ch19  !raw "Shows them on the top line.", 0
+t_ch20  !raw "What shows when nobody types.", 0
+t_ch21  !raw "Left and right: Off, 1 to 30 Min.", 0
+t_ch22  !raw "Also during a call.", 0
+t_ch23  !raw "RETURN opens the list.", 0
+t_ch24  !raw "From the next start.", 0
+t_ch25  !raw "The module's own settings.", 0
+t_ch26  !raw "Simulates a modem's line draw speed.", 0
+chelplo !byte <t_ch0, <t_ch1, <t_ch2, <t_ch3, <t_ch4, <t_ch5, <t_ch6, <t_ch7, <t_ch8, <t_ch9, <t_ch10, <t_ch11, <t_ch12, <t_ch13, <t_ch14, <t_ch15, <t_ch16, <t_ch17, <t_ch18, <t_ch19, <t_ch20, <t_ch21, <t_ch22, <t_ch23, <t_ch23, <t_ch24, <t_ch25, <t_ch26
+chelphi !byte >t_ch0, >t_ch1, >t_ch2, >t_ch3, >t_ch4, >t_ch5, >t_ch6, >t_ch7, >t_ch8, >t_ch9, >t_ch10, >t_ch11, >t_ch12, >t_ch13, >t_ch14, >t_ch15, >t_ch16, >t_ch17, >t_ch18, >t_ch19, >t_ch20, >t_ch21, >t_ch22, >t_ch23, >t_ch23, >t_ch24, >t_ch25, >t_ch26
 mdi     !byte 0
 mdst    !byte 0
 mdt     !byte 0
 mdd     !byte 0
 mdnf    !byte 0
-mddirty !byte 0                 ; 1: modules.ini to be written
 mdback  !byte 0                 ; 1: back from a module's page
-mdfile  !byte 0
 mdfld   !byte 0
 mdtop   !byte 0
-mdonlo  !byte <t_mdoff, <t_mdon
-mdonhi  !byte >t_mdoff, >t_mdon
 mdwlo   !byte <s_mdoff, <s_mdon
 mdwhi   !byte >s_mdoff, >s_mdon
-t_mdon  !raw "On", 0
-t_mdoff !raw "Off", 0
-t_mdcfg !raw " Config ", 0
-t_mdown !raw "Its own settings.", 0
+t_mdset !raw " Settings", 0
 s_mdmods !raw "modules", 0
 s_mdini !raw "modules.ini", 0
 s_mdon  !raw "=on", 0

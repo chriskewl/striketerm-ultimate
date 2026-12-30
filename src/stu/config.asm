@@ -1,77 +1,83 @@
 ; StrikeTerm Ultimate - CONFIG (F7 on the board list)
 ; by Chris Kewl
 ;
-; Settings for every board, kept in stu.ini as a [config]
-; section:
-;   cursor=off | steady | blink     the terminal's cursor (off: the default)
-;   view=ultimate | standard        the turbo at its top speed (64 MHz on a
-;                                   C64U, 48 on a U64 Elite), or 1 MHz
-;   statusbar=on | horizontal | vertical | rows | off   where the bars are:
-;                                   the top and bottom borders, the side
-;                                   ones (read across, or turned), or the
-;                                   screen's first and last rows
-;   bargap=none | half | full       how far border bars are from the text
-;   barstart=show | hide            the bars, as a call starts (CTRL + F1
-;                                   after that)
-;   speed=full | 38400 ... 300      how fast a board's text is shown, so art
-;                                   drawn for a modem plays as it did
-;   colors=pc | c64                 ANSI boards in the PC's 16 colors (the
-;                                   palette: Ultimate 64 family, C64U) or
-;                                   the C64's
-;   list=all | favorites            the board list StrikeTerm starts on
-;   saver=stu | rainbow64 | clock | none    the screen saver
-;   delay=1 | 2 | 5 | 10 | 30       minutes idle before it starts
-;   terminalsaver=on                on a live call's own screen too
-;   after=board | results          after a good transfer: back to the
-;                                   board, or the results page
-;   modem=off | de00 | df80 | up9600   the modem's ACIA (6551): the Ultimate's
-;                                   modem emulation, a SwiftLink or Turbo232;
-;                                   or a UP9600 on the user port
-;   portspeed=38400 ... 2400         the ACIA's speed (a real one's)
-;   flowcontrol=rtscts | none        RTS/CTS: the modem waits when STU's full
-;   nocarrier=hide | show            the modem's NO CARRIER at a call's end
-; All default to 0, which is how 0.3 ran, but the delay: 5 minutes.
+; Settings for every board, kept in stu.ini as a [config] section: its
+; words are in cfgini.asm
 
-CFN     = 16                    ; fields
-CF_BAR  = 1                     ; (the Status Bar Editor: a page, no value)
-CF_SPD  = 3                     ; (the speeds: CRSR right goes up)
-CF_MBAUD = 7
-CF_VIEW = 4                     ; (the Ultimate's: grey without its turbo,
-CF_PAL  = 5                     ; its palette)
-CF_SAV  = 13                    ; the saver, its delay (the delay grey and
-CF_DEL  = 14                    ; skipped with no saver)
-CF_SVT  = 15                    ; the saver on a live call's own screen (so too)
-CFROW0  = 2                     ; (cfgpage's cfrow: 2, 4 ... 20; tooltip 21)
-CFVAL   = 15                    ; values from column 15
+CFN     = 25                    ; Config's settings, in the order it lists them
+CF_CON  = 0
+CF_SPD  = 1
+CF_FALL = 4
+CF_MSET = 5                     ; (a page and a button: nothing kept)
+CF_MTST = 6
+CF_BAR  = 8
+CF_LAST = 12
+CF_HPOS = 17
+CF_HSTY = 18
+CF_TOP  = 19
+CF_SAV  = 20
+CF_DEL  = 21
 
-cfbar   !byte 0                 ; 0 top and bottom, 1 the sides (across), 2
-                                ; (turned), 3 first and last rows, 4 off
-cfgap   !byte 1                 ; Border Gap: 0 none, 1 half, 2 full (these
-                                ; two: the editor's; below, CONFIG's list)
-cfcur   !byte 0                 ; 0 off, 1 steady, 2 blinking
-        !byte 0                 ; (Status Bar: the editor)
-cfbst   !byte 0                 ; the bars as a call starts: 0 shown, 1 not
-cfspd   !byte 0                 ; 0 full, 1-6 38400 19200 9600 2400 1200 300
-cfview  !byte 0                 ; 0 C64U, 1 standard
-cfpal   !byte 0                 ; 0 the PC's colors, 1 the C64's
 !ifdef UPTEST { UPDEF = 3 } else { UPDEF = 0 }
-cfmodem !byte UPDEF               ; 0 no modem, 1 an ACIA at $DE00, 2 at $DF80,
-                                ; 3 a UP9600
-cfmbaud !byte 0                 ; its speed: 0 38400, 1 19200, 2 9600, 3 2400
-cfmflow !byte 0                 ; its flow control: 0 RTS/CTS, 1 none
-cfmnoc  !byte 0                 ; its NO CARRIER: 0 hidden, 1 shown
-cfaft   !byte 0                 ; 0 back to the board, 1 the results
-cfauto  !byte 0                 ; 0 on: Zmodem/Kermit/Multi-Punter start alone
-cflist  !byte 0                 ; 0 all the boards at start, 1 favorites
-cfsav   !byte 0                 ; 0 Logo, 1 Rainbow 64, 2 Clock, 3 none
-cfdel   !byte 2                 ; 1, 2, 5, 10, 30 minutes
-cfsvt   !byte 0                 ; 1: on a live call's own screen too
 !ifndef UPCOLS { UPCOLS = 0 }
-cfcols  !byte UPCOLS                 ; List Columns: 0 one, 1 two
+cfset
+cfcon   !byte UPDEF             ; Connect With: 0 the network, 1 a SwiftLink at
+                                ; $DE00, 2 at $DF80, 3 a UP9600, 4 a Zimodem,
+                                ; 5 a normal modem (3-5: the user port)
+cfspd   !byte 0                 ; Baud Rate: 0 auto, 1-6 38400 19200 9600 2400
+                                ; 1200 300 (the network: how fast it's shown)
+cfmflow !byte 0                 ; Flow Control: 0 RTS/CTS, 1 none
+cfmnoc  !byte 0                 ; Show NO CARRIER: 1 shown
+cffall  !byte 1                 ; Network Fallback: 1 on
+        !byte 0                 ; (Modem Setup)
+        !byte 0                 ; (Test Modem)
+cfcur   !byte 0                 ; Cursor: 0 off, 1 steady, 2 blinking
+cfbar   !byte 0                 ; Status Bar: 0 top and bottom, 1 the sides
+                                ; (across), 2 (turned), 3 first and last rows,
+                                ; 4 off
+cfbst   !byte 0                 ; Bars at Start: 0 shown, 1 not
+cfview  !byte 0                 ; View: 0 the turbo, 1 standard
+cfpal   !byte 0                 ; ANSI Colors: 0 the PC's, 1 the C64's
+cfaft   !byte 0                 ; When Done: 0 back to the board, 1 the results
+cfauto  !byte 0                 ; Auto-Start: 0 on
+cflist  !byte 0                 ; Start List: 0 all, 1 favorites
+cfcols  !byte UPCOLS            ; List Columns: 0 one, 1 two
 cfaskr  !byte 0                 ; Ask to Remove: 0 asks, 1 not
-cfdirty !byte 0                 ; 1: settings in use (CONFIG's F8) not saved
+cfhpos  !byte 0                 ; Hint Position: 0 centered, 1 left
+cfhsty  !byte 0                 ; Hint Style: 0 plain, 1 inverted
+cftop   !byte 0                 ; CPU and REU: 1 on the top line
+cfsav   !byte 0                 ; Screensaver: 0 Logo, 1 Rainbow 64, 2 Clock
+cfdel   !byte 2                 ; Delay: 0 off, 1 2 5 10 30 minutes
+cfsvt   !byte 0                 ; In Terminal: 1 on a call's own screen too
+cftim   !byte 0                 ; Time Style: 0 12 hour, 1 24 hour
+cfdat   !byte 0                 ; Date Style: 0 12-16-1978, 1 1978-12-16
+cfgap   !byte 1                 ; Border Gap: 0 none, 1 half, 2 full (the
+                                ; Status Bar Editor's)
+cfsnap  !fill CFN + 1, 0        ; (all of them as they're saved)
+cfthr   !byte 0                 ; (cfspd, when it's STU that slows a call down)
+cfdirty !byte 0                 ; 1: settings changed, not saved
+mdunsv  !byte 0                 ; 1: modules' too
+cfmsg   !byte 0                 ; Config back from saving: 1 saved, 2 not
 wsset   !byte 0                 ; 1: the next save (inisave) is the settings
                                 ; file (resident: overlays share OVL)
+
+; cfkeepd: the settings are the ones saved; cfdif: cfdirty, by what's
+; changed since. A lost
+cfkeepd ldx #CFN
+-       lda cfset, x
+        sta cfsnap, x
+        dex
+        bpl -
+cfdif   ldx #CFN
+        ldy mdunsv
+-       lda cfset, x
+        cmp cfsnap, x
+        beq +
+        ldy #1
++       dex
+        bpl -
+        sty cfdirty
+        rts
 
 ; capply: the settings put to work
 capply  jsr palmap               ; (ANSI's colors: palette.asm)
@@ -79,6 +85,12 @@ capply  jsr palmap               ; (ANSI's colors: palette.asm)
         inc idirty              ; (the info line shows the baud rate)
         lda cfcur
         sta curon
+        lda cfcon               ; (a modem's line has its own speed)
+        bne +
+        lda cfspd
+        !byte $2c
++       lda #0
+        sta cfthr
         lda ok_turbo            ; the view: only with a turbo to turn
         beq ++
         lda cfview
@@ -100,7 +112,7 @@ capply  jsr palmap               ; (ANSI's colors: palette.asm)
 ; throt (the raster interrupt, once a frame): the baud rate's bytes for this
 ; frame added to allow (8.8, capped by ratecap: netread asks the Ultimate for
 ; no more than that, so the rest waits in its socket buffer, nothing lost)
-throt   ldx cfspd
+throt   ldx cfthr
         beq thrret
         lda $02a6               ; PAL (1) or NTSC (0): 50 or 60 frames
         bne +
@@ -113,7 +125,7 @@ throt   ldx cfspd
         sta allowf
         lda allow
         adc ratehi, x
-        ldy cfspd               ; saved up while idle: a couple of frames
+        ldy cfthr               ; saved up while idle: a couple of frames
         bcs +                   ; worth at most, so text after a pause
         cmp ratecap, y          ; doesn't come in a burst
         bcc ++
@@ -132,7 +144,7 @@ ratehi  !byte 0, $4c, $26, $13, $04, $02, $00, 0
         !byte 0, $40, $20, $10, $04, $02, $00, 0
 
 ; netsub (netread): what came in taken off the allowance
-netsub  lda cfspd
+netsub  lda cfthr
         beq +
         sei
         lda allow
@@ -161,15 +173,31 @@ ablink  lda curon
 +       rts
 bphase  !byte 0
 
-; cfkey (iniline, in [config]): key=value, X at the key in lbuf
-cfkey   lda lbuf, x
-        jsr lower
-        sta ckey1
-        lda lbuf + 1, x
-        jsr lower
-        sta ckey2
+; cfkey (iniline, in [config]): key=value, X at the key in lbuf: into cfset,
+; by the table (cfitab)
+cfkey   stx cfkx
+        lda #<cfitab
+        sta zs
+        lda #>cfitab
+        sta zs + 1
+cfk1    ldy #0
+        lda (zs), y
+        bmi cfkret              ; (a key it doesn't know: left out)
+        sta cfko
+        jsr cfkzs
+        ldx cfkx
+        jsr cfkw
+        bcc cfkgot
+-       ldy #0                  ; not this one: past its values
+        lda (zs), y
+        beq +
+        jsr cfkw
+        jmp -
++       jsr cfkzs
+        jmp cfk1
+cfkgot
 -       lda lbuf, x             ; to the value: past the =, and spaces
-        beq cfret
+        beq cfkret
         inx
         cmp #'='
         bne -
@@ -178,233 +206,62 @@ cfkey   lda lbuf, x
         bne +
         inx
         bne -
-+       lda lbuf, x
-        jsr lower
-        sta cval1
-        lda lbuf + 1, x
-        jsr lower
-        sta cval2
-        lda ckey1
-        cmp #'a'                ; after: board / results
-        bne +
-        lda ckey2               ; (autostart: on / off)
-        cmp #'u'
-        bne cfaftk
-        ldy #0
-        lda cval2
-        cmp #'f'
-        bne ++
-        iny
-++      sty cfauto
-        rts
-cfaftk  ldy #0
-        lda cval1
-        cmp #'r'
-        bne ++
-        iny
-++      sty cfaft
-        rts
-+       cmp #'c'                ; cursor: off / steady / blink
-        bne +
-        lda ckey2               ; (colors: pc / c64)
-        cmp #'o'
-        bne cfcurs
-        ldy #0
-        lda cval1
-        cmp #'c'
-        bne ++
-        iny
-++      sty cfpal
-        rts
-cfcurs
-        ldy #0
-        lda cval1
-        cmp #'s'
-        bne ++
-        ldy #1
-++      cmp #'b'
-        bne ++
-        ldy #2
-++      sty cfcur
-cfret   rts
-+       cmp #'l'                ; list: all / favorites
-        bne +
-        ldy #0
-        lda cval1
-        cmp #'f'
-        bne ++
-        iny
-++      sty cflist
-        rts
-+       cmp #'m'                ; modem: off / de00 / df80
-        bne +
-        ldy #0
-        lda cval1
-        cmp #'u'
-        bne *+4
-        ldy #3
-        cmp #'d'
-        bne ++
-        iny
-        lda cval2
-        cmp #'e'
-        beq ++
-        iny
-++      sty cfmodem
-        rts
-+       cmp #'f'                ; flowcontrol: rtscts / none
-        bne +
-        jmp cfflow              ; (stu.asm's: nocarrier too)
-+       cmp #'b'                ; bargap, barstart
-        bne +
-        jmp cfbars
-+       cmp #'t'                ; terminalsaver: off / on
-        bne +
-        ldy #0
-        lda cval2
-        cmp #'n'
-        bne ++
-        iny
-++      sty cfsvt
-        rts
-+       cmp #'n'                ; nocarrier: hide / show
-        bne +
-        jmp cfnoc
-+       cmp #'p'                ; portspeed: 38400 / 19200 / 9600 / 2400
-        bne +
-        ldy #3
--       lda cval1
-        cmp cpsp, y
-        beq ++
-        dey
++       stx cfkx
+        lda #0
+        sta cfkv
+-       ldy #0
+        lda (zs), y             ; (a value it doesn't know: left as it was)
+        beq cfkret
+        ldx cfkx
+        jsr cfkw
+        bcc +
+        inc cfkv
         bne -
-++      sty cfmbaud             ; (anything else: 38400)
-        rts
-cpsp    !raw "3192"
-+       cmp #'v'                ; view: c64u / standard
-        bne +
-        ldy #0
-        lda cval1
-        cmp #'s'
-        bne ++
-        iny
-++      sty cfview
-        rts
-+       cmp #'d'                ; delay: 1 2 5 10 30 (minutes)
-        bne +
-        ldy #4
--       lda cval1
-        cmp cdel1, y
-        bne ++
-        lda cval2
-        cmp cdel2, y
-        beq +++
-++      dey
-        bpl -
-        ldy #2                  ; (anything else: 5)
-+++     sty cfdel
-        rts
-+       cmp #'s'                ; speed / statusbar / saver
-        beq *+5
-        jmp cfret
-        lda ckey2
-        cmp #'a'
-        bne +
-        ldy #0                  ; saver: stu / rainbow64 / clock / none
-        lda cval1
-        cmp #'r'
-        bne ++
-        ldy #1
-++      cmp #'c'
-        bne ++
-        ldy #2
-++      cmp #'n'
-        bne ++
-        ldy #3
-++      sty cfsav
-        rts
-+       cmp #'p'
-        bne cfsbar
-        ldy #6                  ; speed: by its first two letters
--       lda cval1
-        cmp cspd1, y
-        bne +
-        lda cval2
-        cmp cspd2, y
++       ldx cfko
+        lda cfkv
+        sta cfset, x
+        cpx #CF_SAV             ; (0.45's saver=none)
+        bne cfkret
+        cmp #3
+        bne cfkret
+        lda #0
+        sta cfsav
+        sta cfsav0
+cfkret  rts
+; cfkw: the word at zs against lbuf + X (any case): carry clear if it's that
+; word, X past it. zs past it either way
+cfkw    ldy #0
+        sty cfkm
+-       lda (zs), y
+        beq +
+        lda lbuf, x
+        jsr lower
+        cmp (zs), y
         beq ++
-+       dey
+        inc cfkm
+++      inx
+        iny
         bne -
-++      sty cfspd               ; (anything else: full)
-        rts
-cfsbar  ldy #B_OFF              ; by a letter: On, Horizontal, Vertical,
--       lda cbarc, y            ; Rows, oFf
-        cmp cval1
++       lda lbuf, x             ; (and no more of it)
+        cmp #'='
         beq +
-        cmp cval2
-        beq +
-        dey
-        bpl -
-        iny                     ; (anything else: on)
-+       sty cfbar
+        cmp #'0'
+        bcc +
+        inc cfkm
++       jsr cfkzy
+        lda cfkm
+        cmp #1
         rts
-ckey1   !byte 0
-ckey2   !byte 0
-cval1   !byte 0
-cval2   !byte 0
-
-cspd1   !raw "f319213"          ; speed= in the ini: its first two letters
-cspd2   !raw "u896420"          ; (full 38400 19200 9600 2400 1200 300)
-cwcurlo !byte <s_off, <s_steady, <s_blink
-cwcurhi !byte >s_off, >s_steady, >s_blink
-cwviewlo !byte <s_c64u, <s_std
-cwviewhi !byte >s_c64u, >s_std
-cbarc   !raw "nhvrf"            ; statusbar= in the ini
-cwspdlo !byte <s_full, <t_s384, <t_s192, <t_s96, <t_s24, <t_s12, <t_s3
-cwspdhi !byte >s_full, >t_s384, >t_s192, >t_s96, >t_s24, >t_s12, >t_s3
-
-s_cfpal !raw "colors=", 0
-s_cpc   !raw "pc", 0
-s_cc64  !raw "c64", 0
-t_s384  !raw "38400", 0
-t_s192  !raw "19200", 0
-t_s96   !raw "9600", 0
-t_s24   !raw "2400", 0
-t_s12   !raw "1200", 0
-t_s3    !raw "300", 0
-s_cflist !raw "list=", 0
-s_cfsav !raw "saver=", 0
-s_stu   !raw "stu", 0
-svinilo !byte <s_stu, <s_rb64, <s_clock, <s_none
-svinihi !byte >s_stu, >s_rb64, >s_clock, >s_none
-s_clock !raw "clock", 0
-s_rb64  !raw "rainbow64", 0
-s_none  !raw "none", 0
-s_cfdel !raw "delay=", 0
-s_d1    !raw "1", 0
-s_d2    !raw "2", 0
-s_d5    !raw "5", 0
-s_d10   !raw "10", 0
-s_d30   !raw "30", 0
-cwdello !byte <s_d1, <s_d2, <s_d5, <s_d10, <s_d30
-cwdelhi !byte >s_d1, >s_d2, >s_d5, >s_d10, >s_d30
-cdel1   !raw "12513"            ; delay= in the ini: its first two characters
-cdel2   !byte 0, 0, 0, '0', '0'
-s_all   !raw "all", 0
-s_cfaft !raw "after=", 0
-s_cfauto !raw "autostart=", 0
-s_aboard !raw "board", 0
-s_results !raw "results", 0
-s_favs  !raw "favorites", 0
-
-s_cfsec !raw $0a, "[config]", $0a, 0
-s_cfcur !raw "cursor=", 0
-s_cfview !raw "view=", 0
-s_cfbar !raw "statusbar=", 0
-s_cfspd !raw "speed=", 0
-s_full  !raw "full", 0
-s_off   !raw "off", 0
-s_on    !raw "on", 0
-s_steady !raw "steady", 0
-s_blink !raw "blink", 0
-s_c64u  !raw "ultimate", 0
-s_std   !raw "standard", 0
+cfkzs   ldy #0
+cfkzy   tya                     ; zs past Y more and one
+        sec
+        adc zs
+        sta zs
+        bcc +
+        inc zs + 1
++       rts
+cfkx    !byte 0
+cfko    !byte 0
+cfkv    !byte 0
+cfkm    !byte 0
+cfsav0  !byte 1                 ; 0: saver=none was there: its delay is Off
