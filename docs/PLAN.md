@@ -537,7 +537,13 @@ dist/boardlist.ini. Joe (wordbbs) said yes on issue 1, Dec 28.
 Standard v1.0 (mailbox/shared/gui-standard: STANDARD.md, ck.fnt, GUI Demo).
 Mockups first (tools/guimock.py, docs/mockups/gui-*.png), then building.
 Start-up screen approved Dec 29 (docs/LOGO.md). Board list to v1.2:
-tools/guimock3.py, docs/mockups/gui-board-list.png (sent Dec 29, not approved).
+tools/guimock3.py, docs/mockups/gui-board-list.png, approved Dec 29: hearts and names as in GUI
+Demo, one column with details (the default) or two (CONFIG's List Columns);
+F1 Dial, F3 Quick, during a call F3 Term ("Terminal" doesn't fit) and
+"Online: <board>" in yellow on the status bar.
+CONFIG to v1.2: tools/guimock4.py, docs/mockups/gui-config.png (sent Dec 29,
+not approved). New in it, from the standard: Ask to Remove, Hint Position,
+Hint Style, Time and Date Style, Sounds, Sound Volume; Delay 2 minutes (was 5).
 The GUI Standard is about to change (Chris, Dec 29): the top line's speed and
 REU (64 MHz, REU 16MB) are off by default, with a Config setting to turn them
 on. Its name and place: from the standard when it's updated.

@@ -12,8 +12,8 @@ def hint(s,name,fact):            # name from column 2, fact ending in column 37
 def frame(s,left,right,call=0,cpu='64 MHz',reu='16MB'):
     s.top('Board List')
     s.put(0,1,cpu.ljust(6) if FACTS else ' '*6,DG); s.put(0,32,(reu if FACTS else '').rjust(7),DG)
-    s.bar(22,[('l',left,LBLU),('r',right,LBLU)])
-    k=[[(1,'F1','Dial',1),(11,'F3','Online' if call else 'Quick',1),(21,'F5','Config',1),(31,'F7','Help',1)],
+    s.bar(22,[('l',left,YEL if call else LBLU),('r',right,LBLU)])
+    k=[[(1,'F1','Dial',1),(11,'F3','Term' if call else 'Quick',1),(21,'F5','Config',1),(31,'F7','Help',1)],
        [(1,'F2','Edit',1),(11,'F4','Favs',1),(21,'F6','About',1),(31,'F8','Quit',1)]]
     s.keys(k)
 # GUI Demo v1.2's list: names from column 1, the heart in the blank column before
