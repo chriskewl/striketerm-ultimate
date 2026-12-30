@@ -30,11 +30,18 @@ def about1():                          # laid out as SIDAmp's (Chris, Dec 30)
     for r,t,k in ((3,'StrikeTerm',WHT),(4,'Ultimate',YEL),(5,'A Terminal for the C64',LBLU),(6,'by Chris Kewl',LG),(7,'Build 104',DG),(8,'2027-01-09 21:40',DG),(10,'Free Software:',DG),(11,LIC,LG),(15,'Info and Updates:',LG),(16,'chriskewl.com',CYN)): s.put(r,X,t,k)
     s.put(4,X+9,'v0.5',LG); s.put(18,2,'Scan with Your',DG); s.put(19,3,'Phone Camera',DG)
     pagebar(s,1,4,'F6'); im=s.img(); qr(im,'https://chriskewl.com',S.X+8,S.Y+24); return im
-def family():
-    s=newpage('About: The StrikeTerm Family'); r=3
-    for a,y,b,c,k in (('Novaterm','1989-2001','Nick Rossi (and Errol Smith)','The C64 terminal to beat',WHT),('Striketerm 2013 and 2014','2012-2014','Alwyz','A streamlined Novaterm 9.6c',WHT),('StrikeTerm Ultimate','2026','Chris Kewl','New code, for every C64',YEL)):
-        s.put(r,3,a,k); s.put(r,37-len(y),y,MG); s.put(r+1,3,b,LG); s.put(r+2,3,c,MG); r+=4
-        if k==WHT: s.put(r-1,4,DN,LBLU); r+=1
+F=bytearray(F)                         # STU's copy of ck.fnt: round corners in four of the media icons' places (STU has no use for those)
+RC4=(0x6c,0x7b,0x7c,0x7e)
+for v,g in zip(RC4,('000000070f1c1818','000000e0f0381818','18181c0f07000000','181838f0e0000000')): F[v*8:v*8+8]=bytes.fromhex(g)
+def family():                          # 0.45's page, its words and its round boxes (Chris, Dec 30)
+    s=newpage('About: The StrikeTerm Family')
+    def rbox(r,k):
+        for c in range(2,38): s.cell(r,c,0x40,k); s.cell(r+4,c,0x40,k)
+        for y in (1,2,3): s.cell(r+y,1,0x5d,k); s.cell(r+y,38,0x5d,k)
+        for (y,c),v in zip(((r,1),(r,38),(r+4,1),(r+4,38)),RC4): s.cell(y,c,v,k)
+    for r,k,a,ak,y,b,bk,c,ck in ((3,MG,'Novaterm',WHT,'1989-2001','Nick Rossi (and Errol Smith)',LG,'The C64 terminal to beat',DG),(10,MG,'Striketerm 2013 & 2014',WHT,'2012-2014','Alwyz',LG,'A streamlined Novaterm 9.6c',DG),(17,LG,'StrikeTerm Ultimate',YEL,'2026','Chris Kewl',YEL,'New code for the C64 Ultimate',LG)):
+        rbox(r,k); s.put(r+1,3,a,ak); s.put(r+1,37-len(y),y,MG); s.put(r+2,3,b,bk); s.put(r+3,3,c,ck)
+    for r in (8,9,15,16): s.cell(r,20,0x5d,MG)
     return pagebar(s,2,4,'F6').img()
 def people(title,L_,n,last=None):
     s=newpage('About: '+title); r=3
