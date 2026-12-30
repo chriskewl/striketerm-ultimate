@@ -81,7 +81,7 @@ def choice(s,title,q,opts,cur,hl):     # GUI Demo's listdlg(), pick one
     s.put(r0+h-3,6,'OK'.center(13),LG,True); s.put(r0+h-3,21,'Cancel'.center(13),LG,True)
     s.put(22,2,' '*36,MG); s.put(22,12,'RETURN Picks One.',MG); return s
 def put(n,v): i=[i for i,q in enumerate(R) if q and q[2]==n][0]; R[i]=R[i][:3]+(v,)+R[i][4:]
-NETHINT='Slower: art plays as on a modem.'
+NETHINT="Simulates a modem's line draw speed."
 def setcon(v):
     global CON
     CON=v; put('Connect With',v)
