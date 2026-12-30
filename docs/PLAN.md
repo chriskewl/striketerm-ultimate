@@ -570,7 +570,10 @@ Download names (Chris, Dec 29, WORD BBS): a SID (ride.sid) was saved as
 ride.prg. gwatch (watch.asm) only knows .prg, .seq and .usr names on the
 screen, so it took another one shown before. To do in 0.5: .sid and the other
 usual types too, kept in the name (ride.sid.prg); and what starts with PSID or
-RSID is a .sid, whatever the screen said.
+RSID is a .sid, whatever the screen said. The same for archer64.d81
+(saved as download.prg): .d64, .d71, .d81 too. That one was 14,208 bytes, a
+program, no disk image: a .d81 has 819,200 (.d64 174,848), so a disk's name on
+a file that starts as a program ($01 $08) should stay a .prg.
 Chris, Dec 29: finish the testing before building the new screens.
 Session page to v1.2: tools/guimock7.py, docs/mockups/gui-session.png (sent Dec
 29, not approved): F1 Term, F3 Xfer, F2 List, F4 Hang Up; Capture a checkbox,
