@@ -192,8 +192,6 @@ aslow   lda #<t_a1
         cmp #$03
         beq +
         cmp #$8b
-        beq +
-        cmp #$0d
         bne -
 +       jmp adraw
 
@@ -362,19 +360,18 @@ aqlo    !byte <gt_q1, <gt_q2, <gt_q3, <gt_q4, <gt_q5
 aqhi    !byte >gt_q1, >gt_q2, >gt_q3, >gt_q4, >gt_q5
 gt_q1   !raw 19, 17, LRED, "Please hang up", 0
         !raw 20, 17, LRED, "and try again.", 0, $ff
-gt_q2   !raw 18, 17, LRED, "Modem: *LINE NOISE*", 0
-        !raw 19, 17, LRED, "*CRACKLE* NO CARRIER", 0
+gt_q2   !raw 19, 17, LRED, "*CRACKLE* NO CARRIER", 0
         !raw 20, 17, LRED, "Me: MOM!", 0, $ff
-gt_q3   !raw 18, 17, LRED, "Baud? Where we're", 0
-        !raw 19, 17, LRED, "going we don't need", 0
-        !raw 20, 17, LRED, "baud!", 0, $ff
+gt_q3   !raw 19, 17, LRED, "Where we're going, we", 0
+        !raw 20, 17, LRED, "don't need baud!", 0, $ff
 gt_q4   !raw 19, 17, LRED, "Get off the phone!", 0
         !raw 20, 17, LRED, "I'm downloading!", 0, $ff
 gt_q5   !raw 19, 17, LRED, "99% done", 0
         !raw 20, 17, LRED, "Then the phone rang.", 0, $ff
 
 ; the pages' words: row, column, color, text, 0
-gt_ab1  !raw 3, 17, WHITE, "StrikeTerm", 0
+gt_ab1  !raw 3, 17, WHITE, "Strike", 0
+        !raw 3, 23, LRED, "Term", 0
         !raw 4, 17, YELLOW, "Ultimate", 0
         !raw 4, 26, LGREY
         +vertextl

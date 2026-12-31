@@ -42,6 +42,7 @@ LGREEN  = 13
 DGREY   = 11
 LBLUE   = 14
 RED     = 2
+LRED    = 10
 
         * = $0801
         !byte $0b, $08, $0a, $00, $9e, $32, $30, $36, $31, $00, $00, $00
@@ -109,7 +110,11 @@ go      cld
         ldx #WHITE              ; the words beside it
         jsr say
         !byte 0, 9
-        !raw "STRIKETERM", 0
+        !raw "STRIKE", 0
+        ldx #LRED
+        jsr say
+        !byte 0, 15
+        !raw "TERM", 0
         ldx #YELLOW
         jsr say
         !byte 0, 20

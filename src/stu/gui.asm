@@ -196,7 +196,9 @@ t_mhz   !raw " MHz", 0
 t_kb    !raw "KB", 0
 t_mb    !raw "MB", 0
 gt_head !byte 0, 8, WHITE
-t_name1 !raw "StrikeTerm", 0
+t_name1 !raw "Strike", 0
+        !byte 0, 14, LRED
+        !raw "Term", 0
         !byte 0, 19, YELLOW
 t_name2 !raw "Ultimate", 0
         !byte 0, 28, WHITE
