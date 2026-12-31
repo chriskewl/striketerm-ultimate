@@ -855,3 +855,12 @@ Dec 30, late evening (toward 0.5):
   .OBJ, as in the mockup, with the release packages.
 - ANSI at 1 MHz about 1.6 times faster; ANSI colors scroll with their rows (v0.45 has that bug: say so in 0.5's notes).
 - To look into: the top line garbled after a modem transfer at 57600; bars flashing a little at 9600.
+
+0.5's release notes get a "Testers Wanted" part (Chris, Dec 30), just before Known
+Issues or at the end; strike what has been tested by then:
+- a real SwiftLink or Turbo232 cartridge (only the Ultimate's own was tried)
+- a C64 with a real REU and no Ultimate
+- an NTSC C64 or C128 in C64 mode, 1 MHz
+- WiFi modems other than a Zimodem, and any at 57600
+- uploads to real boards: Zmodem, Kermit, Multi-Punter, Xmodem
+Ask for: the machine, the cartridge or modem and its speed, the build line, what happened.
