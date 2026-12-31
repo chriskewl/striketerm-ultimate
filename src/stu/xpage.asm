@@ -142,14 +142,12 @@ tstep   ldx tfld
         jmp tredo
 ++      jmp tkeys
 tsetd   jsr tdset
-; tredo: the fields again, their rows cleared first
-tredo   ldx #3
--       stx tskx
+; tredo: the fields again (row 11: only a download's)
+tredo   lda xdir
+        beq +
+        ldx #11
         jsr clrin
-        ldx tskx
-        inx
-        cpx #13
-        bne -
++
         jsr tall
         jmp tkeys
 
@@ -276,7 +274,8 @@ tfield  lda tfx                 ; its row: 3, 5, 7, 9, 11 (Save To left out:
         sbc #1
 +       asl
         adc #3
-        sta prow
+        tax
+        jsr shclr               ; (the next row's, or the hint, shows it)
         lda #3
         sta pcolm
         lda #0
@@ -474,9 +473,10 @@ tedit   lda #9                  ; (its row)
         ldy #>t_hname
         ldx #22
         jsr hint
-        lda #9
-        sta prow
-tedraw  lda #TFV + 1
+tedraw  ldx #9
+        stx prow
+        jsr shbeg
+        lda #TFV + 1
         sta pcolm
         lda #32
         ldx #22
@@ -498,6 +498,7 @@ tedraw  lda #TFV + 1
         sta pcl
         lda #$a0
         jsr putc
+        jsr shend
 -       jsr GETIN
         beq -
         cmp #$0d

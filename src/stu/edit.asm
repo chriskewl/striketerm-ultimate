@@ -521,7 +521,9 @@ eaddn   stx zd                  ; the number Y
         jmp eadd
 
 ; efield: field A drawn
-efield  sta efx
+efield  jsr efld1
+        jmp shend
+efld1   sta efx
         cmp #NFIELDS - 1
         bne +
         ldx enew
@@ -530,7 +532,7 @@ efield  sta efx
 +       tax
         lda erow, x
         tax
-        jsr clrin
+        jsr shclr
         ldy #0
         ldx efx
         cpx efld

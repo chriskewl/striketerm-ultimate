@@ -130,9 +130,7 @@ cgo     lda cfld
         sta cfld
         cpy ctop                ; (Y: the top to show it with)
         beq +
-        sty ctop
-        jsr cfall
-        jmp ++
+        jsr cfscr
 +       lda clast
         sta cfx
         jsr cfield
@@ -540,54 +538,17 @@ cmsg    sty dp
         rts
 
 ; cfall: the whole list, and its scroll bar
-cfall   lda #CWTOP
--       tax
-        jsr clrin
-        lda prow
+cfall   lda ctop
+        ldy #CWIN
+; cfrng: Y rows of the list from A on, and the scroll bar
+cfrng   sty cfrn
+-       pha
+        jsr cfrw
+        pla
         clc
         adc #1
-        cmp #CWTOP + CWIN
+        dec cfrn
         bne -
-        ldx #0                  ; the groups' names
--       stx cgx
-        lda cgrow, x
-        jsr cvis
-        bcs +
-        lda #1
-        sta pcolm
-        lda #WHITE
-        sta pcl
-        ldx cgx
-        lda cgnlo, x
-        sta dp
-        lda cgnhi, x
-        sta dp + 1
-        jsr prints
-+       ldx cgx
-        inx
-        cpx #CGN
-        bne -
-        lda cnmod
-        bne +
-        lda #CMROW
-        jsr cvis
-        bcs +
-        lda #CFNAME
-        sta pcolm
-        lda #DGREY
-        sta pcl
-        lda #<t_cnomod
-        sta dp
-        lda #>t_cnomod
-        sta dp + 1
-        jsr prints
-+       lda #0                  ; the settings
-        sta cfx
--       jsr cfield
-        inc cfx
-        lda cfx
-        cmp cfend
-        bcc -
         lda #CWIN
         sta gsbn
         lda ctop
@@ -597,6 +558,106 @@ cfall   lda #CWTOP
         lda #16
         sta gsbn
         rts
+; cfrw: row A of the list (on the screen): a setting, a group's name, blank
+cfrw    sta cfrwn
+        ldx #0
+-       jsr cfrowx
+        cmp cfrwn
+        beq cfrwf
+        inx
+        cpx cfend
+        bcc -
+        lda cfrwn
+        jsr cvis
+        ldx prow
+        jsr shclr
+        ldx #CGN - 1
+-       lda cgrow, x
+        cmp cfrwn
+        beq +
+        dex
+        bpl -
+        lda cnmod
+        bne ++
+        lda cfrwn
+        cmp #CMROW
+        bne ++
+        lda #<t_cnomod
+        sta dp
+        lda #>t_cnomod
+        sta dp + 1
+        lda #CFNAME
+        ldy #DGREY
+        bne +++
++       lda cgnlo, x
+        sta dp
+        lda cgnhi, x
+        sta dp + 1
+        lda #1
+        ldy #WHITE
++++     sta pcolm
+        sty pcl
+        jsr prints
+++      jmp shend
+cfrwf   stx cfx
+        jmp cfield
+; cfscr: the list with row Y at its top: what still shows is moved, the rest
+; drawn (at 1 MHz drawing it all takes a while)
+cfscr   lda cfx                 ; (the field to go to, kept)
+        pha
+        tya
+        ldx ctop
+        stx cfot
+        sta ctop
+        sec
+        sbc cfot
+        bcc cfsup
+        sta cfsd                ; on by so many
+        cmp #CWIN
+        bcs cfsal
+        adc #CWTOP
+        tax
+        ldy #CWTOP
+-       jsr shmov
+        iny
+        inx
+        cpx #CWTOP + CWIN
+        bne -
+        lda ctop                ; the new ones, at the end
+        clc
+        adc #CWIN
+        sec
+        sbc cfsd
+        ldy cfsd
+        jsr cfrng
+        jmp cfsx
+cfsup   eor #$ff                ; back by so many
+        adc #1
+        sta cfsd
+        cmp #CWIN
+        bcs cfsal
+        ldy #CWTOP + CWIN - 1
+        tya
+        sec
+        sbc cfsd
+        tax
+-       jsr shmov
+        dey
+        dex
+        cpx #CWTOP
+        bcs -
+        lda ctop
+        ldy cfsd
+        jsr cfrng
+        jmp cfsx
+cfsal   jsr cfall
+cfsx    pla
+        sta cfx
+        rts
+cfrn    !byte 0
+cfrwn   !byte 0
+cfot    !byte 0
+cfsd    !byte 0
 ; cvis: row A of the list on the screen? carry clear, prow set
 cvis    sec
         sbc ctop
@@ -611,13 +672,15 @@ cvis    sec
 ++      rts
 
 ; cfield: field cfx's line, if it shows
-cfield  ldx cfx
+cfield  jsr cfld1
+        jmp shend
+cfld1   ldx cfx
         jsr cfrowx
         jsr cvis
         bcc *+5
         jmp ++
         ldx prow
-        jsr clrin
+        jsr shclr
         ldy #0                  ; csel: 0, or $80 with the cursor on it
         ldx cfx
         cpx cfld

@@ -1010,8 +1010,7 @@ barcfg  jsr baredit
         lda #4                  ; (Help, then here again)
         jmp helpa
 +       jmp config
-sbedit  lda #$0b                ; black while switching
-        sta $d011
+sbedit  jsr dark                ; black while switching
         jsr savet
 sbed1   jsr baredit
         beq +

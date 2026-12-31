@@ -851,7 +851,10 @@ cls                             ; (blank before the font changes)
         bne +
         jsr sbuild
 +       jsr palc64              ; (the C64's colors back)
-        lda #0
+        lda vbmm                ; (from ANSI's picture: between two frames)
+        beq +
+        jsr vbwait
++       lda #0
         sta bandcol
         sta vbmm                ; (text mode: the status bar keeps it)
         lda $dd00               ; VIC bank 3, text (from ANSI's bitmap)
@@ -871,6 +874,18 @@ cls                             ; (blank before the font changes)
         sta $d020
         sta $d021
         rts
+
+; vbwait: till the frame's interrupts are done, above the picture
+vbwait  lda $a2
+-       cmp $a2
+        beq -
+        rts
+; dark: the screen off while it changes (ANSI's: cls does it, when savet is)
+dark    lda amode
+        bne +
+        lda #$0b
+        sta $d011
++       rts
 
 ; box: rounded frame, top prow, left pcolm, bw wide, bh high, color pcl
 box     jsr fcorner
@@ -1746,9 +1761,9 @@ savet   lda tsaved
 +       inc tsaved
         jsr rwhide              ; the bars off its rows
         jsr ahide               ; the cursor off the board's screen
-        lda amode               ; ANSI: its screen stays in bank 2
-        beq +
-        rts
+        lda amode               ; ANSI: its screen stays in bank 2. A blank
+        beq +                   ; one of StrikeTerm's now: a part to OVL is
+        jmp cls                 ; over the bottom bar's sprites there (1 MHz)
 +
         lda #1                  ; cursor off, and its character put back
         sta $cc
@@ -1803,8 +1818,16 @@ savet   lda tsaved
 ; first, then everything, then show it, so no one sees the change)
 restt   lda amode
         beq +
+        lda #$ff                ; (OVL is its sprites again: drawn first)
+        sta ovcur
+        sta sdf2
+        lda #1
+        sta interm
+        jsr sbuild
         lda #0
+        sta sdf2
         sta tsaved
+        jsr vbwait
         jsr ascreen
         jmp ashow
 +       lda #$0b                ; screen off while it changes
@@ -1876,8 +1899,7 @@ termxfer
 +       lda #0                  ; (no transfer here: no Auto-Start)
         sta xauto
         jmp tloop
-++      lda #$0b                ; black while switching
-        sta $d011
+++      jsr dark                ; black while switching
         jsr savet
         lda #$1b
         sta $d011
@@ -1888,8 +1910,7 @@ termxfer
         jmp backterm            ; (Back too: from where it came)
 
 ; ------------------------------------------------------------------ session page (C= F1)
-session lda #$0b                ; black while switching (SIDAmp's way)
-        sta $d011
+session jsr dark                ; black while switching (SIDAmp's way)
         lda haveterm
         beq +
         jsr savet

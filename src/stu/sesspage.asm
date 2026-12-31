@@ -544,7 +544,9 @@ spnote  +put 13, 3, LGREY, t_spnotes
 +       rts
 
 ; spfield: number X of what can be picked, lit if it's the one
-spfield stx spx
+spfield jsr spfl1
+        jmp shend
+spfl1   stx spx
         lda #LGREY              ; its label's color
         ldy spok, x
         bne +
@@ -555,6 +557,7 @@ spfield stx spx
 +       sta pcl
         lda sprow, x
         sta prow
+        jsr spshb
         lda #3
         sta pcolm
         cpx #1
@@ -680,6 +683,11 @@ spf1    lda #SPV                ; [Save Whole Call]
         sta dp + 1
         jsr prints
         +rev 0
+        rts
+
+spshb   tax
+        jsr shbeg
+        ldx spx
         rts
 
 sphint  ldx spfld

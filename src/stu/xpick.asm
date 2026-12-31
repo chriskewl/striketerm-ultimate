@@ -411,12 +411,14 @@ krows   lda kcur
         bne -
         rts
 ; krowof: entry A on its row (blank if there's none)
-krowof  sta kent0
+krowof  jsr krow1
+        jmp shend
+krow1   sta kent0
         and #KROWS - 1
         clc
         adc #5
         tax
-        jsr clrin
+        jsr shclr
         lda kent0
         cmp kn
         bcc +

@@ -393,6 +393,7 @@ hinf1   lda #LGREY
         lda gtx
 +       ldy #MGREY
         jmp hprint
+shclr   jsr shbeg               ; (row X blank, out of sight)
 clrin   stx prow                ; row X blank, columns 1 to 38
         lda #1
         sta pcolm
@@ -761,6 +762,8 @@ gdbut   lda gdb
         sec
         sbc #3
         sta prow
+        tax
+        jsr shbeg
         ldx #0
 gdb1    stx gdi
         lda #LGREY
@@ -800,8 +803,9 @@ gdb1    stx gdi
         ldx gdi
         inx
         cpx gdn
-        bne gdb1
-        rts
+        beq *+5
+        jmp gdb1
+        jmp shend
 gdwid   !byte 14, 13, 9
 gdcol   !byte 13, 0, 0, 0
         !byte 6, 21, 0, 0

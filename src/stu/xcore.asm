@@ -590,7 +590,10 @@ ptick   lda xcanc
         rts
 pnums   lda $a2
         sta plast
-        jsr ctick
+        lda idirty              ; (the top bar's time goes on)
+        beq +
+        jsr ibuild
++       jsr ctick
         lda #8                  ; "41,984 of 65,536 bytes"
         sta prow
         lda #3

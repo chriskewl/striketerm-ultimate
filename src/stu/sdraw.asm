@@ -15,6 +15,8 @@ sdraw   lda sbg2                ; (the interrupt paints the bar this color)
         ldx #0
         lda cview
         bne sdrset
+        lda sdf2                ; (about to go back to it: restt)
+        bne sdrs2
         lda interm              ; bank 2 in use (ANSI's screen)?
         beq +
         lda vbmm
@@ -22,7 +24,7 @@ sdraw   lda sbg2                ; (the interrupt paints the bar this color)
         lda ovcur
         cmp #$ff
         bne sdrset
-        ldx #2
+sdrs2   ldx #2
         !byte $2c
 +       ldx #1
 sdrset  stx sdsep
@@ -40,6 +42,7 @@ sdrset  stx sdsep
         stx sdsep
         rts
 sdsep   !byte 0
+sdf2    !byte 0
 sdrawi  lda #IROW * 3           ; the info line: rows 10-20 from sbuf 0-10
         ldx #11
         ldy #0
