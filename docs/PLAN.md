@@ -895,3 +895,4 @@ He runs wadamesh on it already (Dec 31): try STU's socket to its port 5000 when 
   the frame ANSI's picture comes or goes (Chris's video: a dotted line, the keys on each other in white).
 - Main memory: $72ac of $72f0. Config's words: 1726 of 1728.
 - Config, Saving: Load Backup (rstset.asm, part 0): the folder's stu.ini over the defaults, to Flash, asked first (Chris's idea, Dec 31). The Standard hasn't got it: tell SIDAmp. One backup for all of his C64s stays (his choice).
+- Backup: on hold (Chris, Dec 31): SIDAmp has a better idea; wait for its mail, then change STU's saving and Load Backup to it.
