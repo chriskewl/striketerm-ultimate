@@ -878,3 +878,4 @@ https://github.com/swannman/meshcore64 (MIT, C with cc65): a C64 chat program fo
 contacts, a message turns green when it's delivered, reconnects by itself. For STU: the same module as IRC's (a chat
 page, its line on the top bar, a part that listens during a BBS call) with another protocol under it; needs a second
 connection beside the board's (the Ultimate's network has them; a lone modem doesn't). Our own code; credit him.
+Chris has a few radios with WiFi (Dec 31): with MeshCore's WiFi companion firmware the C64U can reach one straight (port 5000?), no bridge box. To check: which radios, and two sockets at once.
