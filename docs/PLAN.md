@@ -749,7 +749,7 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    Restart hangs up and starts stu.prg again; Quit hangs up and resets.
    RUN/STOP + RESTORE used to leave STU for garbage: nothing happens now.
    To try it: POKE:<rwscan's address>:00 in keys.txt (build/stu.lbl).
-   Not tried: Bar Editor, Modem Setup, File Picker; Restart with a real modem
+   Not tried: Scrollback, Bar Editor, Modem Setup, File Picker; Restart with a real modem
    (in the emulator +++ATH goes out).
    A failed download: its file is deleted, whole or part (nothing resumes);
    the File name goes back to what it was (it grew: odd01, odd0101).
