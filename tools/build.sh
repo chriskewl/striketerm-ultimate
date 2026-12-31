@@ -18,9 +18,18 @@ if [ "$1" != "vice" ]; then
     if [ "$BV" = "$VER" ]; then BN=$((BN + 1)); else BN=1; fi
     echo "$VER $BN" > "$HERE/tools/buildno"
 fi
-BT=$(TZ=America/Chicago date +'%Y-%m-%d %H:%M')
-[ -n "$PUBLIC" ] || BT="BUILD $BN $BT"
-printf '; written by tools/build.sh\nBUILDNO = %s\n!macro buildtext { !raw "%s" }\n!macro vertext { !raw "V%s" }\n' "$BN" "$BT" "$VER" > "$HERE/src/stu/date.asm"
+BD=$(TZ=America/Chicago date +'%Y-%m-%d %H:%M')
+BT="$BD"
+[ -n "$PUBLIC" ] || BT="BUILD $BN $BD"
+cat > "$HERE/src/stu/date.asm" <<END
+; written by tools/build.sh
+!macro buildtext { !raw "$BT" }
+!macro builddate { !raw "$BD" }
+!macro buildnum { !raw "$BN" }
+!macro vertext { !raw "V$VER" }
+!macro vertextl { !raw "v$VER" }
+!macro vernum { !raw "$VER" }
+END
 # a test build: STU_HOME=/ftp/... makes it try that folder first (start-up)
 if [ -n "$STU_HOME" ]; then
     printf 'HOMEHINT = 1\n!macro hintraw { !raw "%s" }\n' "$STU_HOME" > "$HERE/src/stu/hint.asm"
@@ -32,7 +41,7 @@ fi
 # program's labels, which ACME writes as ACME source
 ovlparts() {
     ( cd "$HERE/src/stu" && cp "$1" stusyms.asm && : > "$2"; s=$?
-      for n in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+      for n in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do
           [ $s = 0 ] && acme -f plain -DPART=$n -o "$2.p" ovlparts.asm && head -c 2304 "$2.p" >> "$2" || s=1; done
       rm -f stusyms.asm "$2.p"; exit $s )
 }

@@ -1992,12 +1992,13 @@ edit    lda #3                  ; (the edit screen: stu.ovl's 4th)
         jmp ovpart2
 about   lda #0                  ; F6: About, F5: Config, F7: Help (the
         sta hlpto               ; parts of stu.ovl, in the REU)
+        lda #22
         jmp ovpart2
 helpc   lda #1                  ; (from Config)
         !byte $2c
 help    lda #0
 helpa   sta hlpto               ; (A: where it goes back to)
-        lda #1
+        lda #21
         jmp ovpart2
 ; helpbk: back from Help to where it was opened: 0 the board list, 1 Config,
 ; 2 the Session page, 4 and 5 the Status Bar Editor
@@ -2180,7 +2181,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 21                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 23                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page, the call (dial),

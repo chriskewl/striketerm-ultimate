@@ -864,3 +864,7 @@ Issues or at the end; strike what has been tested by then:
 - WiFi modems other than a Zimodem, and any at 57600
 - uploads to real boards: Zmodem, Kermit, Multi-Punter, Xmodem
 Ask for: the machine, the cartridge or modem and its speed, the build line, what happened.
+- Help to the GUI Standard (help.asm, part 21): 4 pages, keys yellow; opens at the page for where it was opened.
+- About to the new layout (about.asm, part 22; from UltiPix's mail Dec 30, SIDAmp's official text wins if it differs):
+  QR code, System button -> System Properties, the family, Thanks. A Testers page once Chris has the names. Part 0
+  holds only the modem drivers now, part 1 only PETSCII at 1 MHz.
