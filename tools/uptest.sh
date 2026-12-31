@@ -7,8 +7,8 @@ X="-DUPTEST=1 $UPX"
 acme $X -f cbm -l $O/stu.lbl -o $O/stu.prg stu.asm
 cp $O/stu.lbl stusyms.asm
 grep -v "^[[:space:]]*UPTEST" $O/stu.lbl > stusyms.asm
-for p in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do acme -DUPTEST=1 -f plain -DPART=$p -o $O/p$p ovlparts.asm; done
-../../tools/crsyms.sh $O/stu.lbl > crsyms.asm; acme $CRX -f plain -l $O/crash.lbl -o $O/crash crash.asm; rm -f crsyms.asm
+for p in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do acme -DUPTEST=1 -f plain -DTESTKEY=1 -DPART=$p -o $O/p$p ovlparts.asm; done
+../../tools/crsyms.sh $O/stu.lbl > crsyms.asm; acme -DTESTKEY=1 -f plain -l $O/crash.lbl -o $O/crash crash.asm; rm -f crsyms.asm
 head -c 2304 $O/crash > $O/p23; tail -c 2304 $O/crash > $O/p24
 printf '!source "stusyms.asm"\n!source "macros.asm"\n!source "xcore.asm"\n' > xcw.asm
 acme -DUPTEST=1 -f plain -l xcsyms.asm -o $O/xp0 xcw.asm; grep -v "^[[:space:]]*UPTEST" xcsyms.asm > xcs2.asm

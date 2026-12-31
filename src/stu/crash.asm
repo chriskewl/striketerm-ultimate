@@ -13,7 +13,7 @@
 ;   BL board list    EB board editor  QK Quick         DL dialing
 ;   TM terminal      SB scrollback    SS session       FL files
 ;   FP file picker   XF transfer      MS modem setup   BE status bar editor
-; (and ZZ, a test: tools/build.sh with CRASHTEST=1)
+; (and ZZ, a test: @ on the board list of a test build, list.asm)
 
         !cpu 6502
 !source "hw.asm"
@@ -409,8 +409,21 @@ frame   bit $d011
 
 ; ------------------------------------------------------------------ where it was
 ; where: X = the screen's number (scrs), from what the program keeps
-where   ldx #ZZ
-        !ifdef CRASHTEST { jmp whset }
+where
+        !ifdef TESTKEY {        ; (@ on the board list: its cmp #'@' and X)
+        lda m_ovcur
+        cmp #13 + 3
+        bne +
+        lda ra
+        cmp #'@'
+        bne +
+        lda rx
+        cmp #$ff
+        bne +
+        ldx #ZZ
+        bne whset
++
+        }
         ldx #SV
         lda m_svon
         bne whset
@@ -526,16 +539,10 @@ hex     pha
         adc #6
 +       adc #'0'
         bne rput
-        !ifdef CRASHTEST {
-t_ver   !raw "0.0T0", 0
-bldno   !byte 0
-rpc     !word 0
-        } else {
 t_ver   +vernum
         !byte 0
 bldno   +buildbyte
 rpc     !word 0
-        }
 ra      !byte 0
 rx      !byte 0
 ry      !byte 0

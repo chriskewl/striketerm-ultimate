@@ -21,7 +21,8 @@ if [ "$1" != "vice" ]; then
 fi
 BD=$(TZ=America/Chicago date +'%Y-%m-%d %H:%M')
 BT="$BD"
-[ -n "$PUBLIC" ] || BT="BUILD $BN $BD"
+TK=
+if [ -z "$PUBLIC" ]; then BT="BUILD $BN $BD"; TK=-DTESTKEY=1; fi
 cat > "$HERE/src/stu/date.asm" <<END
 ; written by tools/build.sh
 !macro buildtext { !raw "$BT" }
@@ -44,9 +45,9 @@ fi
 ovlparts() {
     ( cd "$HERE/src/stu" && cp "$1" stusyms.asm && : > "$2"; s=$?
       for n in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do
-          [ $s = 0 ] && acme -f plain -DPART=$n -o "$2.p" ovlparts.asm && head -c 2304 "$2.p" >> "$2" || s=1; done
-      # the last two: the crash screen (CRASHTEST=1: its test's report, screen ZZ)
-      [ $s = 0 ] && "$HERE/tools/crsyms.sh" "$1" > crsyms.asm && acme -f plain ${CRASHTEST:+-DCRASHTEST=1} -o "$2.p" crash.asm && cat "$2.p" >> "$2" || s=1
+          [ $s = 0 ] && acme -f plain $TK -DPART=$n -o "$2.p" ovlparts.asm && head -c 2304 "$2.p" >> "$2" || s=1; done
+      # the last two: the crash screen. (Test builds: @ on the board list shows it)
+      [ $s = 0 ] && "$HERE/tools/crsyms.sh" "$1" > crsyms.asm && acme -f plain $TK -o "$2.p" crash.asm && cat "$2.p" >> "$2" || s=1
       rm -f stusyms.asm crsyms.asm "$2.p"; exit $s )
 }
 # xfr: stu.xfr, the file transfers: the core, then the protocol

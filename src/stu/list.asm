@@ -109,6 +109,11 @@ lkeys   jsr GETIN
         beq +
         dex
         bpl -
+        !ifdef TESTKEY {        ; (test builds: @ shows the crash screen; with
+        cmp #'@'                ; X $ff it knows this one: crash.asm, where)
+        bne *+3
+        brk
+        }
         jmp lletter
 +       txa
         asl
