@@ -843,3 +843,13 @@ first line (SPLIT1, SPLIT2, splwt), the box is blanked before the font goes
 back, cls blanks before it changes the font. Bars by modem at 9600, 1 MHz:
 flash a tiny bit (none by network): likely the modem's NMIs holding up the
 bars' interrupts; not measured.
+
+Dec 30, late evening (toward 0.5):
+- Start-up screen as in the GUI Standard: the loader (stu.prg) draws it at once (logo.asm, docs/LOGO.md), checks the
+  machine, finds the folder, loads stu.reu; boot.asm carries on under its lines (boards, stu.ovl, stu.xfr, modules, CPU
+  speed, Starting). 1 second at the end, 2 after a WARN; missing command interface or REU: the halt screen.
+- Build number: tools/buildno, one up with each build; PUBLIC=1 leaves it off the build line. Still to do: Build Number on About.
+- Still to do: the logo saver has the old big STU (Standard: the same logo and words as the start-up screen); files as
+  .OBJ, as in the mockup, with the release packages.
+- ANSI at 1 MHz about 1.6 times faster; ANSI colors scroll with their rows (v0.45 has that bug: say so in 0.5's notes).
+- To look into: the top line garbled after a modem transfer at 57600; bars flashing a little at 9600.

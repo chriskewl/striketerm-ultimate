@@ -495,11 +495,11 @@ t_btag  !raw "  OK    "
 ; bigstu: the saver's STU (svstu, 12 x 4): each letter of StrikeTerm's
 ; font twice the size, its 8x8 pixels as 4x4 cells of quarter blocks
 bigstu  ldx #0
-        lda #19                 ; S, T, U
+        lda #83                 ; S, T, U
         jsr bigch
-        lda #20
+        lda #84
         jsr bigch
-        lda #21
+        lda #85
 bigch   stx blx
         sta dp                  ; its glyph (under the KERNAL ROM)
         lda #0
