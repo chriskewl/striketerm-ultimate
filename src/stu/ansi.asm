@@ -1155,8 +1155,50 @@ umok    rts
 ; are lowercase; RETURN is CR (a NUL after it, as telnet has it, was taken
 ; by some boards as the next line's first key); DEL is backspace;
 ; the cursor keys and HOME are ANSI's; <- is ESC
-akey    ldx #VT_AKEY            ; (vt102.asm's vakey: the KERNAL out)
+akey    tay
+        bpl akey9
+        cmp #$8d                ; F1 to F8 ($85-$8c), as a PC's (SyncTERM's):
+        bcs akey9               ; ESC [ 1 n ~
+        sbc #$84
+        bcc akey9
+        tax
+        lda akfn, x
+        ldy #0
+        ldx vtmode
+        beq akcs
+        cmp #'5'                ; a VT102's F1 to F4: ESC O P to S (VT52's:
+        bcs akcs                ; ESC P to S)
+        adc #'P' - '1'
+        ldx btype
+        cpx #3
+        beq +
+        pha
+        lda #'O'
+        jsr aktx
+        pla
++       jsr aktx
+        bne aksnd
+akcs    pha
+        lda #'['
+        jsr aktx
+        lda #'1'
+        jsr aktx
+        pla
+        jsr aktx
+        lda #'~'
+        jsr aktx
+aksnd   lda #$1b
+        sta TXB
+        iny
+        sty txn
+        jmp netsendb
+akey9   tya
+        ldx #VT_AKEY            ; (vt102.asm's vakey: the KERNAL out)
         jmp vtcall
+aktx    iny
+        sta TXB, y
+        rts
+akfn    !raw "13582479"         ; (F1 F3 F5 F7 F2 F4 F6 F8: no 16)
 
 ; ------------------------------------------------------------------ state
 amode   !byte 0                 ; 1: the session's board is ANSI (or C64 80)

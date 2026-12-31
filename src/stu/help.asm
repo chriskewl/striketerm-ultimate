@@ -171,8 +171,6 @@ hp2     !raw 1, "On a Board", 0
         !raw "CTRL F1 to F7", 0, "Hotkeys 1 to 4", 0
         !raw "C= SHIFT F1", 0, "Bars On or Off", 0
         !raw "C= SHIFT F3", 0, "Status Bar Editor", 0
-        !raw 2
-        !raw 1, "C64 Boards", 0
         !raw "F1 to F8", 0, "The Board's F-Keys", 0
         !raw 2
         !raw 1, "ANSI Boards", 0

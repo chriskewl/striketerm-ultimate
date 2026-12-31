@@ -868,3 +868,4 @@ Ask for: the machine, the cartridge or modem and its speed, the build line, what
 - About to the new layout (about.asm, part 22; from UltiPix's mail Dec 30, SIDAmp's official text wins if it differs):
   QR code, System button -> System Properties, the family, Thanks. A Testers page once Chris has the names. Part 0
   holds only the modem drivers now, part 1 only PETSCII at 1 MHz.
+- ANSI boards get F1 to F8 as a PC sends them (akey, ansi.asm): SyncTERM's codes; VT102: ESC O P to S, then xterm's; VT52: ESC P to S.
