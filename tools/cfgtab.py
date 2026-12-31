@@ -12,7 +12,7 @@ G=[("Connection",[("Connect With","d","con",0),("Baud Rate","d","baud",0),("Flow
 ("Look",[("Hint Position","d","hpos",0),("Hint Style","d","hsty",0),("CPU and REU","c",None,0)]),
 ("Screensaver",[("Style","d","sav",0x80),("Delay","n","del",0),("In Terminal","c",None,0x80)]),
 ("Clock",[("Time Style","d","tim",0),("Date Style","d","dat",0)]),
-("Saving",[("Backup Saves","i",None,0)]),
+("Saving",[("Backup Saves","i",None,0),None,("Load Backup","a",None,0)]),
 ("Modules",[])]
 O=dict(con=["Network","SwiftLink $DE00","SwiftLink $DF80","UP9600","Zimodem","Normal Modem"],baud=["Auto","38400","19200","9600","2400","1200","300"],flow=["RTS/CTS","None"],cur=["Off","Steady","Blinking"],view=["Ultimate","Standard"],pal=["PC Colors","C64 Colors"],aft=["Back to Board","Show Results"],list=["All Boards","Favorites"],cols=["1 Column","2 Columns"],hpos=["Centered","Left"],hsty=["Plain","Inverted"],sav=["Logo","Rainbow 64","Clock"],tim=["12 Hour","24 Hour"],dat=["12-16-1978","1978-12-16"],bar=["Top and Bottom","Sides, Across","Sides, Up/Down","First/Last Row","Off"])
 O["del"]=["Off","1 Min","2 Min","5 Min","10 Min","30 Min"]
@@ -22,12 +22,12 @@ W=[("k_ckeys",[0x81,"1Save",0,0xcb,"3Undo",0,0x95,"5Back",0,0x9f,"7Help",0,0]),(
 ("t_cautof",["Auto (Full Speed)",0]),("t_cnomod",["None in the modules folder.",0]),("t_cqcon",["Pick how STU connects.",0]),("t_cqaft",["Pick what comes after.",0]),
 ("t_csaved",["Saved: Settings",0]),("t_cnsave",["Settings Not Saved",0]),("t_csving",["Saving: Settings",0]),("t_cput",["Put Back",0]),("t_ctcan",["Test Canceled",0]),("t_cpass",["Passed: "]),("t_cpassn",[0]*16),("cqb",["Pick the "]+[0]*20)]
 W+=[('t_ch0',["How STU reaches the boards.",0]),
-('t_ch1',["Garbled text? Pick a slower speed.",0]),
+('t_ch1',["Garbled? Pick a slower speed.",0]),
 ('t_ch2',["The modem waits for STU.",0]),
-('t_ch3',["The modem's own words after a call.",0]),
+('t_ch3',["The modem's words after a call.",0]),
 ('t_ch4',["If the modem can't do the call.",0]),
 ('t_ch5',["The modem's own settings.",0]),
-('t_ch6',["RETURN checks the modem you picked.",0]),
+('t_ch6',["RETURN checks your modem.",0]),
 ('t_ch7',["The cursor on a board's screen.",0]),
 ('t_ch8',["Where the bars go, on your screen.",0])]     # (hints)
 BASE=0x7800
@@ -64,4 +64,4 @@ h="; made by tools/cfgtab.py: change it there\n"
 n=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../src/stu/")
 open(n+"cfgtab.asm","w").write(h+"\n".join(asm)+"\n        !if * != $%04x { !error \"cfgtab.asm isn't where cfgsyms.asm says\" }\n"%a)
 open(n+"cfgsyms.asm","w").write(h+"CMROW   = %d                    ; (the modules' first row)\nCGN     = %d\n"%(gr[-1]+2,len(G))+"\n".join(sy)+"\n")
-assert len(f)==26 and a<=BASE+0x6c0, hex(a); print("%d bytes"%(a-BASE))
+assert len(f)==27 and a<=BASE+0x6c0, hex(a); print("%d bytes"%(a-BASE))

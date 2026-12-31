@@ -77,18 +77,18 @@ credraw jsr ctitle
         beq ckeys
         lda #0
         sta cfmsg
-        cpx #5
+        cpx #7
         bcc +
         txa                     ; (how a save went: its words are with the
         pha                     ; modules' code)
-        adc #$80 - 5 - 1
+        adc #$80 - 7 - 1
         tax
         jsr MD_HELP
         sta dp
         sty dp + 1
         ldx #LGREEN
         pla
-        cmp #10
+        cmp #12
         bne *+4
         ldx #LRED
         ldy dp
@@ -128,8 +128,8 @@ ckeys   lda cmson               ; (a message: 3 seconds, or a key)
         lda ckgo, x
         pha
         rts
-cmlo    !byte <t_csaved, <t_cnsave, <t_cpass, <t_ctcan
-cmcl    !byte LGREEN, LRED, LGREEN, LRED
+cmlo    !byte <t_csaved, <t_cnsave, <t_cpass, <t_ctcan, <t_cpassn, <t_cpassn
+cmcl    !byte LGREEN, LRED, LGREEN, LRED, LGREEN, LRED
 cktab   !byte $11, $91, '+', '-', $85, $86, $87, $5f, $03, $88, $0d, $20, $1d, $9d
 ckte
 ckgo    !word cdown - 1, cup - 1, cgnext - 1, cgprev - 1, csave - 1, cundo - 1
@@ -260,7 +260,7 @@ cdis    cpx #CFN
         lda ok_uci              ; (no network to fall back on)
         beq cdyes
 +       cpx #CF_BAK             ; (nor a Flash Disk)
-        bne +
+        bcc +
         lda ok_uci
         beq cdyes
 +       lda ckind, x
@@ -310,6 +310,11 @@ cpress  ldx cfld
         bne +
         jsr cback
         jmp cfmtst
++       cpx #CF_RST             ; Load Backup
+        bne +
+        jsr cback
+        lda #0
+        jmp ovpart2
 +       cpx #CF_MSET            ; Modem Setup
         bne +
         jsr cback

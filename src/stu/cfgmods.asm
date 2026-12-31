@@ -462,6 +462,7 @@ t_cs1   !raw "Saved: Flash Only, No Backup", 0
 t_csn   !raw "Can't Save: File Is Newer", 0
 t_cs4   !raw "Saved: Flash, Backup Is Off", 0
 t_chbk  !raw "Keeps a copy in STU's folder.", 0
+t_chrs  !raw "Brings that copy back.", 0
 t_ch9  !raw "Off: C= SHIFT F1 brings them in.", 0
 t_ch10  !raw "Standard runs at 1 MHz.", 0
 t_ch11  !raw "The PC's 16 colors, or the C64's.", 0
@@ -471,17 +472,17 @@ t_ch14  !raw "The list STU opens on.", 0
 t_ch15  !raw "1 shows details, 2 more boards.", 0
 t_ch16  !raw "Ask before * removes a favorite.", 0
 t_ch17  !raw "Where hints like this one go.", 0
-t_ch18  !raw "Inverted puts this line on a strip.", 0
+t_ch18  !raw "Inverted puts this on a strip.", 0
 t_ch19  !raw "Shows them on the top line.", 0
 t_ch20  !raw "Shows when nobody types.", 0
-t_ch21  !raw "Left and right: Off, 1 to 30 Min.", 0
+t_ch21  !raw "Off, or 1 to 30 Min.", 0
 t_ch22  !raw "Also during a call.", 0
 t_ch23  !raw "RETURN opens the list.", 0
 t_ch24  !raw "From the next start.", 0
 t_ch25  !raw "The module's own settings.", 0
-t_ch26  !raw "Simulates a modem's line draw speed.", 0
-chelplo !byte <t_ch0, <t_ch1, <t_ch2, <t_ch3, <t_ch4, <t_ch5, <t_ch6, <t_ch7, <t_ch8, <t_ch9, <t_ch10, <t_ch11, <t_ch12, <t_ch13, <t_ch14, <t_ch15, <t_ch16, <t_ch17, <t_ch18, <t_ch19, <t_ch20, <t_ch21, <t_ch22, <t_ch23, <t_ch23, <t_chbk, <t_ch24, <t_ch25, <t_ch26
-chelphi !byte >t_ch0, >t_ch1, >t_ch2, >t_ch3, >t_ch4, >t_ch5, >t_ch6, >t_ch7, >t_ch8, >t_ch9, >t_ch10, >t_ch11, >t_ch12, >t_ch13, >t_ch14, >t_ch15, >t_ch16, >t_ch17, >t_ch18, >t_ch19, >t_ch20, >t_ch21, >t_ch22, >t_ch23, >t_ch23, >t_chbk, >t_ch24, >t_ch25, >t_ch26
+t_ch26  !raw "Draws at a modem's speed.", 0
+chelplo !byte <t_ch0, <t_ch1, <t_ch2, <t_ch3, <t_ch4, <t_ch5, <t_ch6, <t_ch7, <t_ch8, <t_ch9, <t_ch10, <t_ch11, <t_ch12, <t_ch13, <t_ch14, <t_ch15, <t_ch16, <t_ch17, <t_ch18, <t_ch19, <t_ch20, <t_ch21, <t_ch22, <t_ch23, <t_ch23, <t_chbk, <t_chrs, <t_ch24, <t_ch25, <t_ch26
+chelphi !byte >t_ch0, >t_ch1, >t_ch2, >t_ch3, >t_ch4, >t_ch5, >t_ch6, >t_ch7, >t_ch8, >t_ch9, >t_ch10, >t_ch11, >t_ch12, >t_ch13, >t_ch14, >t_ch15, >t_ch16, >t_ch17, >t_ch18, >t_ch19, >t_ch20, >t_ch21, >t_ch22, >t_ch23, >t_ch23, >t_chbk, >t_chrs, >t_ch24, >t_ch25, >t_ch26
 mdi     !byte 0
 mdst    !byte 0
 mdt     !byte 0

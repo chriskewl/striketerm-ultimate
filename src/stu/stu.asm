@@ -2063,6 +2063,8 @@ cfkeep  lda cfin
         lda #$91
         jmp cfdma
 ; cfgsv: the settings written, and Config again (cfmsg: how it went)
+rstsav  jsr wrsave              ; (Load Backup's: to Flash)
+        jmp config
 cfgsv   ldx #2
         lda ok_uci
         beq +

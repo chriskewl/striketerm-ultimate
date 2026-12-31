@@ -4,7 +4,7 @@
 ; Settings for every board, kept in stu.ini as a [config] section: its
 ; words are in cfgini.asm
 
-CFN     = 26                    ; Config's settings, in the order it lists them
+CFN     = 27                    ; Config's settings, in the order it lists them
 CF_CON  = 0
 CF_SPD  = 1
 CF_FALL = 4
@@ -18,6 +18,7 @@ CF_TOP  = 19
 CF_SAV  = 20
 CF_DEL  = 21
 CF_BAK  = 25
+CF_RST  = 26                    ; (a button)
 
 !ifdef UPTEST { UPDEF = 3 } else { UPDEF = 0 }
 !ifndef UPCOLS { UPCOLS = 0 }
@@ -53,6 +54,7 @@ cfsvt   !byte 0                 ; In Terminal: 1 on a call's own screen too
 cftim   !byte 0                 ; Time Style: 0 12 hour, 1 24 hour
 cfdat   !byte 0                 ; Date Style: 0 12-16-1978, 1 1978-12-16
 cfbak   !byte 0                 ; Backup Saves: 0 on
+        !byte 0                 ; (Load Backup)
 cfgap   !byte 1                 ; Border Gap: 0 none, 1 half, 2 full (the
                                 ; Status Bar Editor's)
 cfsnap  !fill CFN + 1, 0        ; (all of them as they're saved)

@@ -322,7 +322,7 @@ inisave lda wsset
         jmp wsboard
         ldx cfnew               ; (a newer STU's file: left alone)
         beq +
-        ldx #10
+        ldx #12
         sec
         rts
 +       stx wsset
@@ -358,10 +358,10 @@ inisave lda wsset
         rts
 +       cpx #2                  ; (the folder only: just Saved)
         bne +
-        ldx #1 - 5
+        ldx #1 - 7
 +       txa
         clc
-        adc #5
+        adc #7
         tax
         clc
         rts

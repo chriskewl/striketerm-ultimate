@@ -11,7 +11,8 @@
 ; REU's bank 0 from $8000; saver.asm's SVREU, the screen while the saver
 ; shows, sits above them, and stu.asm's build checks they stay clear):
 ;   part  REU    what                          runs or goes to
-;   0     $8000  the user port's drivers (its end)
+;   0     $8000  Config's Load Backup; at its end OVL
+;                the user port's drivers
 ;   1     $8900  PETSCII at 1 MHz (its end)    OVL
 ;   2     $9200  CONFIG                        OVL
 ;   3     $9b00  the board editor              OVL
@@ -50,6 +51,9 @@
         } else {
         !if PART = 19 {
         jmp sespag_             ; (Save Whole Call)
+        } else {
+        !if PART = 0 {
+        jmp rstset_             ; (Config's Load Backup)
         } else {
         !if PART = 22 {
         jmp about_              ; (About)
@@ -93,9 +97,10 @@
         !if PART = 2 {
         jmp cfgpage             ; (CONFIG)
         } else {
-        rts                     ; (0, 1: only their ends are used)
+        rts                     ; (1: only its end is used)
         nop
         nop
+        }
         }
         }
         }
@@ -248,6 +253,9 @@ cfmods1
         !if PART = 2 {
 !source "cfgpage.asm"
         } else {
+        !if PART = 0 {
+!source "rstset.asm"
+        }
         }
         }                       ; (all but the edit screen)
         }                       ; (all but the writer)
