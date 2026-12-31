@@ -257,6 +257,8 @@ lmoved  ldx sel
         sta sel
         jsr lsee
         bcc +
+        jsr lscrol
+        bcc +
         jsr lrows
         jmp ++
 +       ldx lold
@@ -406,6 +408,37 @@ lsee9   lda ltop
 +       clc
         rts
 
+; lscrol: one line on, or back: the rows moved, not all drawn again (carry
+; set: more than that)
+lscrol  lda cfcols
+        bne lscno
+        ldx #L1TOP + 1
+        ldy #L1TOP
+        lda ltop
+        sbc lot                 ; (carry: set by lsee)
+        cmp #1
+        beq lscdn
+        cmp #$ff
+        bne lscno
+        ldx #L1TOP + L1ROWS - 2
+        ldy #L1TOP + L1ROWS - 1
+-       jsr shmov
+        dey
+        dex
+        cpx #L1TOP
+        bcs -
+        bcc lscbar
+lscdn   jsr shmov
+        iny
+        inx
+        cpx #L1TOP + L1ROWS
+        bne lscdn
+lscbar  jsr lrbar
+        clc
+        rts
+lscno   sec
+        rts
+
 ; lrows: every line on the screen, and the scroll bar
 lrows   lda ltop
         sta lcur
@@ -418,7 +451,7 @@ lrows   lda ltop
         bne -
         lda cfcols
         bne lsnone
-        lda ltop                ; (one column: the scroll bar)
+lrbar   lda ltop                ; (one column: the scroll bar)
         ldx lsn
         ldy #L1TOP
         jmp scrlbar
@@ -519,7 +552,9 @@ lradd   ldx #0
         sta tbuf, x
         inx
         bne -
-lrput   lda #RED
+lrput   ldx prow                ; (out of sight, then on the screen at once)
+        jsr shbeg
+        lda #RED
         sta pcl
         ldx lxcol
         dex
@@ -541,7 +576,7 @@ lrput   lda #RED
         jsr tbprint
         lda #0
         sta prev
-        rts
+        jmp shend
 ; lport: numtxt = the port of the record at dp (dp kept), llen its length
 lport   lda dp
         pha

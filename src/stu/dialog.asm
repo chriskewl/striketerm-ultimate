@@ -11,7 +11,12 @@ tdlg    jsr savet
         jmp cls
 +       lda $d018
         sta splitd
-        lda #8
+        jsr tdblnk
+        lda #1
+        sta split
+        rts
+; tdblnk: rows 8 to 16 blank
+tdblnk  lda #8
         sta lrow_
 -       lda lrow_
         sta prow
@@ -24,12 +29,13 @@ tdlg    jsr savet
         lda lrow_
         cmp #17
         bne -
-        lda #1
-        sta split
         rts
-tdone   lda #0
+tdone   lda split               ; (the box gone first: it'd show in the
+        beq +                   ; board's font)
+        jsr tdblnk
+        lda #0
         sta split
-        rts
++       rts
 
 ; tback: back to the board's screen as it was
 tback   jsr tdone

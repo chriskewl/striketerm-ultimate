@@ -834,3 +834,12 @@ Done Dec 30 (toward 0.5), tested on the Gold:
   board's case over.
 - Help goes back to where it was opened (helpa, helpbk).
 Next: start-up screen, Help's words, About, Thanks, Testers, Quit, crash.
+
+Chris on the real C64 (U2+, 1 MHz), Dec 30: the list and the typing line
+flickered (rows were blanked, then written): shbeg/shend (gui.asm) draw a row
+out of sight and copy it whole, the list's rows are moved when it scrolls. The
+boxes over a board's screen: the font now changes at row 8's and row 17's
+first line (SPLIT1, SPLIT2, splwt), the box is blanked before the font goes
+back, cls blanks before it changes the font. Bars by modem at 9600, 1 MHz:
+flash a tiny bit (none by network): likely the modem's NMIs holding up the
+bars' interrupts; not measured.

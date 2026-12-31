@@ -509,17 +509,21 @@ irqnobg lda split
         lda splitd              ; the board's font at the top
         sta $d018
         jsr sbpre
-        lda #SPLIT1
+        lda #SPLIT1 - 3
         ldx #2
         jmp irqnext
 irqp2   dex
         bne +
+        ldx #SPLIT1
+        jsr splwt
         lda #D018_UI            ; the box rows: StrikeTerm's font
         sta $d018
-        lda #SPLIT2
+        lda #SPLIT2 - 3
         ldx #3
         jmp irqnext
-+       lda splitd              ; below the box: the board's font again
++       ldx #SPLIT2
+        jsr splwt
+        lda splitd              ; below the box: the board's font again
         sta $d018
 irq251  lda #249
         ldx cview               ; (1 MHz: over a line to get there, and the
@@ -582,6 +586,22 @@ irqcase lda sbsn               ; (scrollback left meanwhile: nothing)
         sbc #3
         ldx #9
         jmp irqnext
+; splwt: to where row line X's font can change, as irqcase does it: with the
+; turbo as the line starts, at 1 MHz at the end of the line before
+splwt   lda cview
+        beq +
+-       cpx $d012
+        beq splw9
+        bcs -
+splw9   rts
++       dex
+-       cpx $d012
+        beq +
+        bcs -
++       ldx #8
+-       dex
+        bne -
+        rts
 irqband txa                     ; band 1-4 (phase 4-7)
         sec
         sbc #3
@@ -603,8 +623,8 @@ irqnext sta $d012
 ; the lost box splits the screen: rows 8-16 use StrikeTerm's font, the
 ; rest keeps the board's font, so its picture isn't turned into letters.
 ; rows 8 and 16 are blank, so the switch can't be seen
-SPLIT1  = 51 + 8 * 8 + 3        ; inside row 8
-SPLIT2  = 51 + 16 * 8 + 3       ; inside row 16
+SPLIT1  = 51 + 8 * 8            ; row 8's first line
+SPLIT2  = 51 + 17 * 8           ; row 17's
 split   !byte 0
 uifont  !byte 0
 splitd  !byte D018_TERM
@@ -750,7 +770,7 @@ prints  jsr at
         lda sp + 1              ; color RAM: same offset, $d8 page
         pha
         clc
-        adc #(>COLRAM) - (>SCREEN)
+        adc shcof
         sta sp + 1
         lda pcl
         sta (sp), y
@@ -769,20 +789,36 @@ putc    pha
         sta (sp), y
         lda sp + 1
         clc
-        adc #(>COLRAM) - (>SCREEN)
+        adc shcof
         sta sp + 1
         lda pcl
         sta (sp), y
         inc pcolm
         rts
+shcof    !byte (>COLRAM) - (>SCREEN) ; (its color's place: shbeg's differs)
 
 ; fillrow: X copies of screen code A from prow/pcolm, color pcl
-fillrow sta cp + 0
-        stx fcount
--       lda cp + 0
-        jsr putc
-        dec fcount
+fillrow stx fcount
+        sta cp
+        jsr at
+        ldy #0
+        lda cp
+-       sta (sp), y
+        iny
+        cpy fcount
         bne -
+        lda sp + 1
+        clc
+        adc shcof
+        sta sp + 1
+        lda pcl
+-       dey
+        sta (sp), y
+        bne -
+        lda pcolm
+        clc
+        adc fcount
+        sta pcolm
         rts
 fcount  !byte 0
 
@@ -793,7 +829,21 @@ prev    !byte 0
 plen    !byte 0
 
 ; cls: menu screen: all spaces, StrikeTerm's font, black
-cls     lda #0                  ; (the bar: StrikeTerm's, not the call's
+cls                             ; (blank before the font changes)
+        ldx #0
+-       lda #32
+        sta SCREEN, x
+        sta SCREEN + $100, x
+        sta SCREEN + $200, x
+        sta SCREEN + $2e8, x
+        lda #LGREY
+        sta COLRAM, x
+        sta COLRAM + $100, x
+        sta COLRAM + $200, x
+        sta COLRAM + $2e8, x
+        inx
+        bne -
+        lda #0                  ; (the bar: StrikeTerm's, not the call's
         sta interm              ; keys)
         jsr bmcalc
         inc sdirty              ; (drawn now: a transfer's page doesn't wait
@@ -817,19 +867,6 @@ cls     lda #0                  ; (the bar: StrikeTerm's, not the call's
         sta uifont              ; and set back every frame
         lda #1                  ; no KERNAL cursor in the menus
         sta $cc
-        ldx #0
--       lda #32
-        sta SCREEN, x
-        sta SCREEN + $100, x
-        sta SCREEN + $200, x
-        sta SCREEN + $2e8, x
-        lda #LGREY
-        sta COLRAM, x
-        sta COLRAM + $100, x
-        sta COLRAM + $200, x
-        sta COLRAM + $2e8, x
-        inx
-        bne -
         lda #BLACK
         sta $d020
         sta $d021

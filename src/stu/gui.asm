@@ -217,7 +217,7 @@ barend  ldx prow
         lda rowhi, x
         sta sp + 1
         clc
-        adc #>(COLRAM - SCREEN)
+        adc shcof
         sta zd + 1
         lda #38
         sta bacol
@@ -250,11 +250,12 @@ bahit   lda bacols - 1, x
         sta (zd), y
 banext  dec bacol
         bne baloop
-        rts
+        jmp shend
 bacols  !byte LGREY, LGREY, MGREY, MGREY, DGREY
 bacol   !byte 0
 ; barbeg: row X: the line, columns 1 to 38 (0 and 39 blank)
-barbeg  stx prow
+barbeg  jsr shbeg
+        stx prow
         lda #DGREY
         sta pcl
         lda #0
@@ -307,6 +308,7 @@ bl0     !byte 0
 ; left, plain or on a strip (Config's Look)
 hint    sta dp
         sty dp + 1
+        jsr shbeg
         lda #MGREY
         jsr hstrip
         ldy #$ff
@@ -322,6 +324,8 @@ hint    sta dp
         sbc plen
         lsr
 +       ldy #MGREY
+        jsr hprint
+        jmp shend
 hprint  sta pcolm
         sty pcl
         lda cfhsty
@@ -342,7 +346,10 @@ hstr1   sta pcolm
         jmp fillrow
 ; hintnf: row X: the name in tbuf at the left, the fact at zs at the right
 ; (left out if the name's too long)
-hintnf  lda #LGREY
+hintnf  jsr shbeg
+        jsr hinf1
+        jmp shend
+hinf1   lda #LGREY
         jsr hstrip
         lda #<tbuf
         sta dp
@@ -528,6 +535,111 @@ gsa     !byte 0
 gsn     !byte 0
 gsl     !byte 0
 gsw     !byte 0
+
+shbuf    !fill 40, 0             ; (its colors a page on, past the code)
+; shbeg: row X is drawn out of sight from here on (it starts as what's
+; there), till shend puts it on the screen whole: at 1 MHz a line that's
+; blanked, then written, flickers. Both keep A, X and Y
+shbeg  jsr shend              ; (one still open)
+        pha
+        tya
+        pha
+        stx rbrow
+        lda rowlo, x
+        sta shl_
+        lda rowhi, x
+        sta shh_
+        jsr rbadr
+        ldx #39
+rbs1    lda SCREEN, x
+        sta shbuf, x
+rbc1    lda COLRAM, x
+        sta shbuf + $100, x
+        dex
+        bpl rbs1
+        ldx rbrow
+        lda #<shbuf
+        sta rowlo, x
+        lda #>shbuf
+        sta rowhi, x
+        lda #1
+        sta shcof
+        pla
+        tay
+        pla
+        rts
+shend  pha
+        txa
+        pha
+        ldx rbrow
+        bmi rbno
+        lda shl_
+        sta rowlo, x
+        lda shh_
+        sta rowhi, x
+        ldx #39
+-       lda shbuf + $100, x
+rbc2    sta COLRAM, x
+        lda shbuf, x
+rbs2    sta SCREEN, x
+        dex
+        bpl -
+        stx rbrow
+        lda #(>COLRAM) - (>SCREEN)
+        sta shcof
+rbno    pla
+        tax
+        pla
+        rts
+; rbadr: the four copies' addresses
+rbadr   lda shl_
+        sta rbs1 + 1
+        sta rbs2 + 1
+        sta rbc1 + 1
+        sta rbc2 + 1
+        lda shh_
+        sta rbs1 + 2
+        sta rbs2 + 2
+        clc
+        adc #(>COLRAM) - (>SCREEN)
+        sta rbc1 + 2
+        sta rbc2 + 2
+        rts
+rbrow   !byte $ff
+shl_     !byte 0
+shh_     !byte 0
+; shmov: row X on the screen to row Y (columns 0 to 38; both kept)
+shmov  lda rowlo, x
+        sta rms1 + 1
+        sta rms2 + 1
+        lda rowhi, x
+        sta rms1 + 2
+        clc
+        adc #(>COLRAM) - (>SCREEN)
+        sta rms2 + 2
+        lda rowlo, y
+        sta rmd1 + 1
+        sta rmd2 + 1
+        lda rowhi, y
+        sta rmd1 + 2
+        clc
+        adc #(>COLRAM) - (>SCREEN)
+        sta rmd2 + 2
+        txa
+        pha
+        ldx #38
+rms2    lda COLRAM, x
+rmd2    sta COLRAM, x
+rms1    lda SCREEN, x
+rmd1    sta SCREEN, x
+        dex
+        bpl rms2
+        pla
+        tax
+        rts
+        !if * > shbuf + $100 { !error "gui: shbuf" }
+        !fill shbuf + $100 - *, 0
+        !fill 40, 0
 
 ; gdlg: a dialog box, what it says at A/Y; A = the button pressed (0 is the
 ; first), and carry clear if it's that one. The screen under it dims; the

@@ -181,8 +181,12 @@ qk_col    ldy qk_rev
 +       sta pcl
         rts
 ; qk_line: the address, its last 29, and the cursor
-qk_line   lda #9
-        sta prow
+qk_line   ldx #9
+        stx prow
+        jsr shbeg
+        jsr +
+        jmp shend
++
         lda #5
         sta pcolm
         lda #MGREY

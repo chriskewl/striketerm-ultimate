@@ -108,6 +108,8 @@ etype   pha
 etdraw  ldx efld
         lda erow, x
         sta prow
+        tax
+        jsr shbeg
         lda #EVAL - 1
         sta pcolm
         lda #MGREY
@@ -136,6 +138,7 @@ etdraw  ldx efld
 +       jsr eput
         lda #$a0
         jsr putc
+        jsr shend
 -       jsr GETIN
         beq -
         cmp #$0d                ; RETURN: done, and on to the next
