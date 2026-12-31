@@ -882,3 +882,8 @@ Chris has a few radios with WiFi (Dec 31): with MeshCore's WiFi companion firmwa
 He has a LilyGo T-Deck. MeshCore's own firmware for it: USB, Bluetooth, no WiFi. With WiFi (TCP 5000, same protocol): MCLite (T-Deck Plus: github.com/laserir/MCLite), Meck (T-Deck Pro, Max: pelgraine/Meck); wadamesh (T-Deck, Plus: ALLFATHER-BV/wadamesh) to check. One app at a time?
 He runs wadamesh on it already (Dec 31): try STU's socket to its port 5000 when the module's turn comes.
 - The logo saver is the start-up screen's block (kept in the REU at start-up, svstud), 10 seconds a place; ACTIVE SESSION under its words in a call (Chris: mockup 4).
+- GUI Standard v1.21 (SIDAmp's mail, Dec 31; a program moves to it at its next release: 0.5). STU has its About and
+  System Properties, but two of the quips are 3 lines (the Standard: two, rows 19 and 20). Build numbers: on through
+  steps, 1 again at 0.5 (tools/build.sh). To do, once Chris says when: settings in /Flash/saves/STU.INI? with a backup
+  in STU's folder, FORMAT=n first, Backup Saves in Config, the old stu.ini still read; boardlist.ini stays in the
+  folder. Its save messages: STANDARD.md, Where settings are saved. FILE_STAT needs a 0 after the name.

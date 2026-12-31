@@ -12,10 +12,11 @@ B="$HERE/build"
 mkdir -p "$B"
 # the build line (GUI Standard, The logo): a test build has its number in
 # front, a public one (PUBLIC=1) the date and time alone. The number goes up
-# with every build, from 1 again for a new version (tools/buildno: VER N)
+# with every build, and on through steps like 0.45; from 1 again for a new
+# minor or major version, 0.5 or 1.0 (tools/buildno: VER N)
 read BV BN < "$HERE/tools/buildno" 2>/dev/null || true
 if [ "$1" != "vice" ]; then
-    if [ "$BV" = "$VER" ]; then BN=$((BN + 1)); else BN=1; fi
+    if [ "$(echo "$BV" | sed 's/\(\..\).*/\1/')" = "$(echo "$VER" | sed 's/\(\..\).*/\1/')" ]; then BN=$((BN + 1)); else BN=1; fi
     echo "$VER $BN" > "$HERE/tools/buildno"
 fi
 BD=$(TZ=America/Chicago date +'%Y-%m-%d %H:%M')
