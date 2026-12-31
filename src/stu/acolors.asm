@@ -4,8 +4,9 @@
 ; Two characters share a color cell, and the cell has one ink (the bitmap's
 ; limit). After acell draws a character (ab: the cell's bitmap), acolors
 ; decides the cell's ink, trying in turn:
+;  - the same ink: no question.
 ;  - a blank (no pixels): it keeps the ink there.
-;  - the same ink, or nothing beside it: no question.
+;  - nothing beside it: no question.
 ;  - its paper is the ink there: it's drawn inverted (paper as ink, ink as
 ;    paper), which looks the same, and both share that ink.
 ;  - the one beside has this ink as its paper: that one is inverted.
@@ -48,35 +49,18 @@ acolors lda acolor
 +       sta acmy
         eor #$ff
         sta acnb
-        lda #0                  ; pixels in each half
-        sta acnew
-        sta acnbp
-        ldy #7
--       lda (ab), y
-        and acmy
-        jsr acpop
-        clc
-        adc acnew
-        sta acnew
-        lda (ab), y
-        and acnb
-        jsr acpop
-        clc
-        adc acnbp
-        sta acnbp
-        dey
-        bpl -
-        lda acnew               ; a blank: the ink stays
+        lda acink               ; the same ink: no question (most of a
+        cmp acold               ; board's text: the pixels aren't looked at)
+        beq acdonj
+        lda acmy                ; a blank: the ink stays
+        jsr acany
         bne +
         lda acold
         sta acink
         jmp acdone
-+       lda acink               ; the same ink, or no one beside
-        cmp acold
-        bne *+5
-        jmp acdone
-        lda acnbp
-        beq acdone
++       lda acnb                ; no one beside
+        jsr acany
+        beq acdonj
         lda acpap               ; its paper is the ink there: inverted
         cmp acold
         bne +
@@ -86,7 +70,7 @@ acolors lda acolor
         sta acpap
         lda acold
         sta acink
-        jmp acdone
+acdonj  jmp acdone
 +       lda acol                ; the one beside: its paper this ink?
         eor #1
         tax
@@ -119,7 +103,24 @@ acolors lda acolor
         stx acpap
         sta acink
         jmp acdone
-+       lda acnbp               ; else: more pixels keeps its ink
++       lda #0                  ; else: more pixels keeps its ink
+        sta acnew
+        sta acnbp
+        ldy #7
+-       lda (ab), y
+        and acmy
+        jsr acpop
+        clc
+        adc acnew
+        sta acnew
+        lda (ab), y
+        and acnb
+        jsr acpop
+        clc
+        adc acnbp
+        sta acnbp
+        dey
+        bpl -
         cmp acnew
         bcc acdone
         beq acdone
@@ -146,6 +147,17 @@ acflip  sta acm
         dey
         bpl -
         rts
+
+; acany: Z clear if the half (mask A) of the cell has any pixels
+acany   sta acm
+        ldy #7
+-       lda (ab), y
+        and acm
+        bne +
+        dey
+        bpl -
+        lda #0
++       rts
 
 ; acpop: A's set bits counted (Y kept)
 acpop   sta acm

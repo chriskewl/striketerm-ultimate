@@ -95,15 +95,17 @@ bgclr   ldx #24
 
 ; bgscroll (ascroll): the papers up a row (the new last row: aclrrow's)
 bgscroll
+        !for i, 0, 3 {
         ldx #0
--       !for i, 0, 3 {
-        lda ABG + 40 + i * 240, x
+-       lda ABG + 40 + i * 240, x
         sta ABG + i * 240, x
-        }
         inx
         cpx #240
         bne -
-        jmp bgall
+        }
+        lda cview               ; (1 MHz: none of them to draw, and the bars'
+        bne bgall               ; sprites are as they were)
+        rts
 
 ; bgall: every band to be drawn again
 bgall   inc sdirty              ; (what's at OVL changed: sdraw)

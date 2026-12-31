@@ -194,33 +194,29 @@ ansihi  !byte $00, $20, $50, $80, $60, $40, $30, $f0
 
 ; ------------------------------------------------------------------ drawing
 ; acell: character A at acol / arow, in acolor (the cursor doesn't move)
-acell   sta fp
-        sta achr
-        lda #0
-        sta fp + 1
-        asl fp
-        rol fp + 1
-        asl fp
-        rol fp + 1
-        asl fp
-        rol fp + 1
-        lda fp
-        clc
-        adc #<AFL
+        !if <AFL { !error "AFL isn't at a page" }
+acell   sta achr                ; fp = AFL (at a page) + 8 x A
+        tax
+        asl
+        asl
+        asl
         sta fp
-        lda fp + 1
-        adc #>AFL
+        txa
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        ora #>AFL
         sta fp + 1
         jsr abptr
         ldy #7
         lda acol
         lsr
         bcs +
--       lda (fp), y             ; even column: the left half of the byte
-        sta atmp
-        lda (ab), y
+-       lda (ab), y             ; even column: the left half of the byte
         and #$0f
-        ora atmp
+        ora (fp), y
         sta (ab), y
         dey
         bpl -
@@ -231,36 +227,30 @@ acell   sta fp
         lsr
         lsr
         lsr
-        sta atmp
-        lda (ab), y
-        and #$f0
-        ora atmp
+        eor (ab), y             ; (the left one's kept)
+        and #$0f
+        eor (ab), y
         sta (ab), y
         dey
         bpl -
 ++      jmp acolors             ; the color cell (acolors.asm)
 
 ; abptr: ab = the bitmap of the cell at acol / arow
-abptr   lda acol
-        lsr
-        sta atmp
-        lda #0
-        sta atmp + 1
-        asl atmp
-        rol atmp + 1
-        asl atmp
-        rol atmp + 1
-        asl atmp
-        rol atmp + 1
-        ldx arow
-        lda abrlo, x
-        clc
-        adc atmp
-        sta ab
+abptr   ldx arow                ; (row's start + 4 x (acol without bit 0))
         lda abrhi, x
-        adc atmp + 1
         sta ab + 1
-        rts
+        lda acol
+        and #$fe
+        asl
+        asl
+        bcc +
+        inc ab + 1
+        clc
++       adc abrlo, x
+        sta ab
+        bcc +
+        inc ab + 1
++       rts
 
 ; amptr: ab = the color cell at acol / arow
 amptr   lda acol
@@ -311,31 +301,53 @@ alf     ldx vtmode
 
 ; ascroll: everything up a line, a new empty one at the bottom
 ascroll jsr sbrow0              ; (the top row to the scrollback)
+        lda cview               ; 7680 bytes. 1 MHz and a network call: by
+        ora mon                 ; the REU, a microsecond a byte (a modem's
+        bne +                   ; bytes can't wait that long)
         lda #<(ABMP + 320)
-        sta zs
+        sta REUC64
         lda #>(ABMP + 320)
-        sta zs + 1
+        sta REUC64 + 1
+        lda #$90
+        jsr ascreu
         lda #<ABMP
-        sta zd
+        sta REUC64
         lda #>ABMP
-        sta zd + 1
-        ldx #30                 ; 7680 bytes
---      ldy #0
--       lda (zs), y
-        sta (zd), y
-        iny
-        bne -
-        inc zs + 1
-        inc zd + 1
-        dex
-        bne --
-        ldx #0                  ; colors: 4 pages (the last row is filled)
--       !for i, 0, 3 {
-        lda AMAT + 40 + i * 256, x
-        sta AMAT + i * 256, x
+        sta REUC64 + 1
+        lda #$91
+        jsr ascreu
+        jmp ascrol2
++       ldx #0
+-       !for i, 0, 47 {         ; (half rows: each is read before it's
+        lda ABMP + 320 + i * 160, x ; written over)
+        sta ABMP + i * 160, x
         }
         inx
+        cpx #160
+        beq ascrol2
+        jmp -
+; ascreu: command A: 7680 bytes at REUC64, the transfers' keep in the REU
+ascreu  ldy #0
+        sty REUCTL
+        sty REULEN
+        ldx #30
+        stx REULEN + 1
+        sty REUADR              ; (XKEEP2: only a transfer uses it)
+        ldx #>XKEEP2
+        stx REUADR + 1
+        ldx #XBANK
+        stx REUADR + 2
+        sta REUCMD
+        rts
+ascrol2
+        !for i, 0, 3 {          ; colors: 24 rows, 6 at a time (one after
+        ldx #0                  ; the other: read before written over)
+-       lda AMAT + 40 + i * 240, x
+        sta AMAT + i * 240, x
+        inx
+        cpx #240
         bne -
+        }
         jsr bgscroll            ; (the papers too)
         ldx #24
         jmp aclrrow

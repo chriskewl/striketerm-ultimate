@@ -186,6 +186,43 @@ mfd     lda mst
         bne mrslow
         jmp PFAST + 6
 mrslow  ldy #2
+        bit mon                 ; a UP9600 and nothing to look for: quicker
+        bvc mrlp                ; (ANSI at 1 MHz: petfast.asm's is PETSCII's)
+        lda mflt
+        bne mrlp
+        lda dp + 1
+        cmp #>RXBUF
+        bne mrlp
+-       ldx mrp
+        cpx mwp
+        bne *+5
+        jmp mrall
+        cpy mpn
+        bcc *+5
+        jmp mrend
+        lda MRING, x            ; its bits the other way round, a half at a
+        lsr                     ; time
+        lsr
+        lsr
+        lsr
+        tax
+        lda mrvn, x
+        ldx mrp
+        sta urv
+        lda MRING, x
+        and #$0f
+        tax
+        lda mrvn, x
+        asl
+        asl
+        asl
+        asl
+        ora urv
+        sta RXBUF, y
+        iny
+        inc mrp
+        jmp -
+mrvn    !byte 0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15
 mrlp    cpy mpn
         bcc *+5
         jmp mrend
