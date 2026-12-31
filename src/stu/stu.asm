@@ -476,7 +476,7 @@ irq30   lda svon                ; the saver showing: no info line, no
         beq irqtop              ; sprites, StrikeTerm's font all the way
         lda #0
         sta $d015
-        lda #D018_UI
+        lda svfnt
         sta $d018
         jmp irq251
 irqtop  lda bmsd

@@ -881,3 +881,4 @@ connection beside the board's (the Ultimate's network has them; a lone modem doe
 Chris has a few radios with WiFi (Dec 31): with MeshCore's WiFi companion firmware the C64U can reach one straight (port 5000?), no bridge box. To check: which radios, and two sockets at once.
 He has a LilyGo T-Deck. MeshCore's own firmware for it: USB, Bluetooth, no WiFi. With WiFi (TCP 5000, same protocol): MCLite (T-Deck Plus: github.com/laserir/MCLite), Meck (T-Deck Pro, Max: pelgraine/Meck); wadamesh (T-Deck, Plus: ALLFATHER-BV/wadamesh) to check. One app at a time?
 He runs wadamesh on it already (Dec 31): try STU's socket to its port 5000 when the module's turn comes.
+- The logo saver is the start-up screen's block (kept in the REU at start-up, svstud), 10 seconds a place; ACTIVE SESSION under its words in a call (Chris: mockup 4).

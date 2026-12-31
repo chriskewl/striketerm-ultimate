@@ -18,12 +18,12 @@
 
 SVREU   = $f000                 ; the REU, bank 0: the screen, then its colors
                                 ; (above stu.ovl's parts and CONFIG's keep)
-SVHOP   = 250                   ; frames between hops (5 s PAL, 4 NTSC)
+SVHOP   = 10                    ; seconds between hops
 
 svon    !byte 0                 ; 1: the saver is showing
 svfr    !byte 0                 ; frames into this second
 svsec   !word 0                 ; idle seconds (stops at $ffff)
-svhop   !byte 0                 ; frames to the next hop (the interrupt)
+svhop   !byte 0                 ; seconds to the next hop (the interrupt)
 svseed  !byte $5a
 svrow   !byte 0
 svcol   !byte 0
@@ -38,20 +38,20 @@ svdlo   !byte 0, <60, <120, <300, <600, <1800
 svdhi   !byte 0, >60, >120, >300, >600, >1800
 
 ; svframe (the raster interrupt, once a frame)
-svframe lda svon
-        beq +
-        lda svhop
-        beq ++
-        dec svhop
-++      rts
-+       inc svfr
+svframe inc svfr
         lda svfr
         ldx $02a6               ; (50 frames a second on PAL, 60 NTSC)
         cmp sfps, x
         bcc ++
         lda #0
         sta svfr
-        inc svsec
+        lda svon
+        beq +
+        lda svhop
+        beq ++
+        dec svhop
+        rts
++       inc svsec
         bne ++
         inc svsec + 1
         bne ++
@@ -120,8 +120,6 @@ saver   lda zd                  ; (the screen's caller may hold these)
         lda $d011
         and #$1f
         sta $d011
-        lda #D018_UI
-        sta $d018
         ldx #0                  ; a black screen
         lda #32
 -       sta $c000, x
@@ -139,7 +137,9 @@ svnext  lda cfsav               ; (the Clock: the time again each hop)
         bne +
         jsr clkpoll
         jsr svpick
-+       jsr svplace
++       lda svfnt               ; (the logo's font)
+        sta $d018
+        jsr svplace
         lda #SVHOP
         sta svhop
 svwait  jsr $ffe4               ; (the keys: the interrupt scans them)
@@ -198,7 +198,14 @@ svplace lda #24                 ; (2 rows left for ACTIVE SESSION under it)
         sbc svm
         jmp -
 +       sta svrow
-        lda #41 - SVLN          ; (it's the widest)
+        lda svw                 ; (the widest: the logo, or it)
+        cmp #SVLN
+        bcs +
+        lda #SVLN
++       sta svwid
+        lda #41
+        sec
+        sbc svwid
         sta svm
         jsr svrand
 -       cmp svm
@@ -206,7 +213,7 @@ svplace lda #24                 ; (2 rows left for ACTIVE SESSION under it)
         sbc svm
         jmp -
 +       sta svcol
-        lda #SVLN               ; the logo over its middle
+        lda svwid               ; the logo over its middle
         sec
         sbc svw
         lsr
@@ -270,6 +277,10 @@ svdraw  sta svch
         bne --
         lda online              ; a call open: ACTIVE SESSION under it, in
         beq ++                  ; red, a row between
+        lda #40 + 9             ; (STU's: under its words)
+        ldx svw
+        cpx #SVSTUW
+        beq +
         lda #SVLN
         sec
         sbc svw
@@ -278,6 +289,7 @@ svdraw  sta svch
         lda #40
         sec
         sbc svm
++
         clc
         adc zd
         sta zd
@@ -289,8 +301,9 @@ svdraw  sta svch
 -       lda svch
         bne +
         lda t_svlive, y
+        and svmsk
 +       sta (zd), y
-        lda #RED
+        lda #LRED
         sta (zs), y
         dey
         bpl -
@@ -304,14 +317,18 @@ svm     !byte 0
 
 ; svpick: the logo CONFIG asks for into svbc / svbk (codes, colors),
 ; svw x svh: STU Logo (14 x 6: the big STU from the start-up screen,
-; StrikeTerm, Ultimate and the version) or Rainbow 64 (12 x 3)
-svpick  ldx #SVBN - 1
+; ; its words) or Rainbow 64 (12 x 3)
+svpick  lda #D018_UI
+        sta svfnt
+        lda #$ff
+        sta svmsk
+        ldx #SVBN
 -       lda #32
-        sta svbc, x
+        sta svbc - 1, x
         lda #WHITE
-        sta svbk, x
+        sta svbk - 1, x
         dex
-        bpl -
+        bne -
         lda cfsav
         beq svpstu
         cmp #2
@@ -335,96 +352,52 @@ svpick  ldx #SVBN - 1
         cpx #SVW * SVH
         bne --
         rts
-svpstu  lda #14
+; svpstu: STU's: the start-up screen's logo block, with its words (boot.asm
+; kept it in the REU as the loader drew it), in the C64's own font
+svpstu  lda #SVSTUW
         sta svw
-        lda #6
+        lda #5
         sta svh
-        ldx #0                  ; rows 0-3: the big letters, columns 1-12
-        ldy #1                  ; (S and T white, U yellow)
---      lda #0
-        sta svm
--       lda svstu, x
-        sta svbc, y
-        lda #WHITE
-        pha
-        lda svm
-        cmp #8
+        lda #D018_TERM
+        sta svfnt
+        lda #$3f                ; (ACTIVE SESSION's letters in it)
+        sta svmsk
+        lda #$91
+svstud  pha                     ; (A = $90: to the REU)
+        ldx #6
+-       lda svstut, x
+        sta REUC64, x
+        dex
+        bpl -
+        lda rph
+        sta REUADR + 2
+        lda #0
+        sta REUCTL
         pla
-        bcc +
-        lda #YELLOW
-+       sta svbk, y
-        inx
-        iny
-        inc svm
-        lda svm
-        cmp #12
-        bne -
-        iny                     ; (the row's last column, the next's first)
-        iny
-        cpx #48
-        bne --
-        ldy #4 * 14 + 2         ; StrikeTerm, white, row 4
-        lda #<t_name1
-        ldx #>t_name1
-        jsr svtext
-        lda #WHITE
-        ldx #4 * 14 + 2
-        jsr svcolr
-        ldy #5 * 14             ; Ultimate (yellow) and the version (grey)
-        lda #<t_name2
-        ldx #>t_name2
-        jsr svtext
-        iny
-        sty svm
-        lda #<t_ver
-        ldx #>t_ver
-        jsr svtext
-        lda #YELLOW
-        ldx #5 * 14
--       sta svbk, x
-        inx
-        cpx svm
-        bne -
-        lda #LGREY
-        ldx svm
--       sta svbk, x
-        inx
-        cpx #6 * 14
-        bne -
+        sta REUCMD
         rts
-svcolr  ldy #10                 ; (StrikeTerm's 10 cells: color A)
--       sta svbk, x
-        inx
-        dey
-        bne -
-        rts
+svstut  !word svbc, SVSTUR
+        !byte 0
+        !word SVBN * 2
 
-; svtext: the text at A (lo) / X (hi) into svbc from Y on; Y after it
-svtext  sta svtp + 1
-        stx svtp + 2
-        ldx #0
-svtp    lda $ffff, x
-        beq +
-        jsr asc2scr
-        sta svbc, y
-        inx
-        iny
-        bne svtp
-+       rts
-
-SVBN    = 14 * 6                ; the biggest logo's cells
+SVSTUW  = 34                    ; STU's: 34 x 5, the biggest
+SVBN    = SVSTUW * 5
+SVSTUR  = (OVLPARTS - OVLP2) * (OVLEND - OVL) ; (in stu.ovl's bank, after its parts)
+svfnt   !byte D018_UI
+svmsk   !byte $ff
+svwid   !byte 0
 svw     !byte 0
 svh     !byte 0
 svbc    !fill SVBN, 32
 svbk    !fill SVBN, 1
-svstu   !fill 48, 32            ; the big STU (svmake, at start-up)
 
 ; svrand: the next pseudo-random byte
 svrand  lda svseed
         asl
         bcc +
         eor #$1d
-+       sta svseed
++       eor $dc04               ; (a timer's: not a step like the last)
+        sta svseed
         rts
 
 ; svdma (A: $90 stash, $91 fetch): $c000-$c3e7 and the color RAM, to or

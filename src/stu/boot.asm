@@ -71,10 +71,25 @@ boot0_  ldx #0                  ; the screen to $c000, still showing at $0400
         lda #0
         sta $d3
         sta $d6
-        jmp bigstu              ; (the saver's STU)
+        ldx #SVSTUW - 1         ; the logo block, for the saver
+-       !for i, 0, 4 {
+        lda SCREEN + i * 40, x
+        sta svbc + i * SVSTUW, x
+        lda COLRAM + i * 40, x
+        sta svbk + i * SVSTUW, x
+        }
+        dex
+        bmi +
+        jmp -
++       rts
 
 ; boot2_: the boards: how many, from where
-boot2_  lda nboards
+boot2_
+        !ifndef UPTEST {        ; (uptest.sh puts it there)
+        lda #$90                ; (the logo block into the REU)
+        jsr svstud
+        }
+        lda nboards
         sta num
         lda #0
         sta num + 1
@@ -491,80 +506,6 @@ t_btag  !raw "  OK    "
         !raw " WARN   "
         !raw "        "
         !raw "FAILED  "
-
-; bigstu: the saver's STU (svstu, 12 x 4): each letter of StrikeTerm's
-; font twice the size, its 8x8 pixels as 4x4 cells of quarter blocks
-bigstu  ldx #0
-        lda #83                 ; S, T, U
-        jsr bigch
-        lda #84
-        jsr bigch
-        lda #85
-bigch   stx blx
-        sta dp                  ; its glyph (under the KERNAL ROM)
-        lda #0
-        sta dp + 1
-        ldx #3
--       asl dp
-        rol dp + 1
-        dex
-        bne -
-        lda dp + 1
-        clc
-        adc #>FONT_UI
-        sta dp + 1
-        lda #$34                ; (still no interrupts)
-        sta $01
-        ldy #7
--       lda (dp), y
-        sta bglyph, y
-        dey
-        bpl -
-        lda #$36
-        sta $01
-        ldy #0                  ; two pixel rows a cell row
---      lda bglyph, y
-        sta br0
-        lda bglyph + 1, y
-        sta br1
-        lda #4
-        sta bcx
--       lda #0                  ; the cell: top left, top right, bottom
-        asl br0                 ; left, bottom right
-        rol
-        asl br0
-        rol
-        asl br1
-        rol
-        asl br1
-        rol
-        tax
-        lda bquad, x
-        ldx blx
-        sta svstu, x
-        inc blx
-        dec bcx
-        bne -
-        lda blx                 ; the next row (12 cells on)
-        clc
-        adc #8
-        sta blx
-        iny
-        iny
-        cpy #8
-        bne --
-        sec                     ; the next letter
-        sbc #44
-        tax
-        rts
-bglyph  !fill 8, 0
-blx     !byte 0
-br0     !byte 0
-br1     !byte 0
-bcx     !byte 0
-; the quarter blocks: index TL TR BL BR (8 4 2 1), StrikeTerm's font
-bquad   !byte $20, $6c, $7b, $62, $7c, $e1, $ff, $fe
-        !byte $7e, $7f, $61, $fc, $e2, $fb, $ec, $a0
 
 ; hwident: the Ultimate's name (CONTROL GET_HWINFO 0, firmware 3.15 on),
 ; or a name from what was found: hwname, ASCII, 0-terminated

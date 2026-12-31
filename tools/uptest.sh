@@ -19,5 +19,13 @@ for p in range(23):
     d=open(f'/tmp/up/p{p}','rb').read()[:2304]; a=0x8000+p*0x900 if p<12 else 0x40000+(p-12)*0x900; r[a:a+len(d)]=d
 x=b''.join(open(f'/tmp/up/xp{i}','rb').read() for i in range(7))
 r[0x14000:0x14000+0x6000]=x[:0x6000]; r[0x48000:0x48000+0x2000]=x[0x6000:0x8000]
+import re
+n=[int(v[1:],16) if v[0]=='$' else int(v) for l in open('logo.asm') if '!byte' in l for v in re.findall(r'[$]?\w+',l.split('!byte')[1])]
+c=bytearray(b' '*170); k=bytearray([1]*170)
+for i in range(40): c[i//8*34+i%8]=n[i]; k[i//8*34+i%8]=n[40+i]
+def t(y,x,s,q):
+    for i,h in enumerate(s): c[y*34+x+i]=ord(h)-64 if ord(h)>63 else ord(h); k[y*34+x+i]=q
+t(0,9,'STRIKETERM',1); t(0,20,'ULTIMATE',7); t(0,29,'V0.45',15); t(1,9,'A TERMINAL FOR THE C64',14); t(2,9,'BY CHRIS KEWL',15); t(4,9,'BUILD 1 2026-12-31 00:00',11)
+r[0x40000+11*0x900:0x40000+11*0x900+340]=c+k
 open('/tmp/up/reu0.img','wb').write(r)
 P
