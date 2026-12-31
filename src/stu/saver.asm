@@ -193,6 +193,10 @@ svplace lda #24                 ; (2 rows left for ACTIVE SESSION under it)
         sbc svh
         sta svm
         jsr svrand
+        and #7                  ; (6 to 13 rows on, around again: never near
+        clc                     ; the last place)
+        adc #6
+        adc svrow
 -       cmp svm
         bcc +
         sbc svm
