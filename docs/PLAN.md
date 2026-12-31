@@ -374,6 +374,7 @@ Made with `python3 tools/mockups.py c64_mono.ttf` and
 - CONFIG in stu.ovl, and the REU required for now (done, tested
   on the C64U). A stop on the way: the loader below lifts the REU rule
   again before 0.5 ships, with fewer features on machines without one.
+  (Dec 30: no, 0.5 keeps the rule.)
 - Rainbow 64 screen saver, with Screen Saver and Saver Delay in CONFIG
 - File transfers: Punter, Multi-Punter, Xmodem (CRC, 1K), Ymodem batch,
   Zmodem, Kermit (all in, Dec 19: every one passes both ways in the
@@ -754,8 +755,9 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    real C64, CONFIG's Baud Rate (does nothing for a UP9600).
 3. Without an REU: no scrollback or whole-call save, parts read from disk as
    they're needed, fewer boards. The hardest: the board list, kept screens and
-   the transfers' memory swaps all live in the REU now. Open: Chris to say
-   whether 0.5 has this or asks for an REU on a plain C64.
+   the transfers' memory swaps all live in the REU now. Decided
+   (Chris, Dec 30): 0.5 requires an REU, "for right now". The Ultimate isn't
+   required: still to do, the loader halts without a command interface.
 4. Release packages (GUI Standard v1.1, from the next release on):
    softiec.zip, iec.zip, .d81, .d64 and .crt, each explained on the release
    page and in a README.txt; one that isn't ready is named, with why.
