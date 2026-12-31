@@ -165,8 +165,7 @@ dgood   jsr dspeed
         sta tstart + 1
         lda $a0
         sta tstart + 2
-        jsr freshterm
-        jmp terminal
+        jmp freshgo
 
 ; ------------------------------------------------------------------ the modem
 dmodem  ldx cfcon

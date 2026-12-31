@@ -869,3 +869,5 @@ Ask for: the machine, the cartridge or modem and its speed, the build line, what
   QR code, System button -> System Properties, the family, Thanks. A Testers page once Chris has the names. Part 0
   holds only the modem drivers now, part 1 only PETSCII at 1 MHz.
 - ANSI boards get F1 to F8 as a PC sends them (akey, ansi.asm): SyncTERM's codes; VT102: ESC O P to S, then xterm's; VT52: ESC P to S.
+- Going to a board: ANSI's bars drawn before its screen shows (abars; the call's code at OVL leaves by freshgo, not a
+  return: the sprites go over it); a C64 board's screen blank at once. About's light red words rotate (quip).

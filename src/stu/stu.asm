@@ -1208,6 +1208,15 @@ freshterm
 ; boards expect, as with CCGMS and Novaterm; a board can switch with
 ; CHR$(142) and CHR$(14))
 termfresh
+        jsr vbwait              ; (blank at once: the KERNAL's clearing shows)
+        ldx #0
+        lda #32
+-       sta SCREEN, x
+        sta SCREEN + $100, x
+        sta SCREEN + $200, x
+        sta SCREEN + $2e8, x
+        inx
+        bne -
         jsr palc64
         lda #0
         sta amode
@@ -1236,7 +1245,8 @@ termfresh
         jsr CHROUT
         jmp ashow
 
-terminal
+freshgo jsr freshterm           ; (from the call's code at OVL, which the bars'
+terminal                        ; sprites are drawn over)
         lda #$ff                ; (OVL is ANSI's sprites now, not a part)
         sta ovcur
         lda #1                  ; (the bar: the call's keys)
@@ -1797,7 +1807,8 @@ savet   lda tsaved
 ; first, then everything, then show it, so no one sees the change)
 restt   lda amode
         beq +
-        lda #$ff                ; (OVL is its sprites again: drawn first)
+; abars: ANSI's screen shown, its bars drawn first
+abars   lda #$ff                ; (OVL is its sprites again: drawn first)
         sta ovcur
         sta sdf2
         lda #1
@@ -2003,6 +2014,7 @@ helpa   sta hlpto               ; (A: where it goes back to)
 ; helpbk: back from Help to where it was opened: 0 the board list, 1 Config,
 ; 2 the Session page, 4 and 5 the Status Bar Editor
 hlpto   !byte 0
+quip    !byte 0                 ; (About's next light red words)
 helpbk  ldx hlpto
         beq hlplist
         dex

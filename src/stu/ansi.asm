@@ -148,8 +148,7 @@ atermfresh
         jsr asetcol
         jsr aclear
         jsr sbreset             ; (what was in the bitmap isn't the board's)
-        jsr ascreen
-        jmp ashow
+        jmp abars
 
 ; ------------------------------------------------------------------ colors
 ; asetcol: acolor from the ANSI colors (bold makes the ink bright; reverse

@@ -16,6 +16,15 @@ adraw   jsr cls
         ldx apg
         bne +
         jsr aqr
+        inc quip                ; (another each time)
+        ldx quip
+        cpx #QUIPS + 1
+        bcc *+7
+        ldx #1
+        stx quip
+        lda aqlo - 1, x
+        ldy aqhi - 1, x
+        jsr gtext
 +       ldx apg
         cpx #1
         bne +
@@ -204,14 +213,14 @@ aprint  sta dp
         adc plen
         sta pcolm
         rts
-atitle  sta dp
+atitle  ldx #1                  ; the title, or the status bar's words
+        !byte $2c
+astat   ldx #22
+        sta dp
         sty dp + 1
-        ldx #1
         lda #WHITE
-        jmp bar
-astat   sta dp
-        sty dp + 1
-        ldx #22
+        cpx #1
+        beq *+4
         lda #LBLUE
         jmp bar
 ; aspeed: Y = loops of 1280 cycles while the beam goes 64 lines down (as
@@ -347,6 +356,23 @@ k_anext !raw 11, "+Next", 0, 0
 k_anext0 !raw 11 + $40, "+Next", 0, 0
 k_aback !raw 31, "6Back", 0, 0
 
+; the light red words: one after another, each time page 1 shows
+QUIPS   = 5
+aqlo    !byte <gt_q1, <gt_q2, <gt_q3, <gt_q4, <gt_q5
+aqhi    !byte >gt_q1, >gt_q2, >gt_q3, >gt_q4, >gt_q5
+gt_q1   !raw 19, 17, LRED, "Please hang up", 0
+        !raw 20, 17, LRED, "and try again.", 0, $ff
+gt_q2   !raw 18, 17, LRED, "Modem: *LINE NOISE*", 0
+        !raw 19, 17, LRED, "*CRACKLE* NO CARRIER", 0
+        !raw 20, 17, LRED, "Me: MOM!", 0, $ff
+gt_q3   !raw 18, 17, LRED, "Baud? Where we're", 0
+        !raw 19, 17, LRED, "going we don't need", 0
+        !raw 20, 17, LRED, "baud!", 0, $ff
+gt_q4   !raw 19, 17, LRED, "Get off the phone!", 0
+        !raw 20, 17, LRED, "I'm downloading!", 0, $ff
+gt_q5   !raw 19, 17, LRED, "99% done", 0
+        !raw 20, 17, LRED, "Then the phone rang.", 0, $ff
+
 ; the pages' words: row, column, color, text, 0
 gt_ab1  !raw 3, 17, WHITE, "StrikeTerm", 0
         !raw 4, 17, YELLOW, "Ultimate", 0
@@ -368,8 +394,6 @@ gt_ab1  !raw 3, 17, WHITE, "StrikeTerm", 0
         !raw 17, 17, CYAN, "chriskewl.com", 0
         !raw 19, 1, DGREY, "Scan with your", 0
         !raw 20, 2, DGREY, "phone camera", 0
-        !raw 19, 17, LRED, "Please hang up", 0
-        !raw 20, 17, LRED, "and try again.", 0
         !byte $ff
 gt_ab2  !raw 4, 2, WHITE, "Novaterm", 0
         !raw 4, 29, MGREY, "1989-2001", 0
@@ -382,7 +406,7 @@ gt_ab2  !raw 4, 2, WHITE, "Novaterm", 0
         !raw 16, 2, YELLOW, "StrikeTerm Ultimate", 0
         !raw 16, 34, MGREY, "2026", 0
         !raw 17, 2, YELLOW, "Chris Kewl", 0
-        !raw 18, 2, LGREY, "New code for the C64 Ultimate", 0
+        !raw 18, 2, LGREY, "New code to speed up all C64s", 0
         !byte $ff
 gt_ab3  !raw 3, 3, WHITE, "Nick Rossi", 0
         !raw 4, 3, LGREY, "Novaterm, where it all started,", 0
