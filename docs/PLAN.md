@@ -871,3 +871,10 @@ Ask for: the machine, the cartridge or modem and its speed, the build line, what
 - ANSI boards get F1 to F8 as a PC sends them (akey, ansi.asm): SyncTERM's codes; VT102: ESC O P to S, then xterm's; VT52: ESC P to S.
 - Going to a board: ANSI's bars drawn before its screen shows (abars; the call's code at OVL leaves by freshgo, not a
   return: the sprites go over it); a C64 board's screen blank at once. About's light red words rotate (quip).
+
+## Idea: MeshCore as a module, after 0.5 (Chris, Dec 31)
+https://github.com/swannman/meshcore64 (MIT, C with cc65): a C64 chat program for MeshCore (LoRa mesh). SwiftLink at
+9600, or the Ultimate's modem emulation; TCP to a MeshCore companion device's bridge (host:port). 8 channels, 32 direct
+contacts, a message turns green when it's delivered, reconnects by itself. For STU: the same module as IRC's (a chat
+page, its line on the top bar, a part that listens during a BBS call) with another protocol under it; needs a second
+connection beside the board's (the Ultimate's network has them; a lone modem doesn't). Our own code; credit him.
