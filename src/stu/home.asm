@@ -215,7 +215,6 @@ locsave jsr lochome
         jsr fclose
 +       rts
 locn    !byte 0
-locp    !fill 96, 0
 s_loc   !raw "stu.loc", 0
 
 ; walk: (c64u-2600's search) look for the stu folder on
@@ -579,11 +578,12 @@ ovlmine jsr ovlopen
 
 depth   !byte 0
 wmax    !byte 0                 ; how deep this look goes
-lvln    !fill MAXD + 1, 0
-lvli    !fill MAXD + 1, 0
-pstack  !fill MAXD * NAMEL, 0
-entry   !fill 72, 0
-startp  !fill 96, 0
+lvln    = $b000                 ; (RAM under BASIC, cleared by the loader)
+lvli    = $b010
+startp  = $b020
+locp    = $b080
+pstack  = $b100
+entry   = $b180
 
 
 ; ovlopen: stu.ovl, to read (is it here?)

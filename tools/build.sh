@@ -10,9 +10,17 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 VER=0.45
 B="$HERE/build"
 mkdir -p "$B"
-# the build's date and time for the start-up screen (American style), so a
-# test build is easy to tell apart
-TZ=America/Chicago LC_ALL=C date +'t_date  !raw "%B %-d, %Y, %-I:%M %p", 0' > "$HERE/src/stu/date.asm"
+# the build line (GUI Standard, The logo): a test build has its number in
+# front, a public one (PUBLIC=1) the date and time alone. The number goes up
+# with every build, from 1 again for a new version (tools/buildno: VER N)
+read BV BN < "$HERE/tools/buildno" 2>/dev/null || true
+if [ "$1" != "vice" ]; then
+    if [ "$BV" = "$VER" ]; then BN=$((BN + 1)); else BN=1; fi
+    echo "$VER $BN" > "$HERE/tools/buildno"
+fi
+BT=$(TZ=America/Chicago date +'%Y-%m-%d %H:%M')
+[ -n "$PUBLIC" ] || BT="BUILD $BN $BT"
+printf '; written by tools/build.sh\nBUILDNO = %s\n!macro buildtext { !raw "%s" }\n!macro vertext { !raw "V%s" }\n' "$BN" "$BT" "$VER" > "$HERE/src/stu/date.asm"
 # a test build: STU_HOME=/ftp/... makes it try that folder first (start-up)
 if [ -n "$STU_HOME" ]; then
     printf 'HOMEHINT = 1\n!macro hintraw { !raw "%s" }\n' "$STU_HOME" > "$HERE/src/stu/hint.asm"

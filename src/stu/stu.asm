@@ -100,6 +100,7 @@ start   sei
         jsr ansiinit            ; ANSI's font, right-hand copy (and the
                                 ; start-up code to BOOTRUN: fonts is there)
         jsr fonts               ; fonts -> $e000-$ffff (RAM under ROM)
+        jsr boot0_              ; the loader's screen, to $c000 as it is
         ldx #95                 ; StrikeTerm's folder, from the loader
         lda HAND                ; (stu.prg; without it: none)
         cmp #'S'
@@ -112,14 +113,6 @@ start   sei
         dex
         bpl -
         stx HAND                ; ($ff: used)
-        lda $dd02               ; VIC bank 3
-        ora #$03
-        sta $dd02
-        lda $dd00
-        and #$fc
-        sta $dd00
-        lda #$c0                ; the KERNAL's screen is at $c000
-        sta $0288
         lda #BLACK
         sta $d020
         sta $d021
@@ -128,24 +121,16 @@ start   sei
         jsr sbinit              ; the status bar's sprites
         jsr irqon
         cli
-        lda #D018_UI
-        sta $d018
-        jsr $e544               ; clear the screen, line links for $c000
-
         lda cfbar               ; (no status bar on the start-up screen:
         sta bootbar             ; its setting kept, for the file to change)
         lda #B_OFF
         sta cfbar
-recheck jsr checks              ; the start-up screen (overlay 2): the
-        lda ok_reu              ; machine first (the REU's size for it)
+        jsr checks              ; the machine (the loader looked first, and
+        lda ok_reu              ; showed it): the REU's size
         beq +
         jsr reusize
-+       jsr boot1_
-        bcc +                   ; (something needed missing: a key, again)
--       jsr GETIN
-        beq -
-        jmp recheck
-+       jsr turboon
++       jsr hwident             ; (its name, for About)
+        jsr turboon
         jsr cvinit              ; the C64U view, if the turbo comes on
         jsr palinit             ; (the palette in use kept: palette.asm)
         !ifdef BRKTEST {        ; (test: a BRK keeps the stack at $9c00)
@@ -195,10 +180,11 @@ sbtname !raw "Cottonwood BBS", 0
         sta bootbar
         lda #B_OFF
         sta cfbar
-        jsr boot2_              ; the folder and the boards
+        jsr boot2_              ; the boards
         jsr partpre              ; stu.ovl (into the REU, if any)
         lda #7                  ; (the VT area's code: the clock's there)
         jsr vtimg
+        jsr bovlln              ; (its line)
         !ifndef UPTEST {
         jsr xpre                ; stu.xfr (into the REU's bank 1)
         }
@@ -665,13 +651,7 @@ checks  lda #0
         jsr netup
         bcs +
         inc ok_net
-+       lda ok_uci              ; needed: an Ultimate's command interface,
-        and ok_net              ; the network and its REU (every Ultimate
-        and ok_reu              ; has one: the boards and the modules live
-        !if NOCHECK = 1 { lda #1 } ; there). The turbo (C64U, U64) is
-        !ifdef UPTEST { lda #1 } ; (tools/uptest.sh: no Ultimate in VICE)
-        sta allok               ; welcome, not needed
-        rts
++       rts
 
 ; netup: carry clear when an interface has an IP address
 netup   ldx #3
@@ -719,7 +699,6 @@ ok_uci  !byte 0
 ok_turbo !byte 0
 ok_reu  !byte 0
 ok_net  !byte 0
-allok   !byte 0
 
 ; ------------------------------------------------------------------ text output (menus)
 ; everything StrikeTerm prints is ASCII; asc2scr turns it into
@@ -2347,6 +2326,7 @@ partpre  lda #1
         lda #$90                ; into the REU, and the other parts after
         jsr partdma              ; it (Help, CONFIG)
 -       inc partw
+        jsr bspin
         jsr partrd
         lda #$90
         jsr partdma

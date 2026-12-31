@@ -24,3 +24,5 @@ irqj    = $0b                   ; a jump, 3 bytes (cview.asm's cvinit)
 
 HAND    = $0340                 ; the loader to the program: 'S', then
                                 ; StrikeTerm's folder (95 and a 0)
+BHROW   = $0334                 ; the start-up screen's next row, and 1 if
+BHWARN  = $0335                 ; there was a WARN

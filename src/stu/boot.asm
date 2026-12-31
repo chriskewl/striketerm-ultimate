@@ -4,239 +4,114 @@
 ; by Chris Kewl
 
 ; ------------------------------------------------------------------ start-up
-; the start-up screen (SIDAmp's way): STU and the version in big letters,
-; who and when, then a line for each check and each file, [  OK  ] green,
-; [ WARN ] yellow, [  --  ] grey, [FAILED] red. boot1_ the machine (carry
-; set: something needed is missing, "Press Any Key to Check Again"),
-; boot2_ the folder and the boards, boot3_ stu.ovl, then a second
-; (or a key) and the board list
-boot1_  jsr cls
-        jsr blogo
-        lda #5                  ; StrikeTerm Ultimate, by, the date
-        sta prow
-        lda #10
-        sta pcolm
-        lda #WHITE
-        sta pcl
-        lda #<t_name1
-        ldy #>t_name1
-        jsr bprint
-        lda #21
-        sta pcolm
-        lda #YELLOW
-        sta pcl
-        lda #<t_name2
-        ldy #>t_name2
-        jsr bprint
-        lda #6
-        ldx #LGREY
-        jsr bcenter0
-        !word t_bby
-        lda #7
-        ldx #MGREY
-        jsr bcenter0
-        !word t_date
-        lda #9
-        sta bootrow
-        lda ok_uci              ; the Ultimate, by name
-        beq +
-        jsr hwident
-        ldx #0
-        lda #<hwname
-        ldy #>hwname
-        jsr bline
-        ldx #0                  ; the command interface
-        lda #<t_bci
-        ldy #>t_bci
-        jsr bline
-        jmp ++
-+       ldx #3
-        lda #<t_bcioff
-        ldy #>t_bcioff
-        jsr bline
-        lda #<t_bcfg1
-        ldy #>t_bcfg1
-        jsr bmore
-        lda #<t_bcfg2
-        ldy #>t_bcfg2
-        jsr bmore
-        jmp bturbo
-++      lda ok_net              ; the network
-        beq +
-        jsr ipstr
-        ldx #0
-        lda #<ipbuf
-        ldy #>ipbuf
-        jsr bline
-        jmp bturbo
-+       ldx #3
-        lda #<t_bnonet
-        ldy #>t_bnonet
-        jsr bline
-        lda #<t_bnet1
-        ldy #>t_bnet1
-        jsr bmore
-        lda #<t_bnet2
-        ldy #>t_bnet2
-        jsr bmore
-bturbo  lda ok_turbo            ; the turbo (C64U, U64)
-        beq +
-        ldx #0
-        lda #<t_bturbo
-        ldy #>t_bturbo
-        jsr bline
-        jmp ++
-+       ldx #2
-        lda #<t_bnoturbo
-        ldy #>t_bnoturbo
-        jsr bline
-++      lda ok_reu              ; the REU (needed), and its size
-        bne +
-        ldx #3
-        lda #<t_bnoreu
-        ldy #>t_bnoreu
-        jsr bline
-        lda #<t_breu1
-        ldy #>t_breu1
-        jsr bmore
-        lda #<t_bcfg2
-        ldy #>t_bcfg2
-        jsr bmore
-        jmp ++
-+       ldx #0
-        lda #<t_breu
-        ldy #>t_breu
-        jsr bline
-        lda #0                  ; its 64K banks: rph * 2
-        sta num + 1
-        sta num + 2
-        lda rph
-        asl
-        sta num
-        rol num + 1
-        lda num + 1             ; 16 or more: MB (/ 16), else KB (* 64)
-        bne +
-        lda num
-        cmp #16
-        bcc +++
-+       ldx #4
--       lsr num + 1
-        ror num
-        dex
-        bne -
-        lda #<t_bmb
-        ldy #>t_bmb
-        jmp +
-+++     ldx #6
--       asl num
-        rol num + 1
-        dex
-        bne -
-        lda #<t_bkb
-        ldy #>t_bkb
-+       sta bunit
-        sty bunit + 1
-        lda #14                 ; (on the REU line, after "REU: ")
-        sta pcolm
-        jsr printnum
-        lda pcolm
-        clc
-        adc plen
-        sta pcolm
-        lda bunit
-        ldy bunit + 1
-        jsr bprint
-++      lda allok
-        bne +
-        lda #23
-        ldx #YELLOW
-        jsr bcenter0
-        !word t_bagain
-        sec
-        rts
-+       clc
-        rts
-bunit   !word 0
-
-; boot2_: StrikeTerm's folder and the boards
-boot2_  lda ok_uci
-        beq +++
-        lda inifile
-        bne +
-        lda iniwhy              ; the folder isn't there: no line for it
-        beq +++
-+       ldx #0                  ; "Folder: " and as much of it as fits
-        lda #<t_bfolder
-        ldy #>t_bfolder
-        jsr bline
-        lda #17
-        sta pcolm
-        ldx #0
--       lda inidir, x
-        sta bdir, x
-        beq +
+; the start-up screen (GUI Standard, The pre-loader): the loader drew it and
+; its first lines (loader.asm); the rest go under them. boot0_ takes it over,
+; boot2_ the boards, boot3_ the files, the speed, Starting, a second (2 after
+; a WARN) and the board list
+boot0_  ldx #0                  ; the screen to $c000, still showing at $0400
+-       lda $0400, x
+        sta SCREEN, x
+        lda $0500, x
+        sta SCREEN + $100, x
+        lda $0600, x
+        sta SCREEN + $200, x
+        lda $06e8, x
+        sta SCREEN + $2e8, x
         inx
-        cpx #22
         bne -
+        lda BHROW
+        sta bootrow
+        lda BHWARN
+        sta bwarn
+        lda HAND                ; (without the loader: a blank screen)
+        cmp #'S'
+        beq +
+        lda #6
+        sta bootrow
+        ldx #0
+        stx bwarn
+-       lda #32
+        sta SCREEN, x
+        sta SCREEN + $100, x
+        sta SCREEN + $200, x
+        sta SCREEN + $2e8, x
+        inx
+        bne -
++       lda $dd02               ; VIC bank 3, capitals and graphics
+        ora #$03
+        sta $dd02
+-       lda $d011               ; (between two frames)
+        bpl -
+        lda #D018_TERM
+        sta $d018
+        lda $dd00
+        and #$fc
+        sta $dd00
+        lda #$c0                ; the KERNAL's screen is at $c000: its line
+        sta $0288               ; links (no line joined to the next)
+        lda #<SCREEN
+        sta dp
+        lda #>SCREEN
+        sta dp + 1
+        ldx #0
+-       lda dp + 1
+        ora #$80
+        sta $d9, x
+        lda dp
+        clc
+        adc #40
+        sta dp
+        bcc +
+        inc dp + 1
++       inx
+        cpx #25
+        bne -
+        lda #1
+        sta $cc
         lda #0
-        sta bdir, x
-+       lda #<bdir
-        ldy #>bdir
-        jsr bprint
-+++     lda nboards             ; the boards: how many, from where
+        sta $d3
+        sta $d6
+        jmp bigstu              ; (the saver's STU)
+
+; boot2_: the boards: how many, from where
+boot2_  lda nboards
         sta num
         lda #0
         sta num + 1
         sta num + 2
         jsr numstr
-        ldx #0
--       lda numtxt, x
-        sta bdir, x
-        beq +
-        inx
-        bne -
-+       lda #<t_bboards         ; (from the file, or built in)
-        sta zs
-        lda #>t_bboards
-        sta zs + 1
         lda inifile
-        bne +
-        lda #<t_bbuilt
-        sta zs
-        lda #>t_bbuilt
-        sta zs + 1
-+       ldy #0
--       lda (zs), y
-        sta bdir, x
-        beq +
-        inx
-        iny
-        bne -
-+       lda inifile
         beq +
         ldx #0
-        lda #<bdir
-        ldy #>bdir
-        jmp bline
-+       ldx #1                  ; no file: the built-in ones, and why
-        lda #<t_bnoini
-        ldy #>t_bnoini
+        lda #<t_bboards
+        ldy #>t_bboards
         jsr bline
-        lda #<bdir
-        ldy #>bdir
-        jsr bmore
-        lda ok_uci
-        beq +
-        ldx iniwhy
+        jsr bnum
+        lda #<t_bbn
+        ldy #>t_bbn
+        jsr bprint
+        jmp blovl
++       ldx iniwhy              ; no file: why, and the built-in ones
         lda bwhylo, x
         ldy bwhyhi, x
-        jmp bmore
-+       rts
-bdir    !fill 40, 0              ; (the longest: "250 boards (stu.ini)")
+        ldx #1
+        jsr bline
+        lda #<t_bbuilt
+        ldy #>t_bbuilt
+        jsr bmore
+blovl   lda #<t_blovl           ; the next: at work
+        ldy #>t_blovl
+bload   ldx #2
+        jsr bline
+        dec bootrow             ; (its line is written over when it's in)
+        rts
+bnum    lda #<numtxt
+        ldy #>numtxt
+        jmp bprint
 
 ; boot3_: stu.ovl (partst: 0 there, 1 not there, 2 another
 ; version's), then "Starting...", a second or a key
-boot3_  ldx partst
+bovlln  ldx partst
         beq +
         dex
         txa
@@ -253,7 +128,11 @@ boot3_  ldx partst
 +       lda #<t_bovl
         ldy #>t_bovl
         jsr bline
-++      ldx xst                 ; stu.xfr: 0 there, 1 not there,
+++      lda #<t_blxfr
+        ldy #>t_blxfr
+        jmp bload
+
+boot3_  ldx xst                 ; stu.xfr: 0 there, 1 not there,
         bne +                   ; 2 another version's, 3 the REU too small
         lda #<t_bxfr
         ldy #>t_bxfr
@@ -279,25 +158,66 @@ bxdone
 ++      !ifndef UPTEST {
         jsr modpre              ; the modules (modboot.asm)
         }
-        lda #23
-        ldx #LGREY
-        jsr bcenter0
-        !word t_bstart
-        lda $a2                 ; a second (50 jiffies), or a key
-        clc
-        adc #50
-        sta bwait
--       jsr GETIN
-        bne +
-        lda $a2
-        cmp bwait
+        jsr bcpu
+        ldx #0
+        lda #<t_bstart
+        ldy #>t_bstart
+        jsr bline
+        lda #60                 ; a second, 2 after a WARN
+        ldx bwarn
+        beq +
+        lda #120
++       clc
+        adc $a2
+-       cmp $a2
         bne -
-+       rts
-bwait   !byte 0
+        rts
+bwarn   !byte 0
+
+; bcpu: "CPU: 64 MHZ", measured: loops of 1280 cycles while the screen's
+; beam goes 64 lines down (1 MHz: 3, 48: 145 or so, 64: 185 or so). An
+; Ultimate holds its turbo back for its first 2.6 seconds: up to 3.5
+; seconds from the start for it to come (the loader set the clock to 0)
+bcpu    lda ok_turbo
+        beq bcstd
+-       jsr bspeed
+        cpy #20
+        bcs +
+        lda $a1
+        bne bcstd
+        lda $a2
+        cmp #210
+        bcc -
+bcstd   ldx #1
+        lda #<t_bcpu1
+        ldy #>t_bcpu1
+        jmp bline
++       ldx #0
+        lda #<t_bcpu64
+        cpy #165
+        ldy #>t_bcpu64
+        bcs +
+        lda #<t_bcpu48
+        ldy #>t_bcpu48
++       jmp bline
+bspeed  sei
+        ldy #0
+        lda #$40
+-       cmp $d012
+        bne -
+--      ldx #0
+-       dex
+        bne -
+        iny
+        lda $d012
+        cmp #$80
+        bcc --
+        cli
+        rts
 bovl    !word t_bnoovl, t_bovlv
 bxfrlo  !byte <t_bnoxfr, <t_bxfrv, <t_bxfrs
 bxfrhi  !byte >t_bnoxfr, >t_bxfrv, >t_bxfrs
-bxfrtag !byte 2, 1, 2
+bxfrtag !byte 1, 1, 1
 
 ; xpre: stu.xfr's parts into the REU's bank 1 (xok), a part at a
 ; time through $8000; xst says how it went
@@ -328,7 +248,8 @@ xpre    lda #1
         rts
 +       lda #0
         sta xpn
-xpnext  lda #<XPROT             ; 4K at a time through $8000: the core's
+xpnext  jsr bspin
+        lda #<XPROT             ; 4K at a time through $8000: the core's
         sta dp                  ; two, then a protocol part each
         lda #>XPROT
         sta dp + 1
@@ -381,226 +302,206 @@ xpg     !byte 0
 xst     !byte 0                 ; stu.xfr: 0 in, 1 not there, 2
                                 ; another version's, 3 the REU too small
 
-; bline: on row bootrow, [tag X] (0 OK, 1 WARN, 2 --, 3 FAILED), then the
-; text at A/Y; bootrow + 1
-bline   stx btagn
-        jsr bsroom
+; bline: on row bootrow, [tag X] (0 OK, 1 WARN, 2 none, 3 FAILED), then
+; the text at A/Y; bootrow + 1
+bline   sta btx
+        sty btx + 1
+        stx bsx
+        jsr blclr               ; (what was there: gone)
+        ldx bsx
+        cpx #1
+        bne +
+        stx bwarn
++       jsr bsroom
+        lda t_btagc, x
         pha
-        tya
-        pha
-        lda bootrow
-        sta prow
+        txa
+        asl
+        asl
+        asl
+        tax
         lda #0
         sta pcolm
         lda #WHITE
         sta pcl
         lda #'['
         jsr bch
-        ldx btagn               ; (putc changed X)
-        lda btagc, x
+        pla
         sta pcl
-        txa
-        asl
-        tax
-        lda btag, x
-        ldy btag + 1, x
-        jsr bprint
-        lda #7
-        sta pcolm
+-       lda t_btag, x
+        jsr bch
+        inx
+        lda pcolm
+        cmp #7
+        bne -
         lda #WHITE
         sta pcl
         lda #']'
         jsr bch
-        lda #9
-        sta pcolm
-        lda btagn               ; (a -- line: light grey)
-        cmp #2
-        bne +
+        bne blrest
+; bmore: a line more under the text (light grey)
+bmore   sta btx
+        sty btx + 1
+        jsr bsroom
         lda #LGREY
         sta pcl
-+       pla
+blrest  lda #9
+        sta pcolm
+        lda btx
+        ldy btx + 1
+        jsr bprint
+        inc bootrow
+        rts
+; bsroom: prow a row for a line: past BLAST, the lines (rows 6 to BLAST)
+; move up one, as a Linux boot does (the logo stays). X kept
+BLAST   = 23
+bsroom  stx bsx
+        lda bootrow
+        cmp #BLAST + 1
+        bcc ++
+        dec bootrow
+        lda #6
+        sta prow
+--      jsr browp
+        ldy #40
+        ldx #40
+-       lda (dp), y             ; (the row under it, a cell at a time)
+        sty bch2 + 1
+        pha
+        tya
+        sec
+        sbc #40
         tay
         pla
-        jsr bprint
-        inc bootrow
-        rts
-; bmore: a line more under the text (light grey)
-bmore   jsr bsroom
+        sta (dp), y
+        lda dp + 1
         pha
-        lda bootrow
-        sta prow
-        lda #9
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        pla
-        jsr bprint
-        inc bootrow
-        rts
-; bsroom: room for a line: past BLAST, the lines (rows 9 to BLAST) move up
-; one and the last row is blank again, as a Linux boot does (the logo and
-; "Starting..." stay). A and Y kept
-BLAST   = 21
-bsroom  ldx bootrow
-        cpx #BLAST + 1
-        bcc ++
-        pha
-        ldx #0                  ; (the top half first: the bottom half's
--       lda SCREEN + 10 * 40, x ; moves land where it reads)
-        sta SCREEN + 9 * 40, x
-        lda COLRAM + 10 * 40, x
-        sta COLRAM + 9 * 40, x
-        inx
-        cpx #(BLAST - 9) * 40 / 2
-        bne -
-        ldx #0
--       lda SCREEN + 10 * 40 + 240, x
-        sta SCREEN + 9 * 40 + 240, x
-        lda COLRAM + 10 * 40 + 240, x
-        sta COLRAM + 9 * 40 + 240, x
-        inx
-        cpx #(BLAST - 9) * 40 / 2
-        bne -
-        ldx #39
-        lda #' '
--       sta SCREEN + BLAST * 40, x
-        dex
-        bpl -
-        dec bootrow
-        pla
-++      rts
-; bch: the ASCII character A at prow/pcolm
-bch     jsr asc2scr
-        jmp putc
-; bprint: the text at A/Y at prow/pcolm, color pcl
-bprint  sta dp
-        sty dp + 1
-        lda #0
-        sta prev
-        jmp prints
-; bcenter0: row A, color X, the text whose address follows the jsr,
-; centered
-bcenter0
-        sta prow
-        stx pcl
-        pla                     ; (the address after the jsr)
-        sta zs
-        pla
-        sta zs + 1
-        ldy #1
-        lda (zs), y
-        sta dp
-        iny
-        lda (zs), y
+        eor #>(SCREEN XOR COLRAM)
         sta dp + 1
-        lda zs                  ; back past the address
+        tya
         clc
-        adc #2
-        tax
-        lda zs + 1
-        adc #0
+        adc #40
+        tay
+        lda (dp), y
         pha
-        txa
-        pha
-        ldy #0
--       lda (dp), y
-        beq +
-        iny
-        bne -
-+       sty pcolm
-        lda #40
+        tya
         sec
-        sbc pcolm
-        lsr
-        sta pcolm
-        lda #0
-        sta prev
-        jmp prints
-btagn   !byte 0
-btag    !word t_tok, t_twarn, t_tno, t_tfail
-btagc   !byte GREEN, YELLOW, DGREY, RED
-
-; ------------------------------------------------------------------ the logo
-; blogo: "STU" and the version (t_ver, "v0.4") in big letters, rows 1-4,
-; centered: each letter of StrikeTerm's font twice the size, its 8x8
-; pixels as 4x4 cells of quarter blocks (a dot takes 2 columns, tucked
-; in between its neighbors)
-blogo   ldx #0                  ; the version's width
-        ldy #0
--       lda t_ver, y
-        beq ++
-        cmp #'.'
-        bne +
+        sbc #40
+        tay
+        pla
+        sta (dp), y
+        pla
+        sta dp + 1
+bch2    ldy #0
+        iny
         dex
-        dex
-+       inx
-        inx
-        inx
-        inx
-        iny
         bne -
-++      txa                     ; STU 12, a gap of 2, the version
-        clc
-        adc #14
-        sta bw
-        lda #40
-        sec
-        sbc bw
-        lsr
-        sta blx
-        sta bstu
-        lda #'S'
-        ldx #WHITE
-        jsr bigch
-        lda #'T'
-        ldx #WHITE
-        jsr bigch
-        lda #'U'
-        ldx #YELLOW
-        jsr bigch
-        inc blx
-        inc blx
-        ldy #0
--       sty biy
-        lda t_ver, y
-        beq ++
-        cmp #'.'
-        bne +
-        dec blx                  ; the dot: a column back, 2 on
-        ldx #LGREY
-        jsr bigch
-        dec blx
-        jmp +++
-+       ldx #LGREY
-        jsr bigch
-+++     ldy biy
-        iny
-        bne -
-++
-bsvcp   ldy #0                  ; the saver's copy of the big STU (svstu)
-        ldx bstu
--       lda SCREEN + 40, x
-        sta svstu, y
-        lda SCREEN + 80, x
-        sta svstu + 12, y
-        lda SCREEN + 120, x
-        sta svstu + 24, y
-        lda SCREEN + 160, x
-        sta svstu + 36, y
-        inx
-        iny
-        cpy #12
-        bne -
+        inc prow
+        lda prow
+        cmp #BLAST
+        bne --
+        jsr browp
+        ldy #39
+        lda #' '
+-       sta (dp), y
+        dey
+        bpl -
+++      lda bootrow
+        sta prow
+        ldx bsx
         rts
-bstu    !byte 0
-biy     !byte 0
-blx      !byte 0
+bsx     !byte 0
+blclr   lda bootrow
+        cmp #BLAST + 1
+        bcs +
+        sta prow
+        jsr browp
+        ldy #39
+        lda #' '
+-       sta (dp), y
+        dey
+        bpl -
++       rts
+; bspin: the step at work, in its brackets: | / - \
+bspin   lda bootrow
+        sta prow
+        jsr browp
+        inc bspn
+        lda bspn
+        and #3
+        tax
+        lda t_bspin, x
+        ldy #4
+        sta (dp), y
+        rts
+bspn    !byte 0
+t_bspin !byte $5d, $4e, $40, $4d
+; browp: dp = row prow
+browp   ldy prow
+        lda #<SCREEN
+        sta dp
+        lda #>SCREEN
+        sta dp + 1
+-       dey
+        bmi +
+        lda dp
+        clc
+        adc #40
+        sta dp
+        bcc -
+        inc dp + 1
+        bne -
++       rts
+; bprint: the text at A/Y, from pcolm on
+bprint  sta bpt + 1
+        sty bpt + 2
+        ldx #0
+bpt     lda $ffff, x
+        beq +
+        jsr bch
+        inx
+        bne bpt
++       rts
+; bch: the ASCII character A at prow/pcolm, color pcl, as a capital
+; (the C64's own font: codes 1-26); X kept
+bch     cmp #'_'
+        bne +
+        lda #$64
+        bne ++
++       cmp #$40
+        bcc ++
+        and #$1f
+++      pha
+        jsr browp
+        ldy pcolm
+        pla
+        cpy #40
+        bcs +
+        sta (dp), y
+        lda dp + 1
+        eor #>(SCREEN XOR COLRAM)
+        sta dp + 1
+        lda pcl
+        sta (dp), y
+        inc pcolm
++       rts
+btx     !word 0
+t_btagc !byte LGREEN, YELLOW, LGREY, RED
+t_btag  !raw "  OK    "
+        !raw " WARN   "
+        !raw "        "
+        !raw "FAILED  "
 
-; bigch: the ASCII character A in big letters at column blx (rows 1-4),
-; color X; blx + 4
-bigch   stx pcl
-        jsr asc2scr             ; its glyph in StrikeTerm's font (under the
-        sta dp                  ; KERNAL ROM: read with it out)
+; bigstu: the saver's STU (svstu, 12 x 4): each letter of StrikeTerm's
+; font twice the size, its 8x8 pixels as 4x4 cells of quarter blocks
+bigstu  ldx #0
+        lda #19                 ; S, T, U
+        jsr bigch
+        lda #20
+        jsr bigch
+        lda #21
+bigch   stx blx
+        sta dp                  ; its glyph (under the KERNAL ROM)
         lda #0
         sta dp + 1
         ldx #3
@@ -612,8 +513,7 @@ bigch   stx pcl
         clc
         adc #>FONT_UI
         sta dp + 1
-        sei
-        lda #$35
+        lda #$34                ; (still no interrupts)
         sta $01
         ldy #7
 -       lda (dp), y
@@ -622,14 +522,8 @@ bigch   stx pcl
         bpl -
         lda #$36
         sta $01
-        cli
-        lda #1
-        sta prow
         ldy #0                  ; two pixel rows a cell row
---      sty blgy
-        lda blx
-        sta pcolm
-        lda bglyph, y
+--      lda bglyph, y
         sta br0
         lda bglyph + 1, y
         sta br1
@@ -646,26 +540,25 @@ bigch   stx pcl
         rol
         tax
         lda bquad, x
-        cmp #$20
-        beq +
-        jsr putc
-        jmp ++
-+       inc pcolm
-++      dec bcx
+        ldx blx
+        sta svstu, x
+        inc blx
+        dec bcx
         bne -
-        inc prow
-        ldy blgy
+        lda blx                 ; the next row (12 cells on)
+        clc
+        adc #8
+        sta blx
         iny
         iny
         cpy #8
         bne --
-        lda blx
-        clc
-        adc #4
-        sta blx
+        sec                     ; the next letter
+        sbc #44
+        tax
         rts
 bglyph  !fill 8, 0
-blgy     !byte 0
+blx     !byte 0
 br0     !byte 0
 br1     !byte 0
 bcx     !byte 0
@@ -675,7 +568,9 @@ bquad   !byte $20, $6c, $7b, $62, $7c, $e1, $ff, $fe
 
 ; hwident: the Ultimate's name (CONTROL GET_HWINFO 0, firmware 3.15 on),
 ; or a name from what was found: hwname, ASCII, 0-terminated
-hwident ldx #4
+hwident lda ok_uci
+        beq hwguess
+        ldx #4
         lda #$28                ; GET_HWINFO
         jsr cmd3
         lda #0
@@ -716,47 +611,30 @@ t_hwu64 !raw "Ultimate 64 or C64U", 0
 
 
 ; its texts
-t_bby   !raw "by Chris Kewl", 0
-!source "date.asm"              ; (t_date: written by tools/build.sh)
-t_tok   !raw "  OK  ", 0
-t_twarn !raw " WARN ", 0
-t_tno   !raw "  --  ", 0
-t_tfail !raw "FAILED", 0
-t_bci   !raw "Command interface", 0
-t_bcioff !raw "Command interface: off", 0
-t_bcfg1 !raw "Turn it on in the Ultimate", 0
-t_bcfg2 !raw "menu (F2), then press a key.", 0
-t_bnonet !raw "Network: not connected", 0
-t_bnet1 !raw "Set it up in the Ultimate menu", 0
-t_bnet2 !raw "(F2), then press a key.", 0
-t_bturbo !raw "Turbo registers", 0
-t_bnoturbo !raw "No turbo: Standard view", 0
-t_breu  !raw "REU: ", 0
-t_bmb   !raw " MB", 0
-t_bkb   !raw " KB", 0
-t_bnoreu !raw "No REU", 0
-t_breu1 !raw "Turn it on in the Ultimate", 0
-t_bagain !raw "Press Any Key to Check Again", 0
-t_bfolder !raw "Folder: ", 0
-t_bboards !raw " boards (boardlist.ini)", 0
-t_bbuilt !raw " built-in boards", 0
-t_bnoini !raw "No boardlist.ini, so:", 0
-t_bovl  !raw "Help, About (stu.ovl)", 0
-t_bnoovl !raw "No stu.ovl:", 0
-t_bovlv !raw "stu.ovl: other version,", 0
-t_bovl2 !raw "no Help or About", 0
-t_bxfr  !raw "Transfers (stu.xfr)", 0
-t_bnoxfr !raw "No transfers (stu.xfr)", 0
-t_bxfrv !raw "stu.xfr: other version,", 0
-t_bxfr2 !raw "no transfers", 0
-t_bxfrs !raw "No transfers (the REU's too small)", 0
+t_bboards !raw "BOARDLIST.INI: ", 0
+t_bbn   !raw " BOARDS", 0
+t_bbuilt !raw "THE BUILT-IN BOARDS INSTEAD", 0
+t_bovl  !raw "LOADED STU.OVL (HELP, PAGES)", 0
+t_blovl !raw "LOADING STU.OVL (HELP, PAGES)", 0
+t_blxfr !raw "LOADING STU.XFR (TRANSFERS)", 0
+t_bnoovl !raw "STU.OVL NOT FOUND", 0
+t_bovlv !raw "STU.OVL IS ANOTHER VERSION'S", 0
+t_bovl2 !raw "COPY ALL THE FILES AGAIN", 0
+t_bxfr  !raw "LOADED STU.XFR (TRANSFERS)", 0
+t_bnoxfr !raw "NO STU.XFR: NO TRANSFERS", 0
+t_bxfrv !raw "STU.XFR IS ANOTHER VERSION'S", 0
+t_bxfr2 !raw "NO TRANSFERS", 0
+t_bxfrs !raw "NO TRANSFERS: REU TOO SMALL", 0
 s_xfr   !raw "stu.xfr", 0
-t_bstart !raw "Starting...", 0
+t_bcpu1 !raw "CPU: 1 MHZ, STANDARD VIEW", 0
+t_bcpu48 !raw "CPU: 48 MHZ", 0
+t_bcpu64 !raw "CPU: 64 MHZ", 0
+t_bstart !raw "STARTING...", 0
 bwhylo  !byte <t_why0, <t_why1, <t_why2
 bwhyhi  !byte >t_why0, >t_why1, >t_why2
-t_why0  !raw "(its folder wasn't found)", 0
-t_why1  !raw "(the file isn't there)", 0
-t_why2  !raw "(it has no [board] in it)", 0
+t_why0  !raw "STU'S FOLDER NOT FOUND", 0
+t_why1  !raw "NO BOARDLIST.INI", 0
+t_why2  !raw "NO BOARDS IN BOARDLIST.INI", 0
 !source "modboot.asm"
 
 ; fonts (start-up only, so here)
