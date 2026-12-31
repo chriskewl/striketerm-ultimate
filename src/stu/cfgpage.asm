@@ -28,6 +28,7 @@ K_NUM   = 3                     ; palette, $80 a saver)
 K_LINK  = 4
 K_ACT   = 5
 
+        !if (>t_cgrp) != (>t_cgrpx) { !error "Config's groups: over a page" }
         !if (>t_csaved) != (>t_cpass) { !error "Config's messages: over a page" }
 cfgpage jsr MD_INIT             ; the modules: their count, the field and top
         sta cnmod               ; to show
@@ -76,11 +77,28 @@ credraw jsr ctitle
         beq ckeys
         lda #0
         sta cfmsg
-        ldy cmlo - 1, x
+        cpx #5
+        bcc +
+        txa                     ; (how a save went: its words are with the
+        pha                     ; modules' code)
+        adc #$80 - 5 - 1
+        tax
+        jsr MD_HELP
+        sta dp
+        sty dp + 1
+        ldx #LGREEN
+        pla
+        cmp #10
+        bne *+4
+        ldx #LRED
+        ldy dp
+        lda dp + 1
+        bne ++
++       ldy cmlo - 1, x
         lda cmcl - 1, x
         tax
         lda #>t_csaved
-        jsr cmsg
+++      jsr cmsg
 ckeys   lda cmson               ; (a message: 3 seconds, or a key)
         beq +
         lda $a2
@@ -241,6 +259,10 @@ cdis    cpx #CFN
         bne +
         lda ok_uci              ; (no network to fall back on)
         beq cdyes
++       cpx #CF_BAK             ; (nor a Flash Disk)
+        bne +
+        lda ok_uci
+        beq cdyes
 +       lda ckind, x
         and #$10
         beq +
@@ -277,9 +299,11 @@ cpress  ldx cfld
         jmp cpmod
         lda ckind, x
         and #$07
-        beq cpick
+        bne *+5
+        jmp cpick
         cmp #K_NUM
-        bcc cflip
+        bcs *+5
+        jmp cflip
         bne *+5
         jmp cright
         cpx #CF_MTST            ; Test Modem
@@ -295,7 +319,20 @@ cpress  ldx cfld
         jmp ckeys
         jsr cback               ; the Status Bar Editor
         jmp barcfg
-cflip   lda cfset, x
+cflip   cpx #CF_BAK             ; Backup Saves off: asked first
+        bne +
+        lda cfset, x
+        bne +
+        lda #<d_nobak
+        ldy #>d_nobak
+        jsr gdlg
+        lda #0
+        rol
+        eor #1
+        sta cfbak
+        jsr header              ; (the box dimmed it all)
+        jmp credraw
++       lda cfset, x
         eor #1
 cset    sta cfset, x            ; field X is A now: at work at once
         jsr capply
@@ -469,6 +506,18 @@ chelpk  lda #0
         jsr cfrest
         jmp helpc
 
+d_nobak !byte 6, 12, WHITE, 1, 1, 2
+        !raw "Backup Saves", 0, "Turn Off", 0, "Keep Backup", 0
+        !byte 8, 5, WHITE
+        !raw "Turn the backup off?", 0
+        !byte 10, 5, LGREY
+        !raw "An Ultimate update can erase", 0
+        !byte 11, 5, LGREY
+        !raw "the Flash Disk, and your", 0
+        !byte 12, 5, LGREY
+        !raw "settings with it.", 0
+        !byte $ff
+
 ; ------------------------------------------------------------------ the screen
 ctitle  lda #<t_cfgt
         sta dp
@@ -513,19 +562,25 @@ cbarl   sta cft
         ldy #0
         lda cft
         jsr baritem
+        lda plen                ; (a long message: the group left out)
+        cmp #21
+        bcs cbarx
         jsr cgof
         tya
         clc
         adc #'1'
         sta t_cgrpn
-        lda #<t_cgrp
-        sta dp
+        ldx #<t_cgrp
+        cpy #9
+        bne *+4
+        ldx #<t_cgrpx           ; (10/10)
+        stx dp
         lda #>t_cgrp
         sta dp + 1
         ldy #2
         lda #LBLUE
         jsr baritem
-        jmp barend
+cbarx   jmp barend
 ; cmsg: a message in the group's place: A/Y (high, low) its text, X its color
 cmsg    sty dp
         sta dp + 1

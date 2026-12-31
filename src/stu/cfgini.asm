@@ -51,4 +51,6 @@ cfitab
         !raw "time", 0, "12", 0, "24", 0, 0
         !byte cfdat - cfset
         !raw "date", 0, "mdy", 0, "ymd", 0, 0
+        !byte cfbak - cfset
+        !raw "backup", 0, "on", 0, "off", 0, 0
         !byte $ff

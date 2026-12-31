@@ -4,7 +4,7 @@
 ; Settings for every board, kept in stu.ini as a [config] section: its
 ; words are in cfgini.asm
 
-CFN     = 25                    ; Config's settings, in the order it lists them
+CFN     = 26                    ; Config's settings, in the order it lists them
 CF_CON  = 0
 CF_SPD  = 1
 CF_FALL = 4
@@ -17,6 +17,7 @@ CF_HSTY = 18
 CF_TOP  = 19
 CF_SAV  = 20
 CF_DEL  = 21
+CF_BAK  = 25
 
 !ifdef UPTEST { UPDEF = 3 } else { UPDEF = 0 }
 !ifndef UPCOLS { UPCOLS = 0 }
@@ -51,13 +52,17 @@ cfdel   !byte 2                 ; Delay: 0 off, 1 2 5 10 30 minutes
 cfsvt   !byte 0                 ; In Terminal: 1 on a call's own screen too
 cftim   !byte 0                 ; Time Style: 0 12 hour, 1 24 hour
 cfdat   !byte 0                 ; Date Style: 0 12-16-1978, 1 1978-12-16
+cfbak   !byte 0                 ; Backup Saves: 0 on
 cfgap   !byte 1                 ; Border Gap: 0 none, 1 half, 2 full (the
                                 ; Status Bar Editor's)
 cfsnap  !fill CFN + 1, 0        ; (all of them as they're saved)
 cfthr   !byte 0                 ; (cfspd, when it's STU that slows a call down)
 cfdirty !byte 0                 ; 1: settings changed, not saved
 mdunsv  !byte 0                 ; 1: modules' too
-cfmsg   !byte 0                 ; Config back from saving: 1 saved, 2 not
+cfnew   !byte 0                 ; 1: the settings file is a newer STU's (left alone)
+inisrc  !byte 0                 ; bit 0: 1 no stu.ini in the folder
+cfmsg   !byte 0                 ; Config back from saving: 1 saved, 2 not, 3 and
+                                ; 4 a test's, 5 on what ov2.asm's wshow says
 wsset   !byte 0                 ; 1: the next save (inisave) is the settings
                                 ; file (resident: overlays share OVL)
 
@@ -175,7 +180,9 @@ bphase  !byte 0
 
 ; cfkey (iniline, in [config]): key=value, X at the key in lbuf: into cfset,
 ; by the table (cfitab)
-cfkey   stx cfkx
+cfkey   ldy cfnew
+        bne cfkret
+        stx cfkx
         lda #<cfitab
         sta zs
         lda #>cfitab

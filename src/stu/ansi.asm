@@ -105,8 +105,11 @@ ascreen jsr palansi             ; (the PC's colors, if CONFIG says)
         sta $d018
         lda #$20                ; (the status bar puts it back each frame)
         sta vbmm
-        lda #$3b                ; bitmap mode, screen on
-        sta $d011
+        lda #$3b                ; bitmap mode, screen on (line 247 at 1 MHz
+        sta $d011               ; too: the interrupt's was made for the text)
+        lda uopn
+        ora #$20
+        sta uopn
         lda #BLACK
         sta $d020
         rts

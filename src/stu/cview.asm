@@ -75,17 +75,21 @@ sbpos   ldx #7
 -       txa
         asl
         tay
-        lda bx, x
+        lda sbnow, x
         sta $d000, y
 sbsy    lda #SY
         sta $d001, y
-        lda sbcol, x
+        lda sbnow + 9, x
         sta $d027, x
         dex
         bpl -
-        lda bxh
+        lda sbnow + 8
         sta $d010
         rts
+; sbnow: the places and colors showing (bx, bxh, sbcol: the next ones, theirs
+; once their text is drawn: sdraw)
+sbnow   !fill 17, 0
+sbhid   !byte $ff               ; the bar's sprites: 0 while they change places
 ; left: 6 sprites from x 32; right: 2 ending at 336 (the open border shows
 ; sprites between x 24 and 343)
 sbx     !byte 32, 56, 80, 104, 128, 152, <288, <312   ; (the last two: 256+)
@@ -146,7 +150,7 @@ sbsetup lda #0                  ; (always: ANSI's backgrounds may have been
         sta $d017
         sta $d01b
         jsr sbpos               ; the bar's places, y and colors (the info
-        lda #$ff                ; line moved them to the top): the sprites on
+        lda sbhid               ; line moved them to the top): the sprites on
         sta $d015
         ldx #7
         lda sbsep               ; its own sprites, or the info line's

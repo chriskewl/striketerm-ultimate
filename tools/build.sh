@@ -77,7 +77,6 @@ STAMP=$(sed -n 's/^[[:space:]]*end_of_program[[:space:]]*= \$\([0-9a-f]*\).*/\1/
 ovlparts "$B/stu.lbl" "$R/stu.ovl"
 xfr "$B/stu.lbl" "$R/stu.xfr" || exit 1
 cp "$HERE/dist/stu.cfg" "$R/"
-cp "$HERE/dist/stu.ini" "$R/"
 cp "$HERE/dist/boardlist.ini" "$R/"
 cp "$HERE/dist/readme.txt" "$R/readme.txt"
 mkdir -p "$R/downloads"                 # the default folder for downloads

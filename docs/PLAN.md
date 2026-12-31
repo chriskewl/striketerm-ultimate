@@ -887,3 +887,10 @@ He runs wadamesh on it already (Dec 31): try STU's socket to its port 5000 when 
   steps, 1 again at 0.5 (tools/build.sh). To do, once Chris says when: settings in /Flash/saves/STU.INI? with a backup
   in STU's folder, FORMAT=n first, Backup Saves in Config, the old stu.ini still read; boardlist.ini stays in the
   folder. Its save messages: STANDARD.md, Where settings are saved. FILE_STAT needs a 0 after the name.
+- Settings (GUI Standard v1.21, built Dec 31): /Flash/saves/stu.ini first, a backup in STU's folder (Backup Saves, Config's
+  Saving group; off is asked). At the start: the folder's stu.ini read, then Flash's over it (bootset); none in Flash:
+  the folder's go there (bootsv). First line format=1; a higher number: defaults, and it's left alone (cfnew). So each C64
+  has its own settings though they share a folder. The release has no stu.ini any more. To do: readme.txt.
+- 1 MHz: the bottom bar moves its sprites only once they're drawn (sbnow, sbhid); line 247's $d011 (uopn) right
+  the frame ANSI's picture comes or goes (Chris's video: a dotted line, the keys on each other in white).
+- Main memory: $72ac of $72f0. Config's words: 1726 of 1728.

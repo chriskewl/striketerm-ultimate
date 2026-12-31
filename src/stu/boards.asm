@@ -264,6 +264,7 @@ iniload lda #0
         lda #<s_ini             ; the settings: stu.ini
         ldx #>s_ini
         jsr iniread
+        rol inisrc              ; (boot.asm: the ones in Flash over these)
         lda #<s_ini             ; (the name back for the start-up checks)
         sta inifn
         lda #>s_ini
@@ -456,12 +457,19 @@ ilother ldx ilsec               ; [config]: the settings (config.asm)
         rts
 ilsec   !byte 0
 s_cfgsec !raw "config]"
+ilfmt   lda lbuf                ; (above the first [ ]: format=1; a higher number
+        cmp #'f'                ; is a newer STU's)
+        bne ilret2
+        lda lbuf + 7
+        cmp #'2'
+        bcc ilret2
+        inc cfnew
 ilret2  rts
 ilkeyw  jsr ilkey                ; (the record back to the REU after)
         jmp recput
 ilkey   ldy cur
         cpy #$ff
-        beq ilret2
+        beq ilfmt
         cpy #$fe
         bne +
         jmp cfkey

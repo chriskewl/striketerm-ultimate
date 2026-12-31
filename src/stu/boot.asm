@@ -83,6 +83,61 @@ boot0_  ldx #0                  ; the screen to $c000, still showing at $0400
         jmp -
 +       rts
 
+; bootset: the settings: /Flash/saves/stu.ini over the folder's (read
+; already). None in Flash (an Ultimate's update can erase it, or STU 0.45's
+; were only in the folder): the folder's go there, once STU is up (bootsv)
+bootset lda ok_uci
+        beq +
+        lda #<s_fini
+        ldx #>s_fini
+        jsr iniread
+        ldx #2
+        bcc ++
+        ldx #0
+        lda inisrc
+        lsr
+        bcs ++
+        inx
+++      stx bsrc
+        lda #<s_ini
+        sta inifn
+        lda #>s_ini
+        sta inifn + 1
++       rts
+bsrc    !byte 0                 ; 0 no settings anywhere, 1 the folder's, 2 Flash's
+bootsv  lda bsrc
+        cmp #1
+        bne +
+        lda #2                  ; (Flash's copy only)
+        sta wsset
+        jmp wrsave
++       rts
+s_fini  !raw "/Flash/saves/stu.ini", 0
+; bsets: their line
+bsets   lda ok_uci
+        beq +
+        ldx #1
+        lda #<t_bsnew
+        ldy #>t_bsnew
+        pha
+        lda cfnew
+        beq ++
+        pla
+        jmp bline
+++      pla
+        ldx bsrc
+        lda bslo, x
+        ldy bshi, x
+        ldx #0
+        jmp bline
++       rts
+bslo    !byte <t_bs0, <t_bs1, <t_bs2
+bshi    !byte >t_bs0, >t_bs1, >t_bs2
+t_bs0   !raw "SETTINGS: DEFAULTS", 0
+t_bs1   !raw "SETTINGS RESTORED FROM FOLDER", 0
+t_bs2   !raw "SETTINGS: /FLASH/SAVES", 0
+t_bsnew !raw "NEWER SETTINGS FILE: DEFAULTS", 0
+
 ; boot2_: the boards: how many, from where
 boot2_
         !ifndef UPTEST {        ; (uptest.sh puts it there)
@@ -105,7 +160,7 @@ boot2_
         lda #<t_bbn
         ldy #>t_bbn
         jsr bprint
-        jmp blovl
+        jmp bsovl
 +       ldx iniwhy              ; no file: why, and the built-in ones
         lda bwhylo, x
         ldy bwhyhi, x
@@ -114,6 +169,7 @@ boot2_
         lda #<t_bbuilt
         ldy #>t_bbuilt
         jsr bmore
+bsovl   jsr bsets
 blovl   lda #<t_blovl           ; the next: at work
         ldy #>t_blovl
 bload   ldx #2

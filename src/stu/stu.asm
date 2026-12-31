@@ -176,6 +176,7 @@ sbtname !raw "Cottonwood BBS", 0
 +       lda bootbar             ; (the file may set the status bar)
         sta cfbar
         jsr loadboards
+        jsr bootset             ; (the settings in Flash)
         lda cfbar
         sta bootbar
         lda #B_OFF
@@ -221,6 +222,7 @@ wlog = $06
         jsr capply              ; the settings from the file at work
         lda cflist              ; (CONFIG: all the boards, or favorites)
         sta favon
+        jsr bootsv              ; (Flash had none: these to it)
         jmp boardlist
 
 ; turboon: the C64U at full speed while StrikeTerm runs (the ANSI screen
@@ -842,6 +844,9 @@ cls                             ; (blank before the font changes)
         lda $d011
         and #$1f                ; (bit 7 clear: it would move the next interrupt)
         sta $d011
+        lda uopn                ; (and line 247's, at 1 MHz)
+        and #$df
+        sta uopn
         lda #$80                ; C= SHIFT locked in the menus
         sta $0291
         lda #D018_UI
@@ -2058,14 +2063,12 @@ cfkeep  lda cfin
         lda #$91
         jmp cfdma
 ; cfgsv: the settings written, and Config again (cfmsg: how it went)
-cfgsv   lda ok_uci
-        sec
+cfgsv   ldx #2
+        lda ok_uci
         beq +
         inc wsset
-        jsr wrsave
-+       lda #1
-        adc #0
-        sta cfmsg
+        jsr wrsave              ; (X: how it went)
++       stx cfmsg
         jmp config
 ; Config's Modem Setup: the modem found first (Test Modem's part), then its
 ; own (msgo); cfmset1: found again after a change
@@ -2170,7 +2173,8 @@ wrsave  lda #4
         jsr partload
         bcs +
         jmp OVL
-+       rts
++       ldx #2
+        rts
 ; ovload: overlay A at OVL (if it isn't there now)
 ovload  cmp ovcur
         beq +

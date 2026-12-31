@@ -318,15 +318,72 @@ t_qhint !raw "No port? It dials 23.", 0
 ; F1, or quitting) the settings to stu.ini; carry set on an
 ; error (STAT has it)
 inisave lda wsset
-        beq wsboard
+        bne *+5
+        jmp wsboard
+        ldx cfnew               ; (a newer STU's file: left alone)
+        beq +
+        ldx #10
+        sec
+        rts
++       stx wsset
+        lsr                     ; the backup: none if Backup Saves is off, or
+        ora cfbak               ; for wsset 2 (the folder's own, to Flash)
+        sta wsbk
+        lda #1                  ; in Flash first
+        sta wsfl
+        jsr wsset1
         lda #0
-        sta wsset
-        lda #<s_ini
+        sta wsfl
+        rol
+        sta wsf                 ; (1: it didn't work)
+        lda wsbk
+        bne +
+        jsr wsset1              ; and STU's folder
+        lda #0
+        rol
+        sta wsbk                ; (1: not there, or not wanted)
++       jsr cdhome
+        lda wsf
+        asl
+        ora wsbk                ; 0 both, 1 Flash only, 2 the folder only, 3 none
+        tax
+        cpx #1
+        bne +
+        ldy cfbak
+        beq +
+        ldx #4                  ; (Backup Saves is off)
++       cpx #3
+        bne +
+        ldx #2                  ; (carry set)
+        rts
++       cpx #2                  ; (the folder only: just Saved)
+        bne +
+        ldx #1 - 5
++       txa
+        clc
+        adc #5
+        tax
+        clc
+        rts
+wsset1  lda #<s_ini
         ldx #>s_ini
         jsr wsopen
         bcs wsdone
         jsr cwrite              ; [config]
         jmp wsfin
+wsfl    !byte 0
+wsf     !byte 0
+wsbk    !byte 0
+s_fdir  !raw "/Flash/saves", 0
+wsflash lda #$16                ; CREATE_DIR (it may be there), and to it
+        jsr dos
+        lda #<s_fdir
+        sta zs
+        lda #>s_fdir
+        sta zs + 1
+        jsr addstr
+        jsr udo
+        jmp cdstr
 wsboard lda #<s_bini
         ldx #>s_bini
         jsr wsopen
@@ -408,6 +465,10 @@ wsi     !byte 0
 ; header written; carry set on an error
 wsopen  sta inifn
         stx inifn + 1
+        lda wsfl
+        beq *+8
+        jsr wsflash
+        jmp *+6
         jsr cdhome
         bcs +
         jsr iniopenw
@@ -423,7 +484,7 @@ wsopen  sta inifn
 +       rts
 s_hbrd  !raw "; StrikeTerm Ultimate boards - by Chris Kewl", $0a
         !raw "; (the settings: stu.ini; see readme.txt)", $0a, 0
-s_hset  !raw "; StrikeTerm Ultimate settings - by Chris Kewl", $0a
+s_hset  !raw "format=1", $0a, "; StrikeTerm Ultimate settings - by Chris Kewl", $0a
         !raw "; (the boards: boardlist.ini; see readme.txt)", $0a, 0
 stat2   !fill 64, 0
 

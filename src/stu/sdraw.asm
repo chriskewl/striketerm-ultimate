@@ -33,9 +33,26 @@ sdrset  stx sdsep
 -       sta sbuf + 9 * 24, x    ; theirs there)
         dex
         bpl -
+        ldx #16                 ; other places: none while they're drawn (at
+-       lda bx, x               ; 1 MHz it shows)
+        cmp sbnow, x
+        bne +
+        dex
+        bpl -
+        bmi ++
++       lda cview
+        bne ++
+        sta sbhid
+++      lda #0
         ldx #10
         ldy #0
         jsr sddo
+        ldx #16
+-       lda bx, x
+        sta sbnow, x
+        dex
+        bpl -
+        stx sbhid
         ldx sdsep
         stx sbsep
         ldx #0

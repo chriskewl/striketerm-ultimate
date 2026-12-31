@@ -101,31 +101,14 @@ aret    lda apg
         lda #<gt_asys
         ldy #>gt_asys
         jsr gtext
-        ldx #9                  ; its folder: its last 19, if it's longer
+        ldx #9                  ; where the settings are
         jsr aval
-        ldy #$ff
--       iny
-        lda inidir, y
-        bne -
-        tya
-        sec
-        sbc #19
-        bcc ++
-        beq ++
-        clc
-        adc #3
-        pha
-        lda #<t_adots
-        ldy #>t_adots
-        jsr aprint
-        pla
-        !byte $2c
-++      lda #0
-        clc
-        adc #<inidir
-        ldy #>inidir
-        bcc +
-        iny
+        lda #<t_aflash
+        ldy #>t_aflash
+        ldx ok_uci
+        bne +
+        lda #<t_anone
+        ldy #>t_anone
 +       jsr aprint
         ldx #13                 ; the computer
         jsr aval
@@ -340,7 +323,7 @@ t_apt3  !raw "About: Thanks", 0
 t_asys  !raw "System Properties", 0
 t_asyst !raw "System", 0
 t_apage !raw "Page 1/", '0' + APAGES, 0
-t_adots !raw "...", 0
+t_aflash !raw "/Flash/saves", 0
 t_ac64  !raw "Commodore 64", 0
 t_a1    !raw "1 MHz", 0
 t_a48   !raw "48 MHz Turbo", 0
