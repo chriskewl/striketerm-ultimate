@@ -595,6 +595,9 @@ rwscan  lda $a2                 ; a second, 2 the next with C=)
         bne upk9
 +       cmp #1
         beq upk9
+        cmp #250                ; (250: a crash)
+        bne *+3
+        brk
         sta $0277
         lda #1
         sta $c6

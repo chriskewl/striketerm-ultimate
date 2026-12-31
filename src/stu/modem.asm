@@ -364,9 +364,9 @@ mfs     lda $de01               ; (its status read: no interrupt left on)
         lda #>mon
         sta cvnmi + 2
 ++
-        lda #$47
+        lda #<cvnmi             ; (RESTORE: nothing)
         sta $0318
-        lda #$fe
+        lda #>cvnmi
         sta $0319
         lda #0
         sta mon

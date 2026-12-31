@@ -413,7 +413,7 @@ irqr    lda $d019
         bne +
         lda $dc0d               ; the KERNAL's timer IRQ (keys, clock)?
         bmi irqcia
-        jmp $ea81               ; neither: a false one (at turbo speed the
+        jmp brkchk              ; neither: a false one (at turbo speed the
                                 ; CPU is back before the 1 MHz chips let go
                                 ; of the IRQ line): straight back out
 irqcia  cli                     ; acknowledged and opened up, so the border
@@ -2199,7 +2199,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 23                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 25                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page, the call (dial),
@@ -2619,6 +2619,34 @@ t_backw !raw "Back", 0
 
 rowlo   !for r, 0, 24 { !byte <(SCREEN + r * 40) }
 rowhi   !for r, 0, 24 { !byte >(SCREEN + r * 40) }
+
+; brkchk (irq: neither the raster's nor the timer's): a BRK while the KERNAL
+; is out comes here by irqfe (its P above the KERNAL's own frame); else a
+; false interrupt. brkh ($0316, once stu.ovl is in): the crash screen,
+; crash.asm, from the REU to OVL
+brkchk  tsx
+        lda $0104, x
+        and $0108, x
+        and #$10
+        bne brkh
+        jmp $ea81
+brkh    sei
+        lda #$36
+        sta $01
+        ldx #8
+-       lda crdma, x
+        sta REUC64, x
+        dex
+        bpl -
+        lda rph
+        sta REUADR + 2
+        lda #$91
+        sta REUCMD
+        jmp OVL
+crdma   !word OVL, (23 - OVLP2) * (OVLEND - OVL)
+        !byte 0
+        !word $1200
+        !byte 0, 0
 
 end_of_program
         !if end_of_program > BOARDS { !error "program runs into the boards" }

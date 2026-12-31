@@ -183,7 +183,17 @@ bnum    lda #<numtxt
 ; boot3_: stu.ovl (partst: 0 there, 1 not there, 2 another
 ; version's), then "Starting...", a second or a key
 bovlln  ldx partst
-        beq +
+        bne ++
+        lda #<brkh              ; the crash screen's there now: a BRK goes to
+        sta $0316               ; it (stu.asm), and RESTORE does nothing
+        lda #>brkh
+        sta $0317
+        lda #<cvnmi
+        sta $0318
+        lda #>cvnmi
+        sta $0319
+        bne +
+++
         dex
         txa
         asl

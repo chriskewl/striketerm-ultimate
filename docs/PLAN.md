@@ -741,8 +741,16 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    prompt at column 53: clear's $<50> pads with NULs, printed as spaces; NUL
    is nothing now (ansi.asm). Keys a C64 lacks (vt102.asm, akext): SHIFT and
    pound |, up arrow ~, + {, - }, @ `, * _. Both tried on the Starlight.
-   0.5 needs the standard's crash screen: a crash now ends in BASIC's colors
-   with the title on it (Chris saw it).
+   The crash screen (built Dec 31, build 39): src/stu/crash.asm, stu.ovl's
+   parts 23-24, assembled on its own; brkh and brkchk in stu.asm bring it from
+   the REU on a BRK. It works out the screen from what STU keeps (ovcur, svon,
+   x2off, sbon), so nothing sets a code. No QT code (it says Board List), and
+   a crash before stu.ovl is in shows nothing. A CPU jam can't be caught.
+   Restart hangs up and starts stu.prg again; Quit hangs up and resets.
+   RUN/STOP + RESTORE used to leave STU for garbage: nothing happens now.
+   To try it: POKE:<rwscan's address>:00 in keys.txt (build/stu.lbl).
+   Not tried: Bar Editor, Modem Setup, File Picker; Restart with a real modem
+   (in the emulator +++ATH goes out).
    A failed download: its file is deleted, whole or part (nothing resumes);
    the File name goes back to what it was (it grew: odd01, odd0101).
    Normal mode measured (tools/modemtest/labn.asm, ATI compared, nothing

@@ -38,6 +38,8 @@
 ;   20    $4800  the board editor's words      CFTXT
 ;   21    $5100  Help (4 pages)                OVL
 ;   22    $5a00  About, System Properties      OVL
+;   23-24 $6300  the crash screen (crash.asm, on   OVL to $97ff
+;                its own)
 ;   14    $1200  Config's words                 CFTXT (the ANSI font's place)
 ; (part 8 has the Status Bar Editor too, at OVL + $400)
 ; (a part's first 5 bytes: its entry and PARTID, the build it belongs to)
