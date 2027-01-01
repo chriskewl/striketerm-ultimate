@@ -12,7 +12,7 @@
 - Start-up checks: REU transfers are looked at and repeated, and a file that comes in short is read again.
 - Zmodem, Ymodem and Punter uploads work from a disk drive, which can't say how long a file is.
 - Start In (Config, Connection): the board list, or your modem's own prompt, for dialing by hand with ATDT. Asked for by Jim Drew. When a board hangs up you stay at the prompt.
-- About has a Testers page. Jim Drew (cbmstuff.com) is the first on it.
+- About has a Testers page: Jim Drew (cbmstuff.com) and Leif Bloomquist (jammingsignal.com).
 - 80 Column Font (Config, Terminal): StrikeTerm's, or CCGMS's.
 - Without an Ultimate the status bars start with no Border Gap, so they stay on a real C64's screen.
 - After Test Modem, opening a list in Config (Baud Rate, Connect With) could freeze the C64 (found by Jim Drew). Fixed.
