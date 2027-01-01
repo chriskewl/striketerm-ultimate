@@ -268,5 +268,7 @@ gt_ab3  !raw 3, 3, WHITE, "Nick Rossi", 0
         !byte $ff
 ; (each named the way he asked, and his website)
 gt_ab4  !raw 3, 3, WHITE, "Jim Drew", 0
-        !raw 4, 3, LGREY, "cbmstuff.com", 0
+        !raw 4, 3, CYAN, "cbmstuff.com", 0     ; (the URL color)
+        !raw 6, 3, WHITE, "Leif Bloomquist", 0
+        !raw 7, 3, CYAN, "jammingsignal.com", 0
         !byte $ff

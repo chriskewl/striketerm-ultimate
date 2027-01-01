@@ -900,7 +900,7 @@ Issues or at the end; strike what has been tested by then:
 Ask for: the machine, the cartridge or modem and its speed, the build line, what happened.
 - Help to the GUI Standard (help.asm, part 21): 4 pages, keys yellow; opens at the page for where it was opened.
 - About to the new layout (about.asm, part 22; from UltiPix's mail Dec 30, SIDAmp's official text wins if it differs):
-  QR code, System button -> System Properties, the family, Thanks. Testers (Jim Drew, Chris, Jan 1; Joe and Leif once Chris has asked them). Part 0
+  QR code, System button -> System Properties, the family, Thanks. Testers (Jim Drew and Leif Bloomquist, Chris, Jan 1; Joe once Chris has asked him). Part 0
   holds only the modem drivers now, part 1 only PETSCII at 1 MHz.
 - ANSI boards get F1 to F8 as a PC sends them (akey, ansi.asm): SyncTERM's codes; VT102: ESC O P to S, then xterm's; VT52: ESC P to S.
 - Going to a board: ANSI's bars drawn before its screen shows (abars; the call's code at OVL leaves by freshgo, not a
