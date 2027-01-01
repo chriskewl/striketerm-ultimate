@@ -2,7 +2,7 @@
 
 ## Next (not released yet)
 
-- Every screen has the new look: title and status bars with square corners, dialog boxes, and the same keys everywhere (Chris Kewl's CBM Text-Based GUI Standard).
+- Every screen has the new look: a box around each page, dialog boxes, and the same keys everywhere (Chris Kewl's CBM Text-Based GUI Standard).
 - User port modems: UP9600, Zimodem and normal modems, with Modem Setup (join WiFi, set the speed) and Test Modem. Network Fallback calls over the network when the modem doesn't answer.
 - Runs on a C64 without an Ultimate: an REU (256K), a disk drive and a modem. Settings, downloads and uploads use the disk.
 - A disk starts in about a minute from a 1541: packed files and a loader of its own.
@@ -11,6 +11,7 @@
 - System Properties lists every SID, the REU, the CPU speed and the rest.
 - Start-up checks: REU transfers are looked at and repeated, and a file that comes in short is read again.
 - Zmodem, Ymodem and Punter uploads work from a disk drive, which can't say how long a file is.
+- Start In (Config, Connection): the board list, or your modem's own prompt, for dialing by hand with ATDT. Asked for by Jim Drew. When a board hangs up you stay at the prompt.
 - About has a Testers page. Jim Drew (cbmstuff.com) is the first on it.
 - 80 Column Font (Config, Terminal): StrikeTerm's, or CCGMS's.
 - Without an Ultimate the status bars start with no Border Gap, so they stay on a real C64's screen.
