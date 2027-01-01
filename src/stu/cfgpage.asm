@@ -28,6 +28,7 @@ K_NUM   = 3                     ; palette, $80 a saver)
 K_LINK  = 4
 K_ACT   = 5
 
+        !if (CWTOP != 3) or (CWIN != 18) { !error "gui.asm's barcfs has other rows" }
         !if (>t_cgrp) != (>t_cgrpx) { !error "Config's groups: over a page" }
         !if ((>t_csaved) != (>t_cpass)) or ((>t_csaved) != (>t_csvm)) { !error "Config's messages: over a page" }
 cfgpage jsr MD_INIT             ; the modules: their count, the field and top
@@ -542,7 +543,7 @@ ctitle  lda #<t_cfgt
         sta dp + 1
         ldx #1
         lda #WHITE
-        jmp bar
+        jmp barcfs              ; (and the sides)
 
 ; cinfo: the hint, the status bar, the keys
 cinfo   ldx cfld

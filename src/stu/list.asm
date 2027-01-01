@@ -29,7 +29,7 @@ blist_  jsr cls
         sty dp + 1
         ldx #1
         lda #WHITE
-        jsr bar
+        jsr barlst              ; (and the sides)
         lda #0
         sta lfind
         ldx nfav                ; lboards: how many boards; lsn: the lines,

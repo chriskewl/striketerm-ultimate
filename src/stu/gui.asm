@@ -465,6 +465,46 @@ gkcap   = * + 1                 ; (its caps: yellow while typing)
         jmp gknext
 gkend   rts
 
+; sides: the box's sides, columns 0 and 39: from the title bar's corners down
+; to a list (row Y) and its scroll bar, and from its end (row A) down to the
+; status bar's, two rows on
+; barcfs, barlst: Config's title bar and the board list's, then these
+barcfs  jsr bar
+        ldy #3                  ; (rows 3-20)
+        lda #21
+        bne sides
+barlst  jsr bar
+        ldy #4                  ; (rows 4-19; two columns: 2-19)
+        lda cfcols
+        beq *+4
+        ldy #2
+        lda #20
+sides   sta gdi
+        sty gdw
+        ldy #2
+-       sty prow
+        cpy gdw                 ; (the list: over it)
+        bne +
+        ldy gdi
+        sty prow
++       lda #DGREY
+        sta pcl
+        lda #0
+        jsr +
+        lda #39
+        jsr +
+        ldy prow
+        iny
+        tya
+        clc
+        sbc gdi
+        cmp #1
+        bne -
+        rts
++       sta pcolm
+        lda #G_V
+        jmp putc
+
 ; scrlbar: a list's scroll bar, gsbn rows (16, unless set) of column 39 from
 ; row Y on: X lines in all, the first one showing A; as much of it lit as
 ; shows. Nothing if they all fit
