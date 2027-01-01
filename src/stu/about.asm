@@ -328,7 +328,7 @@ t_ac64  !raw "Commodore 64", 0
 t_a1    !raw "1 MHz", 0
 t_a48   !raw "48 MHz Turbo", 0
 t_a64   !raw "64 MHz Turbo", 0
-t_anone !raw "None", 0
+t_anone !raw "This Disk", 0
 t_apal  !raw "PAL", 0
 t_antsc !raw "NTSC", 0
 k_aprev !raw 1, "-Prev", 0, 0

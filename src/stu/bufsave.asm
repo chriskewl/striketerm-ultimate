@@ -24,7 +24,7 @@ smsg    sta dp
 
 ; bufsave: Save Whole Call: everything kept, oldest first, to
 ; downloads/<board>-MMDD-HHMM.ans (.seq for PETSCII boards, C64 80's too)
-bufsave lda ok_uci              ; (no command interface: no file)
+bufsave lda ok_dos              ; (no command interface: no file)
         beq +
         lda rbn
         beq +

@@ -176,7 +176,33 @@ cinone  jsr line
         !byte T_OK
         !raw "COMMODORE 64", 0
         jsr pal
-        jsr line
+        lda $ba                 ; a disk drive's: stu.drv (drv.asm), from the
+        cmp #8                  ; one this came from
+        bcs +
+        lda #8
+        sta $ba
++       lda #0                  ; (the KERNAL says nothing)
+        sta $9d
+        lda #1
+        ldx $ba
+        tay
+        jsr $ffba
+        lda #7
+        ldx #<s_drv
+        ldy #>s_drv
+        jsr $ffbd
+        lda #0
+        jsr $ffd5
+        bcs +
+        lda $a004
+        cmp #>STAMP
+        bne +
+        lda $a003
+        cmp #<STAMP
+        bne +
+        inc ondrv
+        bne doreu
++       jsr line
         !byte T_FAIL
         !raw "NO COMMAND INTERFACE", 0
         jsr nl
@@ -211,6 +237,9 @@ doreu   jsr reu                 ; the REU: X its size (t_reu)
         !raw "NOTHING WAS LOADED.", 0
         jmp halt
 ; its folder, and the main program
++       lda ondrv               ; (by the drive: drv.asm, then loaded)
+        beq +
+        jmp $a000
 +       jsr line
         !byte T_NONE
         !raw "LOOKING FOR ITS FOLDER", 0
@@ -260,7 +289,7 @@ doreu   jsr reu                 ; the REU: X its size (t_reu)
         lda MAINID + 1
         cmp #>STAMP
         bne badmain
-        jsr line
+loaded  jsr line
         !byte T_OK
         !raw "LOADED STU.REU (MAIN)", 0
         jsr nl
@@ -313,6 +342,8 @@ lrow    !byte 0, 8, 16, 24, 32
 brow    !byte 0
 warned  !byte 0
 failed  !byte 0
+ondrv   !byte 0                 ; 1: by a disk drive, no Ultimate
+s_drv   !pet "stu.drv"
 reun    !byte 0
 ; line: a step's line on row brow, tag and text after the jsr; zd after it
 line    pla

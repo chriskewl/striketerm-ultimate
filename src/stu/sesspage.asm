@@ -104,7 +104,7 @@ spcapt  jsr captoggle
 
 ; spavail: which of its six can be used, and one of them lit
 spavail lda online
-        and ok_uci              ; (a capture is a file: the Ultimate's)
+        and ok_dos              ; (a capture is a file: the Ultimate's)
         sta spok
         lda #1
         sta spok + 1

@@ -275,7 +275,7 @@ loadboards
 initest !binary "/tmp/test.ini"
         !byte 0
         }
-        lda ok_uci              ; (the start-up screen says how it went)
+        lda ok_dos              ; (the start-up screen says how it went)
         bne +
         jmp builtin
 +       jmp iniload
@@ -634,6 +634,7 @@ checks  lda #0
         cmp #$c9
         bne +
         inc ok_uci
+        inc ok_dos
 +       lda $d031               ; turbo registers: $ff when not there
         cmp #$ff
         beq +
@@ -699,6 +700,7 @@ ifcount !byte 0
 ifn     !byte 0
 myip    !byte 0, 0, 0, 0
 ok_uci  !byte 0
+ok_dos  !byte 0                 ; 1: files: the Ultimate's, or stu.drv's (drv.asm)
 ok_turbo !byte 0
 ok_reu  !byte 0
 ok_net  !byte 0
@@ -2263,7 +2265,7 @@ partst   !byte 0                 ; start-up: 0 there, 1 not there, 2 another
 ; carry set if it can't be. (OVL no longer holds an overlay)
 partopen lda #$ff
         sta ovcur
-        lda ok_uci
+        lda ok_dos
         beq ++
         jsr cdhome
         bcs ++
@@ -2475,7 +2477,7 @@ t_ansiu !raw "ANSI UTF-8", 0
 t_columns !raw " Columns", 0
 ; blsave (the board list's *): "Saving..." on its hint line, the file
 ; written, the list again
-blsave  lda ok_uci
+blsave  lda ok_dos
         beq +
         ldx #21
         lda #<t_saving

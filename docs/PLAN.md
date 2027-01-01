@@ -944,7 +944,21 @@ Mail: mailbox/_archive/20270101T0545Z_sidamp_guistd122.json. For STU, when Chris
   up with Zmodem. A module's page: Save and Help gray; demo.stm shows the standard's fields.
 - Left: a change on a module's page has no * beside its row (Quit does ask). The readme's settings parts, with the rest of 0.5's.
 
-## The line: what a stock C64 gets (Jan 1, 2027; proposed to Chris, NOT decided)
+## The line for 0.5 (Chris, Jan 1, 2027, 04:43): decided
+
+0.5 needs an REU (256K: to test), not an Ultimate. 0.6 is refactored to run without an REU ("that's fine, we can refactor
+for 0.6 for use without an REU"). The table, in the GUI Standard's format (readme and release page; each row tested on
+the real thing first):
+| Stock C64 | Nothing: stops at start-up, an REU is needed |
+| C64 with an SD2IEC | Nothing, the same |
+| C64 with an REU (256K) | Everything except network calls and what needs turbo |
+| C64 with an SD2IEC and an REU (256K) | The same, room for more downloads |
+| C64 with an Ultimate II+ (REU on) | Everything except what needs turbo |
+| C64 Ultimate or Ultimate 64 (REU on) | Everything |
+| Turbo CPU | Not needed, except View: Ultimate, side bars, modem speeds over 9600 |
+| Modem | Needed, unless there's an Ultimate for network calls |
+
+## 0.6's line, as first proposed (Jan 1, 2027)
 
 Without an REU STU is a terminal, with one it's everything: the table in the chat of Jan 1, 01:10 (stock: modem calls, PETSCII,
 ANSI / VT at 1 MHz, about 24 boards, all protocols but Zmodem, short call menu, the rest from disk outside a call; REU: 128

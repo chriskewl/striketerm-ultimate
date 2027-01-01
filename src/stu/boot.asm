@@ -86,7 +86,7 @@ boot0_  ldx #0                  ; the screen to $c000, still showing at $0400
 ; bootset: the settings: /Flash/saves/stu.ini. None there (a new machine, or
 ; an Ultimate's update erased it): the defaults, and saving.asm asks about
 ; the folder's (bootsv)
-bootset lda ok_uci
+bootset lda ok_dos
         beq +
         lda #<s_fini
         ldx #>s_fini
@@ -103,7 +103,7 @@ bootset lda ok_uci
 bsrc    !byte 0
 s_fini  !raw "/Flash/saves/stu.ini", 0
 ; bsets: their line
-bsets   lda ok_uci
+bsets   lda ok_dos
         beq +
         ldx #1
         lda #<t_bsnew
@@ -115,15 +115,20 @@ bsets   lda ok_uci
         jmp bline
 ++      pla
         ldx bsrc
-        lda bslo, x
+        beq +
+        lda ok_uci              ; (a disk drive's: there's one place)
+        bne +
+        inx
++       lda bslo, x
         ldy bshi, x
         ldx #0
         jmp bline
 +       rts
-bslo    !byte <t_bs0, <t_bs2
-bshi    !byte >t_bs0, >t_bs2
+bslo    !byte <t_bs0, <t_bs2, <t_bs3
+bshi    !byte >t_bs0, >t_bs2, >t_bs3
 t_bs0   !raw "SETTINGS: DEFAULTS", 0
 t_bs2   !raw "SETTINGS: /FLASH/SAVES", 0
+t_bs3   !raw "SETTINGS: THIS DISK", 0
 t_bsnew !raw "NEWER SETTINGS FILE: DEFAULTS", 0
 
 ; boot2_: the boards: how many, from where

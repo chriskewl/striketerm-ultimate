@@ -9,17 +9,27 @@
 ;   0 start-up: is there something to ask (the list gets the key $01 then)
 ;   1 save (F1)      2 that question, over the board list
 ;   3 Save Backup    4 Load Backup    5 save, and back (Quit)
+; With no Ultimate (drv.asm): one place, stu.ini on the disk; 1 and 5 only
 !source "cfgsyms.asm"
 sggo_   ldx wsset
         lda #0
         sta wsset
         lda ok_uci
         bne +
-        cpx #1                  ; (no Ultimate)
+        stx sgop                ; (no Ultimate: this disk's stu.ini only)
+        txa
+        and #3
+        cmp #1                  ; (1 or 5)
         bne sgret
-        lda #2
-        sta cfmsg
-        jmp config
+        lda #0
+        jsr sghd1
+        jsr sgwl
+        lda #0
+        jsr sgsave
+        bcc *+5
+        jmp sgbad
+        ldx #m_set - sgm        ; "Saved: Settings"
+        jmp sgok
 +       stx sgop
         txa
         asl
@@ -224,6 +234,8 @@ sgadd   ldy sgn
 sgm                             ; (0 as it is, 1 after "Saved: ", 2 after
 m_svd   !raw "Saved: ", 0       ; "Can't Save: ")
 m_cant  !raw "Can't Save: ", 0
+m_set   !byte 1
+        !raw "Settings", 0
 m_fl    !byte 1
         !raw "Flash", 0
 m_both  !byte 1

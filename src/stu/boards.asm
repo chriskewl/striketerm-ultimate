@@ -799,7 +799,7 @@ eclr    lda #19                 ; (the lines for help and messages, 19-21)
         jmp fillrow
 
 ; esaved: the edit screen's and CONFIG's ending: saving, or its error
-esaved  lda ok_uci              ; to the file
+esaved  lda ok_dos              ; to the file
         beq +
         jsr wrsave              ; (the writer: stu.ovl)
         bcc +
