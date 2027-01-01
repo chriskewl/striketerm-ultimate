@@ -222,7 +222,8 @@ wlog = $06
         jsr capply              ; the settings from the file at work
         lda cflist              ; (CONFIG: all the boards, or favorites)
         sta favon
-        jsr bootsv              ; (Flash had none: these to it)
+        lda #0                  ; (a newer backup to ask about?)
+        jsr svgo
         jmp boardlist
 
 ; turboon: the C64U at full speed while StrikeTerm runs (the ANSI screen
@@ -2062,16 +2063,10 @@ cfkeep  lda cfin
         sta cfdt + 33
         lda #$91
         jmp cfdma
-; cfgsv: the settings written, and Config again (cfmsg: how it went)
-rstsav  jsr wrsave              ; (Load Backup's: to Flash)
-        jmp config
-cfgsv   ldx #2
-        lda ok_uci
-        beq +
-        inc wsset
-        jsr wrsave              ; (X: how it went)
-+       stx cfmsg
-        jmp config
+svofk   lda #2                  ; (the board list's key $01: start-up's
+svgo    sta wsset               ; question) saving.asm, to do A
+        lda #25
+        jmp ovpart2
 ; Config's Modem Setup: the modem found first (Test Modem's part), then its
 ; own (msgo); cfmset1: found again after a change
 cfmset  lda #0
@@ -2199,7 +2194,7 @@ ovpg    !byte OV1PG, OV2PG
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
-OVLPARTS = 25                   ; About, Help, CONFIG, the edit screen,
+OVLPARTS = 26                   ; About, Help, CONFIG, the edit screen,
                                 ; the writer (and Quick Connect), the C64 80
                                 ; and ANSI fonts, the VT area's two codes,
                                 ; CONFIG's Modules page, the call (dial),
@@ -2404,8 +2399,8 @@ qsave   lda #<d_qsave
         jsr CFMODS
         lda #1
         jsr CFMODS + 18
-+       inc wsset               ; (the settings file)
-        jsr wrsave
++       lda #5                  ; (the settings file)
+        jsr svgo
         jmp qgo
 qnocall lda cfdirty
         bne qsave

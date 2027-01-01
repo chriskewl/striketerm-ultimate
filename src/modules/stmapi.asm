@@ -34,7 +34,7 @@ MBUF    = $8f00                 ; the slot module's own 256 bytes
 ; CONFIG's Modules group), at STMPAGE while it shows (2304 bytes at most);
 ; its entry at STMPAGE. Its settings are at STMSET while it runs: it
 ; changes them there, CONFIG keeps them (F1 there writes modules.ini). It
-; returns when it's done (F8 or <- by convention). CONFIG's services,
+; returns when it's done (<-: S_KEY gives it for F5 and RUN/STOP too). CONFIG's services,
 ; while it does:
 STMPAGE = $8600                 ; to $8eff
 STMSET  = $72f0                 ; its 8 settings (the slot module's too)

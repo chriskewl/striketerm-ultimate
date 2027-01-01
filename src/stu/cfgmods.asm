@@ -15,8 +15,7 @@ MDHDR   = MDTAB + $a0           ; count at $f0); a module's first 72 bytes
 
         jmp mdinit              ; MD_INIT: the list in; A its count, X / Y
                                 ; the field and top to show (after a page)
-        jmp mdname              ; MD_NAME: module X's name in tbuf (A not 0:
-                                ; and " Settings")
+        jmp mdname              ; MD_NAME: module X's name in tbuf
         jmp mdtog               ; MD_TOG: module X On <-> Off
         jmp mdhas               ; MD_HAS: Z clear if module X has a page
         jmp mdrun               ; MD_RUN: module X's page (A the field, Y
@@ -90,9 +89,8 @@ mdkeep  ldx #0
         bcc -
         rts
 
-; mdname: module X's name (16 at most) in tbuf; A not 0: " Settings" after
-mdname  sta mdst
-        stx mdi
+; mdname: module X's name (16 at most) in tbuf
+mdname  stx mdi
         jsr mdhdr
         ldy #7
         ldx #0
@@ -103,20 +101,9 @@ mdname  sta mdst
         inx
         cpx #16
         bne -
-+       lda mdst
-        beq +
-        cpx #9                  ; (room for it: 17 columns)
-        bcs +
-        ldy #0
--       lda t_mdset, y
-        sta tbuf, x
-        beq ++
-        iny
-        inx
-        bne -
 +       lda #0
         sta tbuf, x
-++      rts
+        rts
 
 ; mdget: A = module X On, Y not 0 if that's changed
 mdget   stx mdi
@@ -208,6 +195,12 @@ mdrun   sta mdfld
         inx
         cpx #8
         bne -
+        ldx #7                  ; (Save and Help aren't for its page: gray)
+        lda #DGREY
+-       sta COLRAM + 24 * 40, x
+        sta COLRAM + 24 * 40 + 30, x
+        dex
+        bpl -
         jsr STMPAGE
         jsr mdent               ; and back
         ldy #M_SET
@@ -312,11 +305,7 @@ mdwrite jsr cdhome
         jsr addstr
         jsr dosok
         bcs mdsfail
-        lda #$05                ; the header lines
-        jsr dos
-        lda #0
-        jsr addch
-        jsr addch
+        jsr mdwd                ; the header lines
         lda #<s_mdhead
         sta zs
         lda #>s_mdhead
@@ -338,12 +327,14 @@ mdwrite jsr cdhome
 mdsfail jsr cdhome
         sec
         rts
-; mdline: module mdi's line, a WRITE_DATA
-mdline  lda #$05
+; mdwd: a WRITE_DATA begun
+mdwd    lda #$05
         jsr dos
         lda #0
         jsr addch
-        jsr addch
+        jmp addch
+; mdline: module mdi's line, a WRITE_DATA
+mdline  jsr mdwd
         jsr mdent               ; name
         jsr addstr
         ldy #M_ON
@@ -441,9 +432,7 @@ mstip   lda $fb                 ; (a hint, as Config's)
         jmp hint
 
 ; mdhelp: field X's hint
-mdhelp  cpx #$80                ; ($80 on: a message's address, A/Y)
-        bcs mdmsg
-        cpx #CF_SPD             ; (the network has no modem line)
+mdhelp  cpx #CF_SPD             ; (the network has no modem line)
         bne +
         lda cfcon
         bne +
@@ -452,17 +441,13 @@ mdhelp  cpx #$80                ; ($80 on: a message's address, A/Y)
         ldy chelphi, x
         ldx #22
         jmp hint
-mdmsg   lda mdmlo - $80, x
-        ldy mdmhi - $80, x
-        rts
-mdmlo   !byte <t_cs0, <t_cs1, <t_cs1, <t_csn, <t_cs4, <t_csn
-mdmhi   !byte >t_cs0, >t_cs1, >t_cs1, >t_csn, >t_cs4, >t_csn
-t_cs0   !raw "Saved: Flash, Backup in Folder", 0
-t_cs1   !raw "Saved: Flash Only, No Backup", 0
-t_csn   !raw "Can't Save: File Is Newer", 0
-t_cs4   !raw "Saved: Flash, Backup Is Off", 0
-t_chbk  !raw "Keeps a copy in STU's folder.", 0
-t_chrs  !raw "Brings that copy back.", 0
+t_ch0   !raw "How STU reaches the boards.", 0
+t_ch1   !raw "Garbled? Pick a slower speed.", 0
+t_ch3   !raw "The modem's words after a call.", 0
+t_chst  !raw "Where F1 puts your settings.", 0
+t_chan  !raw "Asks at start if the backup is newer.", 0
+t_chlb  !raw "Brings your backup back.", 0
+t_chsb  !raw "Puts your settings in the backup.", 0
 t_ch9  !raw "Off: C= SHIFT F1 brings them in.", 0
 t_ch10  !raw "Standard runs at 1 MHz.", 0
 t_ch11  !raw "The PC's 16 colors, or the C64's.", 0
@@ -481,10 +466,9 @@ t_ch23  !raw "RETURN opens the list.", 0
 t_ch24  !raw "From the next start.", 0
 t_ch25  !raw "The module's own settings.", 0
 t_ch26  !raw "Draws at a modem's speed.", 0
-chelplo !byte <t_ch0, <t_ch1, <t_ch2, <t_ch3, <t_ch4, <t_ch5, <t_ch6, <t_ch7, <t_ch8, <t_ch9, <t_ch10, <t_ch11, <t_ch12, <t_ch13, <t_ch14, <t_ch15, <t_ch16, <t_ch17, <t_ch18, <t_ch19, <t_ch20, <t_ch21, <t_ch22, <t_ch23, <t_ch23, <t_chbk, <t_chrs, <t_ch24, <t_ch25, <t_ch26
-chelphi !byte >t_ch0, >t_ch1, >t_ch2, >t_ch3, >t_ch4, >t_ch5, >t_ch6, >t_ch7, >t_ch8, >t_ch9, >t_ch10, >t_ch11, >t_ch12, >t_ch13, >t_ch14, >t_ch15, >t_ch16, >t_ch17, >t_ch18, >t_ch19, >t_ch20, >t_ch21, >t_ch22, >t_ch23, >t_ch23, >t_chbk, >t_chrs, >t_ch24, >t_ch25, >t_ch26
+chelplo !byte <t_ch0, <t_ch1, <t_ch2, <t_ch3, <t_ch4, <t_ch5, <t_ch6, <t_ch7, <t_ch8, <t_ch9, <t_ch10, <t_ch11, <t_ch12, <t_ch13, <t_ch14, <t_ch15, <t_ch16, <t_ch17, <t_ch18, <t_ch19, <t_ch20, <t_ch21, <t_ch22, <t_ch23, <t_ch23, <t_chst, <t_chan, <t_chlb, <t_chsb, <t_ch24, <t_ch25, <t_ch26
+chelphi !byte >t_ch0, >t_ch1, >t_ch2, >t_ch3, >t_ch4, >t_ch5, >t_ch6, >t_ch7, >t_ch8, >t_ch9, >t_ch10, >t_ch11, >t_ch12, >t_ch13, >t_ch14, >t_ch15, >t_ch16, >t_ch17, >t_ch18, >t_ch19, >t_ch20, >t_ch21, >t_ch22, >t_ch23, >t_ch23, >t_chst, >t_chan, >t_chlb, >t_chsb, >t_ch24, >t_ch25, >t_ch26
 mdi     !byte 0
-mdst    !byte 0
 mdt     !byte 0
 mdd     !byte 0
 mdnf    !byte 0
@@ -493,7 +477,6 @@ mdfld   !byte 0
 mdtop   !byte 0
 mdwlo   !byte <s_mdoff, <s_mdon
 mdwhi   !byte >s_mdoff, >s_mdon
-t_mdset !raw " Settings", 0
 s_mdmods !raw "modules", 0
 s_mdini !raw "modules.ini", 0
 s_mdon  !raw "=on", 0

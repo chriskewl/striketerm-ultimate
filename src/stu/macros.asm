@@ -56,4 +56,4 @@
 }
 
 ; the settings as STU comes (config.asm's cfset, the same order; for Load Backup)
-!macro cfdefs { !byte 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1 }
+!macro cfdefs { !byte 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, 0, 1 }

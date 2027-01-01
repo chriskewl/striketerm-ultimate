@@ -261,10 +261,6 @@ iniload lda #0
         lda #<s_bini            ; opened, but held no boards)
         ldx #>s_bini
         jsr iniread             ; the boards: boardlist.ini
-        lda #<s_ini             ; the settings: stu.ini
-        ldx #>s_ini
-        jsr iniread
-        rol inisrc              ; (boot.asm: the ones in Flash over these)
         lda #<s_ini             ; (the name back for the start-up checks)
         sta inifn
         lda #>s_ini

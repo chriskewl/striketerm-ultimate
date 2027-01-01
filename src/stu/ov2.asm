@@ -314,77 +314,10 @@ t_qhint !raw "No port? It dials 23.", 0
 
 ; ------------------------------------------------------------------ the settings file's writer
 ; (esaved brings overlay 2 out first)
-; inisave: the boards to boardlist.ini in inidir, or (wsset 1: CONFIG's
-; F1, or quitting) the settings to stu.ini; carry set on an
-; error (STAT has it)
-inisave lda wsset
-        bne *+5
-        jmp wsboard
-        ldx cfnew               ; (a newer STU's file: left alone)
-        beq +
-        ldx #12
-        sec
-        rts
-+       stx wsset
-        lsr                     ; the backup: none if Backup Saves is off, or
-        ora cfbak               ; for wsset 2 (the folder's own, to Flash)
-        sta wsbk
-        lda #1                  ; in Flash first
-        sta wsfl
-        jsr wsset1
-        lda #0
-        sta wsfl
-        rol
-        sta wsf                 ; (1: it didn't work)
-        lda wsbk
-        bne +
-        jsr wsset1              ; and STU's folder
-        lda #0
-        rol
-        sta wsbk                ; (1: not there, or not wanted)
-+       jsr cdhome
-        lda wsf
-        asl
-        ora wsbk                ; 0 both, 1 Flash only, 2 the folder only, 3 none
-        tax
-        cpx #1
-        bne +
-        ldy cfbak
-        beq +
-        ldx #4                  ; (Backup Saves is off)
-+       cpx #3
-        bne +
-        ldx #2                  ; (carry set)
-        rts
-+       cpx #2                  ; (the folder only: just Saved)
-        bne +
-        ldx #1 - 7
-+       txa
-        clc
-        adc #7
-        tax
-        clc
-        rts
-wsset1  lda #<s_ini
-        ldx #>s_ini
-        jsr wsopen
-        bcs wsdone
-        jsr cwrite              ; [config]
-        jmp wsfin
-wsfl    !byte 0
-wsf     !byte 0
-wsbk    !byte 0
-s_fdir  !raw "/Flash/saves", 0
-wsflash lda #$16                ; CREATE_DIR (it may be there), and to it
-        jsr dos
-        lda #<s_fdir
-        sta zs
-        lda #>s_fdir
-        sta zs + 1
-        jsr addstr
-        jsr udo
-        jmp cdstr
-wsboard lda #<s_bini
+; inisave: the boards to boardlist.ini in inidir; carry set on an error (STAT
+; has it). (The settings: saving.asm)
+inisave
+        lda #<s_bini
         ldx #>s_bini
         jsr wsopen
         bcs wsdone
@@ -449,13 +382,7 @@ wsdone  php                     ; (an error: its text kept, not the
         jsr addstr
         jsr dosok
         bcs wsout
-        lda inifn               ; which file?
-        cmp #<s_ini
-        bne wsbrd
-        jsr cfkeepd             ; the settings: in use = saved now
-        clc
-        rts
-wsbrd   lda #1                  ; the boards: from a file now
+        lda #1                  ; the boards: from a file now
         sta inifile
         clc
 wsout   rts
@@ -465,27 +392,16 @@ wsi     !byte 0
 ; header written; carry set on an error
 wsopen  sta inifn
         stx inifn + 1
-        lda wsfl
-        beq *+8
-        jsr wsflash
-        jmp *+6
         jsr cdhome
         bcs +
         jsr iniopenw
         bcs +
-        lda #<s_hset            ; (its own header)
-        ldy #>s_hset
-        ldx inifn
-        cpx #<s_ini
-        beq ++
         lda #<s_hbrd
         ldy #>s_hbrd
-++      jmp wtext
+        jmp wtext
 +       rts
 s_hbrd  !raw "; StrikeTerm Ultimate boards - by Chris Kewl", $0a
         !raw "; (the settings: stu.ini; see readme.txt)", $0a, 0
-s_hset  !raw "format=1", $0a, "; StrikeTerm Ultimate settings - by Chris Kewl", $0a
-        !raw "; (the boards: boardlist.ini; see readme.txt)", $0a, 0
 stat2   !fill 64, 0
 
 ; wboard: board wsi as a [board] section
@@ -638,80 +554,6 @@ s_wk1   !raw "key1=", 0
 s_wk2   !raw "key2=", 0
 s_wk3   !raw "key3=", 0
 s_wk4   !raw "key4=", 0
-
-; cwrite (inisave): the [config] section, by cfgini.asm's table; carry set on
-; an error
-cwrite  jsr wstart
-        lda #<s_cfsec
-        ldy #>s_cfsec
-        jsr wadd
-        lda #<cfitab
-        sta cwp
-        lda #>cfitab
-        sta cwp + 1
-cw1     jsr cwget               ; its place in cfset
-        bmi cwend
-        tax
-        lda cfset, x
-        sta cwv
-        jsr cwinc
-        jsr cwnx                ; its key
-        jsr wadd
-        lda #'='
-        jsr addch
--       jsr cwnx                ; its value's word
-        dec cwv
-        bpl -
-        jsr wadd
-        jsr wnl
--       jsr cwget               ; on past the rest
-        beq +
-        jsr cwnx
-        jmp -
-+       jsr cwinc
-        lda cmdlen              ; (a command holds 255 bytes at most)
-        cmp #180
-        bcc cw1
-        jsr wsend
-        bcs +
-        jsr wstart
-        jmp cw1
-cwend   jmp wsend
-+       rts
-cwget   lda cwp                 ; A = the table's byte here
-        sta zs
-        lda cwp + 1
-        sta zs + 1
-        ldy #0
-        lda (zs), y
-        rts
-cwnx    jsr cwget               ; A/Y = the word here, cwp past it
-        ldy #$ff
--       iny
-        lda (zs), y
-        bne -
-        tya
-        ldx zs
-        stx cwq
-        ldx zs + 1
-        stx cwq + 1
-        sec
-        adc cwp
-        sta cwp
-        bcc +
-        inc cwp + 1
-+       lda cwq
-        ldy cwq + 1
-        rts
-cwinc   inc cwp
-        bne +
-        inc cwp + 1
-+       rts
-cwp     !word 0
-cwq     !word 0
-cwv     !byte 0
-s_cfsec !raw $0a, "[config]", $0a, 0
-
 
 ; wline: the text at A/Y and a new line
 wline   jsr wadd

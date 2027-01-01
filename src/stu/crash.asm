@@ -499,7 +499,7 @@ ZZ = 18
 ovscr   !byte 0, 0, 0
         !byte CF, 0, CF, EB, QK, 0, 0, 0, BE, CF ; parts 0-9
         !byte DL, SS, DL, BL, CF, MS, MS, MS, MS, SS ; 10-19
-        !byte EB, HP, AB, BT, BT ; 20-24 (start-up leaves the last one there)
+        !byte EB, HP, AB, 0, 0, CF ; 20-25 (start-up's look at the settings too)
 ovscre
 codes   !raw "??BTCFHPABSVBLEBQKDLTMSBSSFLFPXFMSBEZZ"
 names   !raw 0, "Startup", 0, "Config", 0, "Help", 0, "About", 0

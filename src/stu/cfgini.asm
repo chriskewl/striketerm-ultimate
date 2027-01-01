@@ -1,6 +1,6 @@
 ; StrikeTerm Ultimate - stu.ini's [config]: each setting's place in cfset
 ; (config.asm), its key, and its values' words in order (0, 1, 2 ...); the
-; reader (cfkey) and the writer (ov2.asm's cwrite) both go by it
+; reader (cfkey) and the writer (saving.asm's cwrite) both go by it
 ; by Chris Kewl
 cfitab
         !byte 0
@@ -51,6 +51,8 @@ cfitab
         !raw "time", 0, "12", 0, "24", 0, 0
         !byte cfdat - cfset
         !raw "date", 0, "mdy", 0, "ymd", 0, 0
-        !byte cfbak - cfset
-        !raw "backup", 0, "on", 0, "off", 0, 0
+        !byte cfsto - cfset
+        !raw "saveto", 0, "flash", 0, "both", 0, 0
+        !byte cfaskn - cfset
+        !raw "asknewer", 0, "off", 0, "on", 0, 0
         !byte $ff

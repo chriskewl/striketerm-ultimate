@@ -132,11 +132,11 @@ lkeys   jsr GETIN
 +       rts
 lktab   !byte $0d, $85, $89, $86, $8a, $87, $8b, $88, $8c, '*'
 lkdel   !byte $14
-lkmove  !byte $11, $91, $1d, $9d, '+', '-', $13
+lkmove  !byte $11, $91, $1d, $9d, '+', '-', $13, $01
 lktabe
 lkgo    !word ldial - 1, ldial - 1, ledit - 1, lquick - 1, lfavs - 1, lconf - 1
         !word labout - 1, lhelp - 1, lquit - 1, lfav - 1, ldel - 1
-        !word ldown - 1, lup - 1, lright - 1, lleft - 1, lpgdn - 1, lpgup - 1, lhome - 1
+        !word ldown - 1, lup - 1, lright - 1, lleft - 1, lpgdn - 1, lpgup - 1, lhome - 1, svofk - 1
 
 ldial   jsr lonadd
         bcs +

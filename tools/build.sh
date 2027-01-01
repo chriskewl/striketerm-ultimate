@@ -47,7 +47,8 @@ ovlparts() {
       for n in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do
           [ $s = 0 ] && acme -f plain $TK -DPART=$n -o "$2.p" ovlparts.asm && head -c 2304 "$2.p" >> "$2" || s=1; done
       # the last two: the crash screen. (Test builds: @ on the board list shows it)
-      [ $s = 0 ] && "$HERE/tools/crsyms.sh" "$1" > crsyms.asm && acme -f plain $TK -o "$2.p" crash.asm && cat "$2.p" >> "$2" || s=1
+      [ $s = 0 ] && "$HERE/tools/crsyms.sh" "$1" > crsyms.asm && acme -f plain $TK -o "$2.p" crash.asm && cat "$2.p" >> "$2" \
+          && acme -f plain -DPART=25 -o "$2.p" ovlparts.asm && head -c 2304 "$2.p" >> "$2" || s=1
       rm -f stusyms.asm crsyms.asm "$2.p"; exit $s )
 }
 # xfr: stu.xfr, the file transfers: the core, then the protocol

@@ -1,11 +1,12 @@
 ; StrikeTerm Ultimate - Demo, a module (demo.stm): an example for module
 ; writers. No slot image (it doesn't run during calls), just a settings
-; page: CONFIG's Modules page opens it with [Config]. It shows how a page
+; page: the Settings button on its row in Config opens it. It shows how a page
 ; draws with StrikeTerm's services, reads keys, and keeps its settings
 ; (STMSET: CONFIG saves them in modules/modules.ini with F1).
 ; by Chris Kewl
 
 !source "stmapi.asm"
+MSCR    = $c000                 ; the screen (its colors at $d800)
 
         * = 0
         !text "STM"
@@ -25,8 +26,9 @@
 
 page
         !pseudopc STMPAGE {
-; the page: the greeting On / Off, how many times it's said; RETURN or
-; CRSR right / left changes the one the cursor's on, F8 or <- goes back
+; the page: the greeting (a checkbox), how many times it's said; RETURN,
+; SPACE or CRSR right / left changes the one the cursor's on, F5 or <- goes
+; back (S_KEY gives <- for F5)
         lda #0
         sta dfld
 draw    jsr S_CLEAR
@@ -37,37 +39,48 @@ draw    jsr S_CLEAR
         ldy #1
         lda #1                  ; white
         jsr S_TEXT
-        lda #<t_greet           ; Greeting  On / Off
+        lda #<t_greet           ; Greeting  [v]
         ldx #>t_greet
         jsr txt
-        ldx #4
+        ldx #5
         ldy #3
         lda #15
         jsr S_TEXT
-        ldx STMSET              ; its value
-        lda onlo, x
-        ldy onhi, x
-        ldx #4
+        lda #<t_box
+        ldx #>t_box
+        ldy #5
         jsr val
-        lda #<t_times           ; Times  n
+        lda STMSET              ; (the check mark: S_TEXT can't write it)
+        beq +
+        lda #$7a
+        ora hili
+        sta MSCR + 5 * 40 + 21
+        lda hili                ; (light green, or the cursor's color)
+        bne +
+        lda #13
+        sta $d800 + 5 * 40 + 21
++       lda #<t_times           ; Times  [n  v]
         ldx #>t_times
         jsr txt
-        ldx #5
+        ldx #6
         ldy #3
         lda #15
         jsr S_TEXT
         lda STMSET + 1
         ora #'0'
-        sta t_n
-        lda #<t_n
-        ldy #>t_n
-        ldx #5
+        sta t_drop + 1
+        lda #<t_drop
+        ldx #>t_drop
+        ldy #6
         jsr val
+        lda #$60                ; (and its arrow)
+        ora hili
+        sta MSCR + 6 * 40 + 37
         lda STMSET              ; the greeting itself, if it's On
         beq +
         ldx STMSET + 1
         stx dcnt
-        lda #7
+        lda #8
         sta drow
 -       lda #<t_hello
         ldx #>t_hello
@@ -98,12 +111,12 @@ keys    jsr S_KEY
         lda #0
         sta dfld
         jmp draw
-+       cmp #$8c                ; F8 / <-: back to the Modules page
++       cmp #$5f                ; <- (and F5): back to Config
         beq done
-        cmp #$5f
-        beq done
-        cmp #$0d                ; RETURN / CRSR right: the next value,
-        beq next                ; CRSR left: the one before
+        cmp #$0d                ; RETURN / SPACE / CRSR right: the next
+        beq next                ; value, CRSR left: the one before
+        cmp #$20
+        beq next
         cmp #$1d
         beq next
         cmp #$9d
@@ -138,37 +151,49 @@ done    rts
 txt     sta $fb
         stx $fc
         rts
-; val: the value A/Y at row X, column 16: <value> reversed pink when the
-; cursor's on that row (row 4: field 0, 5: field 1)
-val     sta $fb
-        sty $fc
-        stx drow
-        txa
+; val: the field A (low) / X (high) at row Y, column 20, its brackets gray;
+; the one the cursor's on (row 5: field 0, 6: field 1) reversed cyan, and
+; hili $80
+val     jsr txt
+        sty drow
+        tya
         sec
-        sbc #4
+        sbc #5
         cmp dfld
         bne +
-        ldx drow                ; the one on: reversed pink
-        ldy #16
-        lda #10
-        jsr S_REV
+        lda #$80
+        sta hili
+        ldx drow
+        ldy #20
+        lda #3
+        jmp S_REV
++       lda #0
+        sta hili
+        ldx drow
+        ldy #20
+        lda #15
+        jsr S_TEXT
+        lda #12                 ; (the brackets' gray)
+        ldx dfld
+        bne +                   ; (field 1's on: this is the checkbox)
+        sta $d800 + 6 * 40 + 20
+        sta $d800 + 6 * 40 + 38
+        lda #11                 ; (its arrow: dark gray)
+        sta $d800 + 6 * 40 + 37
         rts
-+       ldx drow
-        ldy #16
-        lda #1
-        jmp S_TEXT
++       sta $d800 + 5 * 40 + 20
+        sta $d800 + 5 * 40 + 22
+        rts
 
 dfld    !byte 0
 drow    !byte 0
 dcnt    !byte 0
-onlo    !byte <t_off, <t_on
-onhi    !byte >t_off, >t_on
+hili    !byte 0
 t_title !raw "Demo", 0
 t_greet !raw "Greeting", 0
 t_times !raw "Times", 0
-t_on    !raw "On", 0
-t_off   !raw "Off", 0
-t_n     !raw "0", 0
+t_box   !raw "[ ]", 0
+t_drop  !raw "[1                ]", 0
 t_hello !raw "Hello from a module!", 0
 t_tip0  !raw "Say hello on this page, or not.", 0
 t_tip1  !raw "How many times it's said: 1 to 9.", 0

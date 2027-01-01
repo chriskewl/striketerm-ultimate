@@ -4,7 +4,7 @@
 ; Settings for every board, kept in stu.ini as a [config] section: its
 ; words are in cfgini.asm
 
-CFN     = 27                    ; Config's settings, in the order it lists them
+CFN     = 29                    ; Config's settings, in the order it lists them
 CF_CON  = 0
 CF_SPD  = 1
 CF_FALL = 4
@@ -17,8 +17,9 @@ CF_HSTY = 18
 CF_TOP  = 19
 CF_SAV  = 20
 CF_DEL  = 21
-CF_BAK  = 25
-CF_RST  = 26                    ; (a button)
+CF_STO  = 25
+CF_LB   = 27                    ; (two buttons, on one row)
+CF_SB   = 28
 
 !ifdef UPTEST { UPDEF = 3 } else { UPDEF = 0 }
 !ifndef UPCOLS { UPCOLS = 0 }
@@ -53,8 +54,10 @@ cfdel   !byte 2                 ; Delay: 0 off, 1 2 5 10 30 minutes
 cfsvt   !byte 0                 ; In Terminal: 1 on a call's own screen too
 cftim   !byte 0                 ; Time Style: 0 12 hour, 1 24 hour
 cfdat   !byte 0                 ; Date Style: 0 12-16-1978, 1 1978-12-16
-cfbak   !byte 0                 ; Backup Saves: 0 on
+cfsto   !byte 0                 ; Save To: 0 Flash only, 1 the folder too
+cfaskn  !byte 1                 ; Ask If Newer: 1 on
         !byte 0                 ; (Load Backup)
+        !byte 0                 ; (Save Backup)
 cfgap   !byte 1                 ; Border Gap: 0 none, 1 half, 2 full (the
                                 ; Status Bar Editor's)
 cfsnap  !fill CFN + 1, 0        ; (all of them as they're saved)
@@ -62,11 +65,10 @@ cfthr   !byte 0                 ; (cfspd, when it's STU that slows a call down)
 cfdirty !byte 0                 ; 1: settings changed, not saved
 mdunsv  !byte 0                 ; 1: modules' too
 cfnew   !byte 0                 ; 1: the settings file is a newer STU's (left alone)
-inisrc  !byte 0                 ; bit 0: 1 no stu.ini in the folder
 cfmsg   !byte 0                 ; Config back from saving: 1 saved, 2 not, 3 and
-                                ; 4 a test's, 5 on what ov2.asm's wshow says
-wsset   !byte 0                 ; 1: the next save (inisave) is the settings
-                                ; file (resident: overlays share OVL)
+                                ; 4 a test's, 5 and 6 what saving.asm says
+                                ; (t_csvm: green, red)
+wsset   !byte 0                 ; what saving.asm is to do (see there)
 
 ; cfkeepd: the settings are the ones saved; cfdif: cfdirty, by what's
 ; changed since. A lost

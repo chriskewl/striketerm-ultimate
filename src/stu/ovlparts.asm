@@ -11,8 +11,8 @@
 ; REU's bank 0 from $8000; saver.asm's SVREU, the screen while the saver
 ; shows, sits above them, and stu.asm's build checks they stay clear):
 ;   part  REU    what                          runs or goes to
-;   0     $8000  Config's Load Backup; at its end OVL
-;                the user port's drivers
+;   0     $8000  saving.asm's questions; at its end the    OVL
+;                user port's drivers
 ;   1     $8900  PETSCII at 1 MHz (its end)    OVL
 ;   2     $9200  CONFIG                        OVL
 ;   3     $9b00  the board editor              OVL
@@ -38,6 +38,7 @@
 ;   20    $4800  the board editor's words      CFTXT
 ;   21    $5100  Help (4 pages)                OVL
 ;   22    $5a00  About, System Properties      OVL
+;   25    $7500  where the settings are kept    OVL
 ;   23-24 $6300  the crash screen (crash.asm, on   OVL to $97ff
 ;                its own)
 ;   14    $1200  Config's words                 CFTXT (the ANSI font's place)
@@ -54,8 +55,8 @@
         !if PART = 19 {
         jmp sespag_             ; (Save Whole Call)
         } else {
-        !if PART = 0 {
-        jmp rstset_             ; (Config's Load Backup)
+        !if PART = 25 {
+        jmp sggo_               ; (saving.asm)
         } else {
         !if PART = 22 {
         jmp about_              ; (About)
@@ -191,6 +192,9 @@ msetend
         !if PART = 22 {
 !source "about.asm"
         }
+        !if PART = 25 {
+!source "saving.asm"
+        }
         !if (PART = 15) or (PART = 19) or (PART >= 21) {
         } else {
         !if PART = 14 {
@@ -256,7 +260,7 @@ cfmods1
 !source "cfgpage.asm"
         } else {
         !if PART = 0 {
-!source "rstset.asm"
+!source "savewrd.asm"
         }
         }
         }                       ; (all but the edit screen)

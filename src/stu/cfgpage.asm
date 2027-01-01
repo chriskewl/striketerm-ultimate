@@ -29,7 +29,7 @@ K_LINK  = 4
 K_ACT   = 5
 
         !if (>t_cgrp) != (>t_cgrpx) { !error "Config's groups: over a page" }
-        !if (>t_csaved) != (>t_cpass) { !error "Config's messages: over a page" }
+        !if ((>t_csaved) != (>t_cpass)) or ((>t_csaved) != (>t_csvm)) { !error "Config's messages: over a page" }
 cfgpage jsr MD_INIT             ; the modules: their count, the field and top
         sta cnmod               ; to show
         stx cfld
@@ -59,7 +59,7 @@ cfgpage jsr MD_INIT             ; the modules: their count, the field and top
         clc
         adc #CFN
         sta cfend
-        tya
+        lda cnmod
         bne +
         lda #1                  ; (none: a line saying so)
 +       clc
@@ -77,28 +77,11 @@ credraw jsr ctitle
         beq ckeys
         lda #0
         sta cfmsg
-        cpx #7
-        bcc +
-        txa                     ; (how a save went: its words are with the
-        pha                     ; modules' code)
-        adc #$80 - 7 - 1
-        tax
-        jsr MD_HELP
-        sta dp
-        sty dp + 1
-        ldx #LGREEN
-        pla
-        cmp #12
-        bne *+4
-        ldx #LRED
-        ldy dp
-        lda dp + 1
-        bne ++
-+       ldy cmlo - 1, x
+        ldy cmlo - 1, x
         lda cmcl - 1, x
         tax
         lda #>t_csaved
-++      jsr cmsg
+        jsr cmsg
 ckeys   lda cmson               ; (a message: 3 seconds, or a key)
         beq +
         lda $a2
@@ -128,7 +111,7 @@ ckeys   lda cmson               ; (a message: 3 seconds, or a key)
         lda ckgo, x
         pha
         rts
-cmlo    !byte <t_csaved, <t_cnsave, <t_cpass, <t_ctcan, <t_cpassn, <t_cpassn
+cmlo    !byte <t_csaved, <t_cnsave, <t_cpass, <t_ctcan, <t_csvm, <t_csvm
 cmcl    !byte LGREEN, LRED, LGREEN, LRED, LGREEN, LRED
 cktab   !byte $11, $91, '+', '-', $85, $86, $87, $5f, $03, $88, $0d, $20, $1d, $9d
 ckte
@@ -138,8 +121,13 @@ ckgo    !word cdown - 1, cup - 1, cgnext - 1, cgprev - 1, csave - 1, cundo - 1
 
 ; ------------------------------------------------------------------ moving
 cdown   ldx cfld
-        jsr cnext
+-       jsr cnext
         bcs ckeysj
+        jsr csame               ; (two on a row: past the other)
+        beq -
+        cpx #CF_LB              ; (the right one of those buttons)
+        bne cgoto
+        inx
 cgoto   stx cfx                 ; to field X
         jsr ctopf
 cgo     lda cfld
@@ -162,7 +150,26 @@ cup     ldx cfld
         bmi ckeysj
         jsr cdis
         bcs -
+        jsr csame
+        beq -
+        cpx #CFN                ; (a module's: its checkbox)
         bcc cgoto
+        lda cmtab - CFN, x
+        bpl cgoto
+        dex
+        bne cgoto
+; csame: Z set if field X is on cfld's row. X kept
+csame   jsr cfrowx
+        sta cft
+        txa
+        pha
+        ldx cfld
+        jsr cfrowx
+        tay
+        pla
+        tax
+        cpy cft
+        rts
 ; cnext: X = the next one after X that can be changed; carry set: none
 cnext   inx
         cpx cfend
@@ -248,18 +255,32 @@ cfrowx  cpx #CFN
         bcs +
         lda cfrow, x
         rts
-+       txa
++       lda cmtab - CFN, x
+        and #$7f
         clc
-        adc #CMROW - CFN
+        adc #CMROW
         rts
 ; cdis: carry set if field X can't be changed now. X, Y kept
 cdis    cpx #CFN
-        bcs cdno
+        bcc +
+        lda cmtab - CFN, x      ; (a module's settings: while it's on)
+        bpl cdno
+        stx cdx
+        sty cdx + 1
+        and #$7f
+        tax
+        jsr MD_GET
+        ldx cdx
+        ldy cdx + 1
+        cmp #0
+        beq cdyes
+        bne cdno
++
         cpx #CF_FALL
         bne +
         lda ok_uci              ; (no network to fall back on)
         beq cdyes
-+       cpx #CF_BAK             ; (nor a Flash Disk)
++       cpx #CF_STO             ; (nor a Flash Disk)
         bcc +
         lda ok_uci
         beq cdyes
@@ -302,19 +323,18 @@ cpress  ldx cfld
         bne *+5
         jmp cpick
         cmp #K_NUM
-        bcs *+5
-        jmp cflip
+        bcc cflip
         bne *+5
         jmp cright
         cpx #CF_MTST            ; Test Modem
         bne +
         jsr cback
         jmp cfmtst
-+       cpx #CF_RST             ; Load Backup
-        bne +
-        jsr cback
-        lda #0
-        jmp ovpart2
++       cpx #CF_LB              ; Load Backup (4), Save Backup (3)
+        bcc +
+        txa
+        eor #$1f
+        jmp csaveb
 +       cpx #CF_MSET            ; Modem Setup
         bne +
         jsr cback
@@ -324,20 +344,7 @@ cpress  ldx cfld
         jmp ckeys
         jsr cback               ; the Status Bar Editor
         jmp barcfg
-cflip   cpx #CF_BAK             ; Backup Saves off: asked first
-        bne +
-        lda cfset, x
-        bne +
-        lda #<d_nobak
-        ldy #>d_nobak
-        jsr gdlg
-        lda #0
-        rol
-        eor #1
-        sta cfbak
-        jsr header              ; (the box dimmed it all)
-        jmp credraw
-+       lda cfset, x
+cflip   lda cfset, x
         eor #1
 cset    sta cfset, x            ; field X is A now: at work at once
         jsr capply
@@ -354,12 +361,9 @@ cset    sta cfset, x            ; field X is A now: at work at once
         ldx #0
         jsr clrin
         jsr header
-+       lda cfld
-        sta cfx
-        jsr cfield
-        jmp ++
++       jmp cset2
 cwhole  jsr cfall
-++      jsr cinfo
+        jsr cinfo
         jmp ckeys
 cpick   lda cnamelo, x          ; a list: its box
         sta gpt
@@ -406,8 +410,17 @@ cset2   lda cfld
         jsr cfield
         jsr cinfo
         jmp ckeys
-cright  ldx cfld                ; right and left: a list's or a number's
-        jsr cstep               ; next, or the one before
+cright  ldx cfld                ; right and left: the other one on the row,
+        inx                     ; or a list's or a number's next, or the one
+        cpx cfend               ; before
+        bcs crst
+        jsr csame
+        bne crst
+        jsr cdis
+        bcs crst
+        jmp cgoto
+crst    ldx cfld
+        jsr cstep
         bcs +
         lda cfset, x
         adc #1
@@ -415,6 +428,12 @@ cright  ldx cfld                ; right and left: a list's or a number's
         bcs +
         jmp cset
 cleft   ldx cfld
+        dex
+        bmi clst
+        jsr csame
+        bne clst
+        jmp cgoto
+clst    ldx cfld
         jsr cstep
         bcs +
         lda cfset, x
@@ -495,14 +514,19 @@ cmodx   ldx cfld
 cback   lda cfld                ; (Config comes back here)
         ldy ctop
         jmp MD_BACK
-csave   ldx #YELLOW             ; F1: saved, and stays
+csave   lda #1                  ; F1: saved, and stays
+csaveb  pha                     ; (saving.asm: what)
+        cmp #4
+        beq +
+        ldx #YELLOW
         ldy #<t_csving
         lda #>t_csving
         jsr cmsg
-        jsr cback
         lda #1
         jsr MD_SAVE
-        jmp cfgsv               ; (stu.asm: the writer takes this place)
++       jsr cback
+        pla
+        jmp svgo                ; (saving.asm takes this place)
 cleave  lda #0                  ; F5, <-, RUN/STOP: the changes stay on
         jsr MD_SAVE
         jmp cfexit
@@ -510,18 +534,6 @@ chelpk  lda #0
         jsr MD_SAVE
         jsr cfrest
         jmp helpc
-
-d_nobak !byte 6, 12, WHITE, 1, 1, 2
-        !raw "Backup Saves", 0, "Turn Off", 0, "Keep Backup", 0
-        !byte 8, 5, WHITE
-        !raw "Turn the backup off?", 0
-        !byte 10, 5, LGREY
-        !raw "An Ultimate update can erase", 0
-        !byte 11, 5, LGREY
-        !raw "the Flash Disk, and your", 0
-        !byte 12, 5, LGREY
-        !raw "settings with it.", 0
-        !byte $ff
 
 ; ------------------------------------------------------------------ the screen
 ctitle  lda #<t_cfgt
@@ -734,14 +746,31 @@ cvis    sec
 ; cfield: field cfx's line, if it shows
 cfield  jsr cfld1
         jmp shend
-cfld1   ldx cfx
+cfld1   ldx cfx                 ; (two on a row: from the first)
         jsr cfrowx
+        sta cfrwn
+        dex
+        bmi +
+        jsr cfrowx
+        cmp cfrwn
+        bne +
+        stx cfx
++       lda cfrwn
         jsr cvis
-        bcc *+5
-        jmp ++
-        ldx prow
+        bcc +
+cfrts   rts
++       ldx prow
         jsr shclr
-        ldy #0                  ; csel: 0, or $80 with the cursor on it
+        jsr cfone
+        ldx cfx
+        inx
+        cpx cfend
+        bcs cfrts
+        jsr cfrowx
+        cmp cfrwn
+        bne cfrts
+        stx cfx
+cfone   ldy #0                  ; csel: 0, or $80 with the cursor on it
         ldx cfx
         cpx cfld
         bne +
@@ -803,48 +832,57 @@ cfchk   lda #32                 ; Y: on or not
         jmp cput
 ++      rts
 cfmod   lda cmtab - CFN, x      ; a module's
+        bpl *+5
+        jmp cfmbtn
         pha
-        and #$80
-        sta ckd
-        pla
-        and #$7f
         tax
-        lda ckd
         jsr MD_NAME
         lda #<tbuf
         sta dp
         lda #>tbuf
         sta dp + 1
         jsr cflab
-        lda ckd
-        bmi cfconf
-        ldx cfx
-        lda cmtab - CFN, x
+        pla
         tax
         jsr MD_GET
         tay
         jmp cfchk
-cfact   lda #CFV                ; a button
-        sta pcolm
-        lda #LGREY
-        jsr cpcl
-        lda #$a0
-        ldx #17
-        jsr fillrow
-        lda #CFV + 4
-        sta pcolm
-        +rev $80
-        jsr prints
-        +rev 0
-        rts
 cflink  cpx #CF_BAR
         beq cfdrop
-cfconf  lda #<t_cconf
+        lda #<t_cconf
         sta dp
         lda #>t_cconf
         sta dp + 1
         lda #$5b
         bne cfframe
+cfact   lda #CFV                ; a button: 17 wide, or the two on a row 15
+        ldy #17
+        cpx #CF_LB
+        bcc +
+        ldy #15
+        cpx #CF_LB
+        bne +
+        lda #CFNAME
++       sta pcolm
+        pha
+        sty cft
+        lda #LGREY
+        jsr cpcl
+        lda #$a0
+        ldx cft
+        jsr fillrow
+        lda cft                 ; (its word in the middle)
+        sec
+        sbc #13
+        sta cft
+        pla
+        clc
+        adc cft
+        sta pcolm
+        +rev $80
+        jsr prints
+        +rev 0
+        rts
 cfdrop  jsr coptt
         lda #$60
         ldx cfx
@@ -896,6 +934,26 @@ cfnum   jsr coptt               ; < a number >
         lda #'>'
         ldx #MGREY
         jmp cput
+cfmbtn  lda #CFV + 6            ; [ Settings ]
+        sta pcolm
+        ldx #0
+-       stx cft
+        lda t_cset, x
+        ldx #LGREY
+        cmp #$20                ; (the brackets)
+        bcs +
+        cmp #$1b
+        bcc +
+        ldx #MGREY
++       jsr cput
+        ldx cft
+        inx
+        cpx #12
+        bne -
+        rts
+t_cset  !scr "[ "
+        !byte $53
+        !scr "ettings ]"
 ; coptt: dp = field X's value's text
 coptt   lda coptlo, x
         sta zs
@@ -987,6 +1045,7 @@ cfy     !byte 0
 clast   !byte 0
 ctop    !byte 0
 cnmod   !byte 0
+cdx     !word 0
 cfend   !byte 0                 ; how many fields
 clines  !byte 0                 ; the list's rows
 cvmax   !byte 0                 ; the last top
