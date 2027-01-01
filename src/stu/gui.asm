@@ -221,7 +221,7 @@ barend  ldx prow
         clc
         adc shcof
         sta zd + 1
-        lda #38
+        lda #39
         sta bacol
 baloop  ldy bacol
         lda (sp), y
@@ -231,7 +231,7 @@ baloop  ldy bacol
         clc
         adc bacol
         tay
-        cpy #39
+        cpy #40
         bcs +
         lda (sp), y
         bmi bahit
@@ -251,24 +251,33 @@ bahit   lda bacols - 1, x
         ldy bacol
         sta (zd), y
 banext  dec bacol
-        bne baloop
+        bpl baloop
         jmp shend
 bacols  !byte LGREY, LGREY, MGREY, MGREY, DGREY
 bacol   !byte 0
-; barbeg: row X: the line, columns 1 to 38 (0 and 39 blank)
+; barbeg: row X: the line, and a square corner at each end: down on the
+; title bar (row 1), up on the status bar
 barbeg  jsr shbeg
         stx prow
         lda #DGREY
         sta pcl
         lda #0
         sta pcolm
-        lda #32
+        lda #$70
+        dex
+        beq +
+        lda #$6d
++       pha
         jsr putc
         lda #G_H
         ldx #38
         jsr fillrow
-        lda #32
-        jmp putc
+        pla
+        eor #$1e                ; ($70 to $6e, $6d to $7d below)
+        cmp #$6e
+        beq +
+        lda #$7d
++       jmp putc
 ; baritem: the text at dp in the line, reversed in color A: Y 0 at the
 ; left (from column 3), 1 centered, 2 at the right (to column 37)
 baritem sta pcl
