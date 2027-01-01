@@ -117,4 +117,5 @@ StrikeTerm Ultimate will move off BASIC, which removes this step.
 
 ## License
 
-GNU General Public License v3; see `LICENSE`.
+GNU General Public License v3; see `LICENSE`. The CCGMS choice of 80 Column Font is
+from [CCGMS Future](https://github.com/mist64/ccgmsterm) (BSD 3-Clause), in `third-party/ccgms`.

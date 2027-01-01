@@ -12,6 +12,8 @@
 - Start-up checks: REU transfers are looked at and repeated, and a file that comes in short is read again.
 - Zmodem, Ymodem and Punter uploads work from a disk drive, which can't say how long a file is.
 - About has a Testers page. Jim Drew (cbmstuff.com) is the first on it.
+- 80 Column Font (Config, Terminal): StrikeTerm's, or CCGMS's.
+- Without an Ultimate the status bars start with no Border Gap, so they stay on a real C64's screen.
 - After Test Modem, opening a list in Config (Baud Rate, Connect With) could freeze the C64 (found by Jim Drew). Fixed.
 
 ## 0.45
