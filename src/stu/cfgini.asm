@@ -21,6 +21,8 @@ cfitab
         !raw "bargap", 0, "none", 0, "half", 0, "full", 0, 0
         !byte cfbst - cfset
         !raw "barstart", 0, "show", 0, "hide", 0, 0
+        !byte cf80f - cfset
+        !raw "font80", 0, "striketerm", 0, "ccgms", 0, 0
         !byte cfview - cfset
         !raw "view", 0, "ultimate", 0, "standard", 0, 0
         !byte cfpal - cfset

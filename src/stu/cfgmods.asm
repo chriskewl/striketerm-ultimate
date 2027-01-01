@@ -449,6 +449,7 @@ t_chan  !raw "Asks at start if the backup is newer.", 0
 t_chlb  !raw "Brings your backup back.", 0
 t_chsb  !raw "Puts your settings in the backup.", 0
 t_ch9  !raw "Off: C= SHIFT F1 brings them in.", 0
+t_chf8  !raw "For 80 column boards.", 0
 t_ch10  !raw "Standard runs at 1 MHz.", 0
 t_ch11  !raw "The PC's 16 colors, or the C64's.", 0
 t_ch12  !raw "What shows after a transfer.", 0
@@ -461,13 +462,12 @@ t_ch18  !raw "Inverted puts this on a strip.", 0
 t_ch19  !raw "Shows them on the top line.", 0
 t_ch20  !raw "Shows when nobody types.", 0
 t_ch21  !raw "Off, or 1 to 30 Min.", 0
-t_ch22  !raw "Also during a call.", 0
 t_ch23  !raw "RETURN opens the list.", 0
 t_ch24  !raw "From the next start.", 0
 t_ch25  !raw "The module's own settings.", 0
 t_ch26  !raw "Draws at a modem's speed.", 0
-chelplo !byte <t_ch0, <t_ch1, <t_ch2, <t_ch3, <t_ch4, <t_ch5, <t_ch6, <t_ch7, <t_ch8, <t_ch9, <t_ch10, <t_ch11, <t_ch12, <t_ch13, <t_ch14, <t_ch15, <t_ch16, <t_ch17, <t_ch18, <t_ch19, <t_ch20, <t_ch21, <t_ch22, <t_ch23, <t_ch23, <t_chst, <t_chan, <t_chlb, <t_chsb, <t_ch24, <t_ch25, <t_ch26
-chelphi !byte >t_ch0, >t_ch1, >t_ch2, >t_ch3, >t_ch4, >t_ch5, >t_ch6, >t_ch7, >t_ch8, >t_ch9, >t_ch10, >t_ch11, >t_ch12, >t_ch13, >t_ch14, >t_ch15, >t_ch16, >t_ch17, >t_ch18, >t_ch19, >t_ch20, >t_ch21, >t_ch22, >t_ch23, >t_ch23, >t_chst, >t_chan, >t_chlb, >t_chsb, >t_ch24, >t_ch25, >t_ch26
+chelplo !byte <t_ch0, <t_ch1, <t_ch2, <t_ch3, <t_ch4, <t_ch5, <t_ch6, <t_ch7, <t_ch8, <t_ch9, <t_chf8, <t_ch10, <t_ch11, <t_ch12, <t_ch13, <t_ch14, <t_ch15, <t_ch16, <t_ch17, <t_ch18, <t_ch19, <t_ch20, <t_ch21, <t_ch22, <t_ch23, <t_ch23, <t_chst, <t_chan, <t_chlb, <t_chsb, <t_ch24, <t_ch25, <t_ch26
+chelphi !byte >t_ch0, >t_ch1, >t_ch2, >t_ch3, >t_ch4, >t_ch5, >t_ch6, >t_ch7, >t_ch8, >t_ch9, >t_chf8, >t_ch10, >t_ch11, >t_ch12, >t_ch13, >t_ch14, >t_ch15, >t_ch16, >t_ch17, >t_ch18, >t_ch19, >t_ch20, >t_ch21, >t_ch22, >t_ch23, >t_ch23, >t_chst, >t_chan, >t_chlb, >t_chsb, >t_ch24, >t_ch25, >t_ch26
 mdi     !byte 0
 mdt     !byte 0
 mdd     !byte 0

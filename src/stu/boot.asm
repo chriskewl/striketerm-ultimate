@@ -86,7 +86,8 @@ boot0_  ldx #0                  ; the screen to $c000, still showing at $0400
 ; bootset: the settings: /Flash/saves/stu.ini. None there (a new machine, or
 ; an Ultimate's update erased it): the defaults, and saving.asm asks about
 ; the folder's (bootsv)
-bootset lda ok_dos
+bootset jsr cfdgap
+        lda ok_dos
         beq +
         lda #<s_fini
         ldx #>s_fini

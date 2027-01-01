@@ -4,22 +4,22 @@
 ; Settings for every board, kept in stu.ini as a [config] section: its
 ; words are in cfgini.asm
 
-CFN     = 29                    ; Config's settings, in the order it lists them
+CFN     = 30                    ; Config's settings, in the order it lists them
 CF_CON  = 0
 CF_SPD  = 1
 CF_FALL = 4
 CF_MSET = 5                     ; (a page and a button: nothing kept)
 CF_MTST = 6
 CF_BAR  = 8
-CF_LAST = 12
-CF_HPOS = 17
-CF_HSTY = 18
-CF_TOP  = 19
-CF_SAV  = 20
-CF_DEL  = 21
-CF_STO  = 25
-CF_LB   = 27                    ; (two buttons, on one row)
-CF_SB   = 28
+CF_LAST = 13
+CF_HPOS = 18
+CF_HSTY = 19
+CF_TOP  = 20
+CF_SAV  = 21
+CF_DEL  = 22
+CF_STO  = 26
+CF_LB   = 28                    ; (two buttons, on one row)
+CF_SB   = 29
 
 !ifdef UPTEST { UPDEF = 3 } else { UPDEF = 0 }
 !ifndef UPCOLS { UPCOLS = 0 }
@@ -39,6 +39,7 @@ cfbar   !byte 0                 ; Status Bar: 0 top and bottom, 1 the sides
                                 ; (across), 2 (turned), 3 first and last rows,
                                 ; 4 off
 cfbst   !byte 0                 ; Bars at Start: 0 shown, 1 not
+cf80f   !byte 0                 ; 80 Column Font: 0 StrikeTerm's, 1 CCGMS's
 cfview  !byte 0                 ; View: 0 the turbo, 1 standard
 cfpal   !byte 0                 ; ANSI Colors: 0 the PC's, 1 the C64's
 cfaft   !byte 0                 ; When Done: 0 back to the board, 1 the results
@@ -87,6 +88,19 @@ cfdif   ldx #CFN
         bpl -
         sty cfdirty
         rts
+
+; cfdeflt: the settings as STU comes; cfdgap: no Border Gap without an
+; Ultimate (its bars would hang off a real C64's screen)
+cfdeflt ldx #CFN
+-       lda cfdft, x
+        sta cfset, x
+        dex
+        bpl -
+cfdgap  lda ok_uci
+        bne +
+        sta cfgap
++       rts
+cfdft   +cfdefs
 
 ; capply: the settings put to work
 capply  jsr palmap               ; (ANSI's colors: palette.asm)

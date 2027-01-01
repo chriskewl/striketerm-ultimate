@@ -146,7 +146,9 @@ CREDITS
 
 Nick Rossi's Novaterm (its software assets used with permission), Errol
 Smith, Alwyz's Striketerm 2013 and 2014, and Gideon Zweijtzer, who made
-the Ultimate. The boards that come with it are from the Telnet BBS Guide
+the Ultimate. CCGMS's 80 column font comes from CCGMS Future by Craig Smith,
+Alwyz and Michael Steil (ccgms-license.txt); it was first 80COLUMNS's, author
+unknown. The boards that come with it are from the Telnet BBS Guide
 (December 2026).
 
 Free software: GPL-3.0. Source and bug reports:

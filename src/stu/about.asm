@@ -253,17 +253,18 @@ gt_ab2  !raw 4, 2, WHITE, "Novaterm", 0
         !byte $ff
 gt_ab3  !raw 3, 3, WHITE, "Nick Rossi", 0
         !raw 4, 3, LGREY, "Novaterm, where it all started,", 0
-        !raw 5, 3, LGREY, "and for making it free;", 0
-        !raw 6, 3, LGREY, "software assets used with", 0
-        !raw 7, 3, LGREY, "permission", 0
-        !raw 9, 3, WHITE, "Errol Smith", 0
-        !raw 10, 3, LGREY, "Finishing Novaterm 10", 0
-        !raw 12, 3, WHITE, "Alwyz", 0
-        !raw 13, 3, LGREY, "Striketerm 2013 and 2014", 0
-        !raw 15, 3, WHITE, "Gideon Zweijtzer", 0
-        !raw 16, 3, LGREY, "The Ultimate 64, the C64U and", 0
-        !raw 17, 3, LGREY, "the command interface", 0
-        !raw 19, 3, YELLOW, "...and you, for calling!", 0
+        !raw 5, 3, LGREY, "and for making it free; software", 0
+        !raw 6, 3, LGREY, "assets used with permission", 0
+        !raw 8, 3, WHITE, "Errol Smith", 0
+        !raw 9, 3, LGREY, "Finishing Novaterm 10", 0
+        !raw 11, 3, WHITE, "Alwyz", 0
+        !raw 12, 3, LGREY, "Striketerm 2013 and 2014, CCGMS", 0
+        !raw 14, 3, WHITE, "Craig Smith and Michael Steil", 0
+        !raw 15, 3, LGREY, "CCGMS and its 80 column font", 0
+        !raw 17, 3, WHITE, "Gideon Zweijtzer", 0
+        !raw 18, 3, LGREY, "The Ultimate 64, the C64U and", 0
+        !raw 19, 3, LGREY, "the command interface", 0
+        !raw 21, 3, YELLOW, "...and you, for calling!", 0
         !byte $ff
 ; (each named the way he asked, and his website)
 gt_ab4  !raw 3, 3, WHITE, "Jim Drew", 0

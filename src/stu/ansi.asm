@@ -1205,21 +1205,44 @@ akfn    !raw "13582479"         ; (F1 F3 F5 F7 F2 F4 F6 F8: no 16)
 ; ------------------------------------------------------------------ state
 amode   !byte 0                 ; 1: the session's board is ANSI (or C64 80)
 p80     !byte 0                 ; 1: a C64 board in 80 columns (vt102.asm)
-afcur   !byte 255               ; the font in AFL: 0 ANSI's, 1 C64 80's
+afcur   !byte 255               ; the font in AFL: 0 ANSI's, 1 C64 80's, and 2 more: CCGMS's
 
 ; afont: the font the session needs (p80) into AFL, and the VT area's
 ; code (VTKEEP) it needs, out of stu.ovl when they aren't there:
 ; part 5 C64 80's font, 6 ANSI's; part 7 VT102 and VT52's code, 8 C64 80's
-afont   lda p80
+; The font files have StrikeTerm's in the high nibbles and CCGMS's in the low
+; ones (tools/ccgmsfont.py): 80 Column Font says which AFL gets
+afont   lda cf80f
+        asl
+        ora p80
         cmp afcur
         beq +
         sta afcur
+        lda p80
         eor #1
         clc
         adc #5
         ldx #>AFL
         ldy #0                  ; (all 8 pages)
         jsr ovpart
+        ldx #>AFL
+        stx af1 + 2
+        stx af2 + 2
+        ldy #0
+af1     lda AFL, y
+        ldx cf80f
+        beq af2 - 2
+        asl
+        asl
+        asl
+        asl
+        and #$f0
+af2     sta AFL, y
+        iny
+        bne af1
+        inc af2 + 2
+        inc af1 + 2
+        bpl af1                 ; (to $7fff)
 +       lda p80
         clc
         adc #7

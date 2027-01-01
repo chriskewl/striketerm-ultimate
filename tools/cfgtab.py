@@ -5,7 +5,7 @@
 # by Chris Kewl
 import os
 G=[("Connection",[("Connect With","d","con",0),("Baud Rate","d","baud",0),("Flow Control","d","flow",0x10),("Show NO CARRIER","c",None,0x10),("Network Fallback","c",None,0x10),("Modem Setup","l",None,0x18),None,("Test Modem","a",None,0x18)]),
-("Terminal",[("Cursor","d","cur",0),("Status Bar","l","bar",0),("Bars at Start","i",None,0)]),
+("Terminal",[("Cursor","d","cur",0),("Status Bar","l","bar",0),("Bars at Start","i",None,0),("80 Column Font","d","f80",0)]),
 ("Ultimate",[("View","d","view",0x20),("ANSI Colors","d","pal",0x40)]),
 ("Transfers",[("When Done","d","aft",0),("Auto-Start","i",None,0)]),
 ("Board List",[("Start List","d","list",0),("List Columns","d","cols",0),("Ask to Remove","i",None,0)]),
@@ -15,6 +15,7 @@ G=[("Connection",[("Connect With","d","con",0),("Baud Rate","d","baud",0),("Flow
 ("Saving",[("Save To","d","sto",0),("Ask If Newer","c",None,0),None,("Load Backup","a",None,0),("&Save Backup","a",None,0)]),
 ("Modules",[])]
 O=dict(con=["Network","SwiftLink $DE00","SwiftLink $DF80","UP9600","Zimodem","Normal Modem"],baud=["Auto","38400","19200","9600","2400","1200","300"],flow=["RTS/CTS","None"],cur=["Off","Steady","Blinking"],view=["Ultimate","Standard"],pal=["PC Colors","C64 Colors"],aft=["Back to Board","Show Results"],list=["All Boards","Favorites"],cols=["1 Column","2 Columns"],hpos=["Centered","Left"],hsty=["Plain","Inverted"],sav=["Logo","Rainbow 64","Clock"],tim=["12 Hour","24 Hour"],dat=["12-16-1978","1978-12-16"],bar=["Top and Bottom","Sides, Across","Sides, Up/Down","First/Last Row","Off"])
+O["f80"]=["StrikeTerm","CCGMS"]
 O["sto"]=["Flash Only","Flash+Disk"]
 O["del"]=["Off","1 Min","2 Min","5 Min","10 Min","30 Min"]
 KIND=dict(d=0,c=1,i=2,n=3,l=4,a=5)
@@ -27,6 +28,7 @@ W+=[('t_ch2',["The modem waits for STU.",0]),
 ('t_ch5',["The modem's own settings.",0]),
 ('t_ch6',["RETURN checks your modem.",0]),
 ('t_ch7',["The cursor on a board's screen.",0]),
+('t_ch22',["Also during a call.",0]),
 ('t_ch8',["Where the bars go, on your screen.",0])]     # (hints)
 BASE=0x7800
 row=0;f=[];gr=[]
@@ -51,7 +53,7 @@ for k,v in O.items():
     assert all(len(x)<=15 for x in v)
     D.append(("co_"+k,"w",[T(x) for x in v]))
 D.append(("co_bnet","w",["t_cautof"]+[T(x) for x in O["baud"][1:]]))
-D+=[(l,"m",x) for l,x in W[10:]+W[:10]]+[(l,"m",[s,0]) for s,l in txt.items()]
+D+=[(l,"m",x) for l,x in W]+[(l,"m",[s,0]) for s,l in txt.items()]
 a=BASE; asm=[]; sy=[]
 for l,k,x in D:
     sy.append("%-8s = $%04x"%(l,a))
@@ -63,4 +65,4 @@ h="; made by tools/cfgtab.py: change it there\n"
 n=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../src/stu/")
 open(n+"cfgtab.asm","w").write(h+"\n".join(asm)+"\n        !if * != $%04x { !error \"cfgtab.asm isn't where cfgsyms.asm says\" }\n"%a)
 open(n+"cfgsyms.asm","w").write(h+"CMROW   = %d                    ; (the modules' first row)\nCGN     = %d\n"%(gr[-1]+2,len(G))+"\n".join(sy)+"\ncwend    = $%04x\n"%a)
-assert len(f)==29 and a<=BASE+0x6c0, hex(a); print("%d bytes"%(a-BASE))
+assert len(f)==30 and a<=BASE+0x700, hex(a); print("%d bytes"%(a-BASE))

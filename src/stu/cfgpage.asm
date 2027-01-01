@@ -6,8 +6,6 @@
 ; by Chris Kewl
 
 !source "cfgsyms.asm"
-cgpick  = cwend                 ; (cfgcon.asm, after Config's words)
-cgless  = cwend + 3
 MD_INIT = CFMODS
 MD_NAME = CFMODS + 3
 MD_TOG  = CFMODS + 6

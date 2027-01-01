@@ -335,12 +335,8 @@ sgload  sta sgpl
         lda sghead
         bne sgrd1
         jsr sgkeep              ; (in case it's no good)
-        ldx #CFN                ; from the defaults on: an old file doesn't
--       lda sgdefs, x           ; have them all
-        sta cfset, x
-        dex
-        bpl -
-        bmi sgrd1
+        jsr cfdeflt             ; from the defaults on: an old file doesn't have
+        jmp sgrd1               ; them all
 sglx2   jmp sglx
 sgrd1   lda #$04                ; READ_DATA, 200
         jsr dos
@@ -828,7 +824,6 @@ s_cfsec !raw $0a, "[config]", $0a, 0
 s_hset  !raw "format=1", $0a, "; StrikeTerm Ultimate settings - by Chris Kewl", $0a
         !raw "; (the boards: boardlist.ini; see readme.txt)", $0a, 0
 s_askd  !raw "asked=1", $0a, 0
-sgdefs  +cfdefs
 sgqlo   !byte <$8008, <$8088, <$8108, <$8188, <$8208
 sgqhi   !byte >$8008, >$8088, >$8108, >$8188, >$8208
 sgop    !byte 0
@@ -856,6 +851,6 @@ sgwk    = sgws + 20
 sgwa1   = sgws + 40
 sgold   = sgws + 41             ; (the settings as they were)
 sgln    = sgold + CFN + 1       ; a line of it
-sgfn    = sgln + 48             ; a name in the cache
+sgfn    = sgln + 40             ; a name in the cache
 sgst    = sgfn + 72
         !if sgst + 16 > CMDBUF { !error "saving.asm's working bytes are over RXBUF" }

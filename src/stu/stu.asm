@@ -2135,6 +2135,10 @@ cfdma0  pha                     ; the board screen's keep and the ANSI font's
         jsr cfdma
         ldx #15
         pla
+        jsr cfdma
+        cmp #$90                ; (back: 80 Column Font may have changed)
+        beq cfr9
+        jmp afont
 cfdma   pha
         ldy #0
 -       lda cfdt, x
@@ -2561,6 +2565,7 @@ HICODE  = $c600
 hitail
         !pseudopc HICODE {
 !source "config.asm"
+!source "cfgcon.asm"            ; (Config's lists)
 !source "watch.asm"             ; (what the terminal watches for)
 !source "sdraw.asm"             ; (the bars' text to their sprites)
 !source "notes.asm"             ; (a board's notes and hotkeys)

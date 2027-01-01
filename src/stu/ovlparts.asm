@@ -202,7 +202,7 @@ msetend
 blist_
         !pseudopc CFTXT {
 !source "cfgtab.asm"
-!source "cfgcon.asm"
+        !if <co_con > 253 { !error "co_con: inc gpo crosses a page" }
         !if * > CFTXT + $700 { !error "Config's words are over their 7 pages" }
         }
         } else {
@@ -251,7 +251,7 @@ cfmods0
 !source "cfgmods.asm"
 cfmods1
         }
-        !if cfmods1 - cfmods0 > $700 { !error "CONFIG's modules code runs into its buffers" }
+        !if cfmods1 - cfmods0 > $700 { !error "CONFIG's modules code runs into its buffers ", cfmods1 - cfmods0 - $700 }
         }
         } else {
         !if PART = 4 {

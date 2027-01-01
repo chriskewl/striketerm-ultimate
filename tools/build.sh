@@ -91,6 +91,7 @@ xfr "$B/stu.lbl" "$R/stu.xfr" || exit 1
 cp "$HERE/dist/stu.cfg" "$R/"
 cp "$HERE/dist/boardlist.ini" "$R/"
 cp "$HERE/dist/readme.txt" "$R/readme.txt"
+cp "$HERE/third-party/ccgms/LICENSE.txt" "$R/ccgms-license.txt"
 mkdir -p "$R/downloads"                 # the default folder for downloads
 cp "$HERE/dist/downloads.txt" "$R/downloads/downloads.txt"
 mkdir -p "$R/modules"                   # add-on modules (.stm): downloads of
