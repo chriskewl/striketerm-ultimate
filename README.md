@@ -10,21 +10,30 @@ More about Chris Kewl's projects: https://chriskewl.com
 
 ## Status
 
-**v0.45** (pre-release, tested on the C64 Ultimate and the Ultimate 64 Elite II): PETSCII (40 and
-80 columns), ANSI (CP437 and UTF-8), VT102 and VT52 boards over the C64U's
-network or a modem, file transfers (Punter to Zmodem and Kermit), bars in
-any border or on the screen for TVs that hide them, the board list with
-favorites and Quick Connect, CONFIG, scrollback, capture, modules, a
-screen saver, Help and About. See
-`dist/readme.txt` for everything in it. StrikeTerm Ultimate is new code
-in machine language (`src/stu/`), using StrikeTerm 2014 as the spec for
-how it looks and works; see `docs/PLAN.md`. The 2014 code and modules
-here are for reference.
+**v0.45** is the latest release. What's new since then is in [CHANGELOG.md](CHANGELOG.md); how to use it is in `dist/readme.txt`.
+
+STU calls PETSCII (40 and 80 columns), ANSI (CP437 and UTF-8), VT102 and VT52 boards, over an Ultimate's network or a modem, with Punter, Xmodem, Ymodem, Zmodem and Kermit transfers. It's new code in machine language (`src/stu/`), with StrikeTerm 2014 as the spec for how it works; see `docs/PLAN.md`. The 2014 code and modules here are for reference.
+
+## What you need
+
+For the next version:
+
+| Setup | What it gets |
+| --- | --- |
+| Stock C64 | Nothing: an REU is needed |
+| C64 with an SD2IEC | Nothing: an REU is needed |
+| C64 with an REU (256K) | Everything except network calls and what needs turbo |
+| C64 with an SD2IEC and an REU (256K, not tested yet) | The same, with room for more downloads |
+| C64 with an Ultimate II+ (REU on) | Everything except what needs turbo |
+| C64 Ultimate or Ultimate 64 (REU on) | Everything |
+| Turbo CPU | Not Needed, except for View: Ultimate, bars in the side borders, and a normal modem over 2400 baud |
+| Modem | Needed, unless there's an Ultimate for network calls |
 
 Build it (needs ACME and zip):
 
 ```
 tools/build.sh          # build/striketerm-ultimate-v0.45.zip, the folder for the C64U
+tools/disk.sh OUT.d64   # then: the disk for a C64 with a drive and an REU (or OUT.d81)
 tools/build.sh vice     # build/stu-vice.prg and .ovl: no machine check, a pretend board, for VICE
 ```
 
