@@ -6,6 +6,8 @@
 ; by Chris Kewl
 
 !source "cfgsyms.asm"
+cgpick  = cwend                 ; (cfgcon.asm, after Config's words)
+cgless  = cwend + 3
 MD_INIT = CFMODS
 MD_NAME = CFMODS + 3
 MD_TOG  = CFMODS + 6
@@ -385,8 +387,7 @@ cpick   lda cnamelo, x          ; a list: its box
         sta gpo + 1
 +       jsr cquest
         ldx cfld
-        lda cfset, x
-        jsr gpick
+        jsr cgpick              ; (cfgcon.asm)
         ldx cfld
         bcs +
         sta cfset, x
@@ -438,7 +439,8 @@ clst    ldx cfld
         bcs +
         lda cfset, x
         beq +
-        sbc #0
+        jsr cgless              ; (A - 1)
+        beq +                   ; (none)
         jmp cset
 +       jmp ckeys
 cstep   cpx #CFN

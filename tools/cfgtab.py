@@ -62,5 +62,5 @@ for l,k,x in D:
 h="; made by tools/cfgtab.py: change it there\n"
 n=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../src/stu/")
 open(n+"cfgtab.asm","w").write(h+"\n".join(asm)+"\n        !if * != $%04x { !error \"cfgtab.asm isn't where cfgsyms.asm says\" }\n"%a)
-open(n+"cfgsyms.asm","w").write(h+"CMROW   = %d                    ; (the modules' first row)\nCGN     = %d\n"%(gr[-1]+2,len(G))+"\n".join(sy)+"\n")
+open(n+"cfgsyms.asm","w").write(h+"CMROW   = %d                    ; (the modules' first row)\nCGN     = %d\n"%(gr[-1]+2,len(G))+"\n".join(sy)+"\ncwend    = $%04x\n"%a)
 assert len(f)==29 and a<=BASE+0x6c0, hex(a); print("%d bytes"%(a-BASE))

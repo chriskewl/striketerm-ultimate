@@ -202,6 +202,8 @@ msetend
 blist_
         !pseudopc CFTXT {
 !source "cfgtab.asm"
+!source "cfgcon.asm"
+        !if * > CFTXT + $700 { !error "Config's words are over their 7 pages" }
         }
         } else {
         !if PART = 13 {

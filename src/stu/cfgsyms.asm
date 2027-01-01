@@ -143,3 +143,4 @@ t_cw83   = $7ea5
 t_cw84   = $7eab
 t_cw85   = $7eb1
 t_cw86   = $7eb8
+cwend    = $7ebf

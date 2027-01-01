@@ -93,39 +93,57 @@ bufsave lda ok_dos              ; (no command interface: no file)
         iny
         bne -
 ++      stx fnx
-+++     ldx fnx                 ; .ans or .seq
-        ldy #0
-        lda amode
-        beq bsext
-        lda p80                 ; (C64 80: PETSCII too)
-        bne bsext
-        ldy #5
-bsext   lda t_extseq, y
-        sta fname, x
-        beq +
-        inx
-        iny
-        bne bsext
-+       lda #<t_saving2
++++     lda #<t_saving2
         ldy #>t_saving2
         ldx #YELLOW
         jsr smsg
-        jsr cdhome              ; downloads/
+        lda ok_uci
+        bne ++++
+        ldx fnx                 ; a disk drive's: no clock. -1, or the first
+        cpx #10                 ; number that isn't there (16 letters in all)
+        bcc +
+        ldx #9
++       stx fnb
+-       ldx fnb
+        lda #'-'
+        sta fname, x
+        inx
+        inc fnn
+        lda fnn
+        cmp #10
+        bcc ++
+        ldy #'0'
++       iny
+        sbc #10
+        cmp #10
+        bcs +
+        pha
+        tya
+        sta fname, x
+        inx
+        pla
+++      ora #'0'
+        sta fname, x
+        inx
+        stx fnx
+        jsr bsex
+        lda #$01                ; (there? To read)
+        jsr bsopen
+        bcs bsgo
+        jsr fclose
+        lda fnn
+        cmp #99
+        bne -
+        beq bsgo
+++++    jsr bsex
+bsgo    jsr cdhome              ; downloads/
         lda #<s_dl
         sta zs
         lda #>s_dl
         sta zs + 1
         jsr cdstr
-        lda #$02                ; OPEN_FILE: write, create always
-        jsr dos
-        lda #$0a
-        jsr addch
-        lda #<fname
-        sta zs
-        lda #>fname
-        sta zs + 1
-        jsr addstr
-        jsr dosok
+        lda #$0a                ; to write, create always
+        jsr bsopen
         bcc +
         jmp bsfail
 +       ldx #2                  ; from the oldest: rawp when full, else 0
@@ -210,6 +228,35 @@ bsfail  lda #<t_bsfail
         ldy #>t_bsfail
         ldx #LRED
         jmp smsg
+; bsex: .ans or .seq at the name's end (fnx)
+bsex    ldx fnx
+        ldy #0
+        lda amode
+        beq bsext
+        lda p80                 ; (C64 80: PETSCII too)
+        bne bsext
+        ldy #5
+bsext   lda t_extseq, y
+        sta fname, x
+        beq +
+        inx
+        iny
+        bne bsext
++       rts
+; bsopen: OPEN_FILE fname, attribute A: carry set if it can't be
+bsopen  pha
+        lda #$02
+        jsr dos
+        pla
+        jsr addch
+        lda #<fname
+        sta zs
+        lda #>fname
+        sta zs + 1
+        jsr addstr
+        jmp dosok
+fnb     !byte 0
+fnn     !byte 0
 brem    !byte 0, 0, 0
 bn      !byte 0
 fnx     !byte 0
