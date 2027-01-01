@@ -988,8 +988,13 @@ and Kermit down, five files (65K on the 1581), Multi-Punter (small ones), disk f
 plain C64 (command interface and turbo off, REU 256K): start from a .d64, Config, a call at 9600 with the turbo, one file down.
 A 1541 stops writing ("74, DRIVE NOT READY") after its directory is opened by a name a few times, from BASIC too: never done.
 The test rig: /tmp/dt (drv.py: VICE's binary monitor, a modem to our own test board).
-Left: starting takes 5 minutes from a stock 1541 (2 with JiffyDOS): pack the files (128K to about 65K), load by LOAD, a fast
-loader; Xmodem, Ymodem, Punter and uploads by a drive; an SD2IEC; the real C64; Save Whole Call (no date in its name:
-it writes over the last one); a drive for downloads; Network in Connect With is offered without an Ultimate; the packages.
+Starting (Jan 1, builds 73 on): the disk has stu.pk1-3 (tools/pack.py: 128K in 77K), unpacked at start-up (drvload.asm) and put in
+the REU; a 1541 or 1571 is read by our own program in the drive (M-E; 2 bits every 16 cycles; a block every 14th on the disk: tools/mkd64.py):
+RUN to the board list takes 65 s with the stock KERNAL (55 with JiffyDOS), a 1581 by LOAD 168 s. tools/disk.sh makes the .d64 and .d81.
+Tried: VICE (PAL, NTSC, old NTSC, stock and JiffyDOS KERNAL, REU 256K to 16 MB: the REU's parts compared with the files), the Gold, the real C64
+(Ultimate II+'s 1541, command interface off, REU 256K: start, save, System Properties, Zimodem at 9600: Zmodem down and up, the same bytes).
+Every protocol down and up from a 1541 and a 1581 in VICE, compared. A drive can't tell a file's size: Zmodem and Ymodem don't claim one,
+Punter reads ahead. JiffyDOS turns sprites off and waits 1.3 ms a byte if they're on: drv.asm's vwait has them off first.
+Left: an SD2IEC; a 1571 and a stock 1541 ROM (only JiffyDOS's tried); .crt.
 GUI Standard v1.23 (Jan 1): this program's table in the README and release page, each row tested on the real thing; the
 REU wait (0.7 s on an Ultimate II+ with a cartridge image); every SID in System Properties; skip other versions' copies.
