@@ -943,14 +943,14 @@ zseek   lda ZHDR + 1
         sta done + 1
         lda zpos + 2
         sta done + 2
-        lda fsize               ; zrem = fsize - zpos
+        lda zsz                 ; zrem = its size - zpos
         sec
         sbc zpos
         sta zrem
-        lda fsize + 1
+        lda zsz + 1
         sbc zpos + 1
         sta zrem + 1
-        lda fsize + 2
+        lda zsz + 2
         sbc zpos + 2
         sta zrem + 2
         bcs +
@@ -1009,6 +1009,21 @@ zfinfo  ldx #0
 +       inx
         stx zx
         lda fsize
+        sta zsz
+        lda fsize + 1
+        sta zsz + 1
+        lda fsize + 2
+        sta zsz + 2
+        ora fsize
+        ora fsize + 1
+        bne +
+        sta ZBUF, x             ; (not known, from a disk drive: none said,
+        lda #$ff                ; and sent till the file ends)
+        sta zsz
+        sta zsz + 1
+        sta zsz + 2
+        bne zfinl
++       lda fsize
         sta num
         lda fsize + 1
         sta num + 1
@@ -1023,17 +1038,19 @@ zfinfo  ldx #0
         inx
         iny
         bne -
-+       inx
++
+zfinl   inx
         stx zlen
         lda #0
         sta zlen + 1
-        lda fsize               ; (and what's left to send: all of it)
+        lda zsz                 ; (and what's left to send: all of it)
         sta zrem
-        lda fsize + 1
+        lda zsz + 1
         sta zrem + 1
-        lda fsize + 2
+        lda zsz + 2
         sta zrem + 2
         rts
+zsz     !byte 0, 0, 0
 
 ; zpick: XNAME = PICKS + zfi * 32
 zpick   lda zfi

@@ -651,6 +651,10 @@ y0send  ldx #0
         beq +                   ; (the end: all zeros)
         inx
         stx yx
+        lda fsize               ; (not known, from a disk drive: none said)
+        ora fsize + 1
+        ora fsize + 2
+        beq +
         lda fsize
         sta num
         lda fsize + 1
