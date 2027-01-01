@@ -26,3 +26,4 @@ HAND    = $0340                 ; the loader to the program: 'S', then
                                 ; StrikeTerm's folder (95 and a 0)
 BHROW   = $0334                 ; the start-up screen's next row, and 1 if
 BHWARN  = $0335                 ; there was a WARN
+BHREU   = $0336                 ; the REU: 0 none, 1 64K, 2 128K ... 9 16 MB

@@ -97,7 +97,17 @@ recdma  pha
         lda #>RECBUF
         sta REUC64 + 1
         pla
+        cmp #$90
+        bne +
+-       lda #$b0                ; (there? If not, again: an Ultimate II+
+        sta REUCMD              ; turns its REU off for a moment after a
+        lda #$b3                ; start: WORKAROUND W1, #1329)
         sta REUCMD
+        lda $df00
+        and #$20
+        bne -
+        rts
++       sta REUCMD
         rts
 recidx  !byte 0
 brreu   !byte 0                 ; 1: the boards are in the REU

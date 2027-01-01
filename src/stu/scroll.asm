@@ -32,51 +32,21 @@ sbreset lda #0
 +       rts
 
 ; reusize: smax = the lines the REU holds (128 a 64K bank), less SBLIVE.
-; Each bank's first byte is written its number from the top down, then
-; read from the bottom up: the first that isn't its own is past the end
+; How big it is, the loader says (BHREU: 1 64K, 2 128K ... 9 16 MB)
 reusize lda #1
         sta rsized
-        !ifdef UPTEST {         ; (uptest.sh's REU, 512K, has the parts in it:
-        lda #4                  ; no trying it out)
-        jmp ++
+        !if NOCHECK = 1 {
+        ldx #4
+        } else {
+        ldx BHREU
         }
-        ldx #0
-        stx rbx
--       lda rbanks, x           ; (128, 64 ... 1, 0)
-        sta rtag
-        sta REUADR + 2
-        lda #<rtag
-        ldy #>rtag
-        ldx #1
-        jsr rlen
-        lda #$90                ; stash
-        jsr rgo0
-        inc rbx
-        ldx rbx
-        cpx #9
+        clc
+-       dex                     ; (half its banks)
+        beq +
+        asl
         bne -
-        ldx #7
--       stx rbx
-        lda rbanks, x           ; 0, 1, 2 ... 128
-        sta REUADR + 2
-        lda #<rtag
-        ldy #>rtag
-        ldx #1
-        jsr rlen
-        lda #$91                ; fetch
-        jsr rgo0
-        ldx rbx
-        lda rtag
-        cmp rbanks, x
-        bne +
-        dex
-        bpl -
-        lda #128                ; all there: 256 banks, half 128
-        bne ++
-+       lda rbanks, x           ; the first not there: that many banks;
-        lsr                     ; half of them
-rezsz
-++      sta rph                 ; the REU's second half: a bank for stu.ovl's
++       ror
+        sta rph                 ; the REU's second half: a bank for stu.ovl's
         sta rb0                 ; parts from 13 on, then the call's bytes
         sta rbn                 ; (0: too small, all lines)
         beq *+8
@@ -106,9 +76,6 @@ rezsz
         sta smax + 1
 +       rts
 rsized  !byte 0
-rbanks  !byte 128, 64, 32, 16, 8, 4, 2, 1, 0
-rbx     !byte 0
-rtag    !byte 0
 
 ; rlen: C64 address A/Y, length X (less than 256)
 rlen    sta REUC64
@@ -117,14 +84,6 @@ rlen    sta REUC64
         lda #0
         sta REULEN + 1
         rts
-; rgo0: command A at the REU address's start of bank
-rgo0    ldx #0
-        stx REUADR
-        stx REUADR + 1
-        stx REUCTL
-        sta REUCMD
-        rts
-
 ; rrec: the REU address of line X/Y (lo/hi) + offset A (under 512)
 rrec    sta roff
         txa

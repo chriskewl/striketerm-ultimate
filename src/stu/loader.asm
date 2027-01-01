@@ -212,7 +212,6 @@ cinone  jsr line
 doreu   jsr reu                 ; the REU: X its size (t_reu)
         bcs +
         stx reun
-        stx reusz
         jsr line
         !byte T_OK
         !raw "REU: ", 0
@@ -253,9 +252,9 @@ doreu   jsr reu                 ; the REU: X its size (t_reu)
         lda #>inidir
         sta zs + 1
         jsr cdstr
-        lda #<s_main            ; the main program
-        ldx #>s_main
-        jsr openf
+        lda #3                  ; (up to 3 tries)
+        sta mtry
+        jsr mopen
         bcc +
         jmp nomain
 +       jsr line
@@ -280,17 +279,28 @@ doreu   jsr reu                 ; the REU: X its size (t_reu)
         jsr line
         !byte T_NONE
         !raw "LOADING STU.REU (MAIN)", 0
-        jsr mload
+-       jsr mload
         php
         jsr fclose
         plp
+        bcc +
+        dec mtry
+        beq badmain
+        jsr mopen
+        bcc -
         bcs badmain
++
         lda MAINID              ; this build's?
         cmp #<STAMP
         bne badmain
         lda MAINID + 1
         cmp #>STAMP
         bne badmain
+        jmp loaded
+mopen   lda #<s_main            ; the main program
+        ldx #>s_main
+        jmp openf
+mtry    !byte 0
 loaded  jsr line
         !byte T_OK
         !raw "LOADED STU.REU (MAIN)", 0
@@ -303,6 +313,9 @@ loaded  jsr line
         sta HAND
         lda brow
         sta BHROW
+        ldx reusz
+        inx
+        stx BHREU
         lda warned
         sta BHWARN
         jmp MAIN
@@ -581,18 +594,38 @@ ipd2    adc #0
         pla
 ++      rts
 
-; reu: is there one (carry clear), and X: 64 KB << X
-reu     lda #$a5                ; its address register holds a value
+; reu: is there one (carry clear), and X: 64 KB << X. Looked at again when it
+; isn't, and its size until two in a row agree: an Ultimate II+ turns its REU
+; off for a moment after it starts a program (WORKAROUND W1, #1329)
+reu     lda #4
+        sta reun
+--      lda #$a5                ; its address register holds a value
         sta $df02
         lda #$5a
         sta $df03
         lda $df02
         cmp #$a5
-        bne reuno
+        bne +
         lda $df03
         cmp #$5a
-        bne reuno
-        ldx #8                  ; a byte in banks 128, 64 ... 1, 0: where it
+        beq ++
++       lda $a2                 ; (a frame)
+-       cmp $a2
+        beq -
+        dec reun
+        bne --
+        sec
+        rts
+++      jsr reu1
+-       stx reusz
+        jsr reu1
+        cpx reusz
+        beq +
+        dec reun
+        bne -
++       clc
+        rts
+reu1    ldx #8                  ; a byte in banks 128, 64 ... 1, 0: where it
 -       lda reub, x             ; comes round again, there are no more
         jsr reuset
         lda #$90
@@ -611,9 +644,6 @@ reu     lda #$a5                ; its address register holds a value
         cpx #9
         bne -
 +       dex
-        clc
-        rts
-reuno   sec
         rts
 reuset  sta reut
         sta $df06
@@ -684,9 +714,12 @@ mload   lda #2                  ; its load address
         lda cnt
         ora cnt + 1
         bne -
-        lda mlp + 1             ; (something, at least)
-        cmp #>$0900
-        bcc mlbad
+        lda mlp                 ; (all of it? A file can come in short:
+        cmp #<MAINEND           ; WORKAROUND W4)
+        bne mlbad
+        lda mlp + 1
+        cmp #>MAINEND
+        bne mlbad
         clc
         rts
 mlbad   sec

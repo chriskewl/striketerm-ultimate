@@ -48,9 +48,9 @@ pkload  ldx L_reusz             ; (256 KB at least: the program's own rule)
         sta ud + 1
         jsr unpack
         lda #$60                ; (rts: the program needn't read them)
-        sta partpre
+        sta bttail + partpre - BOOTRUN
         lda #0
-        sta partst
+        sta bttail + partst - BOOTRUN
         sta bttail + xst - BOOTRUN
         lda #$ff
         sta ovcur
@@ -59,19 +59,10 @@ pkload  ldx L_reusz             ; (256 KB at least: the program's own rule)
         sta xok
         lda #$60
         sta bttail + xpre - BOOTRUN
-        lda pkrph               ; (and its own trying out of the REU would
-        sta rezp + 1            ; write over them: the size, and on)
-        ldx #4
--       lda rezp, x
-        sta reusize + 5, x
-        dex
-        bpl -
         clc
         rts
 pkno    sec
         rts
-rezp    lda #0
-        jmp rezsz
 ; pkone: stu.pk(A) loaded, and its pieces to the REU
 pkone   jsr pkfile
         bcs pkno
@@ -111,9 +102,18 @@ pkpc    jsr L_spin
         sta $df02, x
         dex
         bpl -
-        lda #$90
+        jsr pkreu
+        jmp pkpc
+; pkreu: the REU's registers are set: there it goes, and looked at: an
+; Ultimate II+ turns its REU off for a moment after a start (WORKAROUND W1)
+pkreu   lda #$b0                ; (the registers keep what they say)
         sta $df01
-        bne pkpc
+        lda #$b3
+        sta $df01
+        lda $df00
+        and #$20
+        bne pkreu
+        rts
 pkdone  clc
         rts
 pkd     !word pkout

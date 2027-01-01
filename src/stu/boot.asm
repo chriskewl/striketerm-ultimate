@@ -294,6 +294,111 @@ bxfrlo  !byte <t_bnoxfr, <t_bxfrv, <t_bxfrs
 bxfrhi  !byte >t_bnoxfr, >t_bxfrv, >t_bxfrs
 bxfrtag !byte 1, 1, 1
 
+; partpre: stu.ovl's parts into the REU (partreu), so nothing is read from it
+; again; partst says how it went: 0 in, 1 not there, 2 another version's. A
+; file can come in short (WORKAROUND W4): read again, 3 times
+partpre lda #1
+        sta partst
+        lda #0
+        sta partreu
+        !if NOCHECK = 0 {
+        !ifdef UPTEST {         ; (its REU has the parts already)
+        sta partst
+        inc partreu
+        rts
+        }
+        lda #3
+        sta ptry
+pagain  lda #$ff
+        sta ovcur
+        lda ok_dos
+        beq pnone
+        jsr cdhome
+        bcs pnone
+        lda #<s_ovl
+        ldx #>s_ovl
+        jsr bopen
+        bcs pnone
+        lda #0
+        sta partw
+-       lda #<OVL               ; a part: to OVL
+        sta dp
+        lda #>OVL
+        sta dp + 1
+        lda #OVLPG
+        jsr brd
+        bcs pshort
+        lda partw               ; the first: this build's?
+        bne ++
+        lda PARTID
+        cmp #<end_of_program
+        bne pother
+        lda PARTID + 1
+        cmp #>end_of_program
+        bne pother
+++
+pagst   lda #$90                ; into the REU, and looked at there: an
+        jsr partdma             ; Ultimate II+ turns its REU off for a moment
+        lda #$93                ; after a start (WORKAROUND W1, #1329)
+        jsr partdma
+        lda $df00
+        and #$20
+        bne pagst
+        jsr bspin
+        inc partw
+        lda partw
+        cmp #OVLPARTS
+        bne -
+        lda #0
+        sta partst
+        lda #OVLPARTS - 1 + 3   ; (the last part is at OVL now)
+        sta ovcur
+        inc partreu
+pclose  jsr fclose
+        jsr bgall
+        }
+pnone   rts
+        !if NOCHECK = 0 {
+pother  lda #2                  ; another version's
+        sta partst
+        bne pclose
+pshort  jsr fclose
+        dec ptry
+        bne pagain
+        jmp bgall
+ptry    !byte 0
+s_ovl   !raw "stu.ovl", 0
+; bopen: OPEN_FILE, to read, A/X in this folder: carry set if it isn't there
+bopen   sta zs
+        stx zs + 1
+        lda #$02
+        jsr dos
+        lda #$01
+        jsr addch
+        jsr addstr
+        jmp dosok
+; brd: A pages from the file to (dp); carry set: it ended before
+brd     sta brdn
+-       lda #$04                ; READ_DATA, 256
+        jsr dos
+        lda #0
+        jsr addch
+        lda #1
+        jsr addch
+        jsr udodp
+        lda cnt
+        ora cnt + 1
+        beq +
+        dec brdn
+        bne -
+        clc
+        rts
++       sec
+        rts
+brdn    !byte 0
+        }
+partst  !byte 0
+
 ; xpre: stu.xfr's parts into the REU's bank 1 (xok), a part at a
 ; time through $8000; xst says how it went
 xpre    lda #1
@@ -309,16 +414,11 @@ xpre    lda #1
 +       jsr cdhome
         bcc +
         rts
-+       lda #$02                ; OPEN_FILE, to read
-        jsr dos
-        lda #$01
-        jsr addch
-        lda #<s_xfr
-        sta zs
-        lda #>s_xfr
-        sta zs + 1
-        jsr addstr
-        jsr dosok
++       lda #3
+        sta ptry
+xpagain lda #<s_xfr
+        ldx #>s_xfr
+        jsr bopen
         bcc +
         rts
 +       lda #0
@@ -329,19 +429,8 @@ xpnext  jsr bspin
         lda #>XPROT
         sta dp + 1
         lda #$10
-        sta xpg
--       lda #$04                ; READ_DATA, 256
-        jsr dos
-        lda #0
-        jsr addch
-        lda #1
-        jsr addch
-        jsr udodp
-        lda cnt
-        ora cnt + 1
-        beq xpshort
-        dec xpg
-        bne -
+        jsr brd
+        bcs xpshort
         lda xpn                 ; the core: this build's?
         bne +
         lda XPROT + 3
@@ -350,11 +439,20 @@ xpnext  jsr bspin
         lda XPROT + 4
         cmp #>end_of_program
         bne xpother
-+       lda xpn                 ; to the REU (xfer.asm says where)
++
+-       lda xpn                 ; to the REU (xfer.asm says where)
         jsr xpwhere
         lda #$90
         ldx #>XPROT
         jsr xdma6
+        lda xpn                 ; (there? as partpre's)
+        jsr xpwhere
+        lda #$93
+        ldx #>XPROT
+        jsr xdma6
+        lda $df00
+        and #$20
+        bne -
         inc xpn
         lda xpn
         cmp #XCHUNKS
@@ -366,14 +464,17 @@ xpnext  jsr bspin
         beq xpclose
 xpother lda #2
         sta xst
-xpshort
+xpshort jsr fclose
+        dec ptry
+        bne xpagain
+        beq xpcl2
 xpclose jsr fclose
+xpcl2
         lda #$ff                ; (OVL no longer holds an overlay)
         sta ovcur
         jsr bgall
 xpend   rts
 xpn     !byte 0
-xpg     !byte 0
 xst     !byte 0                 ; stu.xfr: 0 in, 1 not there, 2
                                 ; another version's, 3 the REU too small
 

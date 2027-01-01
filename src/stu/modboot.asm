@@ -357,8 +357,19 @@ mbdma91 pha
         lda mbdlen
         sta REULEN + 1
         lda mbcmd
+        ora #$20                ; (the registers keep what they say)
         sta REUCMD
-        rts
+        cmp #$b0                ; (kept: there? W1)
+        bne +
+-       lda #$b3
+        sta REUCMD
+        lda $df00
+        and #$20
+        beq +
+        lda #$b0
+        sta REUCMD
+        bne -
++       rts
 
 ; mbreadini: modules/modules.ini, lines name=on or name=off, then up to 8
 ; settings (,n each, 0-255): into the list

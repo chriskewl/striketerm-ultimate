@@ -28,19 +28,27 @@ ucmd    lda $a1                 ; (the answer's deadline: from now)
         sta UCTL
 uwait   lda UCTL
         and #$01                ; command still pending
-        bne uwait
+        beq unext
+        jsr ulate
+        bcc uwait
+        rts
 unext   lda UCTL
         bmi +                   ; data available
         and #$30
         beq +                   ; idle: the answer was dropped, none to come
         cmp #$20                ; Data Last (nothing more)
         beq +
-        lda $a1                 ; nothing from the Ultimate for ~34 s
-        sec
-        sbc ut0                 ; (8 x 4.3): given up on, so a firmware that
-        cmp #8                  ; never answers can't hang STU (the next
-        bcc unext               ; command aborts this one)
+        jsr ulate
+        bcc unext
 +       rts
+; ulate: carry set: nothing from the Ultimate for ~34 seconds (8 x 4.3): given
+; up on, so a firmware that never answers can't hang STU (the next command
+; aborts this one)
+ulate   lda $a1
+        sec
+        sbc ut0
+        cmp #8
+        rts
 ut0     !byte 0
 
 ; uread: this answer's data to (dp), status text to STAT; cnt += bytes
@@ -76,7 +84,12 @@ uack    lda $a1                 ; (a packet came: a new deadline)
         pha
         lda #$02
         sta UCTL
-        pla
+-       lda UCTL                ; (until it has seen that: one that comes late
+        and #$02                ; ends the next packet, and the Ultimate waits
+        beq +                   ; for good: WORKAROUND W10, #1278)
+        jsr ulate
+        bcc -
++       pla
         rts
 
 ; udo: send the command, read every packet of the answer to RXBUF

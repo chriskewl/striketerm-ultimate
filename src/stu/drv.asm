@@ -119,8 +119,7 @@ dgot    lda L_mainid            ; this build's?
         sta $df07
         lda #>DLEN
         sta $df08
-        lda #$90
-        sta $df01
+        jsr pkreu
         ldx #0                  ; its doorstep, into the program
 -       lda dsimg, x
         sta ucmd, x

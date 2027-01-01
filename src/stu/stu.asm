@@ -639,16 +639,12 @@ checks  lda #0
         cmp #$ff
         beq +
 trbo    inc ok_turbo            ; (drv.asm: no)
-+       lda #$a5                ; REU: its address register holds a value
-        sta $df02
-        lda #$5a
-        sta $df03
-        lda $df02
-        cmp #$a5
-        bne +
-        lda $df03
-        cmp #$5a
-        bne +
++       !if NOCHECK = 1 {
+        lda #3
+        } else {
+        lda BHREU               ; the REU: the loader looked
+        }
+        beq +
         inc ok_reu
 +       lda ok_uci
         beq +
@@ -2233,54 +2229,8 @@ partok   clc
         rts
 partbad  sec
         rts
-        !if NOCHECK = 0 {
-; partrd: OVL's size of the file (or to its end) to OVL, a page at a time
-partrd   lda #<OVL
-        sta dp
-        lda #>OVL
-        sta dp + 1
-        lda #OVLPG
-        sta partn
--       lda #$04                ; READ_DATA, 256
-        jsr dos
-        lda #0
-        jsr addch
-        lda #1
-        jsr addch
-        jsr udodp
-        lda cnt
-        ora cnt + 1
-        beq +
-        dec partn
-        bne -
-+       rts
-        }
-partn    !byte 0
 partw    !byte 0
 partreu  !byte 0                 ; 1: both parts in the REU (bank 0, $8000)
-partst   !byte 0                 ; start-up: 0 there, 1 not there, 2 another
-                                ; version's
-
-; partopen: OPEN_FILE stu.ovl to read, in StrikeTerm's folder;
-; carry set if it can't be. (OVL no longer holds an overlay)
-partopen lda #$ff
-        sta ovcur
-        lda ok_dos
-        beq ++
-        jsr cdhome
-        bcs ++
-        lda #$02                ; OPEN_FILE, to read
-        jsr dos
-        lda #$01
-        jsr addch
-        lda #<s_ovl
-        sta zs
-        lda #>s_ovl
-        sta zs + 1
-        jsr addstr
-        jmp dosok
-++      sec
-        rts
 
 ; partdma: part partw of the file between OVL and the REU (bank 0: About at
 ; $8000, Help at $8900, above the boards), command A ($90 keep, $91 fetch)
@@ -2315,54 +2265,6 @@ partdma  pha
         sta REULEN + 1
         pla
         jmp rgop                ; (a UP9600's bytes can't wait: in pieces)
-
-; partpre (start-up): stu.ovl looked at (partst), and with an REU
-; both parts kept there, so Help and About open with no file reading
-partpre  lda #1
-        sta partst
-        lda #0
-        sta partreu
-        !if NOCHECK = 0 {
-        !ifdef UPTEST {         ; (its REU has the parts already)
-        sta partst
-        inc partreu
-        rts
-        }
-        jsr partopen
-        bcs ++
-        lda #0                  ; About first: its stamp
-        sta partw
-        jsr partrd
-        lda PARTID
-        cmp #<end_of_program
-        bne +
-        lda PARTID + 1
-        cmp #>end_of_program
-        bne +
-        lda #$90                ; into the REU, and the other parts after
-        jsr partdma              ; it (Help, CONFIG)
--       inc partw
-        jsr bspin
-        jsr partrd
-        lda #$90
-        jsr partdma
-        lda partw
-        cmp #OVLPARTS - 1
-        bne -
-        lda #0
-        sta partst
-        lda #OVLPARTS - 1 + 3   ; (the last part is at OVL now)
-        sta ovcur
-        inc partreu
-        jmp +++
-+       lda #2                  ; another version's
-        sta partst
-+++     jsr fclose
-        jsr bgall
-++
-        }
-        rts
-s_ovl   !raw "stu.ovl", 0
 
 ; partmiss: a screen without its file
 partmiss lda #<d_miss
