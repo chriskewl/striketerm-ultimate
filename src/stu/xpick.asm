@@ -10,6 +10,7 @@
         jmp picker              ; A 0 what to send, 1 only to look, 2 a folder;
                                 ; carry set: send now
         jmp dpage
+        !raw "FP"               ; (the crash screen knows it by this)
 
 KREU    = $a0                   ; (its page)
 KMAX    = 250

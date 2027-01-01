@@ -772,8 +772,11 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    up and comes back. Each such Restart before left the Ultimate's socket open:
    maybe what stuck the Gold's network on Dec 31 (not proven; it then ran fine
    from 21:43 to 23:14, when SIDAmp took it).
-   Not tried: Scrollback, Bar Editor, Modem Setup, File Picker; Restart with a real modem
-   (in the emulator +++ATH goes out).
+   Every screen's code tried on the Gold, Dec 31 (the list of files said XF:
+   fixed in build 43). NTSC in VICE only: board list and crash screen fine.
+   Uploads, build 42, Gold by the network, test board: all eight protocols PASS
+   (five files with Zmodem, Ymodem, Kermit, Multi-Punter; odd.seq with Punter
+   and the three Xmodems). Uploads to real boards still to do.
    A failed download: its file is deleted, whole or part (nothing resumes);
    the File name goes back to what it was (it grew: odd01, odd0101).
    Normal mode measured (tools/modemtest/labn.asm, ATI compared, nothing

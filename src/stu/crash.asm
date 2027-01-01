@@ -455,9 +455,13 @@ where
         cmp #$ad
         beq whset
         ldx #FP
-        lda m_xbk               ; (the list of files: in the parts' bank)
-        cmp m_rph
+        lda $8006               ; (the list of files: "FP", xpick.asm)
+        cmp #'F'
+        bne +
+        lda $8007
+        cmp #'P'
         beq whset
++
         ldx #XF
         bne whset
 whovl   ldx m_ovcur             ; what's at OVL
