@@ -998,3 +998,14 @@ Punter reads ahead. JiffyDOS turns sprites off and waits 1.3 ms a byte if they'r
 Left: an SD2IEC; a 1571 and a stock 1541 ROM (only JiffyDOS's tried); .crt.
 GUI Standard v1.23 (Jan 1): this program's table in the README and release page, each row tested on the real thing; the
 REU wait (0.7 s on an Ultimate II+ with a cartridge image); every SID in System Properties; skip other versions' copies.
+
+Jan 1, 2027: 80 Column Font (Config, Terminal): CCGMS's letters are in the low
+nibbles of ansifont.bin and c64font80.bin (tools/ccgmsfont.py); afont picks. A
+change during a call shows in what's drawn after it. cfgcon.asm is in the main
+program again (Test Modem's title was written over it: Jim Drew's freeze).
+To look at: Taco Pronto 80 by modem says "(Raw)", not "(Telnet)", and STU's
+telnet answers (21 bytes) turn up as letters at its login; by the network fine.
+The Starlight's WiModem: Test Modem says it isn't a UP9600 (works as a normal
+one); whether that began with AT&F isn't known.
+WiModem 7.00, factory reset saved (AT&F, AT*B9600, AT&W) and power cycled:
+Clutch and ESC twice crashed it in 7 of 12 calls (Exception 29, epc1 0x4000df64).
