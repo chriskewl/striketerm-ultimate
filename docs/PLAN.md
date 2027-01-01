@@ -943,3 +943,14 @@ Mail: mailbox/_archive/20270101T0545Z_sidamp_guistd122.json. For STU, when Chris
   files from a newer STU (format=2: both copies left alone; Flash's newer = nothing saved). Then a call, 5 files down and
   up with Zmodem. A module's page: Save and Help gray; demo.stm shows the standard's fields.
 - Left: a change on a module's page has no * beside its row (Quit does ask). The readme's settings parts, with the rest of 0.5's.
+
+## The line: what a stock C64 gets (Jan 1, 2027; proposed to Chris, NOT decided)
+
+Without an REU STU is a terminal, with one it's everything: the table in the chat of Jan 1, 01:10 (stock: modem calls, PETSCII,
+ANSI / VT at 1 MHz, about 24 boards, all protocols but Zmodem, short call menu, the rest from disk outside a call; REU: 128
+boards, notes, hotkeys, Zmodem, auto-start, scrollback, saving the call, modules). Asked: is the line right, and is the
+stock side 0.5's or the next release's? The format for the readme and release page: "Program Requirements", a GUI
+Standard draft (handoff/gui-standard/DRAFT-program-requirements.md); a modem and the command interface get rows.
+GUI Standard after 1.22: with no REU, a key that would load from a drive during a call is gray, but Help for the call's
+own screen always works (so its words load with it). On an Ultimate II+ the REU can store a byte wrong right after a
+start: the loader is to wait half a second and measure twice (loader.asm's reu: once now; reusize runs later, safe).
