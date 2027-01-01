@@ -13,13 +13,13 @@ rm -f "$O"
 BL="${BOARDS:-$R/boardlist.ini}"
 case "$O" in
 *.d64)  # its own layout: a block every 14th, what the loader in stu.drv keeps up with
-    set -- "$R/stu.prg=stu" "$R/stu.drv=stu.drv" "$B/disk/stu.pk1=stu.pk1" "$B/disk/stu.pk2=stu.pk2" \
+    set -- "$B/stu-disk.prg=stu" "$R/stu.drv=stu.drv" "$B/disk/stu.pk1=stu.pk1" "$B/disk/stu.pk2=stu.pk2" \
         "$B/disk/stu.pk3=stu.pk3" "$BL=boardlist.ini,s"
     [ -z "$INI" ] || set -- "$@" "$INI=stu.ini,s"
-    python3 "$HERE/tools/mkd64.py" "$O" striketerm cw 14 "$@" ;;
+    python3 "$HERE/tools/mkd64.py" "$O" "${TITLE:-striketerm}" cw 14 "$@" ;;
 *)
-    c1541 -format "striketerm,cw" "${O##*.}" "$O" > /dev/null
-    c1541 "$O" -write "$R/stu.prg" stu -write "$R/stu.drv" stu.drv -write "$B/disk/stu.pk1" stu.pk1 \
+    c1541 -format "${TITLE:-striketerm},cw" "${O##*.}" "$O" > /dev/null
+    c1541 "$O" -write "$B/stu-disk.prg" stu -write "$R/stu.drv" stu.drv -write "$B/disk/stu.pk1" stu.pk1 \
         -write "$B/disk/stu.pk2" stu.pk2 -write "$B/disk/stu.pk3" stu.pk3 -write "$BL" "boardlist.ini,s" > /dev/null
     [ -z "$INI" ] || c1541 "$O" -write "$INI" "stu.ini,s" > /dev/null ;;
 esac

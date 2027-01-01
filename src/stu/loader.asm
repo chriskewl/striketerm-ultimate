@@ -145,7 +145,12 @@ go      cld
         sta $d031
 +
 ; the machine
+        !ifdef DISK {           ; (the one on a disk, tools/disk.sh: by its
+        lda #0                  ; drive, an Ultimate's command interface or not;
+        nop                     ; the same size: stu.drv calls into this)
+        } else {
         lda UCMD                ; the command interface: reads $c9
+        }
         cmp #$c9
         bne cinone
         jsr hwid

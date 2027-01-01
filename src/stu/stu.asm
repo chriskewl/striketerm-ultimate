@@ -630,8 +630,8 @@ checks  lda #0
         sta ok_turbo
         sta ok_reu
         sta ok_net
-        lda UCMD                ; command interface: reads $c9
-        cmp #$c9
+ckuci   lda UCMD                ; command interface: reads $c9
+        cmp #$c9                ; (drv.asm: not looked at)
         bne +
         inc ok_uci
         inc ok_dos

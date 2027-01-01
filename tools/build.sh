@@ -22,7 +22,7 @@ fi
 BD=$(TZ=America/Chicago date +'%Y-%m-%d %H:%M')
 BT="$BD"
 TK=
-if [ -z "$PUBLIC" ]; then BT="BUILD $BN $BD"; TK=-DTESTKEY=1; fi
+if [ -z "$PUBLIC" ]; then BT="BUILD $BN $BD"; [ -n "$NIGHTLY" ] || TK=-DTESTKEY=1; fi
 cat > "$HERE/src/stu/date.asm" <<END
 ; written by tools/build.sh
 !macro buildtext { !raw "$BT" }
@@ -79,6 +79,8 @@ mkdir -p "$R"
 # stu.prg: the loader, which starts stu.reu (this build's: its stamp)
 STAMP=$(sed -n 's/^[[:space:]]*end_of_program[[:space:]]*= \$\([0-9a-f]*\).*/\1/p' "$B/stu.lbl")
 ( cd "$HERE/src/stu" && acme -f cbm "-DSTAMP=\$$STAMP" -DMAINEND=$((2049 + $(wc -c < "$R/stu.reu") - 2)) -l "$B/loader.lbl" -o "$R/stu.prg" loader.asm )
+( cd "$HERE/src/stu" && acme -f cbm -DDISK=1 "-DSTAMP=\$$STAMP" -DMAINEND=$((2049 + $(wc -c < "$R/stu.reu") - 2)) -l "$B/loaderd.lbl" -o "$B/stu-disk.prg" loader.asm )
+[ "$(grep -v DISK "$B/loaderd.lbl" | sed 's/;.*//')" = "$(sed 's/;.*//' "$B/loader.lbl")" ] || { echo "the disk's stu.prg isn't laid out as the other"; exit 1; }
 # stu.drv: files on a disk drive, with the program's labels and the loader's
 ( cd "$HERE/src/stu" && cp "$B/stu.lbl" stusyms.asm \
   && sed -n 's/^[[:space:]]*\(line\|nl\|putzd\|nomain\|badmain\|loaded\|oldspd\|spin\|brow\|rowzd\|reusz\|more\|halt\)[[:space:]]*= \(\$[0-9a-f]*\).*/L_\1 = \2/p' "$B/loader.lbl" > ldsyms.asm \

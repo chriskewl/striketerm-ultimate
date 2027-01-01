@@ -57,6 +57,8 @@ JiffyDOS in both.
   from a disk may have a few bytes of padding at the end. Zmodem, Kermit
   and Punter don't.
 - The turbo of an Ultimate stays off while STU runs from a drive.
+- On an Ultimate the disk works too, by modem only: for network calls, use
+  the folder instead.
 
 
 CALLING A BOARD

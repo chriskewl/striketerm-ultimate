@@ -127,6 +127,12 @@ dgot    lda L_mainid            ; this build's?
         cpx #DSLEN
         bne -
         inc ok_dos              ; (files: yes)
+        lda #$a9                ; (an Ultimate's command interface: it isn't
+        sta ckuci               ; used, its routines are the drive's now)
+        lda #0
+        sta ckuci + 1
+        lda #$ea
+        sta ckuci + 2
         lda #$ad                ; no turbo, if it has one: a drive's files go
         sta trbo                ; bad with it, even between two blocks (1541
         lda L_oldspd            ; ultimate issue 1204)
