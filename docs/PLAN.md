@@ -758,11 +758,14 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    tests didn't bring it back at 21:40; an idle test was started at 21:47.
    Chris, real C64, build 41, Dec 31: the hang-up garbage is gone, @ and its
    QR code and Restart work (report logged 22:50).
-   Clutch BBS by the Zimodem (3.7.1, 9600, real C64) crashes the MODEM:
+   Clutch BBS by the black WiModem (7.00, 9600; it's on the real C64 since
+   Dec 29, NOT the Zimodem) crashes the MODEM:
    ESP8266 Exception (29), a write near address 0, 16 s in, as the screen after
    ESC ESC starts. That screen is 10,011 bytes in hundreds of tiny packets in
    1.2 s; at 9600 it takes 10 s to pass on, so the modem likely runs out of
-   memory (not proven). Clutch by the network is fine (Gold, build 40).
+   memory (not proven). Clutch by the network is fine (Gold, and the real
+   C64). A June 2026 post on cbmstuff.com's forum (tid 1270, WiModem232) has the
+   same Exception (29), epc1 4000df64, before 7.00 came out (June 17, newest found).
    Not tried: Scrollback, Bar Editor, Modem Setup, File Picker; Restart with a real modem
    (in the emulator +++ATH goes out).
    A failed download: its file is deleted, whole or part (nothing resumes);
