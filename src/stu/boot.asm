@@ -184,6 +184,7 @@ bnum    lda #<numtxt
 ; version's), then "Starting...", a second or a key
 bovlln  ldx partst
         bne ++
+        stx $07f0               ; (X 0: no crash yet: AGAIN, crash.asm)
         lda #<brkh              ; the crash screen's there now: a BRK goes to
         sta $0316               ; it (stu.asm), and RESTORE does nothing
         lda #>brkh

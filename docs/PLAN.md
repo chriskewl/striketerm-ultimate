@@ -766,6 +766,12 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    memory (not proven). Clutch by the network is fine (Gold, and the real
    C64). A June 2026 post on cbmstuff.com's forum (tid 1270, WiModem232) has the
    same Exception (29), epc1 4000df64, before 7.00 came out (June 17, newest found).
+   Build 42: a crash in a call, then Restart, only hung up the first time
+   after power on: AGAIN ($07f0) was never cleared. Start-up clears it now
+   (bovlln); two in a row checked on the C64CU. Real C64 with the UP9600: hangs
+   up and comes back. Each such Restart before left the Ultimate's socket open:
+   maybe what stuck the Gold's network on Dec 31 (not proven; it then ran fine
+   from 21:43 to 23:14, when SIDAmp took it).
    Not tried: Scrollback, Bar Editor, Modem Setup, File Picker; Restart with a real modem
    (in the emulator +++ATH goes out).
    A failed download: its file is deleted, whole or part (nothing resumes);
