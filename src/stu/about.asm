@@ -1,9 +1,9 @@
 ; StrikeTerm Ultimate - About (F6), to the GUI Standard: part 22 of stu.ovl,
 ; at OVL. Page 1: the QR code, the program and the System button (System
-; Properties); the StrikeTerm family; Thanks
+; Properties); the StrikeTerm family; Thanks; Testers
 ; by Chris Kewl
 
-APAGES  = 3
+APAGES  = 4
         !source "date.asm"      ; (the build: tools/build.sh)
 about_  lda #0
         sta apg
@@ -33,7 +33,7 @@ adraw   jsr cls
         lda aplo, x
         ldy aphi, x
         jsr gtext
-        lda apg                 ; "Page 1/3" on the status bar
+        lda apg                 ; "Page 1/4" on the status bar
         clc
         adc #'1'
         sta t_apage + 5
@@ -181,10 +181,10 @@ abrow   !byte 3, 9, 15
 abcol   !byte MGREY, MGREY, LGREY
 
 apg     !byte 0
-aptlo   !byte <t_apt1, <t_apt2, <t_apt3
-apthi   !byte >t_apt1, >t_apt2, >t_apt3
-aplo    !byte <gt_ab1, <gt_ab2, <gt_ab3
-aphi    !byte >gt_ab1, >gt_ab2, >gt_ab3
+aptlo   !byte <t_apt1, <t_apt2, <t_apt3, <t_apt4
+apthi   !byte >t_apt1, >t_apt2, >t_apt3, >t_apt4
+aplo    !byte <gt_ab1, <gt_ab2, <gt_ab3, <gt_ab4
+aphi    !byte >gt_ab1, >gt_ab2, >gt_ab3, >gt_ab4
 akplo   !byte <k_aprev, <k_aprev0
 akphi   !byte >k_aprev, >k_aprev0
 aknlo   !byte <k_anext, <k_anext0
@@ -192,6 +192,7 @@ aknhi   !byte >k_anext, >k_anext0
 t_apt1  !raw "About", 0
 t_apt2  !raw "About: The StrikeTerm Family", 0
 t_apt3  !raw "About: Thanks", 0
+t_apt4  !raw "About: Testers", 0
 t_apage !raw "Page 1/", '0' + APAGES, 0
 k_aprev !raw 1, "-Prev", 0, 0
 k_aprev0 !raw 1 + $40, "-Prev", 0, 0
@@ -263,4 +264,8 @@ gt_ab3  !raw 3, 3, WHITE, "Nick Rossi", 0
         !raw 16, 3, LGREY, "The Ultimate 64, the C64U and", 0
         !raw 17, 3, LGREY, "the command interface", 0
         !raw 19, 3, YELLOW, "...and you, for calling!", 0
+        !byte $ff
+; (each named the way he asked, and his website)
+gt_ab4  !raw 3, 3, WHITE, "Jim Drew", 0
+        !raw 4, 3, LGREY, "cbmstuff.com", 0
         !byte $ff
