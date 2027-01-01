@@ -2060,6 +2060,7 @@ cfkeep  lda cfin
         sta cfdt + 23
         sta cfdt + 28
         sta cfdt + 33
+        sta cfdt + 38
         lda #$91
         jmp cfdma
 svofk   lda #2                  ; (the board list's key $01: start-up's
@@ -2083,7 +2084,11 @@ cfmtst  lda #0                  ; Config's Test Modem
         !byte $2c
 msgo    lda #16
         jmp ovpart2
-cfmtb   ldx mtset               ; back to Config (A: cfmsg)
+cfmtb   pha                     ; back to Config (A: cfmsg): its words' last
+        ldx #35                 ; page again, where the box's title went, over
+        jsr cfget               ; the lists' code (cfgcon.asm)
+        pla
+        ldx mtset
         beq +
         jsr cfwords
         lda #0
@@ -2154,6 +2159,7 @@ cfdt    !byte >CFMODS, 0, $a8, 1, 8
         !byte >CFTXT, 5, >(5 * (OVLEND - OVL)), 1, 7
         !byte >CFMODS, 0, $f0, 1, 8 ; (the modules' code's keep)
         !byte >CFMODS, 5, >(6 * (OVLEND - OVL)), 1, 8
+        !byte >(CFTXT + $600), 5, >(2 * (OVLEND - OVL) + $600), 1, 1
 CFTXT   = $7800
 cfr9    rts
 cfin    !byte 0
