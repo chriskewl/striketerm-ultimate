@@ -954,3 +954,12 @@ Standard draft (handoff/gui-standard/DRAFT-program-requirements.md); a modem and
 GUI Standard after 1.22: with no REU, a key that would load from a drive during a call is gray, but Help for the call's
 own screen always works (so its words load with it). On an Ultimate II+ the REU can store a byte wrong right after a
 start: the loader is to wait half a second and measure twice (loader.asm's reu: once now; reusize runs later, safe).
+
+## Clutch by the Zimodem (Jan 1, 2027, 03:41 to 03:46, real C64, build 51)
+
+Swapped: the Zimodem is on the real C64 (.182), set to 9600 and not saved; the black WiModem is on the Starlight (.251).
+Two calls to Clutch at 9600: the whole screen (22 KB) both times, no crash: the crash is the WiModem 7.00's. The first
+call had 5 garbled places: made by watching it with readmem (3 small reads a second stop the CPU longer than the
+UP9600's 80 microseconds). The second, unwatched, is clean: the two saved calls differ only there and by the time the first
+prompt stood. Never read the real C64's memory during a UP9600 call: use Save Whole Call and compare.
+After a swap the U2+ read RAM wrong and runs failed ("Internal Error"): reseating the cartridge and modem cured it.
