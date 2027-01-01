@@ -11,6 +11,7 @@
 - System Properties lists every SID, the REU, the CPU speed and the rest.
 - Start-up checks: REU transfers are looked at and repeated, and a file that comes in short is read again.
 - Zmodem, Ymodem and Punter uploads work from a disk drive, which can't say how long a file is.
+- About has a Testers page. Jim Drew (cbmstuff.com) is the first on it.
 
 ## 0.45
 
