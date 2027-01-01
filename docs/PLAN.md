@@ -760,7 +760,7 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    QR code and Restart work (report logged 22:50).
    Clutch BBS by the Zimodem (3.7.1, 9600, real C64) crashes the MODEM:
    ESP8266 Exception (29), a write near address 0, 16 s in, as the screen after
-   ESC ESC starts. That screen is 10,011 bytes in about 480 tiny packets in
+   ESC ESC starts. That screen is 10,011 bytes in hundreds of tiny packets in
    1.2 s; at 9600 it takes 10 s to pass on, so the modem likely runs out of
    memory (not proven). Clutch by the network is fine (Gold, build 40).
    Not tried: Scrollback, Bar Editor, Modem Setup, File Picker; Restart with a real modem
