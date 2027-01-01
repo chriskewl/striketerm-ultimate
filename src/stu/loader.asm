@@ -212,6 +212,7 @@ cinone  jsr line
 doreu   jsr reu                 ; the REU: X its size (t_reu)
         bcs +
         stx reun
+        stx reusz
         jsr line
         !byte T_OK
         !raw "REU: ", 0
@@ -346,6 +347,7 @@ failed  !byte 0
 ondrv   !byte 0                 ; 1: by a disk drive, no Ultimate
 s_drv   !pet "stu.drv"
 reun    !byte 0
+reusz   !byte 0                 ; 64 KB << this: for drvload.asm
 ; line: a step's line on row brow, tag and text after the jsr; zd after it
 line    pla
         sta zs

@@ -75,6 +75,7 @@ reusize lda #1
         bne ++
 +       lda rbanks, x           ; the first not there: that many banks;
         lsr                     ; half of them
+rezsz
 ++      sta rph                 ; the REU's second half: a bank for stu.ovl's
         sta rb0                 ; parts from 13 on, then the call's bytes
         sta rbn                 ; (0: too small, all lines)

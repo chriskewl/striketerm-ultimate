@@ -78,12 +78,14 @@ dinst   jsr L_line
 ++      jsr L_putzd
         jsr L_nl
         lda $ba
-        sta ddev
+        sta dimg + ddev - DRUN
+        jsr pkload              ; packed (drvload.asm), or stu.reu as it is
+        bcc dgot
         jsr L_line
         !byte 3
         !raw "LOADING STU.REU (MAIN)", 0
         lda #1
-        ldx ddev
+        ldx dimg + ddev - DRUN
         ldy #1                  ; (to where it says)
         jsr $ffba
         lda #7
@@ -94,7 +96,8 @@ dinst   jsr L_line
         jsr $ffd5
         bcc +
         jmp L_nomain
-+       lda L_mainid            ; this build's?
++
+dgot    lda L_mainid            ; this build's?
         cmp #<end_of_program
         bne +
         lda L_mainid + 1
@@ -162,6 +165,8 @@ dinst   jsr L_line
         jmp L_loaded
 t_home  !raw "Drive 8/", 0, 0, 0
 dn_main !pet "stu.reu"
+
+!source "drvload.asm"
 
 ; ------------------------------------------------------------------ the doorstep
 dsimg
