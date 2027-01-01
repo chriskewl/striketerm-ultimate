@@ -478,7 +478,7 @@ sbuild  lda #0
         sta sx
         lda #96
         sta sxmax
-        lda nnet
+sbnet   lda nnet
         beq +
         lda #<t_sbip            ; "IP: a.b.c.d"
         ldy #>t_sbip
@@ -490,7 +490,8 @@ sbuild  lda #0
         ldy #>(ipbuf + 9)
         jsr stxt
         jmp ++
-+       lda #LRED               ; "No network", in red
++
+sbnoc   lda #LRED               ; "No network", in red (drv.asm: the drive)
         sta sbcol
         sta sbcol + 1
         sta sbcol + 2

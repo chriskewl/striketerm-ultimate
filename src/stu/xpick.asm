@@ -12,6 +12,7 @@
         jmp dpage
         !raw "FP"               ; (the crash screen knows it by this)
 
+DRVSIZE = XTEMP + 124           ; (drv.asm puts a file's size there)
 KREU    = $a0                   ; (its page)
 KMAX    = 250
 KROWS   = 16                    ; rows 5 to 20
@@ -768,6 +769,7 @@ kpnext  lda #<kpbuf
         sta KENT + 1
         sta KENT + 2
         sta KENT + 3
+        jsr kdsize
         lda kn
         jsr kstore
         inc kn
@@ -777,6 +779,16 @@ kpack   jsr uack
         jsr unext
         jmp kpnext
 kpdone  rts
+; kdsize: a disk drive's: its directory has the sizes (drv.asm)
+kdsize  ldx ok_uci
+        bne +
+        ldx #2
+-       lda DRVSIZE, x
+        sta KENT + 1, x
+        dex
+        bpl -
+        inc KENT
++       rts
 
 ; kstat: KENT's size (FILE_STAT), once
 kstat   lda KENT

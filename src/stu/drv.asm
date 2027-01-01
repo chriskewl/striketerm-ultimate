@@ -9,7 +9,7 @@
 ;
 ; The loader loads this file (to $a000) when there's no command interface, and
 ; starts it: it loads stu.reu from the same drive, puts the driver itself in
-; the REU (bank 1, DRVREU), and its doorstep where uci.asm's own routines were.
+; the REU (bank 0, DRVREU), and its doorstep where uci.asm's own routines were.
 ; A command changes places with gui.asm's code (DRUN: nothing there runs
 ; meanwhile), works, and changes back, so what it remembers stays with it.
 ;
@@ -34,9 +34,10 @@ TKSA    = $ff96
 ACPTR   = $ffa5
 UNTLK   = $ffab
 
-DRVREU  = $a200                 ; (bank 1: between the modules' list and files)
+DRVREU  = $f800                 ; (bank 0: after the saver's screen, SVREU)
 DRUN    = gtext                 ; where it runs: gui.asm's code
 DMAX    = gpq - gtext           ; (and the room there)
+DRVSIZE = XTEMP + 124           ; (the list of files looks here: xpick.asm)
 p       = $22                   ; (the transfers' too: kept)
 dfn     = $24
 
@@ -109,7 +110,7 @@ dinst   jsr L_line
         sta $df03
         lda #>DRVREU
         sta $df05
-        lda #1
+        lda #0
         sta $df06
         lda #<DLEN
         sta $df07
@@ -124,6 +125,26 @@ dinst   jsr L_line
         cpx #DSLEN
         bne -
         inc ok_dos              ; (files: yes)
+        lda #3                  ; Connect With: a UP9600 to start with
+        sta hitail + cfcon - $c600
+        lda #LGREY              ; the bar: "Drive 8", not an address
+        sta sbnoc + 1
+        lda #$a9                ; (lda nnet: lda #0, and a nop)
+        sta sbnet
+        lda #0
+        sta sbnet + 1
+        lda #$ea
+        sta sbnet + 2
+        ldx #0
+-       lda t_home, x
+        cmp #'/'
+        bne +
+        lda #0
++       sta t_sbnonet, x
+        beq +
+        inx
+        bne -
++
         ldx #0                  ; "its folder"
 -       lda t_home, x
         sta L_hand + 1, x
@@ -151,7 +172,7 @@ dsswap  php                     ; the driver and gui.asm's code change places
         plp
         rts
 dstab   !word DRUN, DRVREU
-        !byte 1
+        !byte 0
         !word DLEN
         !byte 0, 0
 dsdir   !byte 0                 ; 1: a directory is being read
@@ -216,9 +237,36 @@ DSLEN   = * - dsimg
 ; ------------------------------------------------------------------ the driver
 dimg
         !pseudopc DRUN {
-        jmp dcmd
+        jmp dcmds
         jmp ddnext
-        jmp ddmore
+        ldx $d031               ; (ddmore at 1 MHz)
+        stx dspd
+        ldx #0
+        stx $d031
+        jsr ddmore
+        ldx dspd
+        stx $d031
+        rts
+; dcmds: a command at 1 MHz: a turbo is too fast for the serial bus
+; (a normal modem's line out is $dd00's bit 2, and a fast loader's ROM leaves
+; it any way: put back)
+dcmds   lda $d031
+        sta dspd
+        lda #0
+        sta $d031
+        lda $dd00
+        and #$04
+        sta dtxl
+        jsr dcmd
+        lda $dd00
+        and #$fb
+        ora dtxl
+        sta $dd00
+        lda dspd
+        sta $d031
+        rts
+dtxl    !byte 0
+dspd    !byte 0
 
 ; dcmd: a command, by its number
 dcmd    lda #0
@@ -256,9 +304,9 @@ dcno    lda #'8'                ; "81": it can't
         lda #'1'
         sta STAT + 1
         rts
-dctab   !byte $02, $03, $04, $05, $06, $08, $09, $0a, $11, $12, $13, $14, $16
+dctab   !byte $02, $03, $04, $05, $06, $07, $08, $09, $0a, $11, $12, $13, $14, $16
 dcte
-dcgo    !word dopen, dclose, dread, dwrite, dseek, dstat, ddel, dren, dok, dpath
+dcgo    !word dopen, dclose, dread, dwrite, dseek, dsize, dstat, ddel, dren, dok, dpath
         !word dodir, drdir, dok
 dok     rts
 
@@ -468,7 +516,7 @@ scmd    pha
         jsr lsn
         pla
         jsr out
-sdrv    lda #'0'
+        lda #'0'
         jsr out
         lda #':'
         jmp out
@@ -644,12 +692,23 @@ dseek   ldx #2
 ; ddel: DELETE_FILE
 ddel    ldx #2
         jsr name
+        ldy dnl
+        jsr ddel1
+        lda STAT + 20           ; ("01, FILES SCRATCHED,00,00": by its whole
+        ora STAT + 21           ; name there's none: without its ending)
+        cmp #'0'
+        bne +
+        lda dty
+        beq +
+        ldy dnb
+ddel1   sty dwl
         lda #'S'
         jsr scmd
-        ldy dnl
+        ldy dwl
         jsr sname
         jsr unl
         jmp dst
++       rts
 
 ; dren: RENAME_FILE: the old name, 0, the new one ("R0:NEW=OLD")
 dren    ldx #2
@@ -683,71 +742,59 @@ dpath   ldx #0
         rts
 
 ; ---------------- the directory (channel 0)
-; dstat: FILE_STAT: is a name there, whatever its type, and its size (its
-; blocks' 254 bytes each) at RXBUF
+; dstat: FILE_STAT: is a name there, whatever its type? By opening it: a 1541
+; whose directory's been opened by a name ("$0:NAME") a few times writes no
+; more ("74, DRIVE NOT READY"). No size (0); the list of files has those
 dstat   ldx #2
         jsr name
-        lda dty                 ; (dline has its own)
-        sta dtk
         ldy dnl
         jsr dst1
-        bcc +
-        lda dtk
+        bcc dsize
+        lda dty
         beq dstno
         ldy dnb
         jsr dst1
-        bcs dstno
-+       lda dbl                 ; 254 a block
-        asl
-        sta dsk
-        lda dbl + 1
-        rol
-        sta dsk + 1
-        sec
-        lda #0
-        sbc dsk
-        sta RXBUF
-        lda dbl
-        sbc dsk + 1
-        sta RXBUF + 1
-        lda dbl + 1
-        sbc #0
-        sta RXBUF + 2
-        lda #0
-        sta RXBUF + 3
-        lda #4
-        sta cnt
-        rts
+        bcc dsize
 dstno   lda #'6'
         sta STAT
         lda #'2'
         sta STAT + 1
         rts
-; dst1: Y letters of dnm looked for; carry clear if it's there
-dst1    lda #1
-        jsr dirop
-        bcs +
-        jsr dline
-+       php
-        jsr dirend
+; dsize: FILE_INFO: no drive says a file's size: 0, not known
+dsize   ldx #3
+        lda #0
+-       sta RXBUF, x
+        dex
+        bpl -
+        lda #4
+        sta cnt
+        rts
+; dst1: Y letters of dnm opened to read (channel 3), and closed; carry clear
+; if it was there
+dst1    sty dwl
+        lda #$f3
+        jsr lsn
+        ldy dwl
+        jsr sname
+        jsr unl
+        jsr dst
+        lda STAT
+        cmp #'1'
+        php
+        lda #$e3
+        jsr lsn
+        jsr unl
         plp
         rts
-; dirop: the directory opened, A 1: only the first Y letters of dnm; the
-; disk's own line skipped. Carry set: no directory
-dirop   sta dwt
-        sty dwl
-        lda #0
+; dirop: the directory opened, the disk's own line skipped. Carry set: no
+; directory
+dirop   lda #0
         sta $90
         lda #$f0
         jsr lsn
         lda #'$'
         jsr out
-        lda dwt
-        beq +
-        jsr sdrv
-        ldy dwl
-        jsr sname
-+       jsr unl
+        jsr unl
         lda #$60
         jsr tlk
         jsr in                  ; (its load address)
@@ -808,8 +855,7 @@ dline   jsr in                  ; the link
 ; dodir: OPEN_DIR, and its first name, ready; ddnext (uread): the one ready to
 ; (dp), as READ_DIR answers: an attribute (0, a file), then its name; ddmore
 ; (uack): is there another? That one's made ready
-dodir   lda #0
-        jsr dirop
+dodir   jsr dirop
         bcs +
         lda #0
         sta ddrdy
@@ -881,6 +927,22 @@ ddnext  ldy #0
         sta (dp), y
 dn9     iny
         sty cnt
+        lda dbl                 ; its size, 254 a block, for the list of files
+        asl
+        sta dsk
+        lda dbl + 1
+        rol
+        sta dsk + 1
+        sec
+        lda #0
+        sbc dsk
+        sta DRVSIZE
+        lda dbl
+        sbc dsk + 1
+        sta DRVSIZE + 1
+        lda dbl + 1
+        sbc #0
+        sta DRVSIZE + 2
         rts
 ddmore  jsr zpkeep
         jsr ddget
@@ -897,7 +959,6 @@ ddmore  jsr zpkeep
 
 ddev    !byte 8                 ; the drive
 ddrdy   !byte 0                 ; 1: a directory's open, a name ready
-dtk     !byte 0
 dfile   !byte 0                 ; the file: 1 being read, 2 being written
 deof    !byte 0                 ; 1: all of it's been read
 dwt     !byte 0
@@ -912,4 +973,5 @@ ddl     !byte 0                 ; (a directory line's)
 ddn     !fill 17, 0
         }
 DLEN    = * - dimg
+        !if DLEN > $800 { !error "the driver is over its 2K in the REU" }
         !if DLEN > DMAX { !error "the driver is over gui.asm's room" }

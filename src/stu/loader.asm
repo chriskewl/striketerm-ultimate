@@ -181,8 +181,9 @@ cinone  jsr line
         bcs +
         lda #8
         sta $ba
-+       lda #0                  ; (the KERNAL says nothing)
-        sta $9d
++       lda #0                  ; (the KERNAL says nothing; a turbo's too fast
+        sta $9d                 ; for a drive)
+        sta $d031
         lda #1
         ldx $ba
         tay
