@@ -638,7 +638,7 @@ checks  lda #0
 +       lda $d031               ; turbo registers: $ff when not there
         cmp #$ff
         beq +
-        inc ok_turbo
+trbo    inc ok_turbo            ; (drv.asm: no)
 +       lda #$a5                ; REU: its address register holds a value
         sta $df02
         lda #$5a

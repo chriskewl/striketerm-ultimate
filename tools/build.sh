@@ -81,7 +81,7 @@ STAMP=$(sed -n 's/^[[:space:]]*end_of_program[[:space:]]*= \$\([0-9a-f]*\).*/\1/
 ( cd "$HERE/src/stu" && acme -f cbm "-DSTAMP=\$$STAMP" -l "$B/loader.lbl" -o "$R/stu.prg" loader.asm )
 # stu.drv: files on a disk drive, with the program's labels and the loader's
 ( cd "$HERE/src/stu" && cp "$B/stu.lbl" stusyms.asm \
-  && sed -n 's/^[[:space:]]*\(line\|nl\|putzd\|nomain\|badmain\|loaded\)[[:space:]]*= \(\$[0-9a-f]*\).*/L_\1 = \2/p' "$B/loader.lbl" > ldsyms.asm \
+  && sed -n 's/^[[:space:]]*\(line\|nl\|putzd\|nomain\|badmain\|loaded\|oldspd\)[[:space:]]*= \(\$[0-9a-f]*\).*/L_\1 = \2/p' "$B/loader.lbl" > ldsyms.asm \
   && printf 'L_mainid = $0810\nL_hand = $0340\n' >> ldsyms.asm \
   && acme -f cbm -l "$B/drv.lbl" -o "$R/stu.drv" drv.asm; s=$?; rm -f stusyms.asm ldsyms.asm; exit $s )
 ovlparts "$B/stu.lbl" "$R/stu.ovl"

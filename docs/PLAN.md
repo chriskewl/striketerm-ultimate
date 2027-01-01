@@ -977,3 +977,19 @@ call had 5 garbled places: made by watching it with readmem (3 small reads a sec
 UP9600's 80 microseconds). The second, unwatched, is clean: the two saved calls differ only there and by the time the first
 prompt stood. Never read the real C64's memory during a UP9600 call: use Save Whole Call and compare.
 After a swap the U2+ read RAM wrong and runs failed ("Internal Error"): reseating the cartridge and modem cured it.
+
+## Disk drives: stu.drv (Jan 1, 2027, builds 52 on)
+
+No command interface: the loader loads stu.drv from the drive it came from; that loads stu.reu, puts the driver in the REU
+(bank 0, $f800) and its doorstep over uci.asm's routines. Every file command the Ultimate's DOS has is answered from the
+drive (src/stu/drv.asm says how). One folder: the disk. No turbo there (issue 1204: serial files go bad with it).
+Tried: VICE, true 1541 and 1581 (JiffyDOS's drive ROMs; stock and JiffyDOS KERNAL to start), REU 256K, UP9600 at 9600: Zmodem
+and Kermit down, five files (65K on the 1581), Multi-Punter (small ones), disk full, settings saved; a normal modem at 2400, Zmodem. The Gold as a
+plain C64 (command interface and turbo off, REU 256K): start from a .d64, Config, a call at 9600 with the turbo, one file down.
+A 1541 stops writing ("74, DRIVE NOT READY") after its directory is opened by a name a few times, from BASIC too: never done.
+The test rig: /tmp/dt (drv.py: VICE's binary monitor, a modem to our own test board).
+Left: starting takes 5 minutes from a stock 1541 (2 with JiffyDOS): pack the files (128K to about 65K), load by LOAD, a fast
+loader; Xmodem, Ymodem, Punter and uploads by a drive; an SD2IEC; the real C64; Save Whole Call (no date in its name:
+it writes over the last one); a drive for downloads; Network in Connect With is offered without an Ultimate; the packages.
+GUI Standard v1.23 (Jan 1): this program's table in the README and release page, each row tested on the real thing; the
+REU wait (0.7 s on an Ultimate II+ with a cartridge image); every SID in System Properties; skip other versions' copies.

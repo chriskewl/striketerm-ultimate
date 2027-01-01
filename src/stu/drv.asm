@@ -125,6 +125,14 @@ dinst   jsr L_line
         cpx #DSLEN
         bne -
         inc ok_dos              ; (files: yes)
+        lda #$ad                ; no turbo, if it has one: a drive's files go
+        sta trbo                ; bad with it, even between two blocks (1541
+        lda L_oldspd            ; ultimate issue 1204)
+        cmp #$ff
+        beq +
+        lda #0
+        sta L_oldspd
++
         lda #3                  ; Connect With: a UP9600 to start with
         sta hitail + cfcon - $c600
         lda #LGREY              ; the bar: "Drive 8", not an address
@@ -239,22 +247,10 @@ dimg
         !pseudopc DRUN {
         jmp dcmds
         jmp ddnext
-        ldx $d031               ; (ddmore at 1 MHz)
-        stx dspd
-        ldx #0
-        stx $d031
-        jsr ddmore
-        ldx dspd
-        stx $d031
-        rts
-; dcmds: a command at 1 MHz: a turbo is too fast for the serial bus
-; (a normal modem's line out is $dd00's bit 2, and a fast loader's ROM leaves
+        jmp ddmore
+; dcmds: a command (a normal modem's line out is $dd00's bit 2, and a fast loader's ROM leaves
 ; it any way: put back)
-dcmds   lda $d031
-        sta dspd
-        lda #0
-        sta $d031
-        lda $dd00
+dcmds   lda $dd00
         and #$04
         sta dtxl
         jsr dcmd
@@ -262,11 +258,8 @@ dcmds   lda $d031
         and #$fb
         ora dtxl
         sta $dd00
-        lda dspd
-        sta $d031
         rts
 dtxl    !byte 0
-dspd    !byte 0
 
 ; dcmd: a command, by its number
 dcmd    lda #0
