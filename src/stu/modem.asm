@@ -19,6 +19,7 @@ mwp     !byte 0
 mcar    !byte 0                 ; 1: the carrier's been seen (DCD), so its
                                 ; going is the board hanging up
 mlt     !byte 0                 ; last there (or bytes came) at this jiffy
+mat     !byte 0                 ; 1: the modem itself (address AT), no board
 mflt    !byte 0                 ; $80: NO CARRIER looked for (mrecv)
 mmi     !byte 0                 ; how much of it's been seen (held)
 mst     !byte $20               ; the ACIA's status, as the NMI last read it
@@ -174,6 +175,7 @@ mrecv   cmp #239                ; (at most 239: room left for what the
 +
         ldx #0                  ; the carrier gone: the modem's NO CARRIER
         lda cfmnoc              ; looked for (held while it might be it,
+        ora mat
         bne +                   ; left out once it is; CONFIG: Hide)
         lda mcar
         beq +
@@ -326,10 +328,13 @@ mrs     lda mst                 ; none: still a carrier?
         sbc mlt                 ; the board hung up
         cmp #90
         bcc mrok
-        lda #0
+        lda mat                 ; (at the modem itself: still there, for
+        bne mrat                ; its next call)
         sta online
         sec
         rts
+mrat    lda #0
+        sta mcar
 mrwt    lda $a2
         sta mlt
 mrok    ldy #0

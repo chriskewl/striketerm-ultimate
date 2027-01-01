@@ -20,7 +20,7 @@ CWTOP   = 3                     ; the list: rows 3-20
 CWIN    = 18
 CFNAME  = 3                     ; names from column 3, values from 20
 CFV     = 20
-CDW     = 15                    ; a value's width, in its [ ]
+CDW     = 14                    ; a value's width, in its [ ]
 K_DROP  = 0                     ; what a setting is (ckind; its high bits:
 K_CHK   = 1                     ; what it needs: $08 no modem call on, $10 a
 K_CHKI  = 2                     ; modem picked, $20 the turbo, $40 the
@@ -28,7 +28,6 @@ K_NUM   = 3                     ; palette, $80 a saver)
 K_LINK  = 4
 K_ACT   = 5
 
-        !if (CWTOP != 3) or (CWIN != 18) { !error "gui.asm's barcfs has other rows" }
         !if (>t_cgrp) != (>t_cgrpx) { !error "Config's groups: over a page" }
         !if ((>t_csaved) != (>t_cpass)) or ((>t_csaved) != (>t_csvm)) { !error "Config's messages: over a page" }
 cfgpage jsr MD_INIT             ; the modules: their count, the field and top
@@ -543,7 +542,7 @@ ctitle  lda #<t_cfgt
         sta dp + 1
         ldx #1
         lda #WHITE
-        jmp barcfs              ; (and the sides)
+        jmp bar
 
 ; cinfo: the hint, the status bar, the keys
 cinfo   ldx cfld
@@ -643,7 +642,7 @@ cfrw    sta cfrwn
         lda cfrwn
         jsr cvis
         ldx prow
-        jsr shclr
+        jsr shclrs
         ldx #CGN - 1
 -       lda cgrow, x
         cmp cfrwn
@@ -761,7 +760,7 @@ cfld1   ldx cfx                 ; (two on a row: from the first)
         bcc +
 cfrts   rts
 +       ldx prow
-        jsr shclr
+        jsr shclrs
         jsr cfone
         ldx cfx
         inx

@@ -1009,3 +1009,11 @@ The Starlight's WiModem: Test Modem says it isn't a UP9600 (works as a normal
 one); whether that began with AT&F isn't known.
 WiModem 7.00, factory reset saved (AT&F, AT*B9600, AT&W) and power cycled:
 Clutch and ESC twice crashed it in 7 of 12 calls (Exception 29, epc1 0x4000df64).
+
+Jan 1, later: the full box on every screen (Chris: "see how it looks on real
+screens"; mockup stu-full-box-mockup.png): barbeg (gui.asm) draws the sides when a
+status bar goes up. Columns 0 and 39 are the box's now: hearts at 1, scroll bars
+at 38. Start In: cfstin, goterm (ov2.asm); mat (modem.asm) keeps a call to "at"
+on when the carrier goes. Jim Drew can make the WiModem crash himself now.
+The saver cuts a test build's line by a digit (three digits now): SVSTUW 35 runs
+the main program into STMSET (an alignment), so left.

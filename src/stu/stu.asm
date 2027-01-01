@@ -224,7 +224,15 @@ wlog = $06
         sta favon
         lda #0                  ; (a newer backup to ask about?)
         jsr svgo
-        jmp boardlist
+        lda cfstin              ; Start In: Terminal (not by the network)
+        beq +
+        lda cfcon
+        beq +
+        lda #4
+        jsr partload
+        bcs +
+        jmp OVL + 8             ; (ov2.asm)
++       jmp boardlist
 
 ; turboon: the C64U at full speed while StrikeTerm runs (the ANSI screen
 ; scrolls 8K a line; at 1 MHz that is a tenth of a second); the speed it

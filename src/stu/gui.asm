@@ -257,17 +257,38 @@ bacols  !byte LGREY, LGREY, MGREY, MGREY, DGREY
 bacol   !byte 0
 ; barbeg: row X: the line, and a square corner at each end: down on the
 ; title bar (row 1), up on the status bar
-barbeg  jsr shbeg
-        stx prow
+barbeg  lda #$70
+        cpx #3
+        bcs +
+        stx btrow               ; (the title bar: row 1 or 2)
+        bcc ++
++       lda SCREEN + 120        ; the status bar: the box's sides first
+        cmp #G_V
+        beq +                   ; (there already)
+        txa
+        pha
         lda #DGREY
         sta pcl
+-       dex
+        stx prow
+        cpx btrow
+        beq +++
         lda #0
-        sta pcolm
-        lda #$70
-        dex
-        beq +
-        lda #$6d
-+       pha
+        jsr bside
+        lda #39
+        jsr bside
+        ldx prow
+        bne -
++++     pla
+        tax
++       lda #$6d
+++      jsr shbeg
+        stx prow
+        pha
+        ldx #DGREY
+        stx pcl
+        ldx #0
+        stx pcolm
         jsr putc
         lda #G_H
         ldx #38
@@ -278,6 +299,10 @@ barbeg  jsr shbeg
         beq +
         lda #$7d
 +       jmp putc
+btrow   !byte 1
+bside   sta pcolm
+        lda #G_V
+        jmp putc
 ; baritem: the text at dp in the line, reversed in color A: Y 0 at the
 ; left (from column 3), 1 centered, 2 at the right (to column 37)
 baritem sta pcl
@@ -412,6 +437,15 @@ clrin   stx prow                ; row X blank, columns 1 to 38
         ldx #38
         jmp fillrow
 
+; shclrs: as shclr, but for a scroll bar's column
+shclrs  jsr shbeg               
+        stx prow
+        lda #1
+        sta pcolm
+        lda #32
+        ldx #37
+        jmp fillrow
+
 ; gkeys: the key bar's keys at A/Y, each: its column (+ $80: row 24, else
 ; 23; + $40: dark, nothing for it to do), its cap (1-8: that F-key; else
 ; the character), its word and a 0; 0 ends them
@@ -465,47 +499,7 @@ gkcap   = * + 1                 ; (its caps: yellow while typing)
         jmp gknext
 gkend   rts
 
-; sides: the box's sides, columns 0 and 39: from the title bar's corners down
-; to a list (row Y) and its scroll bar, and from its end (row A) down to the
-; status bar's, two rows on
-; barcfs, barlst: Config's title bar and the board list's, then these
-barcfs  jsr bar
-        ldy #3                  ; (rows 3-20)
-        lda #21
-        bne sides
-barlst  jsr bar
-        ldy #4                  ; (rows 4-19; two columns: 2-19)
-        lda cfcols
-        beq *+4
-        ldy #2
-        lda #20
-sides   sta gdi
-        sty gdw
-        ldy #2
--       sty prow
-        cpy gdw                 ; (the list: over it)
-        bne +
-        ldy gdi
-        sty prow
-+       lda #DGREY
-        sta pcl
-        lda #0
-        jsr +
-        lda #39
-        jsr +
-        ldy prow
-        iny
-        tya
-        clc
-        sbc gdi
-        cmp #1
-        bne -
-        rts
-+       sta pcolm
-        lda #G_V
-        jmp putc
-
-; scrlbar: a list's scroll bar, gsbn rows (16, unless set) of column 39 from
+; scrlbar: a list's scroll bar, gsbn rows (16, unless set) of column 38 from
 ; row Y on: X lines in all, the first one showing A; as much of it lit as
 ; shows. Nothing if they all fit
 gsbn     !byte 16
@@ -532,7 +526,7 @@ scrlbar cpx gsbn
         sta gsw
 +       ldx #0
 -       stx gdi
-        lda #39
+        lda #38
         sta pcolm
         lda #MGREY
         sta pcl
@@ -660,7 +654,7 @@ rbadr   lda shl_
 rbrow   !byte $ff
 shl_     !byte 0
 shh_     !byte 0
-; shmov: row X on the screen to row Y (columns 0 to 38; both kept)
+; shmov: row X on the screen to row Y (columns 1 to 37; both kept)
 shmov  lda rowlo, x
         sta rms1 + 1
         sta rms2 + 1
@@ -679,13 +673,13 @@ shmov  lda rowlo, x
         sta rmd2 + 2
         txa
         pha
-        ldx #38
+        ldx #37
 rms2    lda COLRAM, x
 rmd2    sta COLRAM, x
 rms1    lda SCREEN, x
 rmd1    sta SCREEN, x
         dex
-        bpl rms2
+        bne rms2
         pla
         tax
         rts

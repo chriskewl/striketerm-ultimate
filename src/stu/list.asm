@@ -29,7 +29,7 @@ blist_  jsr cls
         sty dp + 1
         ldx #1
         lda #WHITE
-        jsr barlst              ; (and the sides)
+        jsr bar
         lda #0
         sta lfind
         ldx nfav                ; lboards: how many boards; lsn: the lines,
@@ -473,9 +473,9 @@ lrow    stx lent
         clc
         adc #L1TOP
         sta prow
-        lda #1
+        lda #2
         sta lxcol
-        lda #38
+        lda #36
         bne lrowb
 lrow2   txa
         sec
@@ -486,11 +486,10 @@ lrow2   txa
         adc #L2TOP
         sta prow
         plp
-        lda #1
+        lda #2
         ldx #18
         bcc +
-        lda #20
-        inx
+        lda #21
 +       sta lxcol
         txa
 lrowb   sta lwid
@@ -521,14 +520,14 @@ lrowb   sta lwid
         beq +
         sta tbuf, y
         iny
-        cpy #22
+        cpy #21
         beq +
         cpy lwid
         bne -
 +       lda cfcols
         bne lrput
-        jsr lport               ; the port, its last digit at 27
-        lda #28
+        jsr lport               ; the port, its last digit at 25
+        lda #26
         sec
         sbc llen
         tay
@@ -543,13 +542,13 @@ lrowb   sta lwid
         ldy #0
 -       lda (zd), y
         beq +
-        sta tbuf + 29, y
+        sta tbuf + 27, y
         iny
         bne -
 +       jsr lcols
-        sta tbuf + 35
+        sta tbuf + 33
         lda #'0'
-        sta tbuf + 36
+        sta tbuf + 34
         bne lrput
 lradd   ldx #0
 -       lda t_ladd, x
@@ -879,9 +878,9 @@ t_lonl  !raw "Online: ", 0
 t_loffl !raw "Offline: ", 0
 t_lall  !raw "All Boards", 0
 t_lfavw !raw "Favorites", 0
-gt_lhead !byte 2, 1, DGREY
+gt_lhead !byte 2, 2, DGREY
         !raw "Name", 0
-        !byte 2, 25, DGREY
+        !byte 2, 24, DGREY
         !raw "Port Type Col", 0
         !byte $ff
 k_lkeys !raw 1, "1Dial", 0, 21, "5Config", 0, 31, "7Help", 0

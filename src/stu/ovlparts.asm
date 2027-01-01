@@ -256,6 +256,7 @@ cfmods1
         } else {
         !if PART = 4 {
         jmp address_            ; (OVL + 5: Quick Connect)
+        jmp goterm              ; (OVL + 8: Start In's Terminal)
 !source "ov2.asm"
         } else {
         !if 1 {

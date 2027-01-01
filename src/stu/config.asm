@@ -4,22 +4,22 @@
 ; Settings for every board, kept in stu.ini as a [config] section: its
 ; words are in cfgini.asm
 
-CFN     = 30                    ; Config's settings, in the order it lists them
+CFN     = 31                    ; Config's settings, in the order it lists them
 CF_CON  = 0
 CF_SPD  = 1
 CF_FALL = 4
-CF_MSET = 5                     ; (a page and a button: nothing kept)
-CF_MTST = 6
-CF_BAR  = 8
-CF_LAST = 13
-CF_HPOS = 18
-CF_HSTY = 19
-CF_TOP  = 20
-CF_SAV  = 21
-CF_DEL  = 22
-CF_STO  = 26
-CF_LB   = 28                    ; (two buttons, on one row)
-CF_SB   = 29
+CF_MSET = 6                     ; (a page and a button: nothing kept)
+CF_MTST = 7
+CF_BAR  = 9
+CF_LAST = 14
+CF_HPOS = 19
+CF_HSTY = 20
+CF_TOP  = 21
+CF_SAV  = 22
+CF_DEL  = 23
+CF_STO  = 27
+CF_LB   = 29                    ; (two buttons, on one row)
+CF_SB   = 30
 
 !ifdef UPTEST { UPDEF = 3 } else { UPDEF = 0 }
 !ifndef UPCOLS { UPCOLS = 0 }
@@ -32,6 +32,7 @@ cfspd   !byte 0                 ; Baud Rate: 0 auto, 1-6 38400 19200 9600 2400
 cfmflow !byte 0                 ; Flow Control: 0 RTS/CTS, 1 none
 cfmnoc  !byte 0                 ; Show NO CARRIER: 1 shown
 cffall  !byte 1                 ; Network Fallback: 1 on
+cfstin  !byte 0                 ; Start In: 0 the board list, 1 the modem's terminal
         !byte 0                 ; (Modem Setup)
         !byte 0                 ; (Test Modem)
 cfcur   !byte 0                 ; Cursor: 0 off, 1 steady, 2 blinking

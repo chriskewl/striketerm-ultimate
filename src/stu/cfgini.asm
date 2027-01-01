@@ -13,6 +13,8 @@ cfitab
         !raw "nocarrier", 0, "hide", 0, "show", 0, 0
         !byte cffall - cfset
         !raw "fallback", 0, "off", 0, "on", 0, 0
+        !byte cfstin - cfset
+        !raw "startin", 0, "list", 0, "terminal", 0, 0
         !byte cfcur - cfset
         !raw "cursor", 0, "off", 0, "steady", 0, "blink", 0, 0
         !byte cfbar - cfset

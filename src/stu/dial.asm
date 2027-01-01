@@ -193,7 +193,9 @@ dmgo    lda #<t_math            ; a call it's still on (a hang-up it didn't
         bit mon
         bvs +
         jsr dfall
-+       lda bhost               ; (address AT: no call, just the modem, for
++       lda #0
+        sta mat
+        lda bhost               ; (address AT: no call, just the modem, for
         cmp #'a'                ; its own commands)
         beq +
         cmp #'A'
@@ -205,6 +207,7 @@ dmgo    lda #<t_math            ; a call it's still on (a hang-up it didn't
         lda bhost + 2
         bne ++
         jsr mrecv0
+        inc mat
         jmp dgood
 ++      ldx #0                  ; the command: ATDT host[:port]
 -       lda t_atdt, x

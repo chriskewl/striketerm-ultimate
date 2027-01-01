@@ -1,5 +1,67 @@
 ; ov2.asm: overlay 2 (Quick Connect, and the settings file's writer): run
 ; at OVL, kept under the KERNAL (ovload brings it out)
+; goterm: to the modem itself, its own prompt, as a board at "at" is: the
+; list's first one of those (its type and hotkeys), or else a C64 terminal
+goterm  lda favon
+        pha
+        lda #0
+        sta favon               ; (all the boards: sel is a board's number)
+        sta gtn
+-       lda gtn
+        cmp nboards
+        bcs gtnone
+        jsr recptr
+        ldy #R_HOST
+        lda (dp), y
+        ora #$20
+        cmp #$61
+        bne +
+        iny
+        lda (dp), y
+        ora #$20
+        cmp #$74
+        bne +
+        iny
+        lda (dp), y
+        beq gtfnd
++       inc gtn
+        bne -
+gtfnd   lda sel
+        pha
+        lda gtn
+        sta sel
+        jsr selboard
+        pla
+        sta sel
+        pla
+        sta favon
+        jmp connect
+gtnone  pla
+        sta favon
+        lda cfcon
+        sta bmodem
+        ldx #0
+        stx port
+        stx port + 1
+        stx bcset
+        stx btype
+        lda #40
+        sta bcols
+        ldx #2
+-       lda t_gtat, x
+        sta bhost, x
+        dex
+        bpl -
+        ldx #8
+-       lda t_gtnm, x
+        sta bname, x
+        dex
+        bpl -
+        jsr bxclr
+        jmp connect
+gtn     !byte 0
+t_gtat  !raw "at", 0
+t_gtnm  !raw "Terminal", 0
 ; ------------------------------------------------------------------ F5: any address
 address_ jsr askhang             ; (a call open: hang it up? Yes / No)
         bcc +
