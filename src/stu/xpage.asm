@@ -118,7 +118,9 @@ tskip   cmp #2
         jsr batch
         ldx tskx
         rts
-+       lda xdir
++       lda ok_uci              ; (nor on a disk drive: it's the disk)
+        eor #1
+        ora xdir
         cmp #1
         rts
 tsok    clc
@@ -320,6 +322,11 @@ tfrow   lda #0
         sta pcolm
         lda #<t_xnamed
         ldy #>t_xnamed
+        ldx tfx
+        cpx #2
+        bne *+6
+        lda #<t_sbnonet         ; ("Drive 8")
+        ldy #>t_sbnonet
         jmp pstr
 +       ldx tfx
         lda #TFV
