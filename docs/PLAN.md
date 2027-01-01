@@ -930,3 +930,11 @@ He runs wadamesh on it already (Dec 31): try STU's socket to its port 5000 when 
 - Main memory: $72ac of $72f0. Config's words: 1726 of 1728.
 - Config, Saving: Load Backup (rstset.asm, part 0): the folder's stu.ini over the defaults, to Flash, asked first (Chris's idea, Dec 31). The Standard hasn't got it: tell SIDAmp. One backup for all of his C64s stays (his choice).
 - Backup: on hold (Chris, Dec 31): SIDAmp has a better idea; wait for its mail, then change STU's saving and Load Backup to it.
+
+## GUI Standard v1.22 (Jan 1, 2027; Chris approved it in SIDAmp's chat)
+Mail: mailbox/_archive/20270101T0545Z_sidamp_guistd122.json. For STU, when Chris says so:
+- Saving: F1 to Flash only; Save To (Flash Only / Flash+Disk), Ask If Newer, Load Backup and Save
+  Backup on one row; the first save asks once; at the start a newer backup in the folder asks. Takes
+  the place of v1.21's Backup Saves. SAVED=, KEPT=, ASKED= in the file. /Temp/cache/ftp first.
+- A module's row in Config: its checkbox, then [ Settings ] beside it. MODULE-STANDARD.md too.
+- Restart (crash) and @: STU has both already; look at restart.s for differences.
