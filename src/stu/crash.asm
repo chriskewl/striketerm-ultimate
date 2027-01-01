@@ -251,7 +251,13 @@ leave   lda AGAIN
         lda oldnmi + 1
         sta $0319
         lda $dd0d
-        lda m_online
+        lda UCMD                ; (a command the crash left half sent: this
+        cmp #$c9                ; one, IDENTIFY, ends it and gets its bytes)
+        bne ++
+        lda #$01
+        jsr dos
+        jsr udo
+++      lda m_online
         beq +
         jsr m_hangup
 +       jsr m_moff
@@ -271,13 +277,31 @@ lv2     lda #<nmi
 reload  lda UCMD                ; (no command interface)
         cmp #$c9
         bne reset
-        lda #<m_inidir
+        jsr fclose              ; (one it had open: first, as a download in
+        lda #12                 ; StrikeTerm's folder can keep it from being
+        sta tries               ; read for a while. So up to 12 tries)
+rl1     jsr rlopen
+        bcc rl2
+        ldx #60                 ; (a second, about)
+-       jsr frame
+        dex
+        bne -
+        dec tries
+        bne rl1
+        jmp reset
+rl2     lda #<$07ff             ; (its load address first)
+        sta dp
+        lda #>$07ff
+        sta dp + 1
+        jmp rlread
+tries   !byte 0
+; rlopen: stu.prg open, to read; carry set if not
+rlopen  lda #<m_inidir
         ldx #>m_inidir
         sta zs
         stx zs + 1
         jsr cdstr
-        bcs reset
-        jsr fclose              ; (one it had open)
+        bcs +
         lda #<s_prg
         sta zs
         lda #>s_prg
@@ -287,12 +311,9 @@ reload  lda UCMD                ; (no command interface)
         lda #$01
         jsr addch
         jsr addstr
-        jsr dosok
-        bcs rl9
-        lda #<$07ff             ; (its load address first)
-        sta dp
-        lda #>$07ff
-        sta dp + 1
+        jmp dosok
++       rts
+rlread
 -       lda #$04                ; READ_DATA, 256
         jsr dos
         lda #0

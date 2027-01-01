@@ -750,6 +750,12 @@ Also in 0.5 (Chris, Dec 28): STU on a plain C64, with UP9600. In steps:
    RUN/STOP + RESTORE used to leave STU for garbage: nothing happens now.
    To try it: @ on the board list of a test build (screen ZZ, as in UltiPix;
    left out with PUBLIC=1), or elsewhere POKE:<rwscan's address>:00 in keys.txt (build/stu.lbl).
+   Build 41: Restart closes files first and tries to open stu.prg for about
+   12 seconds ("File Doesn't Exist" once, Dec 31, after a crash in a download
+   into the same network folder). Open: the Gold's network stopped taking
+   connections Dec 31 between 10:52 and 12:20 with STU idle in its saver after
+   the crash tests (video still went out; a power cycle cured it). The same
+   tests didn't bring it back at 21:40; an idle test was started at 21:47.
    Not tried: Scrollback, Bar Editor, Modem Setup, File Picker; Restart with a real modem
    (in the emulator +++ATH goes out).
    A failed download: its file is deleted, whole or part (nothing resumes);
