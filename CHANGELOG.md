@@ -2,7 +2,7 @@
 
 ## Next (not released yet)
 
-- Every screen has the new look: title and status bars, dialog boxes, and the same keys everywhere (Chris Kewl's CBM Text-Based GUI Standard).
+- Every screen has the new look: title and status bars with square corners, dialog boxes, and the same keys everywhere (Chris Kewl's CBM Text-Based GUI Standard).
 - User port modems: UP9600, Zimodem and normal modems, with Modem Setup (join WiFi, set the speed) and Test Modem. Network Fallback calls over the network when the modem doesn't answer.
 - Runs on a C64 without an Ultimate: an REU (256K), a disk drive and a modem. Settings, downloads and uploads use the disk.
 - A disk starts in about a minute from a 1541: packed files and a loader of its own.
