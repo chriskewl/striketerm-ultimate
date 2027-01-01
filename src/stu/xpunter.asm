@@ -313,6 +313,10 @@ psfile  jsr pfile
         sta prem + 1
         lda fsize + 2
         sta prem + 2
+        ora prem
+        ora prem + 1
+        sta pknow
+        jsr pahead
         jsr pnext               ; the first: a header only, the next size
         lda #7
         sta pblen
@@ -336,6 +340,7 @@ psdata  inc pidx                ; a block of the data
         bne -
 +       lda pend
         sta pblen
+        jsr pahead
         lda prem
         ora prem + 1
         ora prem + 2
@@ -719,6 +724,52 @@ pmg1    !byte 0
 pmg2    !byte 0
 pmg3    !byte 0
 pmext   !raw "seq", 0, "usr", 0, "prg", 0
+
+; pahead: a file whose size isn't known (a disk drive's): a block says how long
+; the next one is, so the file's next 255 bytes are read ahead: prem is what
+; there is of them
+pknow   !byte 0
+pahead  lda pknow
+        bne +++
+        ldx rpos                ; what's left of the last, to the front
+        ldy #0
+-       cpx frlen
+        beq +
+        lda RBUF, x
+        sta RBUF, y
+        inx
+        iny
+        bne -
++       sty frlen
+        lda #0
+        sta rpos
+        sta prem + 1
+        sta prem + 2
+        tya
+        eor #$ff
+        beq ++
+        pha
+        lda #$04                ; READ_DATA: as many as fit
+        jsr dos
+        pla
+        jsr addch
+        lda #0
+        jsr addch
+        lda #<RBUF
+        clc
+        adc frlen
+        sta dp
+        lda #>RBUF
+        adc #0
+        sta dp + 1
+        jsr udodp
+        lda cnt
+        clc
+        adc frlen
+        sta frlen
+++      lda frlen
+        sta prem
++++     rts
 
 ; psend: upload: Punter (the first picked) or Multi-Punter (all of them)
 psend   lda #0
