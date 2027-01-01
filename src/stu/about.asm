@@ -89,111 +89,11 @@ aprev   lda apg
 aret    lda apg
         bne ab_akey
 
-; asys: System Properties
-        jsr cls
-        jsr header
-        lda #<t_asys
-        ldy #>t_asys
-        jsr atitle
-        lda #<t_asyst
-        ldy #>t_asyst
-        jsr astat
-        lda #<gt_asys
-        ldy #>gt_asys
-        jsr gtext
-        ldx #9                  ; where the settings are
-        jsr aval
-        lda #<t_aflash
-        ldy #>t_aflash
-        ldx ok_uci
-        bne +
-        lda #<t_anone
-        ldy #>t_anone
-+       jsr aprint
-        ldx #13                 ; the computer
-        jsr aval
-        lda #<hwname
-        ldy #>hwname
-        ldx ok_uci
-        bne +
-        ldx ok_turbo
-        bne +
-        lda #<t_ac64
-        ldy #>t_ac64
-+       jsr aprint
-        ldx #14                 ; its speed, measured
-        jsr aval
-        lda ok_turbo
-        beq aslow
-        jsr aspeed
-        cpy #20
-        bcc aslow
-        lda #<t_a64
-        cpy #165
-        ldy #>t_a64
-        bcs +
-        lda #<t_a48
-        ldy #>t_a48
-        bne +
-aslow   lda #<t_a1
-        ldy #>t_a1
-+       jsr aprint
-        ldx #15                 ; the REU: rph, half its 64K banks
-        jsr aval
-        ldx #0
-        lda rph
--       beq +
-        inx
-        lsr
-        jmp -
-+       lda arlo, x
-        ldy arhi, x
-        jsr aprint
-        ldx #16                 ; its address (past "Network: ")
-        jsr aval
-        lda #<t_anone
-        ldy #>t_anone
-        ldx ok_net
-        beq +
-        jsr ipstr
-        lda #<(ipbuf + 9)
-        ldy #>(ipbuf + 9)
-+       jsr aprint
-        ldx #17
-        jsr aval
-        lda #<t_apal
-        ldy #>t_apal
-        ldx $02a6
-        bne +
-        lda #<t_antsc
-        ldy #>t_antsc
-+       jsr aprint
--       jsr GETIN
-        beq -
-        cmp #$5f
-        beq +
-        cmp #$03
-        beq +
-        cmp #$8b
-        bne -
-+       jmp adraw
+; System Properties: with Save Whole Call (sysprop.asm), this one's full
+        inc sysf
+        lda #19
+        jmp ovpart2
 
-; aval: row X, where the values go, white
-aval    stx prow
-        lda #20
-        sta pcolm
-        lda #WHITE
-        sta pcl
-        rts
-; aprint: the text at A/Y, and pcolm past it
-aprint  sta dp
-        sty dp + 1
-        jsr prints
-        lda pcolm
-        clc
-        adc plen
-        sta pcolm
-        rts
 atitle  ldx #1                  ; the title, or the status bar's words
         !byte $2c
 astat   ldx #22
@@ -204,23 +104,6 @@ astat   ldx #22
         beq *+4
         lda #LBLUE
         jmp bar
-; aspeed: Y = loops of 1280 cycles while the beam goes 64 lines down (as
-; boot.asm's bspeed)
-aspeed  sei
-        ldy #0
-        lda #$40
--       cmp $d012
-        bne -
---      ldx #0
--       dex
-        bne -
-        iny
-        lda $d012
-        cmp #$80
-        bcc --
-        cli
-        rts
-
 ; aqr: the QR code, 15 x 15 from row 3, column 1: 2 x 2 dots a character
 aqr     jsr fblock              ; (the font's quarter blocks)
         lda #0
@@ -306,31 +189,10 @@ akplo   !byte <k_aprev, <k_aprev0
 akphi   !byte >k_aprev, >k_aprev0
 aknlo   !byte <k_anext, <k_anext0
 aknhi   !byte >k_anext, >k_anext0
-arlo    !byte <t_r0, <t_r1, <t_r2, <t_r3, <t_r4, <t_r5, <t_r6, <t_r7, <t_r8
-arhi    !byte >t_r0, >t_r1, >t_r2, >t_r3, >t_r4, >t_r5, >t_r6, >t_r7, >t_r8
-t_r0    !raw "64 KB", 0
-t_r1    !raw "128 KB", 0
-t_r2    !raw "256 KB", 0
-t_r3    !raw "512 KB", 0
-t_r4    !raw "1 MB", 0
-t_r5    !raw "2 MB", 0
-t_r6    !raw "4 MB", 0
-t_r7    !raw "8 MB", 0
-t_r8    !raw "16 MB", 0
 t_apt1  !raw "About", 0
 t_apt2  !raw "About: The StrikeTerm Family", 0
 t_apt3  !raw "About: Thanks", 0
-t_asys  !raw "System Properties", 0
-t_asyst !raw "System", 0
 t_apage !raw "Page 1/", '0' + APAGES, 0
-t_aflash !raw "/Flash/saves", 0
-t_ac64  !raw "Commodore 64", 0
-t_a1    !raw "1 MHz", 0
-t_a48   !raw "48 MHz Turbo", 0
-t_a64   !raw "64 MHz Turbo", 0
-t_anone !raw "This Disk", 0
-t_apal  !raw "PAL", 0
-t_antsc !raw "NTSC", 0
 k_aprev !raw 1, "-Prev", 0, 0
 k_aprev0 !raw 1 + $40, "-Prev", 0, 0
 k_anext !raw 11, "+Next", 0, 0
@@ -401,29 +263,4 @@ gt_ab3  !raw 3, 3, WHITE, "Nick Rossi", 0
         !raw 16, 3, LGREY, "The Ultimate 64, the C64U and", 0
         !raw 17, 3, LGREY, "the command interface", 0
         !raw 19, 3, YELLOW, "...and you, for calling!", 0
-        !byte $ff
-gt_asys !raw 3, 1, WHITE, "This Program", 0
-        !raw 5, 3, LGREY, "Program", 0
-        !raw 5, 20, WHITE, "StrikeTerm Ultimate", 0
-        !raw 6, 3, LGREY, "Version", 0
-        !raw 6, 20, WHITE
-        +vernum
-        !raw 0
-        !raw 7, 3, LGREY, "Build Number", 0
-        !raw 7, 20, WHITE
-        +buildnum
-        !raw 0
-        !raw 8, 3, LGREY, "Build Date", 0
-        !raw 8, 20, WHITE
-        +builddate
-        !raw 0
-        !raw 9, 3, LGREY, "Settings", 0
-        !raw 11, 1, WHITE, "This Computer", 0
-        !raw 13, 3, LGREY, "Computer", 0
-        !raw 14, 3, LGREY, "CPU", 0
-        !raw 15, 3, LGREY, "REU", 0
-        !raw 16, 3, LGREY, "Network", 0
-        !raw 17, 3, LGREY, "Video", 0
-        !raw 23, 33, CYAN + $80, "_", 0
-        !raw 23, 35, WHITE, "Back", 0
         !byte $ff

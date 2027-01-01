@@ -2018,6 +2018,7 @@ helpa   sta hlpto               ; (A: where it goes back to)
 ; helpbk: back from Help to where it was opened: 0 the board list, 1 Config,
 ; 2 the Session page, 4 and 5 the Status Bar Editor
 hlpto   !byte 0
+sysf    !byte 0                 ; (1: part 19 is to show System Properties)
 quip    !byte 0                 ; (About's next light red words)
 helpbk  ldx hlpto
         beq hlplist

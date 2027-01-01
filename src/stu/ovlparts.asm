@@ -185,6 +185,7 @@ msetend
         }
         !if PART = 19 {
 !source "bufsave.asm"
+!source "sysprop.asm"
         }
         !if PART = 21 {
 !source "help.asm"

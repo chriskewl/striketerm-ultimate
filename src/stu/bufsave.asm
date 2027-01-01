@@ -3,7 +3,10 @@
 ; till a key, which that page gets
 ; by Chris Kewl
 
-sespag_ jsr bufsave
+sespag_ lda sysf                ; (About's System button: sysprop.asm)
+        beq +
+        jmp asys
++       jsr bufsave
 -       jsr GETIN
         beq -
         sta $0277
