@@ -324,20 +324,34 @@ zpback  ldx #9
 zpk     !fill 10, 0
 
 ; ---------------- the serial bus
-; The KERNAL's own timing holds unless sprites take the CPU's time while a
-; byte goes: with a bar in a border, each starts where none are.
+; JiffyDOS's timing holds unless sprites take the CPU's time while a byte
+; goes: with a bar in a border, each starts where none are (PAL has room under
+; the bottom one too). The KERNAL's own way isn't that tight.
 vwait   pha
         lda bmode
         bne +
--       lda $d011
-        bmi -
-        lda $d012
+        lda $ee13               ; (the KERNAL's own reading: no JiffyDOS)
+        cmp #$78
+        beq +
+-       lda $d012
+        bit $d011
+        bmi ++
         cmp #48
         bcc -
         cmp #214
         bcs -
-+       pla
+vw0     lda #0                  ; (JiffyDOS turns them off itself, and waits
+        sta $d015               ; 1.3 ms, if they're on. The bar's own
++       pla                     ; interrupt has them on again in time)
         rts
+++      lda $02a6
+        beq -
+        lda $d012
+        cmp #28
+        bcc -
+        cmp #46
+        bcs -
+        bcc vw0
 ; lsn: the drive listens, for channel A ($6x data, $ex close, $fx open);
 ; tlk: it talks
 lsn     pha
@@ -653,7 +667,18 @@ dwrite  lda dfile
         inx
         bne -
 +       jsr unl
-        jmp dst
+        inc dwn                 ; how it went: after a big one, or 8 small ones
+        lda dwn                 ; (and when it's closed)
+        and #7
+        beq +
+        lda $90
+        bmi +
+        lda cmdlen
+        cmp #200
+        bcs +
+        rts
++       jmp dst
+dwn     !byte 0
 dwno    jmp dcno
 
 ; dseek: to byte CMDBUF + 2 (3 bytes) of the file being read: from its start
