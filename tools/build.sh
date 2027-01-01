@@ -16,7 +16,8 @@ mkdir -p "$B"
 # minor or major version, 0.5 or 1.0 (tools/buildno: VER N)
 read BV BN < "$HERE/tools/buildno" 2>/dev/null || true
 if [ "$1" != "vice" ]; then
-    if [ "$(echo "$BV" | sed 's/\(\..\).*/\1/')" = "$(echo "$VER" | sed 's/\(\..\).*/\1/')" ]; then BN=$((BN + 1)); else BN=1; fi
+    if [ -n "$SAMENO" ]; then :    # (SAMENO=1: the last build's number again)
+    elif [ "$(echo "$BV" | sed 's/\(\..\).*/\1/')" = "$(echo "$VER" | sed 's/\(\..\).*/\1/')" ]; then BN=$((BN + 1)); else BN=1; fi
     echo "$VER $BN" > "$HERE/tools/buildno"
 fi
 BD=$(TZ=America/Chicago date +'%Y-%m-%d %H:%M')
