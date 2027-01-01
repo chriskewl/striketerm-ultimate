@@ -8,7 +8,7 @@
 ;   0   "STM"
 ;   3   the API version it was built for (STMAPI)
 ;   4   flags: bit 0 a slot image (it keeps running during calls),
-;       bit 1 a page image (its own settings page, [Config] in CONFIG)
+;       bit 1 a page image (its own settings page, the Settings button in Config)
 ;   5   its version: major, minor
 ;   7   its name, 16 bytes (0 after it)
 ;   23  what it does, a line for CONFIG's tooltip (37 at most, then 0)
@@ -30,7 +30,7 @@ MS_TUNE = MSLOT + 9             ; an ANSI tune begins (ESC[M, ESC[N, ESC[|)
 MS_BYTE = MSLOT + 12            ; a byte of the tune in A ($0e: it ends)
 MBUF    = $8f00                 ; the slot module's own 256 bytes
 
-; the page image: its settings page (the Config button on its row in
+; the page image: its settings page (the Settings button on its row in
 ; CONFIG's Modules group), at STMPAGE while it shows (2304 bytes at most);
 ; its entry at STMPAGE. Its settings are at STMSET while it runs: it
 ; changes them there, CONFIG keeps them (F1 there writes modules.ini). It

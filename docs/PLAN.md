@@ -938,3 +938,8 @@ Mail: mailbox/_archive/20270101T0545Z_sidamp_guistd122.json. For STU, when Chris
   the place of v1.21's Backup Saves. SAVED=, KEPT=, ASKED= in the file. /Temp/cache/ftp first.
 - A module's row in Config: its checkbox, then [ Settings ] beside it. MODULE-STANDARD.md too.
 - Restart (crash) and @: STU has both already; look at restart.s for differences.
+- Built and tested Jan 1 (saving.asm, savewrd.asm; the Gold and the C64CU): first save, Save To, Save / Load Backup, a newer
+  backup from another machine (asked once; Keep Current holds), no Flash copy, Quit's Save, a backup that can't be written,
+  files from a newer STU (format=2: both copies left alone; Flash's newer = nothing saved). Then a call, 5 files down and
+  up with Zmodem. A module's page: Save and Help gray; demo.stm shows the standard's fields.
+- Left: a change on a module's page has no * beside its row (Quit does ask). The readme's settings parts, with the rest of 0.5's.

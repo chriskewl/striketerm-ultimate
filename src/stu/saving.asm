@@ -133,12 +133,15 @@ sgst2   lda #1
 +       jsr sgnow
         jsr sgwa                ; Flash
         ror sgf                 ; (bit 7: it didn't work)
+        bit sgwhy               ; (a newer program's: the backup stays too)
+        bmi sgbad
         lda sgboth
         ora cfsto
         bne +
         bit sgf
         bpl sgfl                ; "Saved: Flash"
-+       lda #0                  ; the folder
++       jsr sgfgt               ; the folder (as it is now)
+        lda #0
         jsr sgsave
         bcs +
         ldx #m_both - sgm       ; "Saved: Flash and Disk"
