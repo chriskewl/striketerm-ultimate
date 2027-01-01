@@ -21,8 +21,8 @@ sggo_   ldx wsset
         and #3
         cmp #1                  ; (1 or 5)
         bne sgret
-        lda #0
-        jsr sghd1
+        lda #0                  ; (only what the file says of itself)
+        jsr sghd1a
         jsr sgwl
         lda #0
         jsr sgsave

@@ -604,7 +604,7 @@ fto2    !byte 0
 
 ; ---------------------------------------------------------------- in the drive
 DCODE   = $0500
-dzi     = $0e                   ; (buffer 4's track and sector: not in use)
+dzi     = $08                   ; (buffer 1, where dch is: its track)
 dch     = $0400                 ; (buffer 1: dct for a byte's high nibble)
 dcode
         !pseudopc DCODE {
