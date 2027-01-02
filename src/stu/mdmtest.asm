@@ -1,6 +1,7 @@
 ; StrikeTerm Ultimate - Test Modem (Config, Connection): part 15 of stu.ovl.
 ; The modem picked looked for: its port, its wiring, an answer, what it is.
-; Modem Setup starts with it too (mtset 1: on to mdmset.asm then).
+; Once it answers, on to Modem Setup's parts, which read what it is: the
+; page (mtset 1, mdmset.asm) or the test's box (mtset 2, mdmtlk.asm).
 ; Back to Config after (cfmsg: how it went), whose words (cfgtab.asm) are still
 ; at CFTXT. Never falls back on the network
 ; by Chris Kewl
@@ -12,7 +13,6 @@ mtest_  lda online              ; (a call by the network goes on)
         sta upret
 mtagain lda #0
         sta upstop
-        sta mtwho
         jsr gddim
         lda #7                  ; the box
         sta gdr
@@ -81,52 +81,15 @@ mtwkeep lda upspd               ; (the next call tries it first)
         jsr upkeep
 mtwhat  ldx #3
         jsr mtstep
-        lda mtset               ; (Modem Setup goes on with it open)
-        beq +
-        jmp msgo
-+
-        jsr mtati
-        jsr mtoff
-        ldx #5                  ; what it is: a Zimodem, a UP9600, or normal
-        lda upway
-        bne +
-        ldx #3
-        lda mtwho
-        beq +
-        ldx #4
-+       stx mtis
-        ldx cfcon               ; what was picked: a SwiftLink answered, so
-        cpx #3                  ; that's it; a normal one too
-        bcc mtpass
-        cpx #5
-        beq mtpass
-        cpx mtis
-        beq mtpass
-        cpx #3                  ; (a Zimodem is a UP9600 too)
-        bne +
-        lda mtis
-        cmp #4
-        beq mtpass
-+       lda #<d_mtis
-        ldy #>d_mtis
-        jsr mtask
-        lda #0                  ; (kept as it was: nothing passed)
-        bcs mtbackj
-        lda mtis                ; the one it is, then
-        sta cfcon
-mtpass  ldx #0                  ; "Passed: UP9600"
-        jsr mtnm
-        ldy #$ff
--       iny
-        lda (dp), y
-        sta t_cpassn, y
-        bne -
-        lda #3
-mtbackj jmp mtback
+        lda mtset               ; (Modem Setup goes on with it open; so does
+        bne +                   ; a test, 2: what it is, and the box that
+        lda #2                  ; says so, are in mdmtlk.asm)
+        sta mtset
++       jmp msgo
 
 ; mtnm: dp = the name of the type picked
 mtnm    lda cfcon
-mtnm1   asl
+        asl
         tax
         lda co_con, x
         sta dp
@@ -153,63 +116,33 @@ mtttl   lda mtset               ; (Modem Setup's: there already)
         iny
         bne -
 ++      rts
-; mtask: the box at A/Y put together: 1 the title, 2 the type picked, 3 the
-; one it is, for a sentence, 4 and for a button; then asked. A, carry as gdlg's
+; mtask: the box at A/Y put together (a 1 in it: the title), then asked. A,
+; carry as gdlg's
 mtask   sta zs
         sty zs + 1
         ldx #0
         ldy #0
--       lda (zs), y
+mta0    lda (zs), y
         cpy #6                  ; (its six numbers, as they are)
         bcc +
         cmp #$ff
         beq mtaend
-        cmp #5
-        bcs +
-        cmp #1                  ; (rows and colors are never 1 to 4)
-        bcs mtsub
+        cmp #1                  ; (rows and colors are never 1)
+        beq mtsub
 +       sta mtd, x
-mtnext  inx
-        iny
-        bne -
+        inx
+mtnext  iny
+        bne mta0
 mtsub   sty mty
-        sta zd
-        dec zd
-        bne +
-        lda #<mtb
-        ldy #>mtb
-        bne mtput
-+       stx mtx
-        dec zd
-        bne +
-        jsr mtnm
-        jmp mtnamed
-+       lda mtis
-        jsr mtnm1
-        dec zd
-        beq mtnamed
-        lda mtis                ; (a button: no room for "Normal Modem")
-        cmp #5
-        bne mtnamed
-        ldx mtx
-        lda #<t_mtnsh
-        ldy #>t_mtnsh
-        bne mtput
-mtnamed ldx mtx
-        lda dp
-        ldy dp + 1
-mtput   sta dp
-        sty dp + 1
         ldy #0
--       lda (dp), y
+-       lda mtb, y
         beq +
         sta mtd, x
         inx
         iny
         bne -
-+       dex
-        ldy mty
-        jmp mtnext
++       ldy mty
+        bne mtnext
 mtaend  sta mtd, x
         lda #<mtd
         ldy #>mtd
@@ -285,74 +218,10 @@ mtfil   !byte 7, 15, 22, 30
 mtslo   !byte <t_mts0, <t_mts1, <t_mts2, <t_mts3
 mtshi   !byte >t_mts0, >t_mts1, >t_mts2, >t_mts3
 
-; mtati: ATI: a Zimodem says so (mtwho 1)
-mtati   lda mwp
-        sta mrp
-        lda #<t_mtati
-        ldy #>t_mtati
-        jsr upsay
-mta1    lda $a2
-        sta dt0
--       ldx mrp
-        cpx mwp
-        bne +
-        lda $a2                 ; (half a second quiet: that's all of it)
-        sec
-        sbc dt0
-        cmp #30
-        bcc -
-        rts
-+       jsr mrget
-        inc mrp
-        sta mtl
-        lda mrp                 ; (the ring's empty: the modem can go on)
-        cmp mwp
-        bne +
-        lda mrc + 1
-        sta zd
-        lda mrc + 2
-        sta zd + 1
-        ldy #0
-        lda mrc - 1
-        sta (zd), y
-+       ldx #0                  ; its last four letters
--       lda mtw + 1, x
-        sta mtw, x
-        inx
-        cpx #3
-        bne -
-        lda mtl
-        sta mtw + 3
-        ldx #7
--       txa
-        and #3
-        tay
-        lda mtw, y
-        cmp t_mtzis, x
-        bne +
-        dex
-        tya
-        bne -
-        inc mtwho
-        bne mta1
-+       txa
-        and #$fc
-        beq mta1
-        tax
-        dex
-        bne -
-        beq mta1
-
-mtwho   !byte 0
-mtis    !byte 0
 mts     !byte 0
 mtx     !byte 0
 mty     !byte 0
-mtl     !byte 0
-mtw     !fill 4, 0
 dt0     !byte 0
-t_mtzis !raw "C64NZimo"
-t_mtati !raw "ATI", 13, 0
 t_mttst !raw "Testing: ", 0
 t_mtcan !raw "Cancel", 0
 t_mts0  !raw "Opening the port", 0
@@ -361,14 +230,6 @@ t_mts2  !raw "Waiting for an answer", 0
 t_mts3  !raw "Asking what it is", 0
 t_mtst  !raw "Step "
 t_mtsn  !raw "1 of 4", 0
-t_mtnsh !raw "Normal", 0
-d_mtis  !byte 7, 10, LRED, 1, 1, 2
-        !raw 1, 0, "Use ", 4, 0, "Keep ", 2, 0
-        !byte 9, 5, WHITE + $10
-        !raw "This modem isn't a ", 2, ".", 0
-        !byte 11, 5, LGREY
-        !raw "It works as a ", 3, ".", 0
-        !byte $ff
 d_mtno  !byte 7, 11, LRED, 1, 1, 2
         !raw 1, 0, "Try Again", 0, "Cancel", 0
         !byte 9, 5, WHITE + $10

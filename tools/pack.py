@@ -91,8 +91,10 @@ def main(dr,stamp,out):
     for bk,pg,d in ch:
         d=d+bytes(-len(d)%256); assert len(d)<=PB-0x0a00
         q=pack(d); assert unpack(q)[0]==d; pk.append(bytes([bk,pg,len(d)//256])+q)
-    room=TOP-PB-3; best=min(range(1,len(pk)),key=lambda i: abs(sum(map(len,pk[:i]))-sum(map(len,pk[i:]))))
-    for n,l in ((1,pk[:best]),(2,pk[best:])):
+    room=TOP-PB-3; k=len(pk); tot=sum(map(len,pk))      # the two files as even as can be (the pieces don't need each other)
+    b1=min(range(1,2**k-1),key=lambda z: abs(tot-2*sum(len(pk[i]) for i in range(k) if z>>i&1)))
+    if not b1&1: b1=2**k-1-b1
+    for n,l in ((1,[pk[i] for i in range(k) if b1>>i&1]),(2,[pk[i] for i in range(k) if not b1>>i&1])):
         b=b''.join(l); assert len(b)<=room,(n,len(b),room)
         open('%s/stu.pk%d'%(out,n),'wb').write(bytes([PB&255,PB>>8])+st+b+b'\xfe')
     m=m[2:]; q=pack(m); assert unpack(q)[0]==m

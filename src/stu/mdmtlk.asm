@@ -258,7 +258,11 @@ mssecs  lda #10
 
 ; msread: what the modem has: its name and version, address, network, speed
 ; and flow control
-msread  lda #0
+msread  lda mtset               ; (Test Modem's: its box after)
+        lsr
+        bcs *+5
+        jmp mtres
+msread0 lda #0
         sta msboxed
         sta mskind
         sta mscan
@@ -741,7 +745,10 @@ mnj     !byte 0
 mnrw     !byte 0
 mnrlo   !byte <mnrow, <(mnrow + 27), <(mnrow + 54), <(mnrow + 81), <(mnrow + 108), <(mnrow + 135), <(mnrow + 162), <(mnrow + 189), <(mnrow + 216)
 mnrhi   !byte >mnrow, >(mnrow + 27), >(mnrow + 54), >(mnrow + 81), >(mnrow + 108), >(mnrow + 135), >(mnrow + 162), >(mnrow + 189), >(mnrow + 216)
-mnames  = *                     ; (8 networks' names, 33 each)
+mnames  = *                     ; (8 networks' names, 33 each, over
+; what's from here on: loaded again with Modem Setup's words each time)
+!source "mdmres.asm"
+        !if * > CFMODS + $800 { !error "Test Modem's boxes are over their room ", * - CFMODS - $800 }
 mnrow   = mnames + 8 * 33       ; (the box's rows)
 mstlkend = mnrow + 8 * 27 + 12
         !if mstlkend > CFMODS + $800 { !error "Modem Setup's networks are over their room" }
