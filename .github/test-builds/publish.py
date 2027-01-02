@@ -280,11 +280,12 @@ def size(n):
     return f"{n / 1_000_000:.1f} MB" if n >= 1_000_000 else f"{max(1, round(n / 1000))} KB"
 
 
-def page(cfg, repo, secs):
+def page(cfg, repo, secs, latest=None):
     web = f"https://github.com/{repo}"
+    everyday = f" For everyday use, get [{latest[0]}]({latest[1]})." if latest else ""
     lines = [f"Work-in-progress builds of {cfg['name']}, for anyone who wants to help test.", "",
-             "**These aren't finished.** Something may be broken, so back up your settings and files first. "
-             f"For everyday use, get the [latest release]({web}/releases).", "",
+             "**These aren't finished.** Something may be broken, so back up your settings and files first."
+             + everyday, "",
              "**Found a problem? Please tell us!**",
              f"- [Report it on GitHub]({web}/issues/new?template=test-build.yml). You get an email when it's fixed."]
     if cfg.get("report"):
@@ -337,7 +338,17 @@ class GitHub:
                        f"{e.read()[:300].decode('utf-8', 'replace')}")
 
 
+def newest_release(gh):
+    """The newest real release as (name, link); one that isn't a pre-release goes first."""
+    rs = [r for r in gh.call("GET", "/releases?per_page=100") if r["tag_name"] != TAG and not r.get("draft")]
+    rs.sort(key=lambda r: (not r.get("prerelease"), r.get("published_at") or ""), reverse=True)
+    return (rs[0].get("name") or rs[0]["tag_name"], rs[0]["html_url"]) if rs else None
+
+
 def publish(gh, main, cfg, b):
+    latest = newest_release(gh)
+    if gh.call("GET", "/labels/test%20build", ok404=True) is None:      # the report form puts it on Issues
+        gh.call("POST", "/labels", {"name": "test build", "color": "0083ff", "description": "About a test build"})
     rel = gh.call("GET", f"/releases/tags/{TAG}", ok404=True)
     secs = sections(rel["body"]) if rel else []
     have = {n: t for n, t in secs}
@@ -351,7 +362,7 @@ def publish(gh, main, cfg, b):
                 gh.call("DELETE", f"/releases/assets/{assets[n]}")
         gone = f"<!-- files  -->\n## Build {b['build']} was taken down\n\n{b['reason']}"
         secs = [(n, gone if n == b["build"] else t) for n, t in secs]
-        gh.call("PATCH", f"/releases/{rel['id']}", {"body": page(cfg, gh.repo, secs), "prerelease": True})
+        gh.call("PATCH", f"/releases/{rel['id']}", {"body": page(cfg, gh.repo, secs, latest), "prerelease": True})
         print(f"Build {b['build']} taken down.")
         return
 
@@ -366,7 +377,7 @@ def publish(gh, main, cfg, b):
         issues.append(i)
     if not rel:
         new = {"tag_name": TAG, "target_commitish": b["commit"], "name": "Test Builds", "prerelease": True,
-               "make_latest": "false", "body": page(cfg, gh.repo, [])}
+               "make_latest": "false", "body": page(cfg, gh.repo, [], latest)}
         try:
             rel = gh.call("POST", "/releases", new)
         except Stop as e:
@@ -383,7 +394,7 @@ def publish(gh, main, cfg, b):
             gh.call("POST", f"{up}?name={urllib.parse.quote(n)}", raw=data)
         secs = [(b["build"], new_section(b, gh.repo))] + secs
         keep, drop = secs[:KEEP], secs[KEEP:]
-        gh.call("PATCH", f"/releases/{rel['id']}", {"body": page(cfg, gh.repo, keep), "prerelease": True})
+        gh.call("PATCH", f"/releases/{rel['id']}", {"body": page(cfg, gh.repo, keep, latest), "prerelease": True})
         for _, t in drop:
             for n in section_files(t):
                 if n in assets:

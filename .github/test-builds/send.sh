@@ -17,6 +17,6 @@ put() { git update-index --add --cacheinfo "100644,$(git hash-object -w --no-fil
 put "$tmp/main/.github/workflows/test-builds.yml" .github/workflows/test-builds.yml
 for f in "$up"/*; do put "$f" "test-build/$(basename "$f")"; done
 c=$(git commit-tree "$(git write-tree)" -m "Test build")
-git push -q origin "$c:refs/heads/test-build"
+git -c push.negotiate=false push -q origin "$c:refs/heads/test-build"
 echo "Sent. Look at the Actions tab in a minute or two, then at the page:"
 echo "  releases/tag/test-builds"
