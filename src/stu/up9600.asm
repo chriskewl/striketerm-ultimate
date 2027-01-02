@@ -317,14 +317,14 @@ upwire  lda #$7f
         sta $dd03
         lda $dd0d
         ldx #8
--       lda #0
-        sta $dd01
-        lda $d012               ; (time for it, with the turbo)
-        lda $d012
+-       lda #0                  ; (a frame each: by the CPU's time the turbo
+        sta $dd01               ; was too quick for the wires, and a UP9600
+        lda #1                  ; was taken for a normal modem)
+        jsr upwait
         lda #$80
         sta $dd01
-        lda $d012
-        lda $d012
+        lda #1
+        jsr upwait
         dex
         bne -
         lda $dd0d

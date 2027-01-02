@@ -20,6 +20,7 @@
 - On a C64 without the turbo, ANSI boards made the picture blink when a menu choice moved (found by Jim Drew). Fixed.
 - After a board hung up, Modem Setup and Test Modem stayed gray until STU was restarted (found by Jim Drew). Fixed.
 - Test Modem crashed when you kept UP9600 for a modem it found working as a normal one. Fixed.
+- With the turbo on, a UP9600 modem was sometimes taken for a normal one. Fixed.
 - While a disk drive works, the status bars are off: on a real C64 they flickered (found by Jim Drew).
 
 ## 0.45

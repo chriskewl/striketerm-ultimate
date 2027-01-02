@@ -1005,8 +1005,9 @@ change during a call shows in what's drawn after it. cfgcon.asm is in the main
 program again (Test Modem's title was written over it: Jim Drew's freeze).
 To look at: Taco Pronto 80 by modem says "(Raw)", not "(Telnet)", and STU's
 telnet answers (21 bytes) turn up as letters at its login; by the network fine.
-The Starlight's WiModem: Test Modem says it isn't a UP9600 (works as a normal
-one); whether that began with AT&F isn't known.
+The Starlight's WiModem: Test Modem said it isn't a UP9600: upwire clocked the
+wires too fast for the turbo (fixed, build 149: a frame a step).
+WiModem 7.10 (Jim Drew's fix, Jan 1): Clutch 7 of 7 calls, no crash (7.00: 7 of 12 crashed).
 WiModem 7.00, factory reset saved (AT&F, AT*B9600, AT&W) and power cycled:
 Clutch and ESC twice crashed it in 7 of 12 calls (Exception 29, epc1 0x4000df64).
 
