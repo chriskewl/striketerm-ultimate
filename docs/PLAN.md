@@ -1042,7 +1042,8 @@ Old releases stay as they are. Never in the program itself: no About page, start
 
 ## Mail of Jan 2, 2027, 08:08Z and 08:58Z
 
-- Test Builds on GitHub (server chat; mailbox/shared/TEST-BUILDS.txt): STU goes first. Waiting for Chris's yes here: the job, builds going up
-  without asking, and the list of files. The list (a .d81 and the Ultimate's folder as a .zip) passes the job's own check with build 154.
+- Test Builds on GitHub (server chat; mailbox/shared/TEST-BUILDS.txt): Chris's yes (Jan 2, 3:57 AM): the job, builds
+  going up without asking, and the list of files (.github/test-builds/approved.txt: a new line needs his yes). Build 154 was the first.
+  Before each: it runs on a real machine from the very files that go up. Then build.txt and notes.md, and .github/test-builds/send.sh FOLDER.
 - GUI Standard after v1.23: Credits is the last About page (Thanks and Testers in one list that scrolls; the names in a file, credits.seq;
   cbm/credtest, cbm/handoff/gui-standard/credtest-source.tgz). At the next update, when Chris says so.
