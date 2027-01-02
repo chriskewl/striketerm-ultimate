@@ -1017,3 +1017,5 @@ at 38. Start In: cfstin, goterm (ov2.asm); mat (modem.asm) keeps a call to "at"
 on when the carrier goes. Jim Drew can make the WiModem crash himself now.
 The saver cuts a test build's line by a digit (three digits now): SVSTUW 35 runs
 the main program into STMSET (an alignment), so left.
+
+Scroll bars sit on the box's side, column 39 (Chris, Jan 1, on .253); bside skips what's there. Board names show 22 letters again.

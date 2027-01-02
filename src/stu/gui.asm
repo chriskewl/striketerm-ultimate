@@ -301,8 +301,14 @@ barbeg  lda #$70
 +       jmp putc
 btrow   !byte 1
 bside   sta pcolm
+        jsr at
+        ldy #0
+        lda (sp), y             ; (a scroll bar there: it stays)
+        cmp #32
+        bne +
         lda #G_V
         jmp putc
++       rts
 ; baritem: the text at dp in the line, reversed in color A: Y 0 at the
 ; left (from column 3), 1 centered, 2 at the right (to column 37)
 baritem sta pcl
@@ -437,15 +443,6 @@ clrin   stx prow                ; row X blank, columns 1 to 38
         ldx #38
         jmp fillrow
 
-; shclrs: as shclr, but for a scroll bar's column
-shclrs  jsr shbeg               
-        stx prow
-        lda #1
-        sta pcolm
-        lda #32
-        ldx #37
-        jmp fillrow
-
 ; gkeys: the key bar's keys at A/Y, each: its column (+ $80: row 24, else
 ; 23; + $40: dark, nothing for it to do), its cap (1-8: that F-key; else
 ; the character), its word and a 0; 0 ends them
@@ -499,7 +496,7 @@ gkcap   = * + 1                 ; (its caps: yellow while typing)
         jmp gknext
 gkend   rts
 
-; scrlbar: a list's scroll bar, gsbn rows (16, unless set) of column 38 from
+; scrlbar: a list's scroll bar, gsbn rows (16, unless set) of column 39 from
 ; row Y on: X lines in all, the first one showing A; as much of it lit as
 ; shows. Nothing if they all fit
 gsbn     !byte 16
@@ -526,7 +523,7 @@ scrlbar cpx gsbn
         sta gsw
 +       ldx #0
 -       stx gdi
-        lda #38
+        lda #39                 ; (on the box's side)
         sta pcolm
         lda #MGREY
         sta pcl
@@ -654,7 +651,7 @@ rbadr   lda shl_
 rbrow   !byte $ff
 shl_     !byte 0
 shh_     !byte 0
-; shmov: row X on the screen to row Y (columns 1 to 37; both kept)
+; shmov: row X on the screen to row Y (columns 1 to 38; both kept)
 shmov  lda rowlo, x
         sta rms1 + 1
         sta rms2 + 1
@@ -673,7 +670,7 @@ shmov  lda rowlo, x
         sta rmd2 + 2
         txa
         pha
-        ldx #37
+        ldx #38
 rms2    lda COLRAM, x
 rmd2    sta COLRAM, x
 rms1    lda SCREEN, x

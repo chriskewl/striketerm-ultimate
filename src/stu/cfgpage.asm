@@ -20,7 +20,7 @@ CWTOP   = 3                     ; the list: rows 3-20
 CWIN    = 18
 CFNAME  = 3                     ; names from column 3, values from 20
 CFV     = 20
-CDW     = 14                    ; a value's width, in its [ ]
+CDW     = 15                    ; a value's width, in its [ ]
 K_DROP  = 0                     ; what a setting is (ckind; its high bits:
 K_CHK   = 1                     ; what it needs: $08 no modem call on, $10 a
 K_CHKI  = 2                     ; modem picked, $20 the turbo, $40 the
@@ -642,7 +642,7 @@ cfrw    sta cfrwn
         lda cfrwn
         jsr cvis
         ldx prow
-        jsr shclrs
+        jsr shclr
         ldx #CGN - 1
 -       lda cgrow, x
         cmp cfrwn
@@ -760,7 +760,7 @@ cfld1   ldx cfx                 ; (two on a row: from the first)
         bcc +
 cfrts   rts
 +       ldx prow
-        jsr shclrs
+        jsr shclr
         jsr cfone
         ldx cfx
         inx

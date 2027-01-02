@@ -475,7 +475,7 @@ lrow    stx lent
         sta prow
         lda #2
         sta lxcol
-        lda #36
+        lda #37
         bne lrowb
 lrow2   txa
         sec
@@ -520,14 +520,14 @@ lrowb   sta lwid
         beq +
         sta tbuf, y
         iny
-        cpy #21
+        cpy #22
         beq +
         cpy lwid
         bne -
 +       lda cfcols
         bne lrput
-        jsr lport               ; the port, its last digit at 25
-        lda #26
+        jsr lport               ; the port, its last digit at 26
+        lda #27
         sec
         sbc llen
         tay
@@ -542,13 +542,13 @@ lrowb   sta lwid
         ldy #0
 -       lda (zd), y
         beq +
-        sta tbuf + 27, y
+        sta tbuf + 28, y
         iny
         bne -
 +       jsr lcols
-        sta tbuf + 33
-        lda #'0'
         sta tbuf + 34
+        lda #'0'
+        sta tbuf + 35
         bne lrput
 lradd   ldx #0
 -       lda t_ladd, x
@@ -880,7 +880,7 @@ t_lall  !raw "All Boards", 0
 t_lfavw !raw "Favorites", 0
 gt_lhead !byte 2, 2, DGREY
         !raw "Name", 0
-        !byte 2, 24, DGREY
+        !byte 2, 25, DGREY
         !raw "Port Type Col", 0
         !byte $ff
 k_lkeys !raw 1, "1Dial", 0, 21, "5Config", 0, 31, "7Help", 0
