@@ -1030,3 +1030,7 @@ Waiting for Chris (explained, mockups sent): blinking cursor and moving in text 
 checkerboards (Dialing, Test Modem; xpick's without redrawing ck.fnt); Scroll Back's + / - and F7 Help; 20 seconds for a silent Ultimate; .OBJ
 names and the five packages. His call: board order, F2-F4 on the board list, the bars' key, sounds, Sizes and Number Separator.
 Left of the start-up screen: both build numbers when files don't match.
+After v1.23 (GUI Standard's mail, Jan 2, 07:28Z): a folder picker shows /ftp at the top only when FTP connections are saved in the
+Ultimate: listing / never gives it (W12), so CHANGE_DIR /ftp, OPEN_DIR, READ_DIR; an entry or more: show it. Going into one: a Working box;
+no answer: Can't Reach NAME, then the list again. For xpick.asm, when Chris says so. (An empty list on the Gold once, Jan 2: a network
+folder that didn't answer shows as empty now, without a word.)
