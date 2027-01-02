@@ -266,6 +266,14 @@ dcmds   lda interm              ; the bars off while a drive's busy: it holds
         bne +                   ; picture's ends with them. The next GETIN
         lda #$80 | B_OFF        ; has them back (bmset)
         sta bmode
+        lda #0                  ; (the sprites gone for a whole frame first:
+        sta $d015               ; one half drawn can spoil a byte, W13)
+-       lda $d011
+        bmi -
+-       lda $d011
+        bpl -
+-       lda $d011
+        bmi -
 +       lda $dd00
         and #$04
         sta dtxl
