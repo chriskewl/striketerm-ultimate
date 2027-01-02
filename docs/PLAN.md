@@ -1047,3 +1047,6 @@ Old releases stay as they are. Never in the program itself: no About page, start
   Before each: it runs on a real machine from the very files that go up. Then build.txt and notes.md, and .github/test-builds/send.sh FOLDER.
 - GUI Standard after v1.23: Credits is the last About page (Thanks and Testers in one list that scrolls; the names in a file, credits.seq;
   cbm/credtest, cbm/handoff/gui-standard/credtest-source.tgz). At the next update, when Chris says so.
+- Credits page, later mail (10:08Z to 10:22Z): don't build the scrolling yet (it jumps now and then on Chris's real C64; GUI Standard writes when
+  it's settled). Speed: a line of pixels every 2 frames; it moves on by itself as soon as up or down is let go. Key bars stay at columns 1, 11,
+  21, 31: - Prev (1), + Next (11), SPC Pause (21), F6 Back (31). Help and About: the word one space after its key (Prev at 3, Next at 13).
