@@ -18,6 +18,8 @@
 - Without an Ultimate the status bars start with no Border Gap, so they stay on a real C64's screen.
 - After Test Modem, opening a list in Config (Baud Rate, Connect With) could freeze the C64 (found by Jim Drew). Fixed.
 - On a C64 without the turbo, ANSI boards made the picture blink when a menu choice moved (found by Jim Drew). Fixed.
+- After a board hung up, Modem Setup and Test Modem stayed gray until STU was restarted (found by Jim Drew). Fixed.
+- While a disk drive works, the status bars are off: on a real C64 they flickered (found by Jim Drew).
 
 ## 0.45
 

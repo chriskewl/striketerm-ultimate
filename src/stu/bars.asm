@@ -50,8 +50,11 @@ bmown   cpx #B_OFF              ; StrikeTerm's own screens: the borders'
         beq bmset
 bm0     ldx #B_TOP
 bmset   cpx bmode
-        bne +
-        rts
+        beq bmsr
+        lda bmode               ; (off for a drive, drv.asm: in a transfer
+        bpl +                   ; until its end)
+        lda x2off
+        bne bmsr
 +       php
         sei
         stx bmode
@@ -88,7 +91,8 @@ bmset   cpx bmode
         bne +                   ; page doesn't wait for keys)
         jsr ibuild
         jmp sbuild
-+       rts
++
+bmsr    rts
 
 ; sbgeo: the top and bottom bars' places: Border Gap A
 sbgeo   sta bmgv

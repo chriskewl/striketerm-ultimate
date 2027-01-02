@@ -260,7 +260,13 @@ dimg
         jmp ddmore
 ; dcmds: a command (a normal modem's line out is $dd00's bit 2, and a fast loader's ROM leaves
 ; it any way: put back)
-dcmds   lda $dd00
+dcmds   lda interm              ; the bars off while a drive's busy: it holds
+        bne +                   ; the interrupts up so long that the border
+        lda bmode               ; opened too late, and they flickered, and the
+        bne +                   ; picture's ends with them. The next GETIN
+        lda #$80 | B_OFF        ; has them back (bmset)
+        sta bmode
++       lda $dd00
         and #$04
         sta dtxl
         jsr dcmd

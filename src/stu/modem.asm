@@ -330,8 +330,8 @@ mrs     lda mst                 ; none: still a carrier?
         bcc mrok
         lda mat                 ; (at the modem itself: still there, for
         bne mrat                ; its next call)
-        sta online
-        sec
+        jsr moff                ; (the port let go too: Modem Setup and Test
+        sec                     ; Modem are gray while it's in use)
         rts
 mrat    lda #0
         sta mcar
