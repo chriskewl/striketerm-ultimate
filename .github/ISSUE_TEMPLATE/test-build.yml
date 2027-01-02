@@ -1,0 +1,40 @@
+name: Test Build Report
+description: Something went wrong in a test build, or a fix worked (or didn't)
+labels: [test build]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for testing! Short answers are fine.
+  - type: input
+    id: build
+    attributes:
+      label: Build Number
+      description: It's on the startup screen and in About.
+      placeholder: "150"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you get?
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: Does it happen every time?
+      options: [Every time, Sometimes, Only once, I haven't tried again]
+  - type: input
+    id: computer
+    attributes:
+      label: Your computer
+      description: Model and firmware if you know it, and anything plugged in (drive, REU, modem, cartridge).
+      placeholder: C64 Ultimate, firmware 1.2.1
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: You can drag a photo or a file in here.

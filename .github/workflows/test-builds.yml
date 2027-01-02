@@ -1,0 +1,28 @@
+name: Test Builds
+# Runs when send.sh pushes the short-lived test-build branch. The job puts the build on the
+# Test Builds page and removes the branch. The code and the approved list come from main.
+on:
+  push:
+    branches: [test-build]
+permissions:
+  contents: write
+  issues: write
+concurrency: test-builds
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: upload
+          persist-credentials: false
+      - name: Check and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 main/.github/test-builds/publish.py run main upload/test-build

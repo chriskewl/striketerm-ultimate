@@ -1,0 +1,25 @@
+# Downloads. The disk is for a C64 with a drive, the zip for an Ultimate's folder.
+file STU-v*-b*.d81
+file STU-v*-b*.zip
+
+# On the disk
+inside stu
+inside stu.drv
+inside stu.pk1
+inside stu.pk2
+inside stu.pk3
+inside boardlist.ini = dist/boardlist.ini
+inside ccgms license = third-party/ccgms/LICENSE.txt
+
+# In the zip
+inside stu/stu.prg
+inside stu/stu.reu
+inside stu/stu.ovl
+inside stu/stu.xfr
+inside stu/stu.drv
+inside stu/stu.cfg = dist/stu.cfg
+inside stu/boardlist.ini = dist/boardlist.ini
+inside stu/readme.txt = dist/readme.txt
+inside stu/ccgms-license.txt = third-party/ccgms/LICENSE.txt
+inside stu/downloads/downloads.txt = dist/downloads.txt
+inside stu/modules/modules.txt = dist/modules.txt

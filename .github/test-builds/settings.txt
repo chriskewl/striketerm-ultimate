@@ -1,0 +1,2 @@
+name: StrikeTerm Ultimate
+crash: acb4
