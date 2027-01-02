@@ -506,7 +506,7 @@ tedraw  ldx #9
         lda #$a0
         jsr putc
         jsr shend
--       jsr GETIN
+-       jsr GETINT
         beq -
         cmp #$0d
         beq tedone

@@ -424,7 +424,11 @@ sfps    !byte 60, 50
 ; (every screen waits for keys here, so the bar follows within a moment;
 ; drawing at 1 MHz takes a few hundredths of a second: not in the
 ; interrupt)
-GETIN   jsr clkpoll             ; (the clock and the network: clock.asm)
+GETINT  lda #1                  ; GETIN for a text box: the up arrow types there
+        !byte $2c
+GETIN   lda #0
+        sta gitx
+        jsr clkpoll             ; (the clock and the network: clock.asm)
         jsr bmcalc              ; (the bars that can be shown now)
         lda bmode
         beq gibar
@@ -444,6 +448,15 @@ gibar   lda idirty
         pha                     ; a key: idle from 0 again
         jsr svreset
         pla
+        tax
+        eor #$5e                ; the up arrow: the screen saver now, on any
+        ora interm              ; screen but the board's own (it types there)
+gitx    = * + 1
+        ora #0
+        bne ++
+        jsr saver
+        ldx #0
+++      txa
 +       rts
 
 ; sbuild: the bar's text and colors; left (136 pixels), right (48, the
@@ -600,24 +613,6 @@ kback   !byte 32, 56, 121, 145, 204, 228, <291, <315, $c0
         !byte 144
         !word t_kf5, t_kback
         !byte $ff
-        !if (* & 255) > 190 | (* & 255) = 0 { !align 255, 1 }  ; (none at a page's start: barsu.asm)
-t_kf1   !raw "C=F1", 0
-t_kf3   !raw "C=F3", 0
-t_kf5   !raw "C=F5", 0
-t_kf7   !raw "C=F7", 0
-t_kf8o  !raw "F8", 0
-t_kf1o  !raw "F1", 0
-t_kf7o  !raw "F7", 0
-t_khome !raw "HOME", 0
-t_bup   !raw "Up", 0
-t_kdown !raw "Down", 0
-t_ktop  !raw "Top", 0
-t_kback !raw "Back", 0
-t_kmenu !raw "Menu", 0
-t_kcapt !raw "Files", 0
-t_kscroll !raw "Scroll", 0
-t_khang !raw "End", 0
-t_klist !raw "Board list", 0
 
 ; sbclr: sbuf empty
 sbclr   lda #0
@@ -651,6 +646,25 @@ swidth  sta sz
         bne -
 +       rts
 sw      !byte 0
+
+        !if (* & 255) > 190 | (* & 255) = 0 { !align 255, 1 }  ; (none at a page's start: barsu.asm)
+t_kf1   !raw "C=F1", 0
+t_kf3   !raw "C=F3", 0
+t_kf5   !raw "C=F5", 0
+t_kf7   !raw "C=F7", 0
+t_kf8o  !raw "F8", 0
+t_kf1o  !raw "F1", 0
+t_kf7o  !raw "F7", 0
+t_khome !raw "HOME", 0
+t_bup   !raw "Up", 0
+t_kdown !raw "Down", 0
+t_ktop  !raw "Top", 0
+t_kback !raw "Back", 0
+t_kmenu !raw "Menu", 0
+t_kcapt !raw "Files", 0
+t_kscroll !raw "Scroll", 0
+t_khang !raw "End", 0
+t_klist !raw "Board list", 0
 
 ; ibuild: the info line (the top border): the board highlighted (green
 ; online, red offline), REC while capturing, the mode, the time online.

@@ -161,6 +161,7 @@ hp1     !raw 1, "Board List", 0
         !raw 1, "Everywhere", 0
         !raw "F5", 0, "Config", 0
         !raw "F7", 0, "Help", 0
+        !raw "^", 0, "Screensaver", 0
         !raw "_ or RUN/STOP", 0, "Back", 0
         !byte 0
 hp2     !raw 1, "On a Board", 0

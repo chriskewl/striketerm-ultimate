@@ -221,7 +221,7 @@ barend  ldx prow
         clc
         adc shcof
         sta zd + 1
-        lda #39
+        lda #38                 ; (not the corners: dark gray, always)
         sta bacol
 baloop  ldy bacol
         lda (sp), y
@@ -251,7 +251,7 @@ bahit   lda bacols - 1, x
         ldy bacol
         sta (zd), y
 banext  dec bacol
-        bpl baloop
+        bne baloop
         jmp shend
 bacols  !byte LGREY, LGREY, MGREY, MGREY, DGREY
 bacol   !byte 0

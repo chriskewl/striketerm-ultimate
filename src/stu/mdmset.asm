@@ -300,7 +300,7 @@ msed2   lda msshow              ; the last letter: a second
         lda #0
         sta msshow
         beq msed1
-+       jsr GETIN
++       jsr GETINT
         beq msed2
         cmp #$5f
         beq msedc

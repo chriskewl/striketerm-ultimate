@@ -722,17 +722,11 @@ asc2scr cmp #$60
         bne +
         lda #0
         rts
-+       cmp #$5b
-        bne +
-        lda #27
-        rts
-+       cmp #$5d
-        bne +
-        lda #29
-        rts
-+       cmp #$5f                ; _ : the C64's back arrow (screen code 31)
-        bne +
-        lda #31
++       cmp #$5b                ; [ ] and the arrows: ^ up, _ back (27-31)
+        bcc +
+        cmp #$60
+        bcs +
+        and #$1f
 +       rts
 
 ; at: sp = SCREEN + row * 40 + col (prow, pcolm)

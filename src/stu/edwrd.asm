@@ -139,7 +139,7 @@ etdraw  ldx efld
         lda #$a0
         jsr putc
         jsr shend
--       jsr GETIN
+-       jsr GETINT
         beq -
         cmp #$0d                ; RETURN: done, and on to the next
         beq +

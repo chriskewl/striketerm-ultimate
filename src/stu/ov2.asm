@@ -104,7 +104,7 @@ qk_draw   ldx qk_at                 ; 0 the address, 1 Type, 2 Dial, 3 Cancel
         jsr gdbut
         jsr qk_typed
         jsr qk_line
-qk_keys   jsr GETIN
+qk_keys   jsr GETINT
         beq qk_keys
         cmp #$5f                ; <-, RUN/STOP
         beq qk_list
