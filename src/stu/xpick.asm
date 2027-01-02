@@ -46,7 +46,15 @@ kfill   lda #0
         jsr kreadm
         jsr kwstart
         jsr klist
-        jsr kwend
+        lda kn                  ; (nothing there? A network folder's first
+        cmp #2                  ; answer can be empty: asked once more)
+        bcs +
+        lda kcan
+        bne +
+        lda ok_uci
+        beq +
+        jsr klist
++       jsr kwend
         lda kremark
         beq +
         jsr kmarks
@@ -660,6 +668,8 @@ kstore    ldy #$90
         !byte $2c
 kfetch    ldy #$91
         sty kcmd
+        tax                     ; (line A of the list: where it's kept)
+        lda kord, x
         ldy #0                  ; * 40
         sty kadr + 1
         asl
@@ -708,6 +718,7 @@ klist   lda #1
         sta KENT + 5
         lda #0
         sta KENT + 6
+        sta kord
         jsr kstore                ; (A 0)
         !ifdef UPTEST {
         ldx #0                  ; (the tests' own: no Ultimate there)
@@ -761,6 +772,8 @@ klgo    lda ok_uci              ; (a disk drive has no folders)
 +       lda #$00
 ; kpass: READ_DIR, the entries whose folder bit ($10) is A
 kpass   sta kwant
+        lda kn                  ; (its first line)
+        sta kfrst
         lda #$13                ; OPEN_DIR
         jsr dos
         jsr kucmd
@@ -814,10 +827,13 @@ kpnext  lda #<kpbuf
         sta KENT + 1
         sta KENT + 2
         sta KENT + 3
+        sta kpbuf, x            ; (the name ended, for ksort)
         jsr kdsize
-        lda kn
+        ldx kn
+        txa
+        sta kord, x
         jsr kstore
-        inc kn
+        jsr ksort
 kpack   jsr uack
         cmp #$30                ; more?
         bne kpdone
@@ -825,6 +841,60 @@ kpack   jsr uack
         bcs kpdone
         jmp kpnext
 kpdone  rts
+; ksort: the entry just kept (kn; its name still at kpbuf + 1) to its place in
+; ABC order among this pass's, kfrst on: kord, and kn one more
+ksort   lda kfrst
+        sta klo
+        lda kn
+        sta khi
+--      lda klo                 ; halfway between
+        cmp khi
+        beq ++
+        clc
+        adc khi
+        ror
+        sta kmid
+        jsr kfetch
+        ldx #0
+-       lda KENT + 4, x
+        jsr kfold
+        sta kcut
+        lda kpbuf + 1, x
+        jsr kfold
+        cmp kcut
+        bne +
+        inx
+        tay
+        bne -
++       ldx kmid
+        bcc +                   ; (the new one's before it)
+        inx
+        stx klo
+        bcs --
++       stx khi
+        bcc --
+++      ldx kn
+-       cpx klo
+        beq +
+        lda kord - 1, x
+        sta kord, x
+        dex
+        bcs -                   ; (always)
++       lda kn
+        sta kord, x
+        inc kn
+        rts
+; kfold: A, a letter, as its capital (ASCII's or PETSCII's)
+kfold   cmp #$61
+        bcc +
+        cmp #$7b
+        bcc ++
+        cmp #$c1
+        bcc +
+        cmp #$db
+        bcs +
+++      and #$5f
++       rts
 ; kucmd: ucmd, with the box kept going (and Cancel looked for) while the
 ; Ultimate thinks; kunext: another packet waited for. Carry set: canceled, or
 ; no answer
@@ -1459,6 +1529,12 @@ kn      !byte 0
 kx      !byte 0
 km      !byte 0
 kand    !byte 0
+kfrst   !byte 0
+klo     !byte 0
+khi     !byte 0
+kmid    !byte 0
+kcut    !byte 0
+kord    !fill KMAX, 0           ; the list's lines: where each is kept in the REU
 kent0   !byte 0
 ksel    !byte 0
 kszc    !byte 0

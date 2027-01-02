@@ -7,6 +7,7 @@
 
 swap    jsr partload            ; (OVL + 5, in part 12 too: it's that part's
         jmp swapgo              ; swapgo that this comes back to)
+        jmp favask              ; (OVL + 11: the board list's *: favs.asm)
 dial    lda #$ff
         sta ovcur
         lda uifont              ; (from the board's own screen)

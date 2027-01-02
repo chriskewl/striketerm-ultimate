@@ -32,6 +32,7 @@ cat > "$HERE/src/stu/date.asm" <<END
 !macro vertext { !raw "V$VER" }
 !macro vertextl { !raw "v$VER" }
 !macro vernum { !raw "$VER" }
+BUILDNO = $BN
 !macro buildbyte { !byte $((BN % 256)) }
 END
 # a test build: STU_HOME=/ftp/... makes it try that folder first (start-up)
@@ -78,7 +79,7 @@ rm -rf "$B/release"
 mkdir -p "$R"
 ( cd "$HERE/src/stu" && acme -f cbm -l "$B/stu.lbl" -o "$R/stu.reu" stu.asm )
 # stu.prg: the loader, which starts stu.reu (this build's: its stamp)
-STAMP=$(sed -n 's/^[[:space:]]*end_of_program[[:space:]]*= \$\([0-9a-f]*\).*/\1/p' "$B/stu.lbl")
+STAMP=$(sed -n 's/^[[:space:]]*BSTAMP[[:space:]]*= \$\([0-9a-f]*\).*/\1/p' "$B/stu.lbl")
 ( cd "$HERE/src/stu" && acme -f cbm "-DSTAMP=\$$STAMP" -DMAINEND=$((2049 + $(wc -c < "$R/stu.reu") - 2)) -l "$B/loader.lbl" -o "$R/stu.prg" loader.asm )
 ( cd "$HERE/src/stu" && acme -f cbm -DDISK=1 "-DSTAMP=\$$STAMP" -DMAINEND=$((2049 + $(wc -c < "$R/stu.reu") - 2)) -l "$B/loaderd.lbl" -o "$B/stu-disk.prg" loader.asm )
 [ "$(grep -v DISK "$B/loaderd.lbl" | sed 's/;.*//')" = "$(sed 's/;.*//' "$B/loader.lbl")" ] || { echo "the disk's stu.prg isn't laid out as the other"; exit 1; }

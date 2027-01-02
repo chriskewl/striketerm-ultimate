@@ -57,10 +57,10 @@ pkno    sec
 pkone   jsr pkfile
         bcs pkno
         lda pktop               ; this build's?
-        cmp #<end_of_program
+        cmp #<BSTAMP
         bne +
         lda pktop + 1
-        cmp #>end_of_program
+        cmp #>BSTAMP
         beq ++
 +       jmp L_badmain
 ++      lda #2

@@ -826,7 +826,6 @@ esaved  lda ok_dos              ; to the file
         sta gtsrc + 1
 +       jmp boardlist
 t_save  !raw "Save", 0
-t_saving !raw "Saving...", 0
 d_nsav  !byte 8, 9, LRED, 0, 0, 1
         !raw "Not Saved", 0, "OK", 0
         !byte 10, 5, WHITE

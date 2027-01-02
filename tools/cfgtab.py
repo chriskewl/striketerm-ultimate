@@ -8,7 +8,8 @@ G=[("Connection",[("Connect With","d","con",0),("Baud Rate","d","baud",0),("Flow
 ("Terminal",[("Cursor","d","cur",0),("Status Bar","l","bar",0),("Bars at Start","i",None,0),("80 Column Font","d","f80",0)]),
 ("Ultimate",[("View","d","view",0x20),("ANSI Colors","d","pal",0x40)]),
 ("Transfers",[("When Done","d","aft",0),("Auto-Start","i",None,0)]),
-("Board List",[("Start List","d","list",0),("List Columns","d","cols",0),("Ask to Remove","i",None,0)]),
+("Board List",[("Start List","d","list",0),("List Columns","d","cols",0)]),
+("Favorites",[("Ask to Remove","i",None,0)]),
 ("Look",[("Hint Position","d","hpos",0),("Hint Style","d","hsty",0),("CPU and REU","c",None,0)]),
 ("Screensaver",[("Style","d","sav",0x80),("Delay","n","del",0),("In Terminal","c",None,0x80)]),
 ("Clock",[("Time Style","d","tim",0),("Date Style","d","dat",0)]),
@@ -21,7 +22,7 @@ O["sto"]=["Flash Only","Flash+Disk"]
 O["del"]=["Off","1 Min","2 Min","5 Min","10 Min","30 Min"]
 KIND=dict(d=0,c=1,i=2,n=3,l=4,a=5)
 # cfgpage.asm's other words: label, bytes (each list: texts and numbers)
-W=[("k_ckeys",[0x81,"1Save",0,0xcb,"3Undo",0,0x95,"5Back",0,0x9f,"7Help",0,0]),("k_cundo",[0x8b,"3Undo",0,0]),("t_cfgt",["Config",0]),("t_cgrp",["Group "]),("t_cgrpn",["1/10",0]),("t_cgrpx",["Group 10/10",0]),("t_cconf",["Configure",0]),
+W=[("k_ckeys",[0x81,"1Save",0,0xcb,"3Undo",0,0x95,"5Back",0,0x9f,"7Help",0,0]),("k_cundo",[0x8b,"3Undo",0,0]),("t_cfgt",["Config",0]),("t_cgrp",["Group "]),("t_cgrpn",["1/11",0]),("t_cgrpx",["Group 1"]),("t_cgrpy",["0/11",0]),("t_cconf",["Configure",0]),
 ("t_cautof",["Auto (Full Speed)",0]),("t_cnomod",["None in the modules folder.",0]),("t_cqcon",["Pick how STU connects.",0]),("t_cqaft",["Pick what comes after.",0]),
 ("t_csaved",["Saved: Settings",0]),("t_cnsave",["Settings Not Saved",0]),("t_csving",["Saving: Settings",0]),("t_cput",["Put Back",0]),("t_ctcan",["Test Canceled",0]),("t_cpass",["Passed: "]),("t_cpassn",[0]*16),("t_csvm",[0]*28),("cqb",["Pick the "]+[0]*20)]
 W+=[('t_ch2',["The modem waits for STU.",0]),

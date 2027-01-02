@@ -6,7 +6,7 @@
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 B="$HERE/build"; R="$B/release/stu"; O=$1
-STAMP=$(sed -n 's/^[[:space:]]*end_of_program[[:space:]]*= \$\([0-9a-f]*\).*/\1/p' "$B/stu.lbl")
+STAMP=$(sed -n 's/^[[:space:]]*BSTAMP[[:space:]]*= \$\([0-9a-f]*\).*/\1/p' "$B/stu.lbl")
 mkdir -p "$B/disk"
 python3 "$HERE/tools/pack.py" "$R" "$STAMP" "$B/disk"
 rm -f "$O"

@@ -10,7 +10,7 @@
 
         * = XCORE
         jmp xmain
-        !word end_of_program    ; (this build's: the parts must match)
+        !word BSTAMP    ; (this build's: the parts must match)
 
 LINEBUF = $9c00                 ; the line's bytes as read (1K: ANSI's papers,
                                 ; kept in the REU meanwhile)

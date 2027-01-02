@@ -1020,3 +1020,13 @@ The saver cuts a test build's line by a digit (three digits now): SVSTUW 35 runs
 the main program into STMSET (an alignment), so left.
 
 Scroll bars sit on the box's side, column 39 (Chris, Jan 1, on .253); bside skips what's there. Board names show 22 letters again.
+
+## GUI Standard v1.23, STU checked against it (Jan 2, 2027)
+
+Chris said yes to, and built (154): Favorited / Removed on the status bar (favs.asm), Config's Favorites group, files in ABC order,
+every SID on the start-up screen, the saver's whole build line. Each file's stamp is the build number now (BSTAMP), not where the program ends.
+Port stays as it is (checked on Save): "it's a specialty number"; GUI Standard asked for a clause.
+Waiting for Chris (explained, mockups sent): blinking cursor and moving in text fields; gray settings' off values and notes; moving
+checkerboards (Dialing, Test Modem; xpick's without redrawing ck.fnt); Scroll Back's + / - and F7 Help; 20 seconds for a silent Ultimate; .OBJ
+names and the five packages. His call: board order, F2-F4 on the board list, the bars' key, sounds, Sizes and Number Separator.
+Left of the start-up screen: both build numbers when files don't match.

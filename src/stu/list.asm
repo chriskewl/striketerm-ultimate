@@ -100,9 +100,27 @@ lsomefav
 +       jsr lsee
         jsr lrows
         jsr linfo
+        lda $a2
+        sta lmst
         jsr lstat
 
 lkeys   jsr GETIN
+        ldx lmsg                ; (Favorited: 3 seconds, or a key)
+        beq ++
+        cmp #0
+        bne +
+        lda $a2
+        sec
+        sbc lmst
+        cmp #170
+        bcc lkeys
+        lda #0
++       pha
+        lda #0
+        sta lmsg
+        jsr lstat
+        pla
+++      cmp #0
         beq lkeys
         ldx #lktabe - lktab - 1 ; the keys with a job
 -       cmp lktab, x
@@ -174,28 +192,10 @@ lonadd  lda sel
         cmp lboards
         rts
 
-; *: a favorite, or not any more (asked first)
+; *: a favorite, or not any more (favs.asm, with the call's part)
 lfav    jsr lonadd
         bcs lkeysj
-        lda sel
-        jsr bmapr
-        ldy #R_FAV
-        lda (dp), y
-        beq +
-        lda cfaskr
-        bne +
-        lda #<d_unfav
-        ldy #>d_unfav
-        jsr laskn
-        bcs lagain
-+       lda sel
-        jsr bmapr
-        ldy #R_FAV
-        lda (dp), y
-        eor #1
-        sta (dp), y
-        jsr recput
-        jmp blsave              ; (saved to the file, the list again)
+        jmp favtog
 lagain  jmp blist_
 ; DEL: the last letter looked for; or the board, taken out (asked first)
 ldel    lda lfind
@@ -229,14 +229,6 @@ laskn   pha
         lda #>bname
         sta gtsrc + 1
         rts
-d_unfav !byte 7, 10, WHITE, 1, 1, 2
-        !raw "Remove Favorite", 0, "Remove", 0, "Keep", 0
-        !byte 9, 5, WHITE, 3, 0
-        !byte 11, 5, LGREY
-        !raw "Are you sure you wish to", 0
-        !byte 12, 5, LGREY
-        !raw "remove this from Favorites?", 0
-        !byte $ff
 
 ; moving
 ldown   lda #1
@@ -734,7 +726,23 @@ lsadd   lda lboards
         ldy #>t_lboards
         jsr lput
 lsleft  stx lrlen
-        ldx #0                  ; the left one, to tbuf
+        ldy lmsg                ; the left one, to tbuf: what * did
+        beq +
+        lda t_lmlo - 1, y
+        ldy #>t_lfved
+        jsr lputt
+        stx lcur
+        lda lmsgb
+        jsr recptr
+        ldx lcur
+        ldy #R_NAME
+-       lda (dp), y
+        sta tbuf, x
+        beq lsgrn
+        inx
+        iny
+        bne -
++       ldx #0
         lda lfind
         beq +
 -       lda t_lfind, x
@@ -769,10 +777,11 @@ lsleft  stx lrlen
         iny
         cpx #32
         bne -
-+       lda #LGREEN
-        ldy online
-        bne lsl9
++       ldy online
+        bne lsgrn
         lda #LRED
+        bne lsl9
+lsgrn   lda #LGREEN
         bne lsl9
 ++      lda #<t_lall
         ldy #>t_lall
@@ -839,6 +848,7 @@ lputt   sta zs
         tax
         rts
 
+lmst    !byte 0                 ; (when what * did went up)
 lboards !byte 0
 lsn     !byte 0
 lanyfav !byte 0
@@ -874,6 +884,10 @@ t_lboard !raw "Board ", 0
 t_lboards !raw " Boards", 0
 t_lpage !raw "Page ", 0
 t_lfind !raw "Find: ", 0
+t_lmlo  !byte <t_lfved, <t_lrmvd
+t_lfved !raw "Favorited: ", 0
+t_lrmvd !raw "Removed: ", 0
+        !if >t_lfved != >t_lrmvd { !error "list.asm: * 's words cross a page" }
 t_lonl  !raw "Online: ", 0
 t_loffl !raw "Offline: ", 0
 t_lall  !raw "All Boards", 0

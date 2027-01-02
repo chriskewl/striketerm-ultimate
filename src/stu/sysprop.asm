@@ -175,7 +175,9 @@ snum    lda six
         ldy #>t_num
         jmp aprint
 ; sadr: SID six's address, and the next one's turn
-sadr    ldx six
+sadr    jsr sadr0
+        jmp aprint
+sadr0   ldx six
         lda sidh, x
         jsr shex
         sta t_adr + 1
@@ -188,7 +190,36 @@ sadr    ldx six
         inc six
         lda #<t_adr
         ldy #>t_adr
-        jmp aprint
+        rts
+; bsids: the start-up screen's lines, one a SID (boot.asm, which is there
+; then): "SID 1 AT $D400, 8580"
+bsids   jsr sfind
+        lda #0
+        sta six
+-       lda six
+        sta sixp
+        clc
+        adc #'1'
+        sta t_bsn
+        ldx #0
+        lda #<t_bsid
+        ldy #>t_bsid
+        jsr bline
+        jsr sadr0
+        jsr bprint
+        ldx sixp
+        lda schip, x
+        beq +
+        tax
+        lda t_chl - 2, x
+        ldy t_chh - 2, x
+        jsr bprint
++       lda six
+        cmp sidn
+        bcc -
+        rts
+t_bsid  !raw "SID "
+t_bsn   !raw "1 AT ", 0
 shex    pha
         and #15
         jsr +

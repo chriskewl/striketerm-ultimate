@@ -384,7 +384,7 @@ svstut  !word svbc, SVSTUR
         !byte 0
         !word SVBN * 2
 
-SVSTUW  = 34                    ; STU's: 34 x 5, the biggest
+SVSTUW  = 35                    ; STU's: 35 x 5, the biggest (a test build's line)
 SVBN    = SVSTUW * 5
 SVSTUR  = (OVLPARTS - OVLP2) * (OVLEND - OVL) ; (in stu.ovl's bank, after its parts)
 svfnt   !byte D018_UI

@@ -24,6 +24,10 @@
 - Without an REU that works and has 256 KB, STU stops on the start-up screen and says why. It could go on and then say stu.ovl isn't there, in the wrong letters. Fixed.
 - The list of files to send draws its page first, then shows a Reading Folder box with a count and Cancel if it takes a while. From a disk drive it takes half as long.
 - With the turbo on, a UP9600 modem was sometimes taken for a normal one. Fixed.
+- The list of files to send is in ABC order, folders first.
+- Adding or removing a favorite says so on the status bar, with the board's name (Favorited: Cottonwood BBS). Ask to Remove has its own group in Config, Favorites.
+- The start-up screen lists every SID it finds, with its address and chip.
+- Files from different builds are always noticed at start-up.
 - While a disk drive works, the status bars are off: on a real C64 they flickered (found by Jim Drew).
 
 ## 0.45

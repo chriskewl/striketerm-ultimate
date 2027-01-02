@@ -143,7 +143,8 @@ cgo     lda cfld
         lda cfld
         sta cfx
         jsr cfield
-++      jsr cinfo
+++
+ckeysi  jsr cinfo
 ckeysj  jmp ckeys
 cup     ldx cfld
 -       dex
@@ -363,8 +364,7 @@ cset    sta cfset, x            ; field X is A now: at work at once
         jsr header
 +       jmp cset2
 cwhole  jsr cfall
-        jsr cinfo
-        jmp ckeys
+        jmp ckeysi
 cpick   lda cnamelo, x          ; a list: its box
         sta gpt
         lda cnamehi, x
@@ -407,8 +407,7 @@ cpmod   jsr cmodx               ; a module's: On or Off, or its page
 cset2   lda cfld
         sta cfx
         jsr cfield
-        jsr cinfo
-        jmp ckeys
+        jmp ckeysi
 cright  ldx cfld                ; right and left: the other one on the row,
         inx                     ; or a list's or a number's next, or the one
         cpx cfend               ; before
@@ -589,8 +588,11 @@ cbarl   sta cft
         sta t_cgrpn
         ldx #<t_cgrp
         cpy #9
-        bne *+4
-        ldx #<t_cgrpx           ; (10/10)
+        bcc +
+        adc #'0' - '1' - 10     ; (carry set: 10 and 11)
+        sta t_cgrpy
+        ldx #<t_cgrpx
++
         stx dp
         lda #>t_cgrp
         sta dp + 1

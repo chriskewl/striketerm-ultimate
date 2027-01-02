@@ -256,6 +256,10 @@ bxdone
 -       jsr GETIN
         beq -
         jmp qgo
++       lda #19                 ; the SIDs, a line each (sysprop.asm)
+        jsr partload
+        bcs +
+        jsr OVL + 5
 +
         }
         ldx #0
@@ -355,10 +359,10 @@ pagain  lda #$ff
         lda partw               ; the first: this build's?
         bne ++
         lda PARTID
-        cmp #<end_of_program
+        cmp #<BSTAMP
         bne pother
         lda PARTID + 1
-        cmp #>end_of_program
+        cmp #>BSTAMP
         bne pother
 ++
 pagst   lda #$90                ; into the REU, and looked at there: an
@@ -458,10 +462,10 @@ xpnext  jsr bspin
         lda xpn                 ; the core: this build's?
         bne +
         lda XPROT + 3
-        cmp #<end_of_program
+        cmp #<BSTAMP
         bne xpother
         lda XPROT + 4
-        cmp #>end_of_program
+        cmp #>BSTAMP
         bne xpother
 +
 -       lda xpn                 ; to the REU (xfer.asm says where)

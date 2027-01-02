@@ -118,7 +118,7 @@
         }
         }
         }
-        !word end_of_program    ; (PARTID: the build this file belongs to)
+        !word BSTAMP    ; (PARTID: the build this file belongs to)
 
         !if (PART = 3) or (PART = 20) { ; the board editor and its words, each
         !if PART = 20 {         ; assembled with the other after it
@@ -184,6 +184,7 @@ msetend
 !source "mdmtest.asm"
         }
         !if PART = 19 {
+        jmp bsids               ; (OVL + 5: the start-up screen's SIDs)
 !source "bufsave.asm"
 !source "sysprop.asm"
         }
@@ -218,6 +219,7 @@ sespag_
         } else {
         !if PART = 10 {
 !source "dial.asm"
+!source "favs.asm"
         } else {
         !if PART >= 5 {        ; 5: C64 80's font, 6: ANSI's (afont, at
         !if PART = 5 {         ; OVL + 5, for AFL); 7, 8: the VT area's

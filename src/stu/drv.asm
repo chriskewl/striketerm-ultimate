@@ -43,7 +43,7 @@ dfn     = $24
 
         * = $a000
         jmp dinst
-        !word end_of_program    ; (this build's)
+        !word BSTAMP    ; (this build's)
 
 ; ------------------------------------------------------------------ start-up
 ; (run by the loader: its lines, its screen)
@@ -98,10 +98,10 @@ dinst   jsr L_line
         jmp L_nomain
 +
 dgot    lda L_mainid            ; this build's?
-        cmp #<end_of_program
+        cmp #<BSTAMP
         bne +
         lda L_mainid + 1
-        cmp #>end_of_program
+        cmp #>BSTAMP
         beq ++
 +       jmp L_badmain
 ++      lda #0                  ; the driver to the REU

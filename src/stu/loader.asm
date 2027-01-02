@@ -17,7 +17,7 @@
 ;
 ; To the main program: the folder's path at HAND + 1, 'S' at HAND.
 ;
-; Assemble: acme -f cbm -DSTAMP=<end_of_program of the main program> loader.asm
+; Assemble: acme -f cbm -DSTAMP=<BSTAMP, the build number> loader.asm
 ; (tools/build.sh does)
 
         !cpu 6502

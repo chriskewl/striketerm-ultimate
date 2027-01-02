@@ -85,11 +85,13 @@ sd2     = $1e                   ; bank 2)
 ; ------------------------------------------------------------------ start
 !source "macros.asm"
 !source "xdefs.asm"
+!source "date.asm"
+BSTAMP  = BUILDNO               ; what every file carries: the build it belongs to
         * = $0801
         !byte $0b, $08, $0a, $00, $9e, $32, $30, $36, $31, $00, $00, $00
         * = $080d
         jmp start
-        !word end_of_program    ; (the build: the loader checks it, $0810)
+        !word BSTAMP    ; (the build: the loader checks it, $0810)
 
 start   sei
         cld
@@ -2202,7 +2204,7 @@ ovpg    !byte OV1PG, OV2PG
 
 ; partload: overlay 3 (A = 0: About) or 4 (1: Help) from stu.ovl
 ; in StrikeTerm's folder to OVL; carry set if it isn't there, or isn't
-; this build's (its bytes 3-4 are this program's end_of_program). The file
+; this build's (its bytes 3-4 are this program's BSTAMP). The file
 ; is About, padded to OVL's size, then Help; it is assembled with this
 ; program's labels: tools/build.sh
 PARTID   = OVL + 3
@@ -2230,10 +2232,10 @@ partload sta partw
         jsr partdma
         jsr bgall
 partchk  lda PARTID               ; this build's?
-        cmp #<end_of_program
+        cmp #<BSTAMP
         bne partbad
         lda PARTID + 1
-        cmp #>end_of_program
+        cmp #>BSTAMP
         bne partbad
         lda partw
         clc
@@ -2389,20 +2391,25 @@ t_vt102 !raw "VT102", 0
 t_vt52  !raw "VT52", 0
 t_ansiu !raw "ANSI UTF-8", 0
 t_columns !raw " Columns", 0
-; blsave (the board list's *): "Saving..." on its hint line, the file
-; written, the list again
+; favtog (the board list's *): asked and done in the call's part (favs.asm);
+; blsave: the file written, the list again, and what was done on its status bar
+; (lmsg: 1 Favorited, 2 Removed; lmsgb the board)
+favtog  lda #10
+        jsr partload
+        bcs +
+        jmp OVL + 11
 blsave  lda ok_dos
         beq +
-        ldx #21
-        lda #<t_saving
-        ldy #>t_saving
-        jsr hint
         jsr wrsave              ; (the writer: stu.ovl)
         bcc +
+        lda #0
+        sta lmsg
         lda #<d_nosave
         ldy #>d_nosave
         jsr gdlg
 +       jmp boardlist
+lmsg    !byte 0
+lmsgb   !byte 0
 d_nosave !byte 7, 9, LRED, 0, 0, 1
         !raw "Not Saved", 0, "OK", 0
         !byte 9, 5, WHITE
