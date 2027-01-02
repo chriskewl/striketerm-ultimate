@@ -286,7 +286,12 @@ dcmds   lda interm              ; the bars off while a drive's busy: it holds
 dtxl    !byte 0
 
 ; dcmd: a command, by its number
-dcmd    lda #0
+dcmd    lda dsdir               ; (a directory not read to its end: closed)
+        beq +
+        jsr zpkeep
+        jsr dirend
+        jsr zpback
++       lda #0
         sta $90
         sta dsdir
         lda #'0'                ; (fine, unless it says otherwise)

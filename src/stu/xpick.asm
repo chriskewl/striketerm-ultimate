@@ -24,6 +24,11 @@ picker  sta kview
         sta kold, x
         dex
         bpl -
+        lda #0                  ; the whole page first (GUI Standard: draw the
+        sta kn                  ; screen, then load what goes in it)
+        lda #<t_kread
+        ldy #>t_kread
+        jsr kpage
         !ifndef UPTEST {
         jsr fcd
         bcc +
@@ -35,10 +40,13 @@ picker  sta kview
         sta kremark
 kfill   lda #0
         sta kcur
-        lda #<t_kread
-        ldy #>t_kread
-        jsr kpage
+        sta kn                  ; (no files yet: the rows blank)
+        jsr krows
+        jsr kpathl
+        jsr kreadm
+        jsr kwstart
         jsr klist
+        jsr kwend
         lda kremark
         beq +
         jsr kmarks
@@ -48,10 +56,21 @@ kfill   lda #0
         cmp #2
         bcc +
         inc kcur
-+       lda #0
++       lda kwbox               ; (the box was up: the page under it again)
+        beq kredraw
+        lda #0
         jsr kpage
 kredraw jsr krows
         jsr kbar
+        lda kcan
+        beq kkeys
+        lda #0
+        sta kcan
+        lda #<t_kcand
+        ldy #>t_kcand
+        ldx #YELLOW
+        jsr cmsg
+        inc kmsg
 kkeys   jsr GETIN
         beq kkeys
         ldx kmsg
@@ -146,6 +165,7 @@ kret    lda kcur
         lda KENT
         and #$10
         beq +
+        jsr kreadm
         lda #<(KENT + 4)        ; a folder: there
         sta zs
         lda #>(KENT + 4)
@@ -365,25 +385,7 @@ kpage   pha
         ldy kthi, x
         jsr xbs
         jsr xhead
-        lda #3                  ; the path, its last 38
-        sta prow
-        lda #1
-        sta pcolm
-        lda #LGREY
-        sta pcl
-        ldx #$ff
--       inx
-        lda FOLDER, x
-        bne -
-        txa
-        sec
-        sbc #38
-        bcs +
-        lda #0
-+       clc
-        adc #<FOLDER
-        ldy #>FOLDER
-        jsr pstr
+        jsr kpathl
         ldx kview
         lda kklo, x
         ldy kkhi, x
@@ -400,6 +402,34 @@ kpage   pha
         ldx #LBLUE
         jmp cmsg
 +       rts
+kreadm  lda #<t_kread
+        ldy #>t_kread
+        ldx #YELLOW
+        jmp cmsg
+kpathl  lda #3                  ; the path, its last 38
+        sta prow
+        lda #1
+        sta pcolm
+        lda #32
+        ldx #38
+        jsr fillrow
+        lda #1
+        sta pcolm
+        lda #LGREY
+        sta pcl
+        ldx #$ff
+-       inx
+        lda FOLDER, x
+        bne -
+        txa
+        sec
+        sbc #38
+        bcs +
+        lda #0
++       clc
+        adc #<FOLDER
+        ldy #>FOLDER
+        jmp pstr
 
 ; krows: the page the cursor's on
 krows   lda kcur
@@ -720,18 +750,33 @@ ktest   !byte $80 + 'a'
         !raw "file1", 1, "file2", 1, "file3", 1, "file4", 1, "file5", 1, "file6", 1
         !raw "file7", 1, "file8", 1, "file9", 1, "file10", 1, 0
         }
+        jmp klgo
+kpd1    rts
+klgo    lda ok_uci              ; (a disk drive has no folders)
+        beq +
         lda #$10
         jsr kpass
-        lda #$00
+        lda kcan
+        bne kpd1
++       lda #$00
 ; kpass: READ_DIR, the entries whose folder bit ($10) is A
 kpass   sta kwant
         lda #$13                ; OPEN_DIR
         jsr dos
-        jsr dosok
-        bcs kpdone
+        jsr kucmd
+        bcs kpd1
+        lda #<RXBUF
+        sta dp
+        lda #>RXBUF
+        sta dp + 1
+        jsr uread
+        jsr uack
+        jsr statcode
+        bne kpd1
         lda #$14                ; READ_DIR: a packet a name
         jsr dos
-        jsr ucmd
+        jsr kucmd
+        bcs kpd1
 kpnext  lda #<kpbuf
         sta dp
         lda #>kpbuf
@@ -776,9 +821,215 @@ kpnext  lda #<kpbuf
 kpack   jsr uack
         cmp #$30                ; more?
         bne kpdone
-        jsr unext
+        jsr kunext
+        bcs kpdone
         jmp kpnext
 kpdone  rts
+; kucmd: ucmd, with the box kept going (and Cancel looked for) while the
+; Ultimate thinks; kunext: another packet waited for. Carry set: canceled, or
+; no answer
+kucmd   lda ok_uci
+        bne +
+        jsr ucmd                ; (a drive's: it's all done in there)
+        jmp kwork
++       lda $a1
+        sta ut0
+        lda UCTL
+        and #$08
+        beq +
+        lda #$08                ; (as ucmd does it)
+        sta UCTL
++       lda UCTL
+        and #$30
+        beq +
+        lda #$04
+        sta UCTL
+-       lda UCTL
+        and #$34
+        bne -
++       ldx #0
+-       lda CMDBUF, x
+        sta UCMD
+        inx
+        cpx cmdlen
+        bne -
+        lda #$01
+        sta UCTL
+-       lda UCTL
+        and #$01
+        beq kunext
+        jsr kwork
+        bcs ++
+        jsr ulate
+        bcc -
+++      rts
+kunext  lda ok_uci
+        beq kwork
+-       jsr kwork
+        bcs ++
+        lda UCTL
+        bmi +
+        and #$30
+        beq +
+        cmp #$20
+        beq +
+        jsr ulate
+        bcc -
+        rts
++       clc
+++      rts
+
+; the Working box: kwstart before reading, kwork now and then, kwend after. On
+; an Ultimate it comes up after a second; a C64's own drive is never quick, so
+; at once. kwork: carry set: Cancel
+kwstart lda #0
+        sta kwbox
+        sta kcan
+        sta kwph
+        lda $a2
+        sta kwt0
+        sta kwtk
+        lda $a1
+        sta kwt0 + 1
+        lda ok_uci
+        beq kwdraw
+        rts
+kwork   lda $a2
+        cmp kwtk
+        bne +
+        lda kcan                ; (once a frame)
+        cmp #1
+        rts
++       sta kwtk
+        lda kwbox
+        bne +
+        lda $a2
+        sec
+        sbc kwt0
+        tax
+        lda $a1
+        sbc kwt0 + 1
+        bne ++
+        cpx #60
+        bcs ++
+        rts                     ; (carry clear)
+++      jsr kwdraw
++       inc kwph                ; the bar: a step
+        jsr kwglyph
+        jsr kwcount
+        jsr GETIN
+        cmp #$0d
+        beq +
+        cmp #$5f
+        beq +
+        cmp #$03
+        beq +
+        clc
+        rts
++       inc kcan
+        sec
+        rts
+kwend   lda #0                  ; (the checkerboard as it was)
+        sta kwph
+        jsr kwglyph
+        lda bmode               ; (the bars, off for the drive: drv.asm)
+        cmp #$80 | B_OFF
+        bne +
+        lda #0
+        sta bmode
+        inc sdirty
++       rts
+; kwglyph: the checkerboard (only in text not reversed), kwph dots along
+kwglyph lda kwph
+        and #$03
+        tax
+        lda kwck, x
+        ldx #7
+-       sta FONT_UI + G_CHECK * 8, x
+        dex
+        sta FONT_UI + G_CHECK * 8, x
+        eor #$ff
+        dex
+        bpl -
+        rts
+kwck    !byte $33, $66, $cc, $99
+kwdraw  inc kwbox
+        jsr gddim
+        lda #7
+        sta gdr
+        lda #10
+        sta gdh
+        lda #YELLOW
+        sta gdk
+        jsr gdbox
+        lda #<t_kwt
+        sta dp
+        lda #>t_kwt
+        sta dp + 1
+        jsr gdttl
+        lda #1
+        sta gdn
+        lda #0
+        sta gdsel
+        lda #<t_kwc
+        sta gdb
+        lda #>t_kwc
+        sta gdb + 1
+        jsr gdbut
+        lda #9                  ; the folder, its last 30
+        sta prow
+        lda #5
+        sta pcolm
+        lda #WHITE
+        sta pcl
+        ldx #$ff
+-       inx
+        lda FOLDER, x
+        bne -
+        txa
+        sec
+        sbc #30
+        bcs +
+        lda #0
++       clc
+        adc #<FOLDER
+        ldy #>FOLDER
+        jsr pstr
+        lda #10
+        sta prow
+        lda #5
+        sta pcolm
+        lda #LGREEN
+        sta pcl
+        lda #G_CHECK
+        ldx #30
+        jsr fillrow
+        lda #$ff
+        sta kwn
+kwcount lda kn                  ; "Entries 24"
+        cmp kwn
+        beq +
+        sta kwn
+        jsr xb0
+        lda #<t_kwe
+        ldy #>t_kwe
+        jsr xbs
+        ldx kn
+        beq *+3
+        dex
+        txa
+        jsr xbn8
+        lda #11
+        sta prow
+        lda #5
+        sta pcolm
+        lda #LGREEN
+        sta pcl
+        lda #<XTEMP
+        ldy #>XTEMP
+        jmp pstr
++       rts
+
 ; kdsize: a disk drive's: its directory has the sizes (drv.asm)
 kdsize  ldx ok_uci
         bne +
@@ -1153,7 +1404,11 @@ k_kbrow !raw 21 + $80, "7Help", 0, 31 + $80, "_Back", 0, 0
 k_kfold !raw 1 + $80, "1Use This Folder", 0, 21 + $80, "7Help", 0, 31 + $80, "_Back", 0, 0
 t_khchk !raw "RETURN Checks or Unchecks.", 0
 t_khopn !raw "RETURN opens a folder.", 0
-t_kread !raw "Reading", 0
+t_kread !raw "Reading: Folder", 0
+t_kcand !raw "Reading Canceled", 0
+t_kwt   !raw "Reading Folder", 0
+t_kwc   !raw "Cancel", 0
+t_kwe   !raw "Entries ", 0
 t_kmany !raw "8 Files at a Time", 0
 t_knone !raw "Check a File First", 0
 t_kup   !raw "_ UP", 0
@@ -1211,6 +1466,12 @@ kisdir  !byte 0
 kwant   !byte 0
 kmsg    !byte 0
 kremark !byte 0
+kcan    !byte 0                 ; 1: the reading was canceled
+kwbox   !byte 0                 ; 1: its box is up
+kwph    !byte 0
+kwtk    !byte 0
+kwt0    !word 0
+kwn     !byte 0
 kpend
 KENT    = $9400                 ; (RBUF's: no file is open here) the entry (40)
 kold    = $9440                 ; FOLDER as it was (64)
