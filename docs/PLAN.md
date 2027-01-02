@@ -1039,3 +1039,10 @@ folder that didn't answer shows as empty now, without a word.)
 
 At the bottom of every release's notes from the next one on, word for word as in the README (Enjoying this? ... ko-fi.com/chriskewl).
 Old releases stay as they are. Never in the program itself: no About page, start-up screen or pop-up.
+
+## Mail of Jan 2, 2027, 08:08Z and 08:58Z
+
+- Test Builds on GitHub (server chat; mailbox/shared/TEST-BUILDS.txt): STU goes first. Waiting for Chris's yes here: the job, builds going up
+  without asking, and the list of files. The list (a .d81 and the Ultimate's folder as a .zip) passes the job's own check with build 154.
+- GUI Standard after v1.23: Credits is the last About page (Thanks and Testers in one list that scrolls; the names in a file, credits.seq;
+  cbm/credtest, cbm/handoff/gui-standard/credtest-source.tgz). At the next update, when Chris says so.
