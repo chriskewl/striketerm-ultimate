@@ -110,7 +110,8 @@ mtwhat  ldx #3
 +       lda #<d_mtis
         ldy #>d_mtis
         jsr mtask
-        bcs +
+        lda #0                  ; (kept as it was: nothing passed)
+        bcs mtbackj
         lda mtis                ; the one it is, then
         sta cfcon
 mtpass  ldx #0                  ; "Passed: UP9600"
@@ -121,7 +122,7 @@ mtpass  ldx #0                  ; "Passed: UP9600"
         sta t_cpassn, y
         bne -
         lda #3
-        jmp mtback
+mtbackj jmp mtback
 
 ; mtnm: dp = the name of the type picked
 mtnm    lda cfcon
