@@ -216,11 +216,22 @@ cinone  jsr line
         !raw "TURN IT ON IN THE ULTIMATE MENU", 0
 doreu   jsr reu                 ; the REU: X its size (t_reu)
         bcs +
-        stx reun
+        cpx #2                  ; (256 KB at least: the program's own rule)
+        bcs dore1
+        txa
+        pha
+        jsr line
+        !byte T_FAIL
+        !raw "NEEDS 256 KB REU, HAS ", 0
+        pla
+        tax
+        jmp dore2
+dore1
         jsr line
         !byte T_OK
         !raw "REU: ", 0
-        ldx reun
+        ldx reusz
+dore2
         lda t_reul, x
         ldy t_reuh, x
         sty reun
@@ -228,10 +239,19 @@ doreu   jsr reu                 ; the REU: X its size (t_reu)
         jsr puts
         jsr nl
         jmp ++
++       lda reubad              ; (there, but what it's given doesn't come
+        beq +                   ; back)
+        jsr line
+        !byte T_FAIL
+        !raw "THE REU ISN'T WORKING", 0
+        jsr nl
+        jmp ++
 +       jsr line
         !byte T_FAIL
-        !raw "NO REU", 0
+        !raw "NEEDS 256 KB REU, HAS NONE", 0
         jsr nl
+        lda ondrv               ; (no Ultimate to turn it on in)
+        bne ++
         jsr more
         !raw "TURN IT ON IN THE ULTIMATE MENU", 0
 ++      lda failed
@@ -602,8 +622,10 @@ ipd2    adc #0
 ; reu: is there one (carry clear), and X: 64 KB << X. Looked at again when it
 ; isn't, and its size until two in a row agree: an Ultimate II+ turns its REU
 ; off for a moment after it starts a program (WORKAROUND W1, #1329)
-reu     lda #4
+reu     lda #30
         sta reun
+        lda #0
+        sta reubad
 --      lda #$a5                ; its address register holds a value
         sta $df02
         lda #$5a
@@ -614,7 +636,8 @@ reu     lda #4
         lda $df03
         cmp #$5a
         beq ++
-+       lda $a2                 ; (a frame)
++
+reuw    lda $a2                 ; (a frame)
 -       cmp $a2
         beq -
         dec reun
@@ -622,13 +645,16 @@ reu     lda #4
         sec
         rts
 ++      jsr reu1
+        stx reubad
+        cpx #$ff                ; (nothing's come back)
+        beq reuw
 -       stx reusz
         jsr reu1
         cpx reusz
-        beq +
+        beq ++
         dec reun
         bne -
-+       clc
+++      clc
         rts
 reu1    ldx #8                  ; a byte in banks 128, 64 ... 1, 0: where it
 -       lda reub, x             ; comes round again, there are no more
@@ -637,9 +663,11 @@ reu1    ldx #8                  ; a byte in banks 128, 64 ... 1, 0: where it
         sta $df01
         dex
         bpl -
-        ldx #1
+        ldx #0
 -       lda reub, x
         jsr reuset
+        lda #$55                ; (so it can only be right if it's come back)
+        sta reut
         lda #$91
         sta $df01
         lda reut
@@ -665,6 +693,7 @@ reuset  sta reut
         sta $df07
         rts
 reut    !byte 0
+reubad  !byte 0                 ; $ff: it's there but gives nothing back
 reub    !byte 0, 1, 2, 4, 8, 16, 32, 64, 128
 t_reul  !byte <t_r0, <t_r1, <t_r2, <t_r3, <t_r4, <t_r5, <t_r6, <t_r7, <t_r8
 t_reuh  !byte >t_r0, >t_r1, >t_r2, >t_r3, >t_r4, >t_r5, >t_r6, >t_r7, >t_r8

@@ -219,6 +219,7 @@ wlog = $06
         bne +
         sta cfdel
 +       jsr cfkeepd             ; (what's saved)
+        jsr cls                 ; (no box over the start-up screen)
         jsr capply              ; the settings from the file at work
         lda cflist              ; (CONFIG: all the boards, or favorites)
         sta favon
@@ -2284,14 +2285,12 @@ partmiss lda #<d_miss
         ldy #>d_miss
         jsr gdlg
         jmp boardlist
-d_miss  !byte 7, 10, LRED, 0, 0, 1
-        !raw "Missing File", 0, "Try Again", 0
+d_miss  !byte 7, 9, LRED, 0, 0, 1
+        !raw "REU Problem", 0, "Try Again", 0
         !byte 9, 5, WHITE
-        !raw "stu.ovl isn't there.", 0
+        !raw "Part of STU didn't load.", 0
         !byte 11, 5, LGREY
-        !raw "It goes next to stu.prg, from", 0
-        !byte 12, 5, LGREY
-        !raw "the same version.", 0
+        !raw "The REU gave it back wrong.", 0
         !byte $ff
 ovkeep  !byte >OV1KEEP, >OV2KEEP
 

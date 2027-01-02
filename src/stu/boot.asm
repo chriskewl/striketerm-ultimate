@@ -235,6 +235,29 @@ bxdone
         jsr modpre              ; the modules (modboot.asm)
         }
         jsr bcpu
+        !if NOCHECK = 0 {       ; the parts come back from the REU? If they
+        lda #OVLP2 + 1          ; don't, it ends here, with why (no box: the
+        jsr partload            ; font's the C64's own)
+        bcc +
+        ldx #3
+        lda partreu             ; (the file's missing, or another version's:
+        beq ++                  ; said above)
+        lda #<t_bbad
+        ldy #>t_bbad
+        bne +++
+++      lda #<t_bbad2
+        ldy #>t_bbad2
++++     jsr bline
+        lda #<t_bhalt
+        ldy #>t_bhalt
+        jsr bmore
+        lda #0
+        sta $c6
+-       jsr GETIN
+        beq -
+        jmp qgo
++
+        }
         ldx #0
         lda #<t_bstart
         ldy #>t_bstart
@@ -733,6 +756,9 @@ t_bcpu1 !raw "CPU: 1 MHZ, STANDARD VIEW", 0
 t_bcpu48 !raw "CPU: 48 MHZ", 0
 t_bcpu64 !raw "CPU: 64 MHZ", 0
 t_bstart !raw "STARTING...", 0
+t_bbad  !raw "THE REU ISN'T WORKING", 0
+t_bbad2 !raw "CAN'T RUN WITHOUT STU.OVL", 0
+t_bhalt !raw "PRESS ANY KEY TO RESET", 0
 bwhylo  !byte <t_why0, <t_why1, <t_why2
 bwhyhi  !byte >t_why0, >t_why1, >t_why2
 t_why0  !raw "STU'S FOLDER NOT FOUND", 0

@@ -15,17 +15,7 @@ ud      = $26
 um      = $28
 
 ; pkload: all three. Carry set: not there (stu.reu, then)
-pkload  ldx L_reusz             ; (256 KB at least: the program's own rule)
-        cpx #2
-        bcs +
-        jsr L_line
-        !byte 2
-        !raw "THE REU IS TOO SMALL", 0
-        jsr L_nl
-        jsr L_more
-        !raw "IT TAKES 256 KB", 0
-        jmp L_halt
-+
+pkload  ldx L_reusz
         lda #1                  ; the parts' bank: half the REU's
 -       dex
         beq ++

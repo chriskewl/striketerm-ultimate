@@ -21,6 +21,7 @@
 - After a board hung up, Modem Setup and Test Modem stayed gray until STU was restarted (found by Jim Drew). Fixed.
 - Test Modem crashed when you kept UP9600 for a modem it found working as a normal one. Fixed.
 - Test Modem says which modem it found, like WiModem 7.10, and how it works: UP9600 or Normal Modem, and its speed.
+- Without an REU that works and has 256 KB, STU stops on the start-up screen and says why. It could go on and then say stu.ovl isn't there, in the wrong letters. Fixed.
 - With the turbo on, a UP9600 modem was sometimes taken for a normal one. Fixed.
 - While a disk drive works, the status bars are off: on a real C64 they flickered (found by Jim Drew).
 
