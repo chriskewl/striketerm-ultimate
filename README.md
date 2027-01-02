@@ -115,6 +115,9 @@ StrikeTerm Ultimate will move off BASIC, which removes this step.
 - The BASIC text listing and original Makefile are by Daniel Schwen
   ([dschwen/striketerm](https://github.com/dschwen/striketerm)).
 
+Enjoying this? It's free, and it always will be. If you'd like to
+say thanks, you can buy me a cold brew: https://ko-fi.com/chriskewl
+
 ## License
 
 GNU General Public License v3; see `LICENSE`. The CCGMS choice of 80 Column Font is

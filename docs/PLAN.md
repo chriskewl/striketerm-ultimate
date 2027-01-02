@@ -1034,3 +1034,8 @@ After v1.23 (GUI Standard's mail, Jan 2, 07:28Z): a folder picker shows /ftp at 
 Ultimate: listing / never gives it (W12), so CHANGE_DIR /ftp, OPEN_DIR, READ_DIR; an entry or more: show it. Going into one: a Working box;
 no answer: Can't Reach NAME, then the list again. For xpick.asm, when Chris says so. (An empty list on the Gold once, Jan 2: a network
 folder that didn't answer shows as empty now, without a word.)
+
+## The coffee line (Chris, Jan 2, 2027)
+
+At the bottom of every release's notes from the next one on, word for word as in the README (Enjoying this? ... ko-fi.com/chriskewl).
+Old releases stay as they are. Never in the program itself: no About page, start-up screen or pop-up.
