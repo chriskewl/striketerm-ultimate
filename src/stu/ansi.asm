@@ -1289,7 +1289,7 @@ vyp     !byte 0                 ; VT52: ESC Y's bytes to come (vt102.asm)
 vgfx    !byte 0                 ; 1: DEC's line drawing (ESC ( 0)
 
 ; vtcall: VT102's routine X (VT_*, vt102.asm, under the KERNAL) with A;
-; A and the carry back. The KERNAL is out meanwhile, no interrupts
+; A and the carry back. The KERNAL is out meanwhile
 VT_ESC  = 0
 VT_CSI  = 3
 VT_LF   = 6
@@ -1302,7 +1302,7 @@ VT_CLK  = 24
 VT_Y    = 27
 VT_AED  = 30
 VT_AEL  = 33
-; vtcall: VT area entry X with A, the KERNAL out (no interrupts) and back;
+; vtcall: VT area entry X with A, the KERNAL out and back;
 ; A and carry come back. Called from inside the VT area (a routine there
 ; calling one here that calls vtcall: the KERNAL already out), it goes
 ; straight there, so the outer call's way back isn't lost
@@ -1322,10 +1322,10 @@ vtjn    jmp VTKEEP
         sta vt01
         lda #$35
         sta $01
-        lda bmsd                ; (the side borders: interrupts let in,
-        beq +                   ; through irqfe)
-        cli
-+       pla
+        cli                     ; interrupts let in, through irqfe: an
+                                ; ESC[K takes 100 lines at 1 MHz, and the
+                                ; frame's came so late the picture blinked
+        pla
 vtj     jsr VTKEEP
         sta vta
         lda #0

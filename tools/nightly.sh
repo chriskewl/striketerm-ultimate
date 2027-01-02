@@ -9,6 +9,6 @@ unset STU_HOME BOARDS INI PUBLIC
 SAMENO=1 NIGHTLY=1 "$HERE/tools/build.sh" > /dev/null
 read V N < "$HERE/tools/buildno"
 mkdir -p "$1"
-O="$1/StrikeTerm-Ultimate-v$V-Nightly-Build-$N.d81"
+O="$1/STU-v$V-b$N.d81"
 TITLE="stu v$V b$N" "$HERE/tools/disk.sh" "$O"
 echo "$O"
